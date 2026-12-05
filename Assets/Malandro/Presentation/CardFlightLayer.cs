@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Malandro.Presentation
+{
+    /// <summary>
+    /// Capa UI de cartas en vuelo (mano→mesa, hold, captura→cartón).
+    /// </summary>
+    public sealed class CardFlightLayer
+    {
+        public sealed class Flight
+        {
+            public RectTransform Rect;
+            public Image Face;
+            public Image Shadow;
+            public Vector2 Pos;
+            public Vector2 Target;
+            public float Angle;
+            public float TargetAngle;
+            public float Lerp;
+            public float ArriveEps;
+            public Action OnArrive;
+            public bool Arrived;
+            public bool FollowLead;
+            public Flight Lead;
+            public Vector2 FollowOffset;
+        }
+
+        private readonly RectTransform root;
+        private readonly List<Flight> flights = new List<Flight>();
+        private readonly Vector2 shadowOffset;
+        private readonly float cardSize;
+
+        public CardFlightLayer(RectTransform parent, float cardSize, Vector2 shadowOffset)
+        {
+            this.cardSize = cardSize;
+            this.shadowOffset = shadowOffset;
+            GameObject go = new GameObject("Card flights", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            root = go.GetComponent<RectTransform>();
+            root.anchorMin = Vector2.zero;
+            root.anchorMax = Vector2.one;
+            root.offsetMin = Vector2.zero;
+            root.offsetMax = Vector2.zero;
+            root.pivot = new Vector2(0.5f, 0.5f);
+        }
+
+        public RectTransform Root { get { return root; } }
+        public bool Busy { get { return flights.Count > 0; } }
+        public int ActiveCount { get { return flights.Count; } }
+
+        public void Clear()
+        {
+            for (int i = 0; i < flights.Count; i++)
+                if (flights[i].Rect != null) UnityEngine.Object.Destroy(flights[i].Rect.gameObject);
+            flights.Clear();
+        }
+
+        public void Spawn(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, float targetAngle,
+            Action onArrive, float lerp = CardMotionMath.MoveLerpPerFrame, float arriveEps = CardMotionMath.ArriveTablePx)
+        {
+            Flight f = CreateFlight(sprite, canvasPos, angle);
+            f.Target = target;
+            f.TargetAngle = targetAngle;
+            f.Lerp = lerp;
+            f.ArriveEps = arriveEps;
+            f.OnArrive = onArrive;
+            flights.Add(f);
+        }
+
+        public Flight SpawnFollower(Sprite sprite, Vector2 canvasPos, float angle, Flight lead, Vector2 offset)
+        {
+            Flight f = CreateFlight(sprite, canvasPos, angle);
+            f.FollowLead = true;
+            f.Lead = lead;
+            f.FollowOffset = offset;
+            f.Lerp = CardMotionMath.MoveLerpPerFrame;
+            f.ArriveEps = 18f;
+            f.Target = lead != null ? lead.Pos + offset : canvasPos;
+            f.TargetAngle = 0f;
+            flights.Add(f);
+            return f;
+        }
+
+        public Flight SpawnLead(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, Action onArrive)
+        {
+            Flight f = CreateFlight(sprite, canvasPos, angle);
+            f.Target = target;
+            f.TargetAngle = 0f;
+            f.Lerp = CardMotionMath.MoveLerpPerFrame;
+            f.ArriveEps = CardMotionMath.ArriveTablePx;
+            f.OnArrive = onArrive;
+            flights.Add(f);
+            return f;
+        }
+
+        public void Retarget(Flight flight, Vector2 target, Action onArrive)
+        {
+            if (flight == null) return;
+            flight.Target = target;
+            flight.TargetAngle = 0f;
+            flight.Arrived = false;
+            flight.OnArrive = onArrive;
+        }
+
+        private Flight CreateFlight(Sprite sprite, Vector2 canvasPos, float angle)
+        {
+            GameObject go = new GameObject("Flight", typeof(RectTransform));
+            go.transform.SetParent(root, false);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(cardSize, cardSize);
+            rect.anchoredPosition = canvasPos;
+            rect.localRotation = Quaternion.Euler(0, 0, angle);
+
+            GameObject shadowGo = new GameObject("Shadow", typeof(RectTransform), typeof(Image));
+            shadowGo.transform.SetParent(rect, false);
+            RectTransform shadowRect = shadowGo.GetComponent<RectTransform>();
+            shadowRect.anchorMin = shadowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            shadowRect.pivot = new Vector2(0.5f, 0.5f);
+            shadowRect.sizeDelta = new Vector2(cardSize, cardSize);
+            shadowRect.anchoredPosition = shadowOffset;
+            Image shadowImg = shadowGo.GetComponent<Image>();
+            shadowImg.sprite = sprite;
+            shadowImg.color = Color.black;
+            shadowImg.preserveAspect = true;
+            shadowImg.raycastTarget = false;
+
+            GameObject faceGo = new GameObject("Face", typeof(RectTransform), typeof(Image));
+            faceGo.transform.SetParent(rect, false);
+            RectTransform faceRect = faceGo.GetComponent<RectTransform>();
+            faceRect.anchorMin = Vector2.zero;
+            faceRect.anchorMax = Vector2.one;
+            faceRect.offsetMin = Vector2.zero;
+            faceRect.offsetMax = Vector2.zero;
+            Image face = faceGo.GetComponent<Image>();
+            face.sprite = sprite;
+            face.preserveAspect = true;
+            face.raycastTarget = false;
+
+            return new Flight
+            {
+                Rect = rect,
+                Face = face,
+                Shadow = shadowImg,
+                Pos = canvasPos,
+                Angle = angle
+            };
+        }
+
+        public void Tick(float deltaTime)
+        {
+            for (int i = flights.Count - 1; i >= 0; i--)
+            {
+                Flight f = flights[i];
+                if (f.Rect == null)
+                {
+                    flights.RemoveAt(i);
+                    continue;
+                }
+
+                if (f.FollowLead && f.Lead != null)
+                {
+                    f.Target = f.Lead.Pos + f.FollowOffset;
+                    f.Arrived = false;
+                }
+
+                if (!f.Arrived)
+                {
+                    f.Pos = CardMotionMath.StepToward(f.Pos, f.Target, f.Lerp, deltaTime);
+                    f.Angle = CardMotionMath.StepAngle(f.Angle, f.TargetAngle, CardMotionMath.AngleLerpPerFrame, deltaTime);
+                    f.Rect.anchoredPosition = f.Pos;
+                    f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
+
+                    if (!f.FollowLead && CardMotionMath.Arrived(f.Pos, f.Target, f.ArriveEps))
+                    {
+                        f.Pos = f.Target;
+                        f.Angle = f.TargetAngle;
+                        f.Rect.anchoredPosition = f.Pos;
+                        f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
+                        f.Arrived = true;
+                        Action cb = f.OnArrive;
+                        f.OnArrive = null;
+                        if (cb != null) cb();
+                    }
+                }
+            }
+        }
+
+        public void DestroyFlight(Flight flight)
+        {
+            if (flight == null) return;
+            flights.Remove(flight);
+            if (flight.Rect != null) UnityEngine.Object.Destroy(flight.Rect.gameObject);
+        }
+
+        public void DestroyAll()
+        {
+            Clear();
+        }
+    }
+}
