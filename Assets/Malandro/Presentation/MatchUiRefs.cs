@@ -70,5 +70,15 @@ namespace Malandro.Presentation
         public RectTransform CursorRect;
         public Image CursorImage;
         public RectTransform FlightLayerRoot;
+
+        [Header("FX Overlay (editable; no crear en Play)")]
+        public RectTransform FxOverlayRoot;
+        public Image FxBannerBg;
+        public Image FxBannerPortrait;
+        public Image FxBannerFrame;
+        public Text FxBannerLabel;
+        public Image FxCaidaImage;
+        public RectTransform FxLimpiaRoot;
+        public Text FxLimpiaLabel;
     }
 }

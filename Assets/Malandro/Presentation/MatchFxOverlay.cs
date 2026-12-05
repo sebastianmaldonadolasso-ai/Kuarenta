@@ -28,44 +28,90 @@ namespace Malandro.Presentation
 
         public void Build(RectTransform root, Font font, MatchLayoutSettings layout = null)
         {
+            Build(root, font, layout, null);
+        }
+
+        /// <summary>
+        /// Solo enlaza nodos de <see cref="MatchUiRefs"/> / hijos ya serializados.
+        /// No crea FX Overlay ni banners en Play — usar Malandro &gt; Build Prefabs.
+        /// </summary>
+        public void Build(RectTransform root, Font font, MatchLayoutSettings layout, MatchUiRefs ui)
+        {
             settings = layout;
 
-            GameObject go = new GameObject("FX Overlay", typeof(RectTransform), typeof(CanvasGroup));
-            go.transform.SetParent(root, false);
-            RectTransform rect = go.GetComponent<RectTransform>();
-            Stretch(rect);
-            group = go.GetComponent<CanvasGroup>();
+            RectTransform rect = null;
+            if (ui != null && ui.FxOverlayRoot != null)
+                rect = ui.FxOverlayRoot;
+            else if (root != null)
+            {
+                Transform existing = root.Find("FX Overlay");
+                if (existing != null) rect = existing as RectTransform;
+            }
+
+            if (rect == null)
+            {
+                Debug.LogError("MatchFxOverlay: falta FX Overlay en MatchCanvas. Corre Malandro > Ensure Seat Chrome Editable / Build Prefabs.");
+                return;
+            }
+
+            group = rect.GetComponent<CanvasGroup>();
+            if (group == null) group = rect.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            // Capas banner GM: fondo → texto → personaje → marco (full-bleed 1920×1080).
-            bannerBg = CreateFullBleed(rect, "Banner BG");
-            bannerLabel = CreateBannerLabel(rect, font);
-            bannerPortrait = CreateFullBleed(rect, "Banner Portrait");
-            bannerFrame = CreateFullBleed(rect, "Banner Frame");
+            bannerBg = ResolveImage(ui != null ? ui.FxBannerBg : null, rect, "Banner BG");
+            bannerLabel = ResolveText(ui != null ? ui.FxBannerLabel : null, rect, "Banner Label");
+            bannerPortrait = ResolveImage(ui != null ? ui.FxBannerPortrait : null, rect, "Banner Portrait");
+            bannerFrame = ResolveImage(ui != null ? ui.FxBannerFrame : null, rect, "Banner Frame");
+            vfxImage = ResolveImage(ui != null ? ui.FxCaidaImage : null, rect, "VFX Caida");
+            if (vfxImage != null) vfxImage.preserveAspect = true;
 
-            vfxImage = CreateImage(rect, "VFX Caida", new Vector2(0.5f, 0.5f), CaidaSize());
-            vfxImage.preserveAspect = true;
+            if (ui != null && ui.FxLimpiaRoot != null)
+                limpiaRoot = ui.FxLimpiaRoot;
+            else
+            {
+                Transform lr = rect.Find("Limpia Root");
+                limpiaRoot = lr as RectTransform;
+            }
+            if (limpiaRoot == null)
+                Debug.LogError("MatchFxOverlay: falta Limpia Root bajo FX Overlay.");
+            else
+                limpiaLabel = ResolveText(ui != null ? ui.FxLimpiaLabel : null, limpiaRoot, "Limpia Label");
 
-            limpiaRoot = new GameObject("Limpia Root", typeof(RectTransform)).GetComponent<RectTransform>();
-            limpiaRoot.SetParent(rect, false);
-            Stretch(limpiaRoot);
-            limpiaLabel = CreateLimpiaLabel(limpiaRoot, font);
+            // font solo si el label editable no trae una (no mueve transforms).
+            if (bannerLabel != null && bannerLabel.font == null && font != null) bannerLabel.font = font;
+            if (limpiaLabel != null && limpiaLabel.font == null && font != null) limpiaLabel.font = font;
 
             HideAll();
+        }
+
+        private static Image ResolveImage(Image wired, RectTransform parent, string name)
+        {
+            if (wired != null) return wired;
+            if (parent == null) return null;
+            Transform t = parent.Find(name);
+            Image img = t != null ? t.GetComponent<Image>() : null;
+            if (img == null)
+                Debug.LogError("MatchFxOverlay: falta Image '" + name + "' en prefab (no se crea en Play).");
+            return img;
+        }
+
+        private static Text ResolveText(Text wired, RectTransform parent, string name)
+        {
+            if (wired != null) return wired;
+            if (parent == null) return null;
+            Transform t = parent.Find(name);
+            Text text = t != null ? t.GetComponent<Text>() : null;
+            if (text == null)
+                Debug.LogError("MatchFxOverlay: falta Text '" + name + "' en prefab (no se crea en Play).");
+            return text;
         }
 
         public void ApplySettings(MatchLayoutSettings layout)
         {
             settings = layout;
-            if (vfxImage != null)
-            {
-                RectTransform r = vfxImage.rectTransform;
-                Vector2 size = CaidaSize();
-                r.sizeDelta = size;
-            }
-
+            // No sobrescribe sizeDelta/anchoredPosition: el tamaño vive en el prefab.
             if (bannerLabel != null)
                 bannerLabel.fontSize = Mathf.RoundToInt(BannerFontSize());
             if (limpiaLabel != null)
@@ -273,7 +319,7 @@ namespace Malandro.Presentation
         {
             while (limpiaParticles.Count < count)
             {
-                Image img = CreateImage(limpiaRoot, "Limpia P" + limpiaParticles.Count, new Vector2(0.5f, 0.5f), new Vector2(200f, 200f));
+                Image img = CreateImage(limpiaRoot, "Limpia Particle " + limpiaParticles.Count, new Vector2(0.5f, 0.5f), new Vector2(200f, 200f));
                 img.preserveAspect = true;
                 limpiaParticles.Add(img);
             }
@@ -429,19 +475,7 @@ namespace Malandro.Presentation
             return settings != null && settings.GmScale > 0f ? settings.GmScale : 0.5f;
         }
 
-        private static Image CreateFullBleed(RectTransform parent, string name)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            RectTransform rect = go.GetComponent<RectTransform>();
-            Stretch(rect);
-            Image image = go.GetComponent<Image>();
-            image.raycastTarget = false;
-            image.preserveAspect = false;
-            go.SetActive(false);
-            return image;
-        }
-
+        /// <summary>Solo partículas limpia efímeras (excepción documentada).</summary>
         private static Image CreateImage(RectTransform parent, string name, Vector2 anchor, Vector2 size)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -455,61 +489,6 @@ namespace Malandro.Presentation
             image.preserveAspect = true;
             go.SetActive(false);
             return image;
-        }
-
-        private static Text CreateBannerLabel(RectTransform parent, Font font)
-        {
-            GameObject go = new GameObject("Banner Label", typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            RectTransform rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(1f, 0.5f);
-            rect.pivot = new Vector2(1f, 0.5f);
-            rect.anchoredPosition = new Vector2(-MatchFxMath.BannerTextRightMargin(MatchFxMath.RefWidth), 0f);
-            rect.sizeDelta = new Vector2(1400f, 280f);
-            Text text = go.GetComponent<Text>();
-            text.font = font;
-            text.fontSize = Mathf.RoundToInt(MatchFxMath.BannerTitleFontSize(0.5f));
-            text.fontStyle = FontStyle.Normal;
-            text.alignment = TextAnchor.MiddleRight;
-            text.color = Color.white;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.raycastTarget = false;
-            // Sombra GM: offset ~0.006 * rw
-            Shadow shadow = go.AddComponent<Shadow>();
-            shadow.effectColor = Color.black;
-            shadow.effectDistance = new Vector2(0f, -Mathf.Max(4f, MatchFxMath.RefWidth * 0.006f * 0.5f));
-            go.SetActive(false);
-            return text;
-        }
-
-        private static Text CreateLimpiaLabel(RectTransform parent, Font font)
-        {
-            GameObject go = new GameObject("Limpia Label", typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            RectTransform rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(1200f, 220f);
-            Text text = go.GetComponent<Text>();
-            text.font = font;
-            text.fontSize = Mathf.RoundToInt(MatchFxMath.LimpiaTitleFontSize(0.5f));
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.raycastTarget = false;
-            go.SetActive(false);
-            return text;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
         }
     }
 }

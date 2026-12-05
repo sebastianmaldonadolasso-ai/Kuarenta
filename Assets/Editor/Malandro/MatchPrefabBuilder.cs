@@ -40,6 +40,289 @@ namespace Malandro.Editor
             EditorUtility.DisplayDialog("Malandro", "Prefabs + escena MalandroMatch cableados.\nEdita Hierarchy/Inspector y guarda la escena.", "OK");
         }
 
+        [MenuItem("Malandro/Reset layout to GM defaults")]
+        public static void ResetLayoutToGmDefaultsMenu()
+        {
+            ResetLayoutToGmDefaults();
+            EditorUtility.DisplayDialog("Malandro",
+                "Layout GM aplicado a MatchCanvas (asientos, backs, puntajes).\nGuarda el prefab/escena. Play no vuelve a moverlos.",
+                "OK");
+        }
+
+        [MenuItem("Malandro/Ensure Seat Chrome Editable")]
+        public static void EnsureSeatChromeEditableMenu()
+        {
+            EnsureSeatChromeEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Back/Light/Arrow/Think creados o cableados en MatchCanvas.\nAjusta a mano en Inspector; Play no los recrea.",
+                "OK");
+        }
+
+        /// <summary>
+        /// Solo editor: reposiciona nodos existentes con coords GM half-res.
+        /// Nunca llamar desde Play / MalandroMatchView.
+        /// </summary>
+        public static void ResetLayoutToGmDefaults()
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                Debug.LogError("MatchCanvas prefab missing. Run Build Editable Match Prefabs first.");
+                return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = root.GetComponent<MatchUiRefs>();
+                MatchPresentationLibrary presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
+                ApplyGmSeatLayout(refs, SeatId.Partner, refs != null ? refs.PartnerPortrait : null, refs != null ? refs.PartnerFrame : null);
+                ApplyGmSeatLayout(refs, SeatId.RivalA, refs != null ? refs.RivalAPortrait : null, refs != null ? refs.RivalAFrame : null);
+                ApplyGmSeatLayout(refs, SeatId.RivalB, refs != null ? refs.RivalBPortrait : null, refs != null ? refs.RivalBFrame : null);
+                ApplyGmScoreLayout(refs != null ? refs.HpUsLabel : null, true);
+                ApplyGmScoreLayout(refs != null ? refs.HpThemLabel : null, false);
+                PlaceSeatChromeLocal(SeatId.Partner, refs != null ? refs.PartnerPortrait : null, refs != null ? refs.PartnerArrow : null, refs != null ? refs.PartnerThinkBubble : null, presentation);
+                PlaceSeatChromeLocal(SeatId.RivalA, refs != null ? refs.RivalAPortrait : null, refs != null ? refs.RivalAArrow : null, refs != null ? refs.RivalAThinkBubble : null, presentation);
+                PlaceSeatChromeLocal(SeatId.RivalB, refs != null ? refs.RivalBPortrait : null, refs != null ? refs.RivalBArrow : null, refs != null ? refs.RivalBThinkBubble : null, presentation);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            WireScene(
+                AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(HandCardPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(TableCardPrefabPath));
+            AssetDatabase.SaveAssets();
+            Debug.Log("MatchPrefabBuilder: Reset layout to GM defaults.");
+        }
+
+        /// <summary>
+        /// Solo editor: asegura Back/Light/Arrow/Think como objetos del prefab (no runtime).
+        /// </summary>
+        public static void EnsureSeatChromeEditable()
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                BuildAll();
+                return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null ? refs.CanvasRoot : rootGo.GetComponent<RectTransform>();
+                MatchPresentationLibrary presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
+                UpgradeOneSeat(root, refs, SeatId.Partner, presentation);
+                UpgradeOneSeat(root, refs, SeatId.RivalA, presentation);
+                UpgradeOneSeat(root, refs, SeatId.RivalB, presentation);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            ResetLayoutToGmDefaults();
+        }
+
+        private static void UpgradeOneSeat(RectTransform root, MatchUiRefs refs, SeatId seat, MatchPresentationLibrary presentation)
+        {
+            if (refs == null || root == null) return;
+            Image portrait = null;
+            Image frame = null, light = null, arrow = null, think = null;
+            switch (seat)
+            {
+                case SeatId.Partner:
+                    portrait = refs.PartnerPortrait; frame = refs.PartnerFrame; light = refs.PartnerLight;
+                    arrow = refs.PartnerArrow; think = refs.PartnerThinkBubble; break;
+                case SeatId.RivalA:
+                    portrait = refs.RivalAPortrait; frame = refs.RivalAFrame; light = refs.RivalALight;
+                    arrow = refs.RivalAArrow; think = refs.RivalAThinkBubble; break;
+                default:
+                    portrait = refs.RivalBPortrait; frame = refs.RivalBFrame; light = refs.RivalBLight;
+                    arrow = refs.RivalBArrow; think = refs.RivalBThinkBubble; break;
+            }
+            if (portrait == null) return;
+
+            CharacterArtSet art = presentation != null ? presentation.GetCharacter(seat) : null;
+            string seatName = portrait.rectTransform.gameObject.name;
+            Sprite backSp = art != null && art.PanelBack != null ? art.PanelBack
+                : (presentation != null ? (seat == SeatId.Partner ? presentation.FrameAlly : presentation.FrameRival) : null);
+            Sprite lightSp = art != null && art.PanelLight != null ? art.PanelLight
+                : (presentation != null ? (seat == SeatId.Partner ? presentation.LightAlly : presentation.LightRival) : null);
+            Sprite arrowSp = art != null && art.PanelArrow != null ? art.PanelArrow
+                : (presentation != null ? (seat == SeatId.Partner ? presentation.ArrowAlly : presentation.ArrowRival) : null);
+            Sprite thinkSp = presentation != null ? presentation.ThinkBubble : null;
+
+            if (frame == null)
+            {
+                Transform existing = root.Find(seatName + " Back");
+                if (existing != null) frame = existing.GetComponent<Image>();
+            }
+            if (frame == null)
+            {
+                RectTransform backRt = CreateRect(root, seatName + " Back", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, Vector2.one);
+                frame = backRt.gameObject.AddComponent<Image>();
+                frame.raycastTarget = false;
+                frame.preserveAspect = false;
+                backRt.SetSiblingIndex(portrait.transform.GetSiblingIndex());
+            }
+            if (backSp != null) frame.sprite = backSp;
+
+            if (light == null)
+            {
+                Transform t = portrait.transform.Find("Light");
+                if (t != null) light = t.GetComponent<Image>();
+            }
+            if (light == null)
+            {
+                RectTransform lightRt = CreateFull(portrait.rectTransform, "Light");
+                light = lightRt.gameObject.AddComponent<Image>();
+                light.raycastTarget = false;
+                light.preserveAspect = false;
+            }
+            if (lightSp != null) light.sprite = lightSp;
+            light.enabled = light.sprite != null;
+
+            if (arrow == null)
+            {
+                Transform t = portrait.transform.Find("Arrow");
+                if (t != null) arrow = t.GetComponent<Image>();
+            }
+            if (arrow == null)
+            {
+                RectTransform arrowRt = CreateRect(portrait.rectTransform, "Arrow", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(49, 61));
+                arrow = arrowRt.gameObject.AddComponent<Image>();
+                arrow.raycastTarget = false;
+                arrow.preserveAspect = true;
+            }
+            if (arrowSp != null) arrow.sprite = arrowSp;
+            arrow.enabled = false;
+
+            if (think == null)
+            {
+                Transform t = portrait.transform.Find("Think");
+                if (t != null) think = t.GetComponent<Image>();
+            }
+            if (think == null)
+            {
+                RectTransform thinkRt = CreateRect(portrait.rectTransform, "Think", new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(151, 126));
+                think = thinkRt.gameObject.AddComponent<Image>();
+                think.raycastTarget = false;
+                think.preserveAspect = true;
+            }
+            if (thinkSp != null) think.sprite = thinkSp;
+            think.enabled = false;
+
+            switch (seat)
+            {
+                case SeatId.Partner:
+                    refs.PartnerFrame = frame; refs.PartnerLight = light; refs.PartnerArrow = arrow; refs.PartnerThinkBubble = think; break;
+                case SeatId.RivalA:
+                    refs.RivalAFrame = frame; refs.RivalALight = light; refs.RivalAArrow = arrow; refs.RivalAThinkBubble = think; break;
+                default:
+                    refs.RivalBFrame = frame; refs.RivalBLight = light; refs.RivalBArrow = arrow; refs.RivalBThinkBubble = think; break;
+            }
+        }
+
+        private static void ApplyGmSeatLayout(MatchUiRefs refs, SeatId seat, Image portrait, Image frame)
+        {
+            if (portrait == null) return;
+            float gx, gy, w, h;
+            SeatHudLayoutMath.GetSeatRect(seat, false, out gx, out gy, out w, out h);
+            float ux, uy;
+            SeatHudLayoutMath.ToUnityTopLeft(gx, gy, out ux, out uy);
+            RectTransform rt = portrait.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(ux, uy);
+            rt.sizeDelta = new Vector2(w, h);
+            if (frame != null)
+            {
+                RectTransform br = frame.rectTransform;
+                br.anchorMin = br.anchorMax = new Vector2(0f, 1f);
+                br.pivot = new Vector2(0f, 1f);
+                br.anchoredPosition = new Vector2(ux, uy);
+                br.sizeDelta = new Vector2(w, h);
+                br.SetSiblingIndex(rt.GetSiblingIndex());
+            }
+        }
+
+        private static void ApplyGmScoreLayout(Text hpLabel, bool us)
+        {
+            if (hpLabel == null) return;
+            RectTransform square = hpLabel.rectTransform.parent as RectTransform;
+            RectTransform panel = square != null ? square.parent as RectTransform : null;
+            if (panel == null) return;
+            float gx = us ? SeatHudLayoutMath.ScoreUsX : SeatHudLayoutMath.ScoreThemX;
+            float gy = us ? SeatHudLayoutMath.ScoreUsY : SeatHudLayoutMath.ScoreThemY;
+            float ux, uy;
+            SeatHudLayoutMath.ToUnityTopLeft(gx, gy, out ux, out uy);
+            panel.anchorMin = panel.anchorMax = new Vector2(0f, 1f);
+            panel.pivot = new Vector2(0f, 1f);
+            panel.anchoredPosition = new Vector2(ux, uy);
+            panel.sizeDelta = new Vector2(SeatHudLayoutMath.ScoreW, SeatHudLayoutMath.ScoreH);
+            if (square == null) return;
+            float sx = us ? SeatHudLayoutMath.ScoreSquareUsX : SeatHudLayoutMath.ScoreSquareThemX;
+            float sy = us ? SeatHudLayoutMath.ScoreSquareUsY : SeatHudLayoutMath.ScoreSquareThemY;
+            float sux, suy;
+            SeatHudLayoutMath.ToUnityTopLeft(sx, sy, out sux, out suy);
+            square.anchorMin = square.anchorMax = new Vector2(0f, 1f);
+            square.pivot = new Vector2(0f, 1f);
+            square.anchoredPosition = new Vector2(sux, suy);
+            square.sizeDelta = new Vector2(SeatHudLayoutMath.ScoreSquareW, SeatHudLayoutMath.ScoreSquareH);
+        }
+
+        private static void PlaceSeatChromeLocal(SeatId seat, Image portrait, Image arrow, Image think, MatchPresentationLibrary presentation)
+        {
+            if (portrait == null) return;
+            RectTransform seatRt = portrait.rectTransform;
+            float w = seatRt.sizeDelta.x;
+            float h = seatRt.sizeDelta.y;
+            if (arrow != null)
+            {
+                float ax, ay;
+                SeatHudLayoutMath.GetArrowLocalTopLeft(seat, w, h, out ax, out ay);
+                RectTransform art = arrow.rectTransform;
+                art.anchorMin = art.anchorMax = new Vector2(0f, 1f);
+                art.pivot = new Vector2(0f, 1f);
+                art.anchoredPosition = new Vector2(ax, -ay);
+                art.sizeDelta = new Vector2(SeatHudLayoutMath.ArrowW, SeatHudLayoutMath.ArrowH);
+            }
+            if (think != null)
+            {
+                float tx, ty;
+                bool mirror;
+                SeatHudLayoutMath.GetThinkLocalTopLeft(seat, w, out tx, out ty, out mirror);
+                float bw = SeatHudLayoutMath.ThinkBubbleNativeW * SeatHudLayoutMath.ThinkScale;
+                float bh = SeatHudLayoutMath.ThinkBubbleNativeH * SeatHudLayoutMath.ThinkScale;
+                RectTransform tr = think.rectTransform;
+                if (mirror)
+                {
+                    tr.anchorMin = tr.anchorMax = new Vector2(1f, 1f);
+                    tr.pivot = new Vector2(1f, 1f);
+                    tr.anchoredPosition = new Vector2(-(w - tx), -ty);
+                    tr.localScale = new Vector3(-1f, 1f, 1f);
+                }
+                else
+                {
+                    tr.anchorMin = tr.anchorMax = new Vector2(0f, 1f);
+                    tr.pivot = new Vector2(0f, 1f);
+                    tr.anchoredPosition = new Vector2(tx, -ty);
+                    tr.localScale = Vector3.one;
+                }
+                tr.sizeDelta = new Vector2(bw, bh);
+            }
+        }
+
         public static void BuildAll()
         {
             Directory.CreateDirectory(CombatFolder.Replace("Assets/", Application.dataPath + "/"));
@@ -313,6 +596,7 @@ namespace Malandro.Editor
             refs.PauseOverlay.SetActive(false);
 
             refs.FlightLayerRoot = CreateFull(root, "Card flights");
+            BuildFxOverlayShell(root, refs, font);
 
             refs.CursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(64, 64));
@@ -324,6 +608,59 @@ namespace Malandro.Editor
             refs.CursorRect.SetAsLastSibling();
 
             return canvasObject;
+        }
+
+        private static void BuildFxOverlayShell(RectTransform root, MatchUiRefs refs, Font font)
+        {
+            RectTransform fxRoot = CreateFull(root, "FX Overlay");
+            CanvasGroup cg = fxRoot.gameObject.AddComponent<CanvasGroup>();
+            cg.alpha = 0f;
+            cg.blocksRaycasts = false;
+            cg.interactable = false;
+            refs.FxOverlayRoot = fxRoot;
+
+            refs.FxBannerBg = CreateFull(fxRoot, "Banner BG").gameObject.AddComponent<Image>();
+            refs.FxBannerBg.raycastTarget = false;
+            refs.FxBannerBg.preserveAspect = false;
+
+            GameObject labelGo = new GameObject("Banner Label", typeof(RectTransform), typeof(Text));
+            labelGo.transform.SetParent(fxRoot, false);
+            RectTransform labelRt = labelGo.GetComponent<RectTransform>();
+            labelRt.anchorMin = new Vector2(1f, 0.5f);
+            labelRt.anchorMax = new Vector2(1f, 0.5f);
+            labelRt.pivot = new Vector2(1f, 0.5f);
+            labelRt.sizeDelta = new Vector2(900f, 220f);
+            labelRt.anchoredPosition = new Vector2(-80f, 0f);
+            refs.FxBannerLabel = labelGo.GetComponent<Text>();
+            refs.FxBannerLabel.font = font;
+            refs.FxBannerLabel.alignment = TextAnchor.MiddleRight;
+            refs.FxBannerLabel.raycastTarget = false;
+
+            refs.FxBannerPortrait = CreateFull(fxRoot, "Banner Portrait").gameObject.AddComponent<Image>();
+            refs.FxBannerPortrait.raycastTarget = false;
+            refs.FxBannerPortrait.preserveAspect = false;
+
+            refs.FxBannerFrame = CreateFull(fxRoot, "Banner Frame").gameObject.AddComponent<Image>();
+            refs.FxBannerFrame.raycastTarget = false;
+            refs.FxBannerFrame.preserveAspect = false;
+
+            RectTransform vfxRt = CreateRect(fxRoot, "VFX Caida", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800f, 520f));
+            refs.FxCaidaImage = vfxRt.gameObject.AddComponent<Image>();
+            refs.FxCaidaImage.raycastTarget = false;
+            refs.FxCaidaImage.preserveAspect = true;
+
+            refs.FxLimpiaRoot = CreateFull(fxRoot, "Limpia Root");
+            GameObject limpiaLabelGo = new GameObject("Limpia Label", typeof(RectTransform), typeof(Text));
+            limpiaLabelGo.transform.SetParent(refs.FxLimpiaRoot, false);
+            RectTransform limpiaRt = limpiaLabelGo.GetComponent<RectTransform>();
+            limpiaRt.anchorMin = limpiaRt.anchorMax = limpiaRt.pivot = new Vector2(0.5f, 0.5f);
+            limpiaRt.sizeDelta = new Vector2(800f, 200f);
+            refs.FxLimpiaLabel = limpiaLabelGo.GetComponent<Text>();
+            refs.FxLimpiaLabel.font = font;
+            refs.FxLimpiaLabel.alignment = TextAnchor.MiddleCenter;
+            refs.FxLimpiaLabel.raycastTarget = false;
+            refs.FxLimpiaLabel.text = "LIMPIA";
         }
 
         private static void BuildScore(RectTransform root, MatchUiRefs refs, bool us, Font font, MatchPresentationLibrary presentation)

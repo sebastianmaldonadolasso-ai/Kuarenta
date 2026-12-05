@@ -35,18 +35,36 @@ namespace Malandro.Presentation
         private readonly Vector2 shadowOffset;
         private readonly float cardSize;
 
-        public CardFlightLayer(RectTransform parent, float cardSize, Vector2 shadowOffset)
+        /// <param name="reuseParentAsRoot">
+        /// Debe ser true con el <c>Card flights</c> del prefab. Ya no se crea el contenedor en Play.
+        /// </param>
+        public CardFlightLayer(RectTransform parent, float cardSize, Vector2 shadowOffset, bool reuseParentAsRoot = false)
         {
             this.cardSize = cardSize;
             this.shadowOffset = shadowOffset;
-            GameObject go = new GameObject("Card flights", typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            root = go.GetComponent<RectTransform>();
-            root.anchorMin = Vector2.zero;
-            root.anchorMax = Vector2.one;
-            root.offsetMin = Vector2.zero;
-            root.offsetMax = Vector2.zero;
-            root.pivot = new Vector2(0.5f, 0.5f);
+            if (parent == null)
+            {
+                Debug.LogError("CardFlightLayer: falta RectTransform 'Card flights' en MatchCanvas.");
+                root = null;
+                return;
+            }
+
+            if (reuseParentAsRoot)
+            {
+                root = parent;
+                return;
+            }
+
+            // Migración: si el padre aún no es el contenedor, busca hijo serializado (no lo crea).
+            Transform existing = parent.Find("Card flights");
+            if (existing != null)
+            {
+                root = existing as RectTransform;
+                return;
+            }
+
+            Debug.LogError("CardFlightLayer: falta nodo 'Card flights' en prefab. No se instancia en Play.");
+            root = parent;
         }
 
         public RectTransform Root { get { return root; } }
