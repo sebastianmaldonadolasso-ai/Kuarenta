@@ -106,7 +106,7 @@ namespace Malandro.Editor
                     importer.mipmapEnabled = false;
                     changed = true;
                 }
-                TextureImporterFilterMode filter = cursor ? FilterMode.Point : FilterMode.Bilinear;
+                FilterMode filter = cursor ? FilterMode.Point : FilterMode.Bilinear;
                 if (importer.filterMode != filter)
                 {
                     importer.filterMode = filter;
