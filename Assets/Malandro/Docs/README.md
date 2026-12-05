@@ -18,16 +18,34 @@
 
 Arquitectura: `InputGate` → comandos → `MatchSimulation` → eventos → `MalandroMatchView`.
 
+## Fase C — Presentación
+
+Assets importados (solo lectura desde MalandroV2):
+
+| Contenido | Ruta en Kuarenta |
+|-----------|------------------|
+| Cartas Aurora | `Assets/Arte/Barajas/Casa aurora` (Fases A/B) |
+| Cursor | `Assets/Art/UI/Cursor` |
+| Arena (piso/mesa) | `Assets/Art/Backgrounds/Partida` |
+| Paneles personaje | `Assets/Art/Characters` |
+| VFX caída/limpia + banners | `Assets/Art/VFX` |
+| SFX básicos | `Assets/Audio/SFX` |
+
+Biblioteca: `Assets/Resources/Malandro/MatchPresentationLibrary.asset`  
+Menú: **Malandro > Build Match Presentation Library**.
+
 ## Cómo jugar el MVP
 
-1. En Unity: menú **Malandro > Create Playable Match Scene** (si aún no existe arte/escena).
+1. En Unity: **Malandro > Build Match Presentation Library** (y/o **Create Playable Match Scene**).
 2. Abrir `Assets/Scenes/MalandroMatch.unity` y pulsar Play.
 3. Controles:
    - **Clic izquierdo** en carta de mano: juega (0 o 1 captura).
    - **Mantener izquierdo** y mover horizontalmente si hay 2+ capturas; soltar confirma.
    - **Clic derecho**: hold (una vez por reparto, con >1 carta).
-   - **Escape**: pausa / reanudar.
+   - **Escape**: pausa / reanudar. En pausa: toggle **Historial** (oculto por defecto; se guarda en Settings).
    - **Nueva partida**: reinicia el combate.
+
+HUD (paridad GM): compañero a la izquierda; ambos rivales a la derecha (CPU1 arriba, CPU2 abajo); mano del jugador abajo/centro; vidas arriba.
 
 ## Tests
 

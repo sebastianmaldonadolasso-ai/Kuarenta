@@ -17,6 +17,7 @@ namespace Malandro.Editor
         {
             CardArtLibrary library = CardArtLibraryBuilder.Build();
             if (library == null) return;
+            MatchPresentationLibraryBuilder.Build();
 
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string restoreFolder = Path.Combine(projectRoot, "Temp/restore/Malandro");

@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a15a89dbe5a3ac64dbbdb2e4b1c52da4, type: 3}
+  m_Name: MatchPresentationLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.MatchPresentationLibrary
+  CursorPointer: {fileID: 21300000, guid: cd41e52baea007945949edfd5d07b6a4, type: 3}
+  CursorLeftClick: {fileID: 21300000, guid: 1343200a869998f4faed172abff13dd8, type: 3}
+  CursorLeftHold: {fileID: 21300000, guid: 6dc7d4a77e117904da7cbe605f32ad1c, type: 3}
+  CursorRightClick: {fileID: 21300000, guid: 6fe2b5209707132439908e55741cb675, type: 3}
+  CursorMiddleClick: {fileID: 21300000, guid: e50ffe3e91773d04c9ee9473ba0e0c4e, type: 3}
+  FloorBackgrounds:
+  - {fileID: 21300000, guid: 2d71d61de81cc27448b09e4589113b68, type: 3}
+  - {fileID: 21300000, guid: d65335292992d964d877c83867e574b1, type: 3}
+  - {fileID: 21300000, guid: b3d06e3cab5b30f4aa34856e57383eab, type: 3}
+  - {fileID: 21300000, guid: 1a97e018a70afde409ba720522428563, type: 3}
+  TableOverlays:
+  - {fileID: 21300000, guid: 4d48cbb6ad751564e99b271970d74fdc, type: 3}
+  - {fileID: 21300000, guid: 4e54381a0c6bb0b4ca3cd879c29f3656, type: 3}
+  - {fileID: 21300000, guid: 82f3122e3978b7846a000c3554d1a4e8, type: 3}
+  - {fileID: 21300000, guid: 71a5ae22a0d384c47ba4ad9ab5f97997, type: 3}
+  ScorePlayerBg: {fileID: 21300000, guid: 1dd7e6becbf264f478d31a64d12d5748, type: 3}
+  ScorePlayerSquare: {fileID: 21300000, guid: 33a72d7dfccd63f4ebc4ddc7d74a2125, type: 3}
+  ScorePlayerLayer: {fileID: 21300000, guid: 2fd08279ed157ca4bb28273a3e12e914, type: 3}
+  ScoreCpuBg: {fileID: 21300000, guid: 52b76f38b7a787149a2d2924fda61723, type: 3}
+  ScoreCpuSquare: {fileID: 21300000, guid: 639df680c45b50d48b63e29f38c737cb, type: 3}
+  ScoreCpuLayer: {fileID: 21300000, guid: 90e9fa2b7430b6c439ddc427a1628fae, type: 3}
+  CartonPlayer: {fileID: 21300000, guid: 9ef7520c6cb136e4888b95427ab6ccc7, type: 3}
+  CartonCpu: {fileID: 21300000, guid: 8f1fa746c1f910842864dc9d02da0ea6, type: 3}
+  PowerupSlotBg: {fileID: 21300000, guid: e6cb19c8c08c8bf449c777f5c1ef5456, type: 3}
+  PowerupSlotFrame: {fileID: 21300000, guid: 24ae92c94ae252742b29aee96aac239a, type: 3}
+  PowerupSlotBgPressed: {fileID: 21300000, guid: 226290dcd859c7d49bb3687e67a01979, type: 3}
+  PowerupSlotFrameHover: {fileID: 21300000, guid: 3a9a8fbb62e47bd49919d7c3e995c94e, type: 3}
+  PowerupItemSample: {fileID: 21300000, guid: 5c6132dd30e46a443bf0aebcf5b72ebc, type: 3}
+  HoldPreviewFrames:
+  - {fileID: 21300000, guid: 1a2ba07b2d66c694c9d6d2cfb7bf70d0, type: 3}
+  - {fileID: 21300000, guid: 6638c9dac73175a4badaa0773eeafc12, type: 3}
+  - {fileID: 21300000, guid: 665e56e6b7c5a004bbe3811cda23abc6, type: 3}
+  - {fileID: 21300000, guid: b321f54eafccb9040b1b17198ca186a1, type: 3}
+  - {fileID: 21300000, guid: 1770ac1e1c4d2974697f29bdfc8e6acc, type: 3}
+  - {fileID: 21300000, guid: 7522f91495abaf948aed3c7560b27fa0, type: 3}
+  - {fileID: 21300000, guid: 6074ef23527565748a92076d59b11827, type: 3}
+  - {fileID: 21300000, guid: c180d5949703e824fba2c17bb2e048c4, type: 3}
+  - {fileID: 21300000, guid: 436e5a93d921fcf4494f2a06c3f1cb66, type: 3}
+  HoldPreviewFront: {fileID: 21300000, guid: d745cf5fd2a26b14d93dc0e43ad3ac8f, type: 3}
+  HoldPreviewFrontUnavailable: {fileID: 21300000, guid: a117914b14fd5a446954810295cb05b0, type: 3}
+  HoldSelectedFrames:
+  - {fileID: 21300000, guid: 446a480a427d4bbcacd31916d76e30cc, type: 3}
+  - {fileID: 21300000, guid: ce28a59f1c2141d78886d500a221f16c, type: 3}
+  - {fileID: 21300000, guid: b8e9f92c8fc142df87499fb556469f6d, type: 3}
+  - {fileID: 21300000, guid: 3baae488e9a34fd7b5682629c727915f, type: 3}
+  - {fileID: 21300000, guid: fac412226de54258acfebb9c3279ba8c, type: 3}
+  - {fileID: 21300000, guid: 765e8c85adb2479ca76749c8e1859d18, type: 3}
+  - {fileID: 21300000, guid: 29b48fd03d054cb98d91772cd8ac8b94, type: 3}
+  - {fileID: 21300000, guid: 614ae0967bfc4a6d86f4c5c952a05050, type: 3}
+  HudFont: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
+  Player:
+    Panel: {fileID: 21300000, guid: 310e8525d90671b43a4cd8a5ba009f29, type: 3}
+    PanelHold: {fileID: 21300000, guid: dc56da2afef9e7343af3f5429ab02a85, type: 3}
+    DisplayLabel: Jugador
+  Partner:
+    Panel: {fileID: 21300000, guid: 87dfb011f8c8ab44c9142133c6e2d7cf, type: 3}
+    PanelHold: {fileID: 21300000, guid: 3913fc99bc5211d44baed19290fc7719, type: 3}
+    DisplayLabel: "Compa\xF1ero"
+  RivalA:
+    Panel: {fileID: 21300000, guid: 13fd2d675a963ca4a9d42a18c01579c4, type: 3}
+    PanelHold: {fileID: 21300000, guid: ec458dcfd8cbaf249a793ca5d9e42015, type: 3}
+    DisplayLabel: Rival A
+  RivalB:
+    Panel: {fileID: 21300000, guid: db302f2f1d729d44eb9ebb5193245cbd, type: 3}
+    PanelHold: {fileID: 21300000, guid: 26506d7bb4be91e43959d791a5ec2240, type: 3}
+    DisplayLabel: Rival B
+  VfxCaida:
+  - {fileID: 21300000, guid: 4a670fbde0a7f52409d6c416054e2069, type: 3}
+  - {fileID: 21300000, guid: 3cda8738274be404490898aa1a248d44, type: 3}
+  - {fileID: 21300000, guid: a851892f86ebff84b89ea857a9de0ae6, type: 3}
+  - {fileID: 21300000, guid: 5d1bb78431d4ffd4ba3e55e33b123af0, type: 3}
+  - {fileID: 21300000, guid: 48a6bddac7b8a4b408f7776041bee69e, type: 3}
+  - {fileID: 21300000, guid: a608de129256b5e4c8281572230c1571, type: 3}
+  - {fileID: 21300000, guid: 4a6a934cb65f2b94ab26ec4fea599dc6, type: 3}
+  - {fileID: 21300000, guid: 47f35c1b5383fff4d8468aaf7b05a7ec, type: 3}
+  - {fileID: 21300000, guid: df50aabab817a874395fa485844478c7, type: 3}
+  - {fileID: 21300000, guid: 249a0a86b17dca54381286454335f4d7, type: 3}
+  - {fileID: 21300000, guid: 8b4c980f170726140b1a4f92a4ba5e5a, type: 3}
+  - {fileID: 21300000, guid: 58663a937fe7c1c45829ab9852cc2f3a, type: 3}
+  - {fileID: 21300000, guid: db7b6d4d28252e64e91b53e2303056a8, type: 3}
+  VfxSuperCaida:
+  - {fileID: 21300000, guid: 66d50912c866e634c9b66358f13e089c, type: 3}
+  - {fileID: 21300000, guid: 903f6df83830e5e4da4044163004c3c2, type: 3}
+  - {fileID: 21300000, guid: ed9896f3258b3e547ab250d1c97f2c15, type: 3}
+  - {fileID: 21300000, guid: e2e168cba0c799d4c96b5aaaa4a84fda, type: 3}
+  - {fileID: 21300000, guid: 9682685611ae3234fab5a92d611cdf15, type: 3}
+  - {fileID: 21300000, guid: 5909356ba6fbd6544880e13b62e93ef0, type: 3}
+  - {fileID: 21300000, guid: a1b4dadcbb721d7469f41bdd466e8723, type: 3}
+  - {fileID: 21300000, guid: e8384338ec763f742af92bce7e17688d, type: 3}
+  - {fileID: 21300000, guid: 60213cbb0d4ca6e478dd9e41c3909504, type: 3}
+  - {fileID: 21300000, guid: c6b4118183e8fe441a9643c182ede791, type: 3}
+  - {fileID: 21300000, guid: 0cc747f018982ab45ab2e7f846397c27, type: 3}
+  VfxLimpia:
+  - {fileID: 21300000, guid: 9deae0e42c7fc4d4d8eb06e04e4bfe93, type: 3}
+  - {fileID: 21300000, guid: a7d7c79058c360c42a511d14751f01df, type: 3}
+  - {fileID: 21300000, guid: 9da95b19f823b3042b59014543eeff55, type: 3}
+  - {fileID: 21300000, guid: 3fbe4355123621e4db935ef5af8b9739, type: 3}
+  - {fileID: 21300000, guid: ff5ee839f58e6b84b85323b5e4a0a1ca, type: 3}
+  - {fileID: 21300000, guid: ecb0d6a0dcb7eac47bd530e15af5d0f1, type: 3}
+  BannerBg: {fileID: 21300000, guid: 628346ae7d662f24aaaed4328be90e39, type: 3}
+  BannerFrame: {fileID: 21300000, guid: cda49c4d9d64c4546848054b328c6a1a, type: 3}
+  BannerPlayer: {fileID: 21300000, guid: 2a96fcf46f8644744830744a1a3cd58d, type: 3}
+  BannerPartner: {fileID: 21300000, guid: 68cbb460f128b854cb776fa683535e84, type: 3}
+  BannerRivalA: {fileID: 21300000, guid: ac9bd0821a889544f8d80c16243011dc, type: 3}
+  BannerRivalB: {fileID: 21300000, guid: 1fa463235ba34c0449c754f101a3d9e1, type: 3}
+  BannerGeneric: {fileID: 21300000, guid: 230fe85d6f3f6bb41be18a828fa8f932, type: 3}
+  SfxCardPlay: {fileID: 8300000, guid: 5a7055528a01e52468e2e3547ecdcfaa, type: 3}
+  SfxCardHover: {fileID: 8300000, guid: 349f305528f6fbf4e97bfe542db70fd5, type: 3}
+  SfxCardHold: {fileID: 8300000, guid: 336308076e8cda748b39b10a1af2ab98, type: 3}
+  SfxCapture: {fileID: 8300000, guid: 517fcabb5d370864683b7637f7660641, type: 3}
+  SfxCaida: {fileID: 8300000, guid: 14ad3a0aca95a1b48b3cb663f7a7c24d, type: 3}
+  SfxLimpia: {fileID: 8300000, guid: c5c23761c1365264a97c0d99945086a0, type: 3}
+  SfxSuperCaida: {fileID: 8300000, guid: 464b96603a3602a439706baeca2077fe, type: 3}
+  SfxDamage: {fileID: 8300000, guid: 4f1d389d8bddc7748a2f19a3f415a3f3, type: 3}
+  SfxBanner: {fileID: 8300000, guid: 3eee09efc0ce91848b4bcae368cb65e3, type: 3}
+  SfxDeal: {fileID: 8300000, guid: b89bda3218aa3804dab823ff9bc669a2, type: 3}
+  SfxClick: {fileID: 8300000, guid: 92ab77107d47bc9419015d200040eb09, type: 3}

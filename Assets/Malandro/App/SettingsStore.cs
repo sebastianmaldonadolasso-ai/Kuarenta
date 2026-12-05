@@ -16,6 +16,11 @@ namespace Malandro.App
     {
         public bool HoldPreview = true;
         public bool PlayAssist = true;
+        /// <summary>
+        /// Equivale a GM <c>mostrar_debug</c>: muestra el panel de historial/debug.
+        /// Por defecto oculto; se activa desde el menú de pausa.
+        /// </summary>
+        public bool ShowMatchHistory = false;
         /// <summary>Legacy GM frames at 60fps; presentation converts to seconds.</summary>
         public int CpuTurnDelay = 50;
     }
