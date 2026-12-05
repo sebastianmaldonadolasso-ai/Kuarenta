@@ -59,6 +59,11 @@ En la escena: `Malandro Match` → `MatchCanvas` (componente `MatchUiRefs`).
    - `TableJitterEnabled` / `TableJitterSeed` (0 = azar).
    La rejilla 3×3 de **reglas** no cambia. Apilado = orden de llegada (última encima). El vuelo llega a la pose final.
 
+8. **Orígenes de lanzamiento**  
+   En `MatchCanvas`: `Throw Origin Player` (mano), `Throw Origin` bajo Partner / RivalA / RivalB.  
+   Mueve esos RectTransforms para cambiar de dónde salen las cartas de cada asiento.  
+   Fallbacks y escala/ángulo inicial: `MatchLayoutSettings` (`FlightStartScale` 0.9, `FlightStartAngleDeg` ±10).
+
 ## Qué hace / no hace el runtime
 
 - **Sí:** enlaza refs, asigna sprites/datos, instancia cartas de mano/mesa, dispara animaciones/FX/SFX.  
