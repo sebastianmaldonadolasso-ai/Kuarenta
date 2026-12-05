@@ -9,11 +9,11 @@ namespace Malandro.Core
     /// </summary>
     public static class CaptureCollectMath
     {
-        /// <summary>GM delay_parada = 8 frames @ 60.</summary>
-        public const float DefaultStopPauseSec = 8f / 60f;
+        /// <summary>GM delay_parada = 8 frames @ 60, ×0.4 ritmo actual.</summary>
+        public const float DefaultStopPauseSec = (8f / 60f) * 0.4f;
 
-        /// <summary>GM impacto timer = 20 frames antes de volar al cartón.</summary>
-        public const float DefaultImpactPauseSec = 20f / 60f;
+        /// <summary>GM impacto timer = 20 frames, ×0.4 ritmo actual.</summary>
+        public const float DefaultImpactPauseSec = (20f / 60f) * 0.4f;
 
         public static int SequenceIndex(int rank)
         {

@@ -1,16 +1,24 @@
 namespace Malandro.Core
 {
     /// <summary>
-    /// Pausas entre jugadas (capa de vista). GM usa <c>turn_delay = cpu_turn_delay</c>
-    /// (default 50 frames ≈ 0.83 s); Randi pide ~2 s editables.
+    /// Pausas entre jugadas (capa de vista). Defaults = ritmos previos × 0.4 (−60%).
     /// </summary>
     public static class TurnPaceMath
     {
-        public const float DefaultTurnPauseSec = 2f;
-        public const float DefaultExtraAfterKnockdownSec = 0.35f;
-        public const float DefaultExtraAfterLimpiaSec = 0.5f;
+        public const float PaceScale = 0.4f;
+        public const float DefaultTurnPauseSec = 0.8f; // was 2.0
+        public const float DefaultExtraAfterKnockdownSec = 0.14f; // was 0.35
+        public const float DefaultExtraAfterLimpiaSec = 0.2f; // was 0.5
+        public const float DefaultCaptureStopPauseSec = (8f / 60f) * PaceScale;
+        public const float DefaultCaptureImpactPauseSec = (20f / 60f) * PaceScale;
+        public const float DefaultDealStaggerSec = 1.1f * PaceScale;
         /// <summary>GM default cpu_turn_delay 50 @ 60 fps.</summary>
         public const float GmDefaultCpuDelaySec = 50f / 60f;
+
+        public static float ScalePace(float seconds)
+        {
+            return seconds > 0f ? seconds * PaceScale : 0f;
+        }
 
         public static float ResolvePauseSec(float turnPauseSec, float extraSec)
         {

@@ -48,10 +48,10 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void StopAndImpactPauses_MatchGmFrames()
+        public void StopAndImpactPauses_MatchScaledGmFrames()
         {
-            Assert.That(CaptureCollectMath.DefaultStopPauseSec, Is.EqualTo(8f / 60f).Within(0.0001f));
-            Assert.That(CaptureCollectMath.DefaultImpactPauseSec, Is.EqualTo(20f / 60f).Within(0.0001f));
+            Assert.That(CaptureCollectMath.DefaultStopPauseSec, Is.EqualTo((8f / 60f) * 0.4f).Within(0.0001f));
+            Assert.That(CaptureCollectMath.DefaultImpactPauseSec, Is.EqualTo((20f / 60f) * 0.4f).Within(0.0001f));
         }
 
         [Test]

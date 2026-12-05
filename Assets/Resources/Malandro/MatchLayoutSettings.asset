@@ -54,10 +54,10 @@ MonoBehaviour:
   AngleLerpPerFrame: 0.1
   ArriveTablePx: 5
   ArriveHandPx: 13
-  CaptureStopDelaySec: 0.13333334
-  CaptureImpactDelaySec: 0.33333334
+  CaptureStopDelaySec: 0.053333336
+  CaptureImpactDelaySec: 0.13333334
   CaptureArriveOffsetGm: {x: -14, y: -12}
-  DealStaggerDelaySec: 1.1
+  DealStaggerDelaySec: 0.44
   FlightStartScale: 0.9
   FlightStartAngleDeg: 10
   ThrowFallbackPlayer: {x: 0, y: -324}
@@ -78,11 +78,14 @@ MonoBehaviour:
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
   FxBeforeCaptureMotion: 1
-  TurnPauseSeconds: 2
-  TurnPauseExtraKnockdownSec: 0.35
-  TurnPauseExtraLimpiaSec: 0.5
-  CaptureStopPauseSec: 0.13333334
-  CaptureImpactPauseSec: 0.33333334
+  TurnPauseSeconds: 0.8
+  TurnPauseExtraKnockdownSec: 0.14
+  TurnPauseExtraLimpiaSec: 0.2
+  CaptureStopPauseSec: 0.053333336
+  CaptureImpactPauseSec: 0.13333334
+  ResolvingWatchdogSeconds: 20
+  PortraitDimFactor: 0.5
+  PortraitTintSeconds: 0.12
   TableShakeEnabled: 1
   TableShakeIntensityGm: 14
   TableShakeDurationSec: 0.3
