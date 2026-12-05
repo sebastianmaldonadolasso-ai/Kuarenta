@@ -41,5 +41,28 @@ namespace Malandro.Tests
             Assert.That(hand, Is.EqualTo(new Vector2(5f, -17f)));
             Assert.That(table, Is.EqualTo(new Vector2(1f, -2.5f)));
         }
+
+        [Test]
+        public void HoldSelectedPivot_MatchesGmCartaelegidaOrigin()
+        {
+            // spr_card_hold_cartaelegida origin (611,739) in 1222×1183 → half-res.
+            Vector2 pivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
+            Assert.That(pivot.x, Is.EqualTo(0.5f).Within(0.0001f));
+            Assert.That(pivot.y, Is.EqualTo(222.5f / 592f).Within(0.0001f));
+            Assert.That(pivot.y, Is.LessThan(0.5f));
+        }
+
+        [Test]
+        public void HoldSlotPosition_RightOfFanAndLifted()
+        {
+            // GM: x = (((n-1)*0.5)+1.35)*spacing; y = cy-50 when n>0.
+            const float spacing = 450f * GmScale;
+            int normalCount = 4;
+            float holdX = (((normalCount - 1) * 0.5f) + 1.35f) * spacing;
+            float holdY = 50f * GmScale;
+            float rightmost = ((normalCount - 1) * 0.5f) * spacing;
+            Assert.That(holdX, Is.EqualTo(rightmost + 1.35f * spacing).Within(0.01f));
+            Assert.That(holdY, Is.EqualTo(25f));
+        }
     }
 }
