@@ -42,8 +42,10 @@ Menú: **Malandro > Build Match Presentation Library**.
    - **Clic izquierdo** en carta de mano: juega (0 o 1 captura).
    - **Mantener izquierdo** y mover horizontalmente si hay 2+ capturas; soltar confirma.
    - **Clic derecho**: hold (una vez por reparto, con >1 carta).
-   - **Escape**: pausa / reanudar.
+   - **Escape**: pausa / reanudar. En pausa: toggle **Historial** (oculto por defecto; se guarda en Settings).
    - **Nueva partida**: reinicia el combate.
+
+HUD (paridad GM): compañero a la izquierda; ambos rivales a la derecha (CPU1 arriba, CPU2 abajo); mano del jugador abajo/centro; vidas arriba.
 
 ## Tests
 
