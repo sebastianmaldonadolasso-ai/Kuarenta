@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using Malandro.Core;
+using NUnit.Framework;
+
+namespace Malandro.Tests
+{
+    /// <summary>
+    /// Paridad GM: orden de fases VFX/banner y resolución de character_id → asiento/retrato.
+    /// </summary>
+    public sealed class MatchFxMathTests
+    {
+        [Test]
+        public void SuperCaida_Sequence_IsBannerThenImpact()
+        {
+            IReadOnlyList<MatchFxPhase> seq = MatchFxMath.SequenceFor(MatchFxKind.SuperCaida);
+            Assert.That(seq.Count, Is.EqualTo(2));
+            Assert.That(seq[0], Is.EqualTo(MatchFxPhase.Banner));
+            Assert.That(seq[1], Is.EqualTo(MatchFxPhase.ImpactVfx));
+        }
+
+        [Test]
+        public void NormalCaida_Sequence_IsImpactOnly_NoBanner()
+        {
+            IReadOnlyList<MatchFxPhase> seq = MatchFxMath.SequenceFor(MatchFxKind.Caida);
+            Assert.That(seq.Count, Is.EqualTo(1));
+            Assert.That(seq[0], Is.EqualTo(MatchFxPhase.ImpactVfx));
+            Assert.That(ContainsPhase(seq, MatchFxPhase.Banner), Is.False);
+        }
+
+        [Test]
+        public void Limpia_Sequence_IsBurstWithoutCharacterBanner()
+        {
+            IReadOnlyList<MatchFxPhase> seq = MatchFxMath.SequenceFor(MatchFxKind.Limpia);
+            Assert.That(seq.Count, Is.EqualTo(1));
+            Assert.That(seq[0], Is.EqualTo(MatchFxPhase.LimpiaBurst));
+            Assert.That(ContainsPhase(seq, MatchFxPhase.Banner), Is.False);
+        }
+
+        [Test]
+        public void KindFromHold_MapsCorrectly()
+        {
+            Assert.That(MatchFxMath.KindFromHold(true), Is.EqualTo(MatchFxKind.SuperCaida));
+            Assert.That(MatchFxMath.KindFromHold(false), Is.EqualTo(MatchFxKind.Caida));
+        }
+
+        [Test]
+        public void BannerDuration_MatchesGmEightyFramesAt60Fps()
+        {
+            Assert.That(MatchFxMath.DefaultBannerDurationSec, Is.EqualTo(80f / 60f).Within(0.0001f));
+        }
+
+        [Test]
+        public void CaidaVfxSize_IsHalfOfGmNativeSprite()
+        {
+            float w, h;
+            MatchFxMath.CaidaVfxSize(0.5f, out w, out h);
+            Assert.That(w, Is.EqualTo(4849f * 0.5f).Within(0.01f));
+            Assert.That(h, Is.EqualTo(3179f * 0.5f).Within(0.01f));
+            Assert.That(w, Is.GreaterThan(MatchFxMath.RefWidth));
+        }
+
+        [Test]
+        public void BannerTitleFont_Is200On1080pCanvas()
+        {
+            Assert.That(MatchFxMath.BannerTitleFontSize(0.5f), Is.EqualTo(200f).Within(0.01f));
+        }
+
+        [Test]
+        public void LimpiaTitleFont_Is150On1080pCanvas()
+        {
+            Assert.That(MatchFxMath.LimpiaTitleFontSize(0.5f), Is.EqualTo(150f).Within(0.01f));
+        }
+
+        [Test]
+        public void DefaultCharacterIds_MatchGmContentInit()
+        {
+            Assert.That(MatchFxMath.DefaultCharacterIdForSeat(SeatId.Player), Is.EqualTo("player_default"));
+            Assert.That(MatchFxMath.DefaultCharacterIdForSeat(SeatId.Partner), Is.EqualTo("partner_default"));
+            Assert.That(MatchFxMath.DefaultCharacterIdForSeat(SeatId.RivalA), Is.EqualTo("rival_top_default"));
+            Assert.That(MatchFxMath.DefaultCharacterIdForSeat(SeatId.RivalB), Is.EqualTo("rival_bottom_default"));
+        }
+
+        [Test]
+        public void ResolveCharacterId_PlayerUsesRunOverride()
+        {
+            string id = MatchFxMath.ResolveCharacterId("player_default", "dante", SeatId.Player);
+            Assert.That(id, Is.EqualTo("dante"));
+        }
+
+        [Test]
+        public void ResolveCharacterId_NonPlayerIgnoresRunOverride()
+        {
+            string partner = MatchFxMath.ResolveCharacterId("partner_default", "dante", SeatId.Partner);
+            Assert.That(partner, Is.EqualTo("partner_default"));
+            string rival = MatchFxMath.ResolveCharacterId(null, "dante", SeatId.RivalA);
+            Assert.That(rival, Is.EqualTo("rival_top_default"));
+        }
+
+        [Test]
+        public void SeatAliasForCharacterId_MapsGmDefaults()
+        {
+            Assert.That(MatchFxMath.SeatAliasForCharacterId("player_default"), Is.EqualTo(SeatId.Player));
+            Assert.That(MatchFxMath.SeatAliasForCharacterId("partner_default"), Is.EqualTo(SeatId.Partner));
+            Assert.That(MatchFxMath.SeatAliasForCharacterId("rival_top_default"), Is.EqualTo(SeatId.RivalA));
+            Assert.That(MatchFxMath.SeatAliasForCharacterId("rival_bottom_default"), Is.EqualTo(SeatId.RivalB));
+            Assert.That(MatchFxMath.SeatAliasForCharacterId("dante").HasValue, Is.False);
+        }
+
+        [Test]
+        public void PortraitResolutionPath_ActingSeatOwnsBanner()
+        {
+            // Simula: compañero hace super caída → character_id partner_default → Seat.Partner.
+            SeatId actor = SeatId.Partner;
+            string characterId = MatchFxMath.ResolveCharacterId(null, "dante", actor);
+            Assert.That(characterId, Is.EqualTo("partner_default"));
+            Assert.That(MatchFxMath.SeatAliasForCharacterId(characterId), Is.EqualTo(SeatId.Partner));
+
+            // Jugador con run Dante → banner de Dante, no el genérico de asiento.
+            string playerId = MatchFxMath.ResolveCharacterId("player_default", "dante", SeatId.Player);
+            Assert.That(playerId, Is.EqualTo("dante"));
+            Assert.That(MatchFxMath.SeatAliasForCharacterId(playerId).HasValue, Is.False);
+        }
+
+        [Test]
+        public void FrameDuration_At30Fps_MatchesGmPlaybackSpeed()
+        {
+            Assert.That(MatchFxMath.FrameDurationSec(30f), Is.EqualTo(1f / 30f).Within(0.0001f));
+        }
+
+        [Test]
+        public void Titles_MatchGmI18nEs()
+        {
+            Assert.That(MatchFxMath.TitleSuperCaida, Is.EqualTo("¡SUPER CAÍDA!"));
+            Assert.That(MatchFxMath.TitleLimpia, Is.EqualTo("LIMPIA"));
+        }
+
+        private static bool ContainsPhase(IReadOnlyList<MatchFxPhase> seq, MatchFxPhase phase)
+        {
+            for (int i = 0; i < seq.Count; i++)
+            {
+                if (seq[i] == phase) return true;
+            }
+
+            return false;
+        }
+    }
+}
