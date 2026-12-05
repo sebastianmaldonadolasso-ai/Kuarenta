@@ -76,10 +76,10 @@ namespace Malandro.Presentation
         public float AngleLerpPerFrame = 0.1f;
         public float ArriveTablePx = 5f;
         public float ArriveHandPx = 13f;
-        public float CaptureStopDelaySec = 8f / 60f;
-        public float CaptureImpactDelaySec = 20f / 60f;
+        public float CaptureStopDelaySec = (8f / 60f) * 0.4f;
+        public float CaptureImpactDelaySec = (20f / 60f) * 0.4f;
         public Vector2 CaptureArriveOffsetGm = new Vector2(-14f, -12f);
-        public float DealStaggerDelaySec = 1.1f;
+        public float DealStaggerDelaySec = 1.1f * 0.4f;
 
         [Header("Origen de lanzamiento (GM obj_cartamesa / obtenerOrigenFallback)")]
         [Tooltip("Escala inicial del vuelo (GM image_xscale 0.9 → 1 al llegar).")]
@@ -122,19 +122,25 @@ namespace Malandro.Presentation
         [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
         public bool FxBeforeCaptureMotion = true;
 
-        [Header("Ritmo / pausas entre jugadas")]
-        [Tooltip("Pausa tras resolver animación/FX antes del siguiente jugador (default 2 s).")]
-        public float TurnPauseSeconds = 2f;
+        [Header("Ritmo / pausas entre jugadas (−60% vs defaults previos; editables)")]
+        [Tooltip("Pausa tras resolver animación/FX antes del siguiente jugador (default 0.8 s).")]
+        public float TurnPauseSeconds = 0.8f;
         [Tooltip("Pausa extra tras caída/supercaída.")]
-        public float TurnPauseExtraKnockdownSec = 0.35f;
+        public float TurnPauseExtraKnockdownSec = 0.14f;
         [Tooltip("Pausa extra tras limpia.")]
-        public float TurnPauseExtraLimpiaSec = 0.5f;
-        [Tooltip("Pausa en cada parada de recolección (GM delay_parada 8/60).")]
-        public float CaptureStopPauseSec = 8f / 60f;
-        [Tooltip("Pausa tras recoger todo, antes de volar al cartón (GM impacto 20/60).")]
-        public float CaptureImpactPauseSec = 20f / 60f;
+        public float TurnPauseExtraLimpiaSec = 0.2f;
+        [Tooltip("Pausa en cada parada de recolección (antes 8/60, ahora ×0.4).")]
+        public float CaptureStopPauseSec = (8f / 60f) * 0.4f;
+        [Tooltip("Pausa tras recoger todo, antes de volar al cartón (antes 20/60, ahora ×0.4).")]
+        public float CaptureImpactPauseSec = (20f / 60f) * 0.4f;
         [Tooltip("Si resolving/pausa de presentación supera este tiempo, se libera con warning (0 = off).")]
         public float ResolvingWatchdogSeconds = 20f;
+
+        [Header("Retratos / tint de turno")]
+        [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]
+        public float PortraitDimFactor = 0.5f;
+        [Tooltip("Segundos de transición suave al iluminar/oscurecer el retrato.")]
+        public float PortraitTintSeconds = 0.12f;
 
         [Header("Shake de mesa (GM obj_bk_mesa, al recibir caída)")]
         public bool TableShakeEnabled = true;
