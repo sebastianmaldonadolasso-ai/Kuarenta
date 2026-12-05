@@ -76,3 +76,9 @@ MonoBehaviour:
   FxLimpiaParticleScaleMax: 0.52
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
+  FxBeforeCaptureMotion: 1
+  TableShakeEnabled: 1
+  TableShakeIntensityGm: 14
+  TableShakeDurationSec: 0.3
+  TableShakeSuperIntensityGm: 28
+  TableShakeSuperDurationSec: 0.45

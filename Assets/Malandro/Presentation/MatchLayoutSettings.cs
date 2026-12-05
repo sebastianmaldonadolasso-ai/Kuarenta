@@ -116,6 +116,19 @@ namespace Malandro.Presentation
         public bool FxBannerOnNormalCaida = false;
         [Tooltip("Orden: SuperCaída = Banner→Impact; Caída = Impact; Limpia = Burst. Editable vía prefab/overlay.")]
         public bool FxRespectGmSequenceOrder = true;
+        [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
+        public bool FxBeforeCaptureMotion = true;
+
+        [Header("Shake de mesa (GM obj_bk_mesa, al recibir caída)")]
+        public bool TableShakeEnabled = true;
+        [Tooltip("Amplitud caída normal en px GM (14). ×GmScale en canvas.")]
+        public float TableShakeIntensityGm = 14f;
+        [Tooltip("Duración caída normal (GM room_speed×0.3).")]
+        public float TableShakeDurationSec = 0.3f;
+        [Tooltip("Amplitud super caída en px GM (28).")]
+        public float TableShakeSuperIntensityGm = 28f;
+        [Tooltip("Duración super caída (GM room_speed×0.45).")]
+        public float TableShakeSuperDurationSec = 0.45f;
 
         public float CardSize { get { return CardSpriteGm * GmScale; } }
         public float HandSpacing { get { return HandSpacingGm * GmScale; } }
