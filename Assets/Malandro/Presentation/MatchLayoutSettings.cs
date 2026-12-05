@@ -1,3 +1,4 @@
+using Malandro.Core;
 using UnityEngine;
 
 namespace Malandro.Presentation
@@ -31,10 +32,19 @@ namespace Malandro.Presentation
         public float TableSelectScaleHovered = 0.06f;
         public float ButtonHoverScale = 1.06f;
 
-        [Header("Mesa jitter (GM ox/oy ±8; asiento ±10° — vuelo llega al ángulo final)")]
+        [Header("Mesa asiento visual (solo presentación)")]
+        [Tooltip("Libre = cualquier punto interior de la caja 3×3. Slot = ancla al índice lógico + jitter GM.")]
+        public TableCardPlaceMode TablePlaceMode = TableCardPlaceMode.FreeInBox;
+        [Tooltip("Si false: centro (Libre) o slot sin offset (Slot), ángulo 0.")]
         public bool TableJitterEnabled = true;
+        [Tooltip("Solo modo SlotWithJitter (GM ±8 room px → ×GmScale en vista).")]
         public float TableJitterOffsetGm = 8f;
-        public float TableJitterAngleDeg = 10f;
+        [Tooltip("Ángulo máximo al azar (±). Recomendado 10–15°.")]
+        public float TablePlaceAngleDeg = 12.5f;
+        [Tooltip("Margen extra (GM) más allá de la media-carta para no salir del recuadro.")]
+        public float TablePlaceMarginGm = 24f;
+        [Tooltip("Candidatos al elegir posición libre (elige el más separado del resto).")]
+        public int TablePlaceAttempts = 10;
         [Tooltip("0 = no determinista. ≠0 fija la semilla al cargar (tests / replay).")]
         public int TableJitterSeed = 0;
 

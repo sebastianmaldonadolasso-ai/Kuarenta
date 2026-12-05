@@ -1,33 +1,35 @@
+using System.Collections.Generic;
 using Malandro.Core;
 using NUnit.Framework;
 
 namespace Malandro.Tests
 {
     /// <summary>
-    /// Paridad GM de jitter de mesa (animarCartaAMesa ±8; obj_cartamesa Create ±10°)
-    /// y determinismo con semilla inyectable.
+    /// Asiento visual de mesa: FreeInBox (caja completa) y SlotWithJitter (GM ±8),
+    /// con semilla inyectable y separación entre candidatos.
     /// </summary>
     public sealed class TableCardJitterTests
     {
         [Test]
-        public void Disabled_ReturnsZero()
+        public void SlotJitter_Disabled_ReturnsZero()
         {
             TableCardJitterRng rng = new TableCardJitterRng(42);
-            TableCardJitter j = rng.Next(8f, 10f, enabled: false);
-            Assert.That(j.OffsetXGm, Is.EqualTo(0f));
-            Assert.That(j.OffsetYGm, Is.EqualTo(0f));
+            TableCardVisualPose j = rng.NextSlotJitter(8f, 10f, enabled: false, arrivalOrder: 1);
+            Assert.That(j.LocalX, Is.EqualTo(0f));
+            Assert.That(j.LocalY, Is.EqualTo(0f));
             Assert.That(j.AngleDeg, Is.EqualTo(0f));
+            Assert.That(j.ArrivalOrder, Is.EqualTo(1));
         }
 
         [Test]
-        public void Next_StaysWithinGmRanges()
+        public void SlotJitter_StaysWithinGmRanges()
         {
             TableCardJitterRng rng = new TableCardJitterRng(7);
             for (int i = 0; i < 200; i++)
             {
-                TableCardJitter j = rng.Next(8f, 10f, enabled: true);
-                Assert.That(j.OffsetXGm, Is.InRange(-8f, 8f));
-                Assert.That(j.OffsetYGm, Is.InRange(-8f, 8f));
+                TableCardVisualPose j = rng.NextSlotJitter(8f, 10f, enabled: true, arrivalOrder: i);
+                Assert.That(j.LocalX, Is.InRange(-8f, 8f));
+                Assert.That(j.LocalY, Is.InRange(-8f, 8f));
                 Assert.That(j.AngleDeg, Is.InRange(-10f, 10f));
             }
         }
@@ -39,37 +41,94 @@ namespace Malandro.Tests
             TableCardJitterRng b = new TableCardJitterRng(12345);
             for (int i = 0; i < 20; i++)
             {
-                TableCardJitter ja = a.Next(8f, 10f, true);
-                TableCardJitter jb = b.Next(8f, 10f, true);
-                Assert.That(ja.OffsetXGm, Is.EqualTo(jb.OffsetXGm));
-                Assert.That(ja.OffsetYGm, Is.EqualTo(jb.OffsetYGm));
+                TableCardVisualPose ja = a.NextSlotJitter(8f, 12.5f, true, i);
+                TableCardVisualPose jb = b.NextSlotJitter(8f, 12.5f, true, i);
+                Assert.That(ja.LocalX, Is.EqualTo(jb.LocalX));
+                Assert.That(ja.LocalY, Is.EqualTo(jb.LocalY));
                 Assert.That(ja.AngleDeg, Is.EqualTo(jb.AngleDeg));
             }
+        }
+
+        [Test]
+        public void FreeInBox_StaysInsideUsableExtents()
+        {
+            float halfW;
+            float halfH;
+            TableCardJitterRng.UsableHalfExtents(725f, 725f, 225f, 12f, out halfW, out halfH);
+            Assert.That(halfW, Is.GreaterThan(50f));
+            Assert.That(halfH, Is.GreaterThan(50f));
+
+            TableCardJitterRng rng = new TableCardJitterRng(3);
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>();
+            for (int i = 0; i < 40; i++)
+            {
+                TableCardVisualPose p = rng.ChooseFreeInBox(halfW, halfH, 12.5f, 10, occupied, i + 1, true);
+                Assert.That(TableCardJitterRng.IsInsideBox(p.LocalX, p.LocalY, halfW, halfH), Is.True);
+                Assert.That(p.AngleDeg, Is.InRange(-12.5f, 12.5f));
+                occupied.Add(p);
+            }
+        }
+
+        [Test]
+        public void FreeInBox_DoesNotDependOnSlotIndex()
+        {
+            // La API Free no recibe grid index: varias cartas no caen en centros de celda 3×3.
+            float spacing = 250f;
+            float[] slotCentersX = { -spacing, 0f, spacing, -spacing, 0f, spacing, -spacing, 0f, spacing };
+            float[] slotCentersY = { spacing, spacing, spacing, 0f, 0f, 0f, -spacing, -spacing, -spacing };
+
+            TableCardJitterRng rng = new TableCardJitterRng(4242);
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>();
+            int onSlotCenter = 0;
+            for (int i = 0; i < 9; i++)
+            {
+                TableCardVisualPose p = rng.ChooseFreeInBox(300f, 300f, 12.5f, 10, occupied, i + 1, true);
+                occupied.Add(p);
+                for (int s = 0; s < 9; s++)
+                {
+                    float dx = p.LocalX - slotCentersX[s];
+                    float dy = p.LocalY - slotCentersY[s];
+                    if (dx * dx + dy * dy < 1f) onSlotCenter++;
+                }
+            }
+            Assert.That(onSlotCenter, Is.EqualTo(0), "Ninguna pose libre debe coincidir con el centro exacto de un slot 3×3");
+        }
+
+        [Test]
+        public void FreeInBox_PrefersSeparationFromOccupied()
+        {
+            TableCardJitterRng rng = new TableCardJitterRng(2026);
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>
+            {
+                new TableCardVisualPose { LocalX = 0f, LocalY = 0f, AngleDeg = 0f, ArrivalOrder = 1 }
+            };
+
+            // Un solo candidato cerca del origen vs varios intentos: con attempts>1
+            // debe alejarse del (0,0) en promedio más que attempts=1 con mala suerte.
+            TableCardVisualPose spread = rng.ChooseFreeInBox(180f, 180f, 12f, 24, occupied, 2, true);
+            float distSq = spread.LocalX * spread.LocalX + spread.LocalY * spread.LocalY;
+            Assert.That(distSq, Is.GreaterThan(1f), "Debe preferir candidatos lejos del ocupado en (0,0)");
+            Assert.That(TableCardJitterRng.IsInsideBox(spread.LocalX, spread.LocalY, 180f, 180f));
         }
 
         [Test]
         public void Reseed_RestartsSequence()
         {
             TableCardJitterRng rng = new TableCardJitterRng(99);
-            TableCardJitter first = rng.Next(8f, 10f, true);
-            rng.Next(8f, 10f, true);
+            List<TableCardVisualPose> empty = new List<TableCardVisualPose>();
+            TableCardVisualPose first = rng.ChooseFreeInBox(100f, 100f, 10f, 5, empty, 1, true);
+            rng.ChooseFreeInBox(100f, 100f, 10f, 5, empty, 2, true);
             rng.Reseed(99);
-            TableCardJitter again = rng.Next(8f, 10f, true);
-            Assert.That(again.OffsetXGm, Is.EqualTo(first.OffsetXGm));
-            Assert.That(again.OffsetYGm, Is.EqualTo(first.OffsetYGm));
+            TableCardVisualPose again = rng.ChooseFreeInBox(100f, 100f, 10f, 5, empty, 1, true);
+            Assert.That(again.LocalX, Is.EqualTo(first.LocalX));
+            Assert.That(again.LocalY, Is.EqualTo(first.LocalY));
             Assert.That(again.AngleDeg, Is.EqualTo(first.AngleDeg));
         }
 
         [Test]
-        public void UnityLocal_FlipsGmYAndScales()
+        public void DefaultMode_IsFreeInBox()
         {
-            // Misma conversión que MalandroMatchView.TableJitterLocal.
-            const float gmScale = 0.5f;
-            TableCardJitter j = new TableCardJitter { OffsetXGm = 8f, OffsetYGm = -4f, AngleDeg = 5f };
-            float ux = j.OffsetXGm * gmScale;
-            float uy = -j.OffsetYGm * gmScale;
-            Assert.That(ux, Is.EqualTo(4f).Within(0.0001f));
-            Assert.That(uy, Is.EqualTo(2f).Within(0.0001f));
+            Assert.That((int)TableCardPlaceMode.FreeInBox, Is.EqualTo(0));
         }
     }
 }

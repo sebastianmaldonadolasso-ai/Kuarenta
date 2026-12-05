@@ -28,9 +28,12 @@ MonoBehaviour:
   TableSelectLiftGm: -18
   TableSelectScaleHovered: 0.06
   ButtonHoverScale: 1.06
+  TablePlaceMode: 0
   TableJitterEnabled: 1
   TableJitterOffsetGm: 8
-  TableJitterAngleDeg: 10
+  TablePlaceAngleDeg: 12.5
+  TablePlaceMarginGm: 24
+  TablePlaceAttempts: 10
   TableJitterSeed: 0
   HoldPreviewSpeed: 0.9
   HoldPreviewLoopStart: 6

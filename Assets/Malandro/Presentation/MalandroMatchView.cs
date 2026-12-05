@@ -40,9 +40,12 @@ namespace Malandro.Presentation
         private float TableSelectLiftGm = -18f;
         private float TableSelectScaleHovered = 0.06f;
         private float ButtonHoverScale = 1.06f;
+        private TableCardPlaceMode TablePlaceMode = TableCardPlaceMode.FreeInBox;
         private bool TableJitterEnabled = true;
         private float TableJitterOffsetGm = 8f;
-        private float TableJitterAngleDeg = 10f;
+        private float TablePlaceAngleDeg = 12.5f;
+        private float TablePlaceMarginGm = 24f;
+        private int TablePlaceAttempts = 10;
         private int TableJitterSeed;
         private float HoldPreviewSpeed = 0.9f;
         private int HoldPreviewLoopStart = 6;
@@ -76,8 +79,9 @@ namespace Malandro.Presentation
         private readonly HashSet<Guid> hiddenFromTable = new HashSet<Guid>();
         private readonly Dictionary<Guid, Vector2> preservedHandPos = new Dictionary<Guid, Vector2>();
         private readonly Dictionary<Guid, float> preservedHandAngle = new Dictionary<Guid, float>();
-        private readonly Dictionary<Guid, TableCardJitter> tableJitters = new Dictionary<Guid, TableCardJitter>();
+        private readonly Dictionary<Guid, TableCardVisualPose> tablePoses = new Dictionary<Guid, TableCardVisualPose>();
         private TableCardJitterRng tableJitterRng = new TableCardJitterRng();
+        private int tableArrivalCounter;
 
         private bool paused;
         private bool resolving;
@@ -208,9 +212,12 @@ namespace Malandro.Presentation
             TableSelectLiftGm = layout.TableSelectLiftGm;
             TableSelectScaleHovered = layout.TableSelectScaleHovered;
             ButtonHoverScale = layout.ButtonHoverScale;
+            TablePlaceMode = layout.TablePlaceMode;
             TableJitterEnabled = layout.TableJitterEnabled;
             TableJitterOffsetGm = layout.TableJitterOffsetGm;
-            TableJitterAngleDeg = layout.TableJitterAngleDeg;
+            TablePlaceAngleDeg = layout.TablePlaceAngleDeg;
+            TablePlaceMarginGm = layout.TablePlaceMarginGm;
+            TablePlaceAttempts = layout.TablePlaceAttempts < 1 ? 1 : layout.TablePlaceAttempts;
             TableJitterSeed = layout.TableJitterSeed;
             if (TableJitterSeed != 0)
                 tableJitterRng = new TableCardJitterRng(TableJitterSeed);
@@ -979,13 +986,7 @@ namespace Malandro.Presentation
 
         private void RefreshTable()
         {
-            for (int i = 0; i < tableSlots.Length; i++)
-            {
-                RectTransform slot = tableSlots[i];
-                if (slot == null) continue;
-                for (int c = slot.childCount - 1; c >= 0; c--)
-                    Destroy(slot.GetChild(c).gameObject);
-            }
+            ClearTableCardVisuals();
 
             List<Card> cards = simulation.State.Table;
             HashSet<Guid> highlighted = new HashSet<Guid>();
@@ -998,108 +999,228 @@ namespace Malandro.Presentation
 
             float cardSize = CardSpriteGm * GmScale;
             float lift = -TableSelectLiftGm * GmScale;
+            bool free = TablePlaceMode == TableCardPlaceMode.FreeInBox;
+            Transform freeParent = free && tableGrid != null ? tableGrid : null;
 
+            // Asegurar poses y ordenar por llegada (última encima).
+            List<Card> drawOrder = new List<Card>(cards.Count);
             for (int i = 0; i < cards.Count; i++)
             {
                 Card card = cards[i];
-                int slotIndex = card.GridIndex.HasValue ? card.GridIndex.Value : (i % CaptureRules.TableSlotCount);
-                if (slotIndex < 0 || slotIndex >= tableSlots.Length) slotIndex = i % CaptureRules.TableSlotCount;
-                RectTransform slot = tableSlots[slotIndex];
-                if (slot == null) continue;
+                GetOrCreateTablePose(card);
+                drawOrder.Add(card);
+            }
+            drawOrder.Sort((a, b) =>
+            {
+                int oa = tablePoses.ContainsKey(a.Id) ? tablePoses[a.Id].ArrivalOrder : 0;
+                int ob = tablePoses.ContainsKey(b.Id) ? tablePoses[b.Id].ArrivalOrder : 0;
+                return oa.CompareTo(ob);
+            });
 
+            for (int i = 0; i < drawOrder.Count; i++)
+            {
+                Card card = drawOrder[i];
                 if (hiddenFromTable.Contains(card.Id)) continue;
 
+                TableCardVisualPose pose = GetOrCreateTablePose(card);
                 bool selected = highlighted.Contains(card.Id);
                 float size = cardSize * (selected ? (1f + TableSelectScaleHovered) : 1f);
-                TableCardJitter jitter = GetOrCreateTableJitter(card.Id);
-                Vector2 local = TableJitterLocal(jitter);
-                if (selected) local.y += lift;
 
-                GameObject cardGo;
-                if (tableCardPrefab != null)
+                Transform parent;
+                Vector2 local;
+                if (free)
                 {
-                    cardGo = Instantiate(tableCardPrefab, slot);
-                    cardGo.name = "Table card " + card.ShortName;
+                    if (freeParent == null) continue;
+                    parent = freeParent;
+                    local = new Vector2(pose.LocalX, pose.LocalY);
+                    if (selected) local.y += lift;
                 }
                 else
                 {
-                    cardGo = new GameObject("Table card " + card.ShortName, typeof(RectTransform));
-                    cardGo.transform.SetParent(slot, false);
-                    RectTransform fallbackRoot = cardGo.GetComponent<RectTransform>();
-                    fallbackRoot.anchorMin = fallbackRoot.anchorMax = fallbackRoot.pivot = new Vector2(0.5f, 0.5f);
-                    CreateRect(fallbackRoot, "Shadow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0.5f, 0.5f), TableShadowOffset, new Vector2(size, size))
-                        .gameObject.AddComponent<Image>();
-                    CreateRect(fallbackRoot, "Face", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size))
-                        .gameObject.AddComponent<Image>();
+                    int slotIndex = card.GridIndex.HasValue ? card.GridIndex.Value : (i % CaptureRules.TableSlotCount);
+                    if (slotIndex < 0 || slotIndex >= tableSlots.Length) slotIndex = i % CaptureRules.TableSlotCount;
+                    RectTransform slot = tableSlots[slotIndex];
+                    if (slot == null) continue;
+                    parent = slot;
+                    // Slot mode: pose Local* están en px GM; convertir a Unity (Y↑).
+                    local = new Vector2(pose.LocalX * GmScale, -pose.LocalY * GmScale);
+                    if (selected) local.y += lift;
                 }
 
+                GameObject cardGo = SpawnTableCardVisual(parent, card, size);
                 RectTransform root = cardGo.GetComponent<RectTransform>();
                 root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
                 root.anchoredPosition = local;
-                root.localRotation = Quaternion.Euler(0f, 0f, jitter.AngleDeg);
+                root.localRotation = Quaternion.Euler(0f, 0f, pose.AngleDeg);
                 root.sizeDelta = new Vector2(size, size);
+                root.SetAsLastSibling();
 
-                Sprite faceSprite = art != null ? art.GetFace(card) : null;
-                Transform shadowT = root.Find("Shadow");
-                Transform faceT = root.Find("Face");
-                Image shadowImg = shadowT != null ? shadowT.GetComponent<Image>() : null;
-                Image image = faceT != null ? faceT.GetComponent<Image>() : null;
-                if (shadowImg != null)
-                {
-                    shadowImg.sprite = faceSprite;
-                    shadowImg.color = Color.black;
-                    shadowImg.preserveAspect = true;
-                    shadowImg.raycastTarget = false;
-                    RectTransform shadowRect = shadowImg.rectTransform;
-                    shadowRect.sizeDelta = new Vector2(size, size);
-                    shadowRect.anchoredPosition = TableShadowOffset;
-                }
-                if (image != null)
-                {
-                    image.sprite = faceSprite;
-                    image.preserveAspect = true;
-                    image.raycastTarget = false;
-                    if (image.sprite == null) image.color = Ivory;
-                    image.rectTransform.sizeDelta = new Vector2(size, size);
-                    if (selected)
-                    {
-                        Outline outline = image.gameObject.AddComponent<Outline>();
-                        outline.effectColor = pressOptions[chooseIndex].IsKnockdown ? Red : Gold;
-                        outline.effectDistance = new Vector2(4, 4);
-                    }
-                }
+                ApplyTableCardFace(root, card, size, selected);
             }
 
-            PruneTableJitters(cards);
+            PruneTablePoses(cards);
         }
 
-        private TableCardJitter GetOrCreateTableJitter(Guid cardId)
+        private void ClearTableCardVisuals()
         {
-            TableCardJitter existing;
-            if (tableJitters.TryGetValue(cardId, out existing))
+            for (int i = 0; i < tableSlots.Length; i++)
+            {
+                RectTransform slot = tableSlots[i];
+                if (slot == null) continue;
+                for (int c = slot.childCount - 1; c >= 0; c--)
+                    Destroy(slot.GetChild(c).gameObject);
+            }
+
+            if (tableGrid == null) return;
+            for (int i = tableGrid.childCount - 1; i >= 0; i--)
+            {
+                Transform child = tableGrid.GetChild(i);
+                if (IsTableSlotTransform(child)) continue;
+                Destroy(child.gameObject);
+            }
+        }
+
+        private bool IsTableSlotTransform(Transform t)
+        {
+            if (t == null || tableSlots == null) return false;
+            for (int i = 0; i < tableSlots.Length; i++)
+                if (tableSlots[i] == t) return true;
+            return false;
+        }
+
+        private GameObject SpawnTableCardVisual(Transform parent, Card card, float size)
+        {
+            GameObject cardGo;
+            if (tableCardPrefab != null)
+            {
+                cardGo = Instantiate(tableCardPrefab, parent);
+                cardGo.name = "Table card " + card.ShortName;
+            }
+            else
+            {
+                cardGo = new GameObject("Table card " + card.ShortName, typeof(RectTransform));
+                cardGo.transform.SetParent(parent, false);
+                RectTransform fallbackRoot = cardGo.GetComponent<RectTransform>();
+                fallbackRoot.anchorMin = fallbackRoot.anchorMax = fallbackRoot.pivot = new Vector2(0.5f, 0.5f);
+                CreateRect(fallbackRoot, "Shadow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), TableShadowOffset, new Vector2(size, size))
+                    .gameObject.AddComponent<Image>();
+                CreateRect(fallbackRoot, "Face", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size))
+                    .gameObject.AddComponent<Image>();
+            }
+            return cardGo;
+        }
+
+        private void ApplyTableCardFace(RectTransform root, Card card, float size, bool selected)
+        {
+            Sprite faceSprite = art != null ? art.GetFace(card) : null;
+            Transform shadowT = root.Find("Shadow");
+            Transform faceT = root.Find("Face");
+            Image shadowImg = shadowT != null ? shadowT.GetComponent<Image>() : null;
+            Image image = faceT != null ? faceT.GetComponent<Image>() : null;
+            if (shadowImg != null)
+            {
+                shadowImg.sprite = faceSprite;
+                shadowImg.color = Color.black;
+                shadowImg.preserveAspect = true;
+                shadowImg.raycastTarget = false;
+                RectTransform shadowRect = shadowImg.rectTransform;
+                shadowRect.sizeDelta = new Vector2(size, size);
+                shadowRect.anchoredPosition = TableShadowOffset;
+            }
+            if (image != null)
+            {
+                image.sprite = faceSprite;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                if (image.sprite == null) image.color = Ivory;
+                image.rectTransform.sizeDelta = new Vector2(size, size);
+                if (selected)
+                {
+                    Outline outline = image.gameObject.AddComponent<Outline>();
+                    outline.effectColor = pressOptions[chooseIndex].IsKnockdown ? Red : Gold;
+                    outline.effectDistance = new Vector2(4, 4);
+                }
+            }
+        }
+
+        private TableCardVisualPose GetOrCreateTablePose(Card card)
+        {
+            TableCardVisualPose existing;
+            if (tablePoses.TryGetValue(card.Id, out existing))
                 return existing;
-            TableCardJitter created = tableJitterRng.Next(TableJitterOffsetGm, TableJitterAngleDeg, TableJitterEnabled);
-            tableJitters[cardId] = created;
+
+            tableArrivalCounter++;
+            int arrival = tableArrivalCounter;
+            TableCardVisualPose created;
+            if (TablePlaceMode == TableCardPlaceMode.FreeInBox)
+                created = CreateFreeTablePose(card.Id, arrival);
+            else
+            {
+                float offset = TableJitterOffsetGm;
+                created = tableJitterRng.NextSlotJitter(offset, TablePlaceAngleDeg, TableJitterEnabled, arrival);
+            }
+            tablePoses[card.Id] = created;
             return created;
         }
 
-        private Vector2 TableJitterLocal(TableCardJitter jitter)
+        private TableCardVisualPose CreateFreeTablePose(Guid selfId, int arrival)
         {
-            // GM room Y↓ → Unity UI Y↑.
-            return new Vector2(jitter.OffsetXGm * GmScale, -jitter.OffsetYGm * GmScale);
+            float cardSize = CardSpriteGm * GmScale;
+            float boxW;
+            float boxH;
+            if (tableGrid != null)
+            {
+                boxW = tableGrid.rect.width;
+                boxH = tableGrid.rect.height;
+            }
+            else
+            {
+                float spacing = MesaSpacingGm * GmScale;
+                float grid = spacing * 2f + cardSize;
+                boxW = grid;
+                boxH = grid;
+            }
+
+            float halfW;
+            float halfH;
+            TableCardJitterRng.UsableHalfExtents(boxW, boxH, cardSize, TablePlaceMarginGm * GmScale, out halfW, out halfH);
+
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>();
+            foreach (KeyValuePair<Guid, TableCardVisualPose> kv in tablePoses)
+            {
+                if (kv.Key == selfId) continue;
+                occupied.Add(kv.Value);
+            }
+
+            return tableJitterRng.ChooseFreeInBox(
+                halfW, halfH, TablePlaceAngleDeg, TablePlaceAttempts, occupied, arrival, TableJitterEnabled);
         }
 
         private Vector2 TableCardCanvas(Guid cardId, int gridIndex)
         {
+            TableCardVisualPose pose;
+            if (!tablePoses.TryGetValue(cardId, out pose))
+            {
+                // Fallback: crear sin Card (solo id) vía stub — no debería pasar en vuelo normal.
+                pose = TableCardVisualPose.Zero;
+            }
+
+            if (TablePlaceMode == TableCardPlaceMode.FreeInBox)
+            {
+                if (tableGrid == null) return TableSlotCanvas(gridIndex);
+                Vector3 world = tableGrid.TransformPoint(new Vector3(pose.LocalX, pose.LocalY, 0f));
+                return (Vector2)canvasRoot.InverseTransformPoint(world);
+            }
+
             Vector2 slot = TableSlotCanvas(gridIndex);
-            return slot + TableJitterLocal(GetOrCreateTableJitter(cardId));
+            return slot + new Vector2(pose.LocalX * GmScale, -pose.LocalY * GmScale);
         }
 
-        private void PruneTableJitters(List<Card> tableCards)
+        private void PruneTablePoses(List<Card> tableCards)
         {
-            if (tableJitters.Count == 0) return;
+            if (tablePoses.Count == 0) return;
             HashSet<Guid> live = new HashSet<Guid>();
             if (tableCards != null)
             {
@@ -1107,7 +1228,7 @@ namespace Malandro.Presentation
                     live.Add(tableCards[i].Id);
             }
             List<Guid> remove = null;
-            foreach (KeyValuePair<Guid, TableCardJitter> kv in tableJitters)
+            foreach (KeyValuePair<Guid, TableCardVisualPose> kv in tablePoses)
             {
                 if (live.Contains(kv.Key)) continue;
                 if (remove == null) remove = new List<Guid>();
@@ -1115,15 +1236,16 @@ namespace Malandro.Presentation
             }
             if (remove == null) return;
             for (int i = 0; i < remove.Count; i++)
-                tableJitters.Remove(remove[i]);
+                tablePoses.Remove(remove[i]);
         }
 
-        /// <summary>Inyecta semilla determinista (EditMode / replay). Limpia jitter cacheados.</summary>
+        /// <summary>Inyecta semilla determinista (EditMode / replay). Limpia poses cacheadas.</summary>
         public void SetTableJitterSeed(int seed)
         {
             TableJitterSeed = seed;
             tableJitterRng = new TableCardJitterRng(seed);
-            tableJitters.Clear();
+            tablePoses.Clear();
+            tableArrivalCounter = 0;
         }
 
         private void RefreshHand(MatchInputMode mode)
@@ -1340,7 +1462,8 @@ namespace Malandro.Presentation
             motionDelayCallback = null;
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
-            tableJitters.Clear();
+            tablePoses.Clear();
+            tableArrivalCounter = 0;
             if (flightLayer != null) flightLayer.DestroyAll();
             resolving = false;
             simulation.StartNewMatch();
@@ -1390,13 +1513,15 @@ namespace Malandro.Presentation
                     Card c = table[i];
                     if (map.ContainsKey(c.Id)) continue;
                     int slotIndex = c.GridIndex.HasValue ? c.GridIndex.Value : (i % CaptureRules.TableSlotCount);
-                    if (slotIndex < 0 || slotIndex >= tableSlots.Length || tableSlots[slotIndex] == null) continue;
-                    TableCardJitter jitter = GetOrCreateTableJitter(c.Id);
+                    if (TablePlaceMode == TableCardPlaceMode.SlotWithJitter
+                        && (slotIndex < 0 || slotIndex >= tableSlots.Length || tableSlots[slotIndex] == null))
+                        continue;
+                    TableCardVisualPose tablePose = GetOrCreateTablePose(c);
                     map[c.Id] = new CardPose
                     {
                         Id = c.Id,
                         CanvasPos = TableCardCanvas(c.Id, slotIndex),
-                        Angle = jitter.AngleDeg,
+                        Angle = tablePose.AngleDeg,
                         Sprite = art != null ? art.GetFace(c) : null,
                         GridIndex = c.GridIndex
                     };
@@ -1585,9 +1710,9 @@ namespace Malandro.Presentation
             }
 
             int slot = played.GridIndex.HasValue ? played.GridIndex.Value : 0;
-            TableCardJitter jitter = GetOrCreateTableJitter(played.Id);
+            TableCardVisualPose tablePose = GetOrCreateTablePose(played);
             Vector2 dest = TableCardCanvas(played.Id, slot);
-            float destAngle = jitter.AngleDeg;
+            float destAngle = tablePose.AngleDeg;
             hiddenFromHand.Add(played.Id);
             hiddenFromTable.Add(played.Id);
             BeginMotion();
