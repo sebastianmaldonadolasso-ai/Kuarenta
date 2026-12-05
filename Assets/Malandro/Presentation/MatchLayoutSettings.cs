@@ -123,12 +123,18 @@ namespace Malandro.Presentation
         public bool FxBeforeCaptureMotion = true;
 
         [Header("Ritmo / pausas entre jugadas (−60% vs defaults previos; editables)")]
-        [Tooltip("Pausa tras resolver animación/FX antes del siguiente jugador (default 0.8 s).")]
+        [Tooltip("Pausa tras jugadas normales (sin captura/FX) antes del siguiente jugador (default 0.8 s).")]
         public float TurnPauseSeconds = 0.8f;
-        [Tooltip("Pausa extra tras caída/supercaída.")]
+        [Tooltip("Legacy: extra pequeño tras caída (preferir PostCaptureTurnPauseSeconds).")]
         public float TurnPauseExtraKnockdownSec = 0.14f;
-        [Tooltip("Pausa extra tras limpia.")]
+        [Tooltip("Legacy: extra pequeño tras limpia (preferir PostLimpiaTurnPauseSeconds).")]
         public float TurnPauseExtraLimpiaSec = 0.2f;
+        [Tooltip("Pausa DESPUÉS de VFX+recolección+cartón (caída). Cuenta desde el fin real de la secuencia.")]
+        public float PostCaptureTurnPauseSeconds = 1.6f;
+        [Tooltip("Pausa tras secuencia de super caída (ligeramente mayor).")]
+        public float PostSuperCaptureTurnPauseSeconds = 1.9f;
+        [Tooltip("Pausa tras limpia (mesa vacía + FX limpia).")]
+        public float PostLimpiaTurnPauseSeconds = 1.8f;
         [Tooltip("Pausa en cada parada de recolección (antes 8/60, ahora ×0.4).")]
         public float CaptureStopPauseSec = (8f / 60f) * 0.4f;
         [Tooltip("Pausa tras recoger todo, antes de volar al cartón (antes 20/60, ahora ×0.4).")]

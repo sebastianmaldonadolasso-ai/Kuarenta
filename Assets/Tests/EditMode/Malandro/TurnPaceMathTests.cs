@@ -61,5 +61,42 @@ namespace Malandro.Tests
         {
             Assert.That(TurnPaceMath.GmDefaultCpuDelaySec, Is.EqualTo(50f / 60f).Within(0.0001f));
         }
+
+        [Test]
+        public void ResolveAfterSequencePause_UsesPostCaptureNotShortTurnPause()
+        {
+            float pause = TurnPaceMath.ResolveAfterSequencePause(
+                hadKnockdown: true,
+                hadSuperKnockdown: false,
+                hadLimpia: false,
+                normalTurnPauseSec: 0.8f,
+                postCaptureSec: 1.6f,
+                postSuperSec: 1.9f,
+                postLimpiaSec: 1.8f);
+            Assert.That(pause, Is.EqualTo(1.6f).Within(0.0001f));
+            Assert.That(pause, Is.GreaterThan(0.8f));
+        }
+
+        [Test]
+        public void ResolveAfterSequencePause_SuperAndLimpiaPreferLonger()
+        {
+            Assert.That(
+                TurnPaceMath.ResolveAfterSequencePause(true, true, false, 0.8f, 1.6f, 1.9f, 1.8f),
+                Is.EqualTo(1.9f).Within(0.0001f));
+            Assert.That(
+                TurnPaceMath.ResolveAfterSequencePause(true, false, true, 0.8f, 1.6f, 1.9f, 1.8f),
+                Is.EqualTo(1.8f).Within(0.0001f));
+            Assert.That(
+                TurnPaceMath.ResolveAfterSequencePause(false, false, false, 0.8f, 1.6f, 1.9f, 1.8f),
+                Is.EqualTo(0.8f).Within(0.0001f));
+        }
+
+        [Test]
+        public void PostSequenceDefaults_MatchChosenBreathingRoom()
+        {
+            Assert.That(TurnPaceMath.DefaultPostCaptureTurnPauseSec, Is.EqualTo(1.6f));
+            Assert.That(TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec, Is.EqualTo(1.9f));
+            Assert.That(TurnPaceMath.DefaultPostLimpiaTurnPauseSec, Is.EqualTo(1.8f));
+        }
     }
 }

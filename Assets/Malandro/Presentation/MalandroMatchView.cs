@@ -63,6 +63,9 @@ namespace Malandro.Presentation
         private float TurnPauseSeconds = TurnPaceMath.DefaultTurnPauseSec;
         private float TurnPauseExtraKnockdownSec = TurnPaceMath.DefaultExtraAfterKnockdownSec;
         private float TurnPauseExtraLimpiaSec = TurnPaceMath.DefaultExtraAfterLimpiaSec;
+        private float PostCaptureTurnPauseSeconds = TurnPaceMath.DefaultPostCaptureTurnPauseSec;
+        private float PostSuperCaptureTurnPauseSeconds = TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec;
+        private float PostLimpiaTurnPauseSeconds = TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
         private float CaptureStopPauseSec = TurnPaceMath.DefaultCaptureStopPauseSec;
         private float CaptureImpactPauseSec = TurnPaceMath.DefaultCaptureImpactPauseSec;
         private float DealStaggerDelaySec = TurnPaceMath.DefaultDealStaggerSec;
@@ -110,6 +113,7 @@ namespace Malandro.Presentation
         /// <summary>Limpia diferida hasta mesa vacía / fin del vuelo (orden GM distinto a caída).</summary>
         private bool deferredLimpiaFx;
         private bool lastPlayHadKnockdownFx;
+        private bool lastPlayHadSuperKnockdownFx;
         private bool lastPlayHadLimpiaFx;
         private float turnPauseTimer;
         private float resolvingWatchdogSec = PresentationResolveGate.DefaultWatchdogSec;
@@ -288,6 +292,15 @@ namespace Malandro.Presentation
             TurnPauseSeconds = layout.TurnPauseSeconds;
             TurnPauseExtraKnockdownSec = layout.TurnPauseExtraKnockdownSec;
             TurnPauseExtraLimpiaSec = layout.TurnPauseExtraLimpiaSec;
+            PostCaptureTurnPauseSeconds = layout.PostCaptureTurnPauseSeconds > 0f
+                ? layout.PostCaptureTurnPauseSeconds
+                : TurnPaceMath.DefaultPostCaptureTurnPauseSec;
+            PostSuperCaptureTurnPauseSeconds = layout.PostSuperCaptureTurnPauseSeconds > 0f
+                ? layout.PostSuperCaptureTurnPauseSeconds
+                : TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec;
+            PostLimpiaTurnPauseSeconds = layout.PostLimpiaTurnPauseSeconds > 0f
+                ? layout.PostLimpiaTurnPauseSeconds
+                : TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
             resolvingWatchdogSec = layout.ResolvingWatchdogSeconds > 0f
                 ? layout.ResolvingWatchdogSeconds
                 : PresentationResolveGate.DefaultWatchdogSec;
@@ -1734,6 +1747,7 @@ namespace Malandro.Presentation
             tableShakeIntensity = 0f;
             turnPauseTimer = 0f;
             lastPlayHadKnockdownFx = false;
+            lastPlayHadSuperKnockdownFx = false;
             lastPlayHadLimpiaFx = false;
             deferredLimpiaFx = false;
             deferredCaptureMotion = null;
@@ -2010,14 +2024,18 @@ namespace Malandro.Presentation
 
         private void BeginTurnPause()
         {
-            float extra = TurnPaceMath.ExtraForResolvedPlay(
+            // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
+            turnPauseTimer = TurnPaceMath.ResolveAfterSequencePause(
                 lastPlayHadKnockdownFx,
+                lastPlayHadSuperKnockdownFx,
                 lastPlayHadLimpiaFx,
-                TurnPauseExtraKnockdownSec,
-                TurnPauseExtraLimpiaSec);
+                TurnPauseSeconds,
+                PostCaptureTurnPauseSeconds,
+                PostSuperCaptureTurnPauseSeconds,
+                PostLimpiaTurnPauseSeconds);
             lastPlayHadKnockdownFx = false;
+            lastPlayHadSuperKnockdownFx = false;
             lastPlayHadLimpiaFx = false;
-            turnPauseTimer = TurnPaceMath.ResolvePauseSec(TurnPauseSeconds, extra);
             RefreshUI();
             RefreshSeats();
             if (!TurnPaceMath.BlocksNextPlay(false, turnPauseTimer))
@@ -2464,6 +2482,7 @@ namespace Malandro.Presentation
                             QueueKnockdownFx(bannerSeat, true);
                             playedKnockdownFx = true;
                             lastPlayHadKnockdownFx = true;
+                            lastPlayHadSuperKnockdownFx = true;
                             queuedFx = true;
                         }
                         else if (!playedKnockdownFx && ev.Message != null
@@ -2472,6 +2491,7 @@ namespace Malandro.Presentation
                             QueueKnockdownFx(bannerSeat, false);
                             playedKnockdownFx = true;
                             lastPlayHadKnockdownFx = true;
+                            lastPlayHadSuperKnockdownFx = false;
                             queuedFx = true;
                         }
                         else if (!playedLimpiaFx && ev.Message != null
