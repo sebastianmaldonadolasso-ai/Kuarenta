@@ -59,13 +59,13 @@ namespace Malandro.Presentation
         }
 
         public void Spawn(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, float targetAngle,
-            Action onArrive, float lerp = CardMotionMath.MoveLerpPerFrame, float arriveEps = CardMotionMath.ArriveTablePx)
+            Action onArrive, float lerp = -1f, float arriveEps = -1f)
         {
             Flight f = CreateFlight(sprite, canvasPos, angle);
             f.Target = target;
             f.TargetAngle = targetAngle;
-            f.Lerp = lerp;
-            f.ArriveEps = arriveEps;
+            f.Lerp = lerp < 0f ? CardMotionMath.MoveLerpPerFrame : lerp;
+            f.ArriveEps = arriveEps < 0f ? CardMotionMath.ArriveTablePx : arriveEps;
             f.OnArrive = onArrive;
             flights.Add(f);
         }
