@@ -67,18 +67,30 @@ namespace Malandro.Editor
             library.BannerRivalB = LoadSprite("Assets/Art/VFX/Banners/banner_rival_b.png");
             library.BannerGeneric = LoadSprite("Assets/Art/VFX/Banners/banner_caida_generic.png");
 
+            library.FrameAlly = LoadSprite("Assets/Art/UI/Hud/SeatFrames/frame_ally.png");
+            library.FrameRival = LoadSprite("Assets/Art/UI/Hud/SeatFrames/frame_rival.png");
+            library.ArrowAlly = LoadSprite("Assets/Art/UI/Hud/SeatFrames/arrow_ally.png");
+            library.ArrowRival = LoadSprite("Assets/Art/UI/Hud/SeatFrames/arrow_rival.png");
+            library.LightAlly = LoadSprite("Assets/Art/UI/Hud/SeatFrames/light_ally.png");
+            library.LightRival = LoadSprite("Assets/Art/UI/Hud/SeatFrames/light_rival.png");
+            library.ThinkBubble = LoadSprite("Assets/Art/UI/Hud/SeatFrames/bubble_think.png");
+
             library.Player = LoadCharacter(
                 "Assets/Art/Characters/Player", "Jugador",
-                Malandro.Core.MatchFxMath.IdPlayerDefault, library.BannerPlayer);
+                Malandro.Core.MatchFxMath.IdPlayerDefault, library.BannerPlayer,
+                library.FrameAlly, library.ArrowAlly, library.LightAlly);
             library.Partner = LoadCharacter(
                 "Assets/Art/Characters/Partner", "Compañero",
-                Malandro.Core.MatchFxMath.IdPartnerDefault, library.BannerPartner);
+                Malandro.Core.MatchFxMath.IdPartnerDefault, library.BannerPartner,
+                library.FrameAlly, library.ArrowAlly, library.LightAlly);
             library.RivalA = LoadCharacter(
                 "Assets/Art/Characters/RivalA", "Rival A",
-                Malandro.Core.MatchFxMath.IdRivalTopDefault, library.BannerRivalA);
+                Malandro.Core.MatchFxMath.IdRivalTopDefault, library.BannerRivalA,
+                library.FrameRival, library.ArrowRival, library.LightRival);
             library.RivalB = LoadCharacter(
                 "Assets/Art/Characters/RivalB", "Rival B",
-                Malandro.Core.MatchFxMath.IdRivalBottomDefault, library.BannerRivalB);
+                Malandro.Core.MatchFxMath.IdRivalBottomDefault, library.BannerRivalB,
+                library.FrameRival, library.ArrowRival, library.LightRival);
 
             library.VfxCaida = LoadSpritesInFolder("Assets/Art/VFX/Caida");
             library.VfxSuperCaida = LoadSpritesInFolder("Assets/Art/VFX/SuperCaida");
@@ -105,12 +117,16 @@ namespace Malandro.Editor
         }
 
         private static CharacterArtSet LoadCharacter(
-            string folder, string label, string characterId, Sprite knockdownBanner)
+            string folder, string label, string characterId, Sprite knockdownBanner,
+            Sprite panelBack, Sprite panelArrow, Sprite panelLight)
         {
             CharacterArtSet set = new CharacterArtSet();
             set.DisplayLabel = label;
             set.CharacterId = characterId;
             set.KnockdownBanner = knockdownBanner;
+            set.PanelBack = panelBack;
+            set.PanelArrow = panelArrow;
+            set.PanelLight = panelLight;
             set.Panel = LoadSprite(folder + "/panel.png");
             if (set.Panel == null) set.Panel = LoadSprite(folder + "/normal.png");
             set.PanelHold = LoadSprite(folder + "/panel_hold.png");

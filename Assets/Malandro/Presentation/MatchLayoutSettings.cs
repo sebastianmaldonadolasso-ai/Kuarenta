@@ -122,6 +122,18 @@ namespace Malandro.Presentation
         [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
         public bool FxBeforeCaptureMotion = true;
 
+        [Header("Ritmo / pausas entre jugadas")]
+        [Tooltip("Pausa tras resolver animación/FX antes del siguiente jugador (default 2 s).")]
+        public float TurnPauseSeconds = 2f;
+        [Tooltip("Pausa extra tras caída/supercaída.")]
+        public float TurnPauseExtraKnockdownSec = 0.35f;
+        [Tooltip("Pausa extra tras limpia.")]
+        public float TurnPauseExtraLimpiaSec = 0.5f;
+        [Tooltip("Pausa en cada parada de recolección (GM delay_parada 8/60).")]
+        public float CaptureStopPauseSec = 8f / 60f;
+        [Tooltip("Pausa tras recoger todo, antes de volar al cartón (GM impacto 20/60).")]
+        public float CaptureImpactPauseSec = 20f / 60f;
+
         [Header("Shake de mesa (GM obj_bk_mesa, al recibir caída)")]
         public bool TableShakeEnabled = true;
         [Tooltip("Amplitud caída normal en px GM (14). ×GmScale en canvas.")]

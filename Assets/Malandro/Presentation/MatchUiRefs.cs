@@ -27,6 +27,16 @@ namespace Malandro.Presentation
         public Image PartnerPortrait;
         public Image RivalAPortrait;
         public Image RivalBPortrait;
+        [Tooltip("Marcos de color (ch_*_back). Opcional: se crean en runtime si faltan.")]
+        public Image PartnerFrame;
+        public Image RivalAFrame;
+        public Image RivalBFrame;
+        public Image PartnerArrow;
+        public Image RivalAArrow;
+        public Image RivalBArrow;
+        public Image PartnerThinkBubble;
+        public Image RivalAThinkBubble;
+        public Image RivalBThinkBubble;
 
         [Header("Orígenes de lanzamiento (editables)")]
         [Tooltip("Jugador: por defecto cerca de la mano. CPU/compañero: cerca del panel.")]

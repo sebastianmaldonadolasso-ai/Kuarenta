@@ -78,6 +78,11 @@ MonoBehaviour:
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
   FxBeforeCaptureMotion: 1
+  TurnPauseSeconds: 2
+  TurnPauseExtraKnockdownSec: 0.35
+  TurnPauseExtraLimpiaSec: 0.5
+  CaptureStopPauseSec: 0.13333334
+  CaptureImpactPauseSec: 0.33333334
   TableShakeEnabled: 1
   TableShakeIntensityGm: 14
   TableShakeDurationSec: 0.3

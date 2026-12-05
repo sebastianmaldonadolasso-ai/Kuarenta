@@ -11,6 +11,12 @@ namespace Malandro.Presentation
         public string CharacterId;
         public Sprite Panel;
         public Sprite PanelHold;
+        [Tooltip("Marco/caja de color detrás del retrato (ch_*_back).")]
+        public Sprite PanelBack;
+        [Tooltip("Flecha hacia la mesa (ch_*_arrow).")]
+        public Sprite PanelArrow;
+        [Tooltip("Luz/resalte de turno (ch_*_l).")]
+        public Sprite PanelLight;
         [Tooltip("Capa de retrato full-bleed del banner de super caída (spr_caida_banner_*).")]
         public Sprite KnockdownBanner;
         public string DisplayLabel;
@@ -92,6 +98,15 @@ namespace Malandro.Presentation
         public CharacterBannerEntry[] CharacterBanners;
         [Tooltip("Si la run elige personaje del jugador, poner su character_id aquí.")]
         public string RunPlayerCharacterId;
+
+        [Header("Seat frames / think")]
+        public Sprite FrameAlly;
+        public Sprite FrameRival;
+        public Sprite ArrowAlly;
+        public Sprite ArrowRival;
+        public Sprite LightAlly;
+        public Sprite LightRival;
+        public Sprite ThinkBubble;
 
         [Header("SFX")]
         public AudioClip SfxCardPlay;
