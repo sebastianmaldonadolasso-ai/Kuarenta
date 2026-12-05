@@ -44,7 +44,14 @@ namespace Malandro.Presentation
         private const float HoldPreviewShakeAmountGm = 10f;
         // spr_card_hold origin (716,782) in 1222×1183 → UI pivot (from bottom-left) on half-res art.
         private static readonly Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
+        // spr_card_hold_cartaelegida origin (611,739) → half-res pivot.
+        private static readonly Vector2 HoldSelectedPivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
         private static readonly Vector2 HoldGlowSize = new Vector2(611f, 592f);
+        // GM hold_selected_anim_speed = 8 / room_speed → ~8 fps.
+        private const float HoldSelectedAnimSpeed = 8f / 60f;
+        // GM: hold a la derecha (((n-1)*0.5)+1.35)*spacing, y = cy-50, angle 0.
+        private const float HoldSlotOffsetExtra = 1.35f;
+        private const float HoldSlotLiftGm = 50f;
         // GM sombra mano: +10,+34 (Y↓); mesa: +2,+5.
         private static readonly Vector2 HandShadowOffset = new Vector2(10f * GmScale, -34f * GmScale);
         private static readonly Vector2 TableShadowOffset = new Vector2(2f * GmScale, -5f * GmScale);
@@ -116,6 +123,7 @@ namespace Malandro.Presentation
             public bool PreviewLooping;
             public bool FrontVisible;
             public float FrontShakeTimer;
+            public float SelectedAnimFrame;
             public Image GlowImage;
             public Image FrontImage;
             public Image ShadowImage;
@@ -438,13 +446,61 @@ namespace Malandro.Presentation
                 visual.Rect.anchoredPosition = new Vector2(visual.BaseX, visual.DisplayY);
                 visual.Rect.localScale = new Vector3(visual.DisplayScale, visual.DisplayScale, 1f);
                 visual.Rect.sizeDelta = new Vector2(cardSize, cardSize);
+                // Hold slot: angle fijo 0 (GM); el resto mantiene abanico.
+                if (visual.InHold)
+                    visual.Rect.localRotation = Quaternion.identity;
+                else
+                    visual.Rect.localRotation = Quaternion.Euler(0f, 0f, visual.Angle);
 
-                TickHoldPreview(visual, hover && !visual.Charging, holdPreviewEnabled, frameStep);
+                if (visual.InHold)
+                    TickHoldSelected(visual, frameStep);
+                else
+                    TickHoldPreview(visual, hover && !visual.Charging, holdPreviewEnabled, frameStep);
+            }
+        }
+
+        private void TickHoldSelected(HandCardVisual visual, float frameStep)
+        {
+            // GM es_hold: spr_card_hold_cartaelegida loop a 8 fps detrás de la cara a color normal.
+            Sprite[] frames = presentation != null ? presentation.HoldSelectedFrames : null;
+            if (frames == null || frames.Length == 0 || visual.GlowImage == null)
+            {
+                SetHoldPreviewVisible(visual, false, false);
+                return;
+            }
+
+            visual.SelectedAnimFrame += HoldSelectedAnimSpeed * frameStep;
+            if (visual.SelectedAnimFrame >= frames.Length)
+                visual.SelectedAnimFrame %= frames.Length;
+
+            int frameIndex = Mathf.Clamp(Mathf.FloorToInt(visual.SelectedAnimFrame), 0, frames.Length - 1);
+            SetHoldPreviewVisible(visual, true, false);
+            ConfigureHoldOverlayRect(visual.GlowRect, HoldSelectedPivot);
+            visual.GlowImage.sprite = frames[frameIndex];
+            visual.GlowImage.preserveAspect = false;
+            visual.GlowImage.color = Color.white;
+
+            if (visual.ShadowImage != null)
+            {
+                visual.ShadowImage.sprite = frames[frameIndex];
+                visual.ShadowImage.preserveAspect = false;
+                visual.ShadowImage.color = Color.black;
+                visual.ShadowRect.pivot = HoldSelectedPivot;
+                visual.ShadowRect.sizeDelta = HoldGlowSize;
+                visual.ShadowRect.anchoredPosition = HandShadowOffset;
+            }
+
+            // Cara a color pleno (sin gris ni badge HOLD).
+            if (visual.Image != null)
+            {
+                Color c = visual.Image.color;
+                visual.Image.color = new Color(c.r, c.g, c.b, 1f);
             }
         }
 
         private void TickHoldPreview(HandCardVisual visual, bool hover, bool enabled, float frameStep)
         {
+            visual.SelectedAnimFrame = 0f;
             // GM: hover + !es_hold + hold_preview setting → mostrar_hold_preview.
             bool wantPreview = enabled && hover && visual.Interactive && !visual.InHold && !visual.Charging
                                && presentation != null
@@ -508,9 +564,14 @@ namespace Malandro.Presentation
             bool holdAvailable = simulation != null && simulation.CanPlaceHold(SeatId.Player, visual.CardId);
             SetHoldPreviewVisible(visual, true, frontOn);
             if (visual.GlowImage != null)
+            {
+                ConfigureHoldOverlayRect(visual.GlowRect, HoldSpritePivot);
                 visual.GlowImage.sprite = presentation.HoldPreviewFrames[frameIndex];
+                visual.GlowImage.preserveAspect = false;
+            }
             if (visual.FrontImage != null)
             {
+                ConfigureHoldOverlayRect(visual.FrontRect, HoldSpritePivot);
                 visual.FrontImage.sprite = holdAvailable
                     ? presentation.HoldPreviewFront
                     : (presentation.HoldPreviewFrontUnavailable != null
@@ -600,7 +661,7 @@ namespace Malandro.Presentation
 
             GameObject glowGo = new GameObject("HoldGlow", typeof(RectTransform), typeof(Image));
             glowGo.transform.SetParent(visual.Rect, false);
-            visual.GlowRect = ConfigureHoldOverlayRect(glowGo.GetComponent<RectTransform>());
+            visual.GlowRect = ConfigureHoldOverlayRect(glowGo.GetComponent<RectTransform>(), HoldSpritePivot);
             visual.GlowImage = glowGo.GetComponent<Image>();
             visual.GlowImage.preserveAspect = false;
             visual.GlowImage.raycastTarget = false;
@@ -608,7 +669,7 @@ namespace Malandro.Presentation
 
             GameObject frontGo = new GameObject("HoldFront", typeof(RectTransform), typeof(Image));
             frontGo.transform.SetParent(visual.Rect, false);
-            visual.FrontRect = ConfigureHoldOverlayRect(frontGo.GetComponent<RectTransform>());
+            visual.FrontRect = ConfigureHoldOverlayRect(frontGo.GetComponent<RectTransform>(), HoldSpritePivot);
             visual.FrontImage = frontGo.GetComponent<Image>();
             visual.FrontImage.preserveAspect = false;
             visual.FrontImage.raycastTarget = false;
@@ -637,11 +698,12 @@ namespace Malandro.Presentation
             frontGo.transform.SetSiblingIndex(3);
         }
 
-        private static RectTransform ConfigureHoldOverlayRect(RectTransform rect)
+        private static RectTransform ConfigureHoldOverlayRect(RectTransform rect, Vector2 pivot)
         {
-            // Crítico: ancla en el centro de la carta; pivote = origen GM del spr_card_hold.
+            // Ancla al centro de la carta; pivote = origen GM del sprite de hold.
+            if (rect == null) return null;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = HoldSpritePivot;
+            rect.pivot = pivot;
             rect.sizeDelta = HoldGlowSize;
             rect.anchoredPosition = Vector2.zero;
             return rect;
@@ -1103,75 +1165,102 @@ namespace Malandro.Presentation
             int count = player.Hand.Count;
             if (count == 0) return;
 
-            // GM mostrarManoJugador: spacing=450, angle=-offset*2, cy+abs(offset)*20.
+            // GM mostrarManoJugador: cartas normales en abanico; en_hold separada a la derecha con llama.
             float cardSize = CardSpriteGm * GmScale;
             float spacing = HandSpacingGm * GmScale;
             float inactiveDrop = InactiveHandOffsetGm * GmScale;
 
+            List<Card> normals = new List<Card>();
+            Card holdCard = null;
             for (int i = 0; i < count; i++)
             {
-                Card card = player.Hand[i];
-                bool charging = pressCardId.HasValue && pressCardId.Value == card.Id;
-                bool canPlay = interactive && !(card.InHold && !card.HoldReady);
-                float offset = i - (count - 1) * 0.5f;
+                Card c = player.Hand[i];
+                if (c.InHold) holdCard = c;
+                else normals.Add(c);
+            }
+
+            int normalCount = normals.Count;
+            for (int i = 0; i < normalCount; i++)
+            {
+                Card card = normals[i];
+                float offset = i - (normalCount - 1) * 0.5f;
                 float x = offset * spacing;
                 float y = Mathf.Abs(offset) * (20f * GmScale) + (interactive ? 0f : -inactiveDrop);
                 float angle = -offset * 2f;
-
-                GameObject go = new GameObject("Card " + card.ShortName, typeof(RectTransform), typeof(Image), typeof(CardHandTag));
-                go.transform.SetParent(handContent, false);
-                RectTransform rect = go.GetComponent<RectTransform>();
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.sizeDelta = new Vector2(cardSize, cardSize);
-                rect.anchoredPosition = new Vector2(x, y);
-                rect.localRotation = Quaternion.Euler(0, 0, angle);
-
-                Image image = go.GetComponent<Image>();
-                image.sprite = art != null ? art.GetFace(card) : null;
-                image.preserveAspect = true;
-                image.raycastTarget = true;
-                if (image.sprite == null) image.color = Ivory;
-                if (!canPlay)
-                    image.color = new Color(image.color.r, image.color.g, image.color.b, 0.55f);
-                go.GetComponent<CardHandTag>().CardId = card.Id;
-
-                HandCardVisual visual = new HandCardVisual
-                {
-                    CardId = card.Id,
-                    Rect = rect,
-                    Image = image,
-                    BaseX = x,
-                    BaseY = y,
-                    Angle = angle,
-                    DisplayY = y,
-                    DisplayScale = 1f,
-                    Charging = charging,
-                    Interactive = canPlay,
-                    InHold = card.InHold,
-                    HoldReady = card.HoldReady
-                };
-                BuildHoldPreviewOverlays(visual);
-
-                if (charging && visual.Image != null)
-                {
-                    Outline outline = visual.Image.gameObject.AddComponent<Outline>();
-                    outline.effectColor = Gold;
-                    outline.effectDistance = new Vector2(4, 4);
-                }
-
-                if (card.InHold)
-                {
-                    CreatePanel(visual.Image.rectTransform, "Hold stripe", new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 36), new Color(0.04f, 0.12f, 0.10f, 0.9f));
-                    Text badge = AddText(visual.Image.rectTransform, "Hold badge",
-                        card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"),
-                        12, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0, 12), new Vector2(140, 24), FontStyle.Bold);
-                    badge.raycastTarget = false;
-                }
-
-                handVisuals.Add(visual);
+                handVisuals.Add(CreateHandCardVisual(card, x, y, angle, cardSize, interactive, false));
             }
+
+            if (holdCard != null)
+            {
+                float holdX;
+                float holdY;
+                if (normalCount > 0)
+                {
+                    // target_x = cx + (((cantidad-1)*0.5)+1.35)*spacing; base_target_y = cy-50.
+                    holdX = (((normalCount - 1) * 0.5f) + HoldSlotOffsetExtra) * spacing;
+                    holdY = HoldSlotLiftGm * GmScale + (interactive ? 0f : -inactiveDrop);
+                }
+                else
+                {
+                    holdX = 0f;
+                    holdY = interactive ? 0f : -inactiveDrop;
+                }
+
+                // Angle 0; jugable solo si HoldReady (GM hold_disponible).
+                handVisuals.Add(CreateHandCardVisual(holdCard, holdX, holdY, 0f, cardSize, interactive, true));
+            }
+        }
+
+        private HandCardVisual CreateHandCardVisual(Card card, float x, float y, float angle, float cardSize,
+            bool handInteractive, bool inHoldSlot)
+        {
+            bool charging = pressCardId.HasValue && pressCardId.Value == card.Id;
+            bool canPlay = handInteractive && !(card.InHold && !card.HoldReady);
+
+            GameObject go = new GameObject((inHoldSlot ? "Hold " : "Card ") + card.ShortName,
+                typeof(RectTransform), typeof(Image), typeof(CardHandTag));
+            go.transform.SetParent(handContent, false);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(cardSize, cardSize);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.localRotation = Quaternion.Euler(0, 0, angle);
+
+            Image image = go.GetComponent<Image>();
+            image.sprite = art != null ? art.GetFace(card) : null;
+            image.preserveAspect = true;
+            image.raycastTarget = true;
+            if (image.sprite == null) image.color = Ivory;
+            // Hold slot: color pleno (GM). Inactiva solo para cartas normales no jugables.
+            if (!canPlay && !inHoldSlot)
+                image.color = new Color(image.color.r, image.color.g, image.color.b, 0.55f);
+            go.GetComponent<CardHandTag>().CardId = card.Id;
+
+            HandCardVisual visual = new HandCardVisual
+            {
+                CardId = card.Id,
+                Rect = rect,
+                Image = image,
+                BaseX = x,
+                BaseY = y,
+                Angle = angle,
+                DisplayY = y,
+                DisplayScale = 1f,
+                Charging = charging,
+                Interactive = canPlay,
+                InHold = card.InHold,
+                HoldReady = card.HoldReady
+            };
+            BuildHoldPreviewOverlays(visual);
+
+            if (charging && visual.Image != null)
+            {
+                Outline outline = visual.Image.gameObject.AddComponent<Outline>();
+                outline.effectColor = Gold;
+                outline.effectDistance = new Vector2(4, 4);
+            }
+
+            return visual;
         }
 
         private void OnRestartPressed()
