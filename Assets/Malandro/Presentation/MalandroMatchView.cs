@@ -42,8 +42,12 @@ namespace Malandro.Presentation
         private const float HoldPreviewLoopSpeed = 5f / 60f;
         private const float HoldPreviewShakeDuration = 0.18f;
         private const float HoldPreviewShakeAmountGm = 10f;
-        private static readonly Vector2 HoldSpritePivot = new Vector2(716f / 1222f, (1183f - 782f) / 1183f);
+        // spr_card_hold origin (716,782) in 1222×1183 → UI pivot (from bottom-left) on half-res art.
+        private static readonly Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
         private static readonly Vector2 HoldGlowSize = new Vector2(611f, 592f);
+        // GM sombra mano: +10,+34 (Y↓); mesa: +2,+5.
+        private static readonly Vector2 HandShadowOffset = new Vector2(10f * GmScale, -34f * GmScale);
+        private static readonly Vector2 TableShadowOffset = new Vector2(2f * GmScale, -5f * GmScale);
 
         private static readonly Color Felt = Hex("#0C342D");
         private static readonly Color PanelDark = Hex("#102F29");
@@ -114,10 +118,12 @@ namespace Malandro.Presentation
             public float FrontShakeTimer;
             public Image GlowImage;
             public Image FrontImage;
+            public Image ShadowImage;
             public Text ThrowLabel;
             public Text HoldLabel;
             public RectTransform GlowRect;
             public RectTransform FrontRect;
+            public RectTransform ShadowRect;
             public RectTransform ThrowRect;
             public RectTransform HoldRect;
         }
@@ -521,7 +527,20 @@ namespace Malandro.Presentation
             float shakeY = Mathf.Cos(phase * 2.3f) * shakeAmt * 0.42f;
             if (visual.FrontRect != null)
                 visual.FrontRect.anchoredPosition = new Vector2(shakeX, shakeY);
-            UpdateHoldLabels(visual, shakeX, shakeY, holdAvailable);
+
+            // Sombra: con preview usa el frame del glow (GM); si no, la cara.
+            if (visual.ShadowImage != null)
+            {
+                bool glowOn = visual.GlowImage != null && visual.GlowImage.enabled && visual.GlowImage.sprite != null;
+                visual.ShadowImage.sprite = glowOn ? visual.GlowImage.sprite : visual.Image.sprite;
+                visual.ShadowImage.preserveAspect = !glowOn;
+                visual.ShadowRect.sizeDelta = glowOn ? HoldGlowSize : visual.Rect.sizeDelta;
+                visual.ShadowRect.pivot = glowOn ? HoldSpritePivot : new Vector2(0.5f, 0.5f);
+                visual.ShadowRect.anchoredPosition = HandShadowOffset;
+            }
+
+            if (visual.HoldLabel != null)
+                visual.HoldLabel.color = holdAvailable ? Color.black : new Color(0f, 0f, 0f, 0.45f);
         }
 
         private void SetHoldPreviewVisible(HandCardVisual visual, bool glow, bool front)
@@ -530,29 +549,19 @@ namespace Malandro.Presentation
             if (visual.FrontImage != null) visual.FrontImage.enabled = front;
             if (visual.ThrowLabel != null) visual.ThrowLabel.enabled = front;
             if (visual.HoldLabel != null) visual.HoldLabel.enabled = front;
-        }
-
-        private void UpdateHoldLabels(HandCardVisual visual, float shakeX, float shakeY, bool holdAvailable)
-        {
-            // GM drawHoldPreviewFrontLabel locales (×0.5 canvas): throw (118,-502) ang 52; hold (292,-334) ang 22.
-            if (visual.ThrowRect != null)
+            if (!glow && visual.ShadowImage != null && visual.Image != null)
             {
-                visual.ThrowRect.anchoredPosition = new Vector2(118f * GmScale + shakeX, 502f * GmScale + shakeY);
-                visual.ThrowRect.localRotation = Quaternion.Euler(0, 0, 52f);
-            }
-            if (visual.HoldRect != null)
-            {
-                visual.HoldRect.anchoredPosition = new Vector2(292f * GmScale + shakeX, 334f * GmScale + shakeY);
-                visual.HoldRect.localRotation = Quaternion.Euler(0, 0, 22f);
-                if (visual.HoldLabel != null)
-                    visual.HoldLabel.color = holdAvailable ? Color.black : new Color(0f, 0f, 0f, 0.45f);
+                visual.ShadowImage.sprite = visual.Image.sprite;
+                visual.ShadowRect.pivot = new Vector2(0.5f, 0.5f);
+                visual.ShadowRect.sizeDelta = visual.Rect.sizeDelta;
+                visual.ShadowRect.anchoredPosition = HandShadowOffset;
             }
         }
 
         private void BuildHoldPreviewOverlays(HandCardVisual visual)
         {
-            // Glow detrás de la cara: sibling 0; cara (Image del root) dibuja antes que hijos → glow como hermano debajo.
-            // Reparent: root sin Image; children Glow, Face, Front, Labels.
+            // Reparent: Shadow → Glow → Face → Front(+labels).
+            // Ancla al CENTRO de la carta (0.5,0.5); pivote del hold = origen GM.
             GameObject faceGo = new GameObject("Face", typeof(RectTransform), typeof(Image));
             faceGo.transform.SetParent(visual.Rect, false);
             RectTransform faceRect = faceGo.GetComponent<RectTransform>();
@@ -563,7 +572,6 @@ namespace Malandro.Presentation
             faceImage.preserveAspect = true;
             faceImage.raycastTarget = true;
 
-            // Mover CardHandTag / raycast al face; root Image se elimina.
             CardHandTag tag = visual.Rect.GetComponent<CardHandTag>();
             if (tag != null)
             {
@@ -577,47 +585,96 @@ namespace Malandro.Presentation
             rootImage.raycastTarget = false;
             visual.Image = faceImage;
 
+            GameObject shadowGo = new GameObject("Shadow", typeof(RectTransform), typeof(Image));
+            shadowGo.transform.SetParent(visual.Rect, false);
+            visual.ShadowRect = shadowGo.GetComponent<RectTransform>();
+            visual.ShadowRect.anchorMin = visual.ShadowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            visual.ShadowRect.pivot = new Vector2(0.5f, 0.5f);
+            visual.ShadowRect.sizeDelta = visual.Rect.sizeDelta;
+            visual.ShadowRect.anchoredPosition = HandShadowOffset;
+            visual.ShadowImage = shadowGo.GetComponent<Image>();
+            visual.ShadowImage.sprite = faceImage.sprite;
+            visual.ShadowImage.color = Color.black;
+            visual.ShadowImage.preserveAspect = true;
+            visual.ShadowImage.raycastTarget = false;
+
             GameObject glowGo = new GameObject("HoldGlow", typeof(RectTransform), typeof(Image));
             glowGo.transform.SetParent(visual.Rect, false);
-            glowGo.transform.SetAsFirstSibling();
-            visual.GlowRect = glowGo.GetComponent<RectTransform>();
-            visual.GlowRect.anchorMin = visual.GlowRect.anchorMax = visual.GlowRect.pivot = HoldSpritePivot;
-            visual.GlowRect.sizeDelta = HoldGlowSize;
-            visual.GlowRect.anchoredPosition = Vector2.zero;
+            visual.GlowRect = ConfigureHoldOverlayRect(glowGo.GetComponent<RectTransform>());
             visual.GlowImage = glowGo.GetComponent<Image>();
-            visual.GlowImage.preserveAspect = true;
+            visual.GlowImage.preserveAspect = false;
             visual.GlowImage.raycastTarget = false;
             visual.GlowImage.enabled = false;
 
             GameObject frontGo = new GameObject("HoldFront", typeof(RectTransform), typeof(Image));
             frontGo.transform.SetParent(visual.Rect, false);
-            visual.FrontRect = frontGo.GetComponent<RectTransform>();
-            visual.FrontRect.anchorMin = visual.FrontRect.anchorMax = visual.FrontRect.pivot = HoldSpritePivot;
-            visual.FrontRect.sizeDelta = HoldGlowSize;
-            visual.FrontRect.anchoredPosition = Vector2.zero;
+            visual.FrontRect = ConfigureHoldOverlayRect(frontGo.GetComponent<RectTransform>());
             visual.FrontImage = frontGo.GetComponent<Image>();
-            visual.FrontImage.preserveAspect = true;
+            visual.FrontImage.preserveAspect = false;
             visual.FrontImage.raycastTarget = false;
             visual.FrontImage.enabled = false;
 
-            visual.ThrowLabel = AddText(visual.Rect, "ThrowLabel", I18nStub.T("hold.preview.throw"), 28, Color.black,
-                TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(118f * GmScale, 502f * GmScale), new Vector2(296f * GmScale, 104f * GmScale), FontStyle.Bold);
+            // Textos hijos del front: mismos locales GM respecto al origen del sprite.
+            visual.ThrowLabel = CreateHoldBannerLabel(visual.FrontRect, "ThrowLabel",
+                I18nStub.T("hold.preview.throw"),
+                new Vector2(118f * GmScale, 502f * GmScale),
+                new Vector2(296f * GmScale, 104f * GmScale),
+                52f);
             visual.ThrowRect = visual.ThrowLabel.rectTransform;
-            visual.ThrowRect.localRotation = Quaternion.Euler(0, 0, 52f);
             visual.ThrowLabel.enabled = false;
 
-            visual.HoldLabel = AddText(visual.Rect, "HoldLabel", I18nStub.T("hold.preview.hold"), 28, Color.black,
-                TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(292f * GmScale, 334f * GmScale), new Vector2(470f * GmScale, 100f * GmScale), FontStyle.Bold);
+            visual.HoldLabel = CreateHoldBannerLabel(visual.FrontRect, "HoldLabel",
+                I18nStub.T("hold.preview.hold"),
+                new Vector2(292f * GmScale, 334f * GmScale),
+                new Vector2(470f * GmScale, 100f * GmScale),
+                22f);
             visual.HoldRect = visual.HoldLabel.rectTransform;
-            visual.HoldRect.localRotation = Quaternion.Euler(0, 0, 22f);
             visual.HoldLabel.enabled = false;
 
-            faceGo.transform.SetSiblingIndex(1);
-            frontGo.transform.SetSiblingIndex(2);
-            visual.ThrowRect.SetAsLastSibling();
-            visual.HoldRect.SetAsLastSibling();
+            shadowGo.transform.SetSiblingIndex(0);
+            glowGo.transform.SetSiblingIndex(1);
+            faceGo.transform.SetSiblingIndex(2);
+            frontGo.transform.SetSiblingIndex(3);
+        }
+
+        private static RectTransform ConfigureHoldOverlayRect(RectTransform rect)
+        {
+            // Crítico: ancla en el centro de la carta; pivote = origen GM del spr_card_hold.
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = HoldSpritePivot;
+            rect.sizeDelta = HoldGlowSize;
+            rect.anchoredPosition = Vector2.zero;
+            return rect;
+        }
+
+        private Text CreateHoldBannerLabel(RectTransform parent, string name, string value,
+            Vector2 localPos, Vector2 boxSize, float angleDeg)
+        {
+            // Ancla en el pivote del front (= origen GM); el texto rota con el banner.
+            // GM drawHoldPreviewFrontLabel: escala para caber en caja local ×1.15 (clamp 0.22–1.65).
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = HoldSpritePivot;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = boxSize;
+            rect.anchoredPosition = localPos;
+            rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+            Text text = go.AddComponent<Text>();
+            text.font = uiFont;
+            // GM MENU_UI_FONT_PX=38; best-fit hasta caja×1.65 como drawHoldPreviewFrontLabel.
+            text.fontSize = 38;
+            text.fontStyle = FontStyle.Normal;
+            text.color = Color.black;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.text = value;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 8;
+            text.resizeTextMaxSize = Mathf.RoundToInt(Mathf.Max(boxSize.y * 1.65f, 48f));
+            return text;
         }
 
         private void BuildUI()
@@ -981,17 +1038,31 @@ namespace Malandro.Presentation
                 bool selected = highlighted.Contains(card.Id);
                 float size = cardSize * (selected ? (1f + TableSelectScaleHovered) : 1f);
                 float y = selected ? lift : 0f;
-                RectTransform rect = CreateRect(slot, "Table card " + card.ShortName,
+                RectTransform root = CreateRect(slot, "Table card " + card.ShortName,
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                     new Vector2(0, y), new Vector2(size, size));
-                Image image = rect.gameObject.AddComponent<Image>();
-                image.sprite = art != null ? art.GetFace(card) : null;
+
+                // obj_cartamesa: sombra negra offset (+2,+5) Y↓ antes de la cara.
+                RectTransform shadowRect = CreateRect(root, "Shadow",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    TableShadowOffset, new Vector2(size, size));
+                Image shadowImg = shadowRect.gameObject.AddComponent<Image>();
+                shadowImg.sprite = art != null ? art.GetFace(card) : null;
+                shadowImg.color = Color.black;
+                shadowImg.preserveAspect = true;
+                shadowImg.raycastTarget = false;
+
+                RectTransform faceRect = CreateRect(root, "Face",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(size, size));
+                Image image = faceRect.gameObject.AddComponent<Image>();
+                image.sprite = shadowImg.sprite;
                 image.preserveAspect = true;
                 image.raycastTarget = false;
                 if (image.sprite == null) image.color = Ivory;
                 if (selected)
                 {
-                    Outline outline = rect.gameObject.AddComponent<Outline>();
+                    Outline outline = faceRect.gameObject.AddComponent<Outline>();
                     outline.effectColor = pressOptions[chooseIndex].IsKnockdown ? Red : Gold;
                     outline.effectDistance = new Vector2(4, 4);
                 }
