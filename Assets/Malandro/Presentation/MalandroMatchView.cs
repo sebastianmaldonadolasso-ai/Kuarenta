@@ -53,6 +53,12 @@ namespace Malandro.Presentation
         private Vector2 ThrowFallbackPartner = new Vector2(-860f, 0f);
         private Vector2 ThrowFallbackRivalA = new Vector2(860f, 180f);
         private Vector2 ThrowFallbackRivalB = new Vector2(860f, -40f);
+        private bool FxBeforeCaptureMotion = true;
+        private bool TableShakeEnabled = true;
+        private float TableShakeIntensityGm = 14f;
+        private float TableShakeDurationSec = 0.3f;
+        private float TableShakeSuperIntensityGm = 28f;
+        private float TableShakeSuperDurationSec = 0.45f;
         private float HoldPreviewSpeed = 0.9f;
         private int HoldPreviewLoopStart = 6;
         private float HoldPreviewLoopSpeed = 5f / 60f;
@@ -88,6 +94,14 @@ namespace Malandro.Presentation
         private readonly Dictionary<Guid, TableCardVisualPose> tablePoses = new Dictionary<Guid, TableCardVisualPose>();
         private TableCardJitterRng tableJitterRng = new TableCardJitterRng();
         private int tableArrivalCounter;
+        /// <summary>Captura diferida hasta que terminen FX de caída/limpia (orden GM).</summary>
+        private System.Action deferredCaptureMotion;
+        private float tableShakeTimer;
+        private float tableShakeDuration = 0.3f;
+        private float tableShakeIntensity;
+        private Vector2 arenaTableBasePos;
+        private Vector2 tableGridBasePos;
+        private bool tableShakeBasesCached;
 
         private bool paused;
         private bool resolving;
@@ -157,6 +171,8 @@ namespace Malandro.Presentation
             public bool FrontVisible;
             public float FrontShakeTimer;
             public float SelectedAnimFrame;
+            /// <summary>True mientras TickHoldSelected dejó el glow de flama encendido.</summary>
+            public bool HoldSelectedActive;
             public Image GlowImage;
             public Image FrontImage;
             public Image ShadowImage;
@@ -232,6 +248,12 @@ namespace Malandro.Presentation
             ThrowFallbackPartner = layout.ThrowFallbackPartner;
             ThrowFallbackRivalA = layout.ThrowFallbackRivalA;
             ThrowFallbackRivalB = layout.ThrowFallbackRivalB;
+            FxBeforeCaptureMotion = layout.FxBeforeCaptureMotion;
+            TableShakeEnabled = layout.TableShakeEnabled;
+            TableShakeIntensityGm = layout.TableShakeIntensityGm;
+            TableShakeDurationSec = layout.TableShakeDurationSec;
+            TableShakeSuperIntensityGm = layout.TableShakeSuperIntensityGm;
+            TableShakeSuperDurationSec = layout.TableShakeSuperDurationSec;
             if (TableJitterSeed != 0)
                 tableJitterRng = new TableCardJitterRng(TableJitterSeed);
             else
@@ -376,6 +398,7 @@ namespace Malandro.Presentation
         {
             TickMotionDelay();
             if (flightLayer != null) flightLayer.Tick(Time.deltaTime);
+            TickTableShake();
             UpdateCursor();
             TickHandHover();
             HandleKeyboard();
@@ -659,7 +682,12 @@ namespace Malandro.Presentation
                 if (visual.InHold)
                     TickHoldSelected(visual, frameStep);
                 else
+                {
+                    // Si salió de hold, apagar flama aunque PreviewActive sea false (bug dos llamas).
+                    if (visual.HoldSelectedActive)
+                        ClearHoldSelectedVisual(visual);
                     TickHoldPreview(visual, hover && !visual.Charging, holdPreviewEnabled, frameStep);
+                }
             }
         }
 
@@ -679,6 +707,7 @@ namespace Malandro.Presentation
 
             int frameIndex = Mathf.Clamp(Mathf.FloorToInt(visual.SelectedAnimFrame), 0, frames.Length - 1);
             SetHoldPreviewVisible(visual, true, false);
+            visual.HoldSelectedActive = true;
             ConfigureHoldOverlayRect(visual.GlowRect, HoldSelectedPivot);
             visual.GlowImage.sprite = frames[frameIndex];
             visual.GlowImage.preserveAspect = false;
@@ -699,6 +728,27 @@ namespace Malandro.Presentation
             {
                 Color c = visual.Image.color;
                 visual.Image.color = new Color(c.r, c.g, c.b, 1f);
+            }
+        }
+
+        private void ClearHoldSelectedVisual(HandCardVisual visual)
+        {
+            if (visual == null) return;
+            visual.HoldSelectedActive = false;
+            visual.SelectedAnimFrame = 0f;
+            SetHoldPreviewVisible(visual, false, false);
+            if (visual.ShadowImage != null && visual.Image != null)
+            {
+                visual.ShadowImage.sprite = visual.Image.sprite;
+                visual.ShadowImage.preserveAspect = true;
+                visual.ShadowImage.color = Color.black;
+                if (visual.ShadowRect != null)
+                {
+                    float cardSize = CardSpriteGm * GmScale;
+                    visual.ShadowRect.pivot = new Vector2(0.5f, 0.5f);
+                    visual.ShadowRect.sizeDelta = new Vector2(cardSize, cardSize);
+                    visual.ShadowRect.anchoredPosition = HandShadowOffset;
+                }
             }
         }
 
@@ -1285,18 +1335,9 @@ namespace Malandro.Presentation
                 fp.Append(c.Id).Append(':').Append(c.InHold ? 'H' : 'N').Append(c.HoldReady ? 'R' : '_').Append(';');
             }
             string nextFp = fp.ToString();
-            if (nextFp == handFingerprint && handVisuals.Count == player.Hand.Count)
-            {
-                for (int i = 0; i < handVisuals.Count; i++)
-                {
-                    Card card = player.Hand[i];
-                    handVisuals[i].Interactive = interactive && !(card.InHold && !card.HoldReady);
-                    handVisuals[i].Charging = pressCardId.HasValue && pressCardId.Value == handVisuals[i].CardId;
-                    handVisuals[i].InHold = card.InHold;
-                    handVisuals[i].HoldReady = card.HoldReady;
-                }
+            if (nextFp == handFingerprint && handVisuals.Count == player.Hand.Count
+                && TrySyncHandVisualsByCardId(player, interactive))
                 return;
-            }
 
             // Preservar poses para lerp de reacomodo (GM move_speed 0.2).
             preservedHandPos.Clear();
@@ -1348,6 +1389,67 @@ namespace Malandro.Presentation
                 float holdY = slot.y + (interactive ? 0f : -inactiveDrop);
                 handVisuals.Add(CreateHandCardVisual(holdCard, slot.x, holdY, 0f, cardSize, interactive, true));
             }
+        }
+
+        /// <summary>
+        /// Fast-path: empareja por CardId (el abanico no sigue el orden de Hand).
+        /// Evita que otra carta herede InHold por índice y deje dos llamas.
+        /// </summary>
+        private bool TrySyncHandVisualsByCardId(SeatState player, bool interactive)
+        {
+            if (player == null || handVisuals.Count != player.Hand.Count) return false;
+
+            Guid[] visualIds = new Guid[handVisuals.Count];
+            bool[] visualHold = new bool[handVisuals.Count];
+            Guid[] handIds = new Guid[player.Hand.Count];
+            bool[] handHold = new bool[player.Hand.Count];
+            for (int i = 0; i < handVisuals.Count; i++)
+                visualIds[i] = handVisuals[i].CardId;
+            for (int i = 0; i < player.Hand.Count; i++)
+            {
+                handIds[i] = player.Hand[i].Id;
+                handHold[i] = player.Hand[i].InHold;
+            }
+
+            // Todas las cartas de la mano deben existir en visuals (mismo conjunto).
+            for (int h = 0; h < handIds.Length; h++)
+            {
+                bool found = false;
+                for (int v = 0; v < visualIds.Length; v++)
+                {
+                    if (visualIds[v] == handIds[h]) { found = true; break; }
+                }
+                if (!found) return false;
+            }
+
+            int holdFlames = HandHoldVisualMath.ApplyHoldFlagsByCardId(visualIds, visualHold, handIds, handHold);
+            if (!HandHoldVisualMath.IsValidHoldFlameCount(holdFlames))
+                return false;
+
+            for (int i = 0; i < handVisuals.Count; i++)
+            {
+                HandCardVisual visual = handVisuals[i];
+                Card card = null;
+                for (int h = 0; h < player.Hand.Count; h++)
+                {
+                    if (player.Hand[h].Id == visual.CardId)
+                    {
+                        card = player.Hand[h];
+                        break;
+                    }
+                }
+                if (card == null) return false;
+
+                bool wasHold = visual.InHold;
+                visual.Interactive = interactive && !(card.InHold && !card.HoldReady);
+                visual.Charging = pressCardId.HasValue && pressCardId.Value == visual.CardId;
+                visual.InHold = visualHold[i];
+                visual.HoldReady = card.HoldReady;
+                if (wasHold && !visual.InHold)
+                    ClearHoldSelectedVisual(visual);
+            }
+
+            return true;
         }
 
         private HandCardVisual CreateHandCardVisual(Card card, float x, float y, float angle, float cardSize,
@@ -1483,10 +1585,14 @@ namespace Malandro.Presentation
             motionRunning = false;
             motionDelay = 0f;
             motionDelayCallback = null;
+            deferredCaptureMotion = null;
+            pendingFx.Clear();
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
             tablePoses.Clear();
             tableArrivalCounter = 0;
+            tableShakeTimer = 0f;
+            tableShakeIntensity = 0f;
             if (flightLayer != null) flightLayer.DestroyAll();
             resolving = false;
             simulation.StartNewMatch();
@@ -1611,7 +1717,17 @@ namespace Malandro.Presentation
             }
             if (capture)
             {
-                QueueCaptureMotion(before, InferActingTeam(events), actor);
+                TeamId team = InferActingTeam(events);
+                // GM: FX de caída/limpia antes de que aparezca la carta y vuele al cartón.
+                bool waitFx = FxBeforeCaptureMotion && MatchFxMath.CaptureWaitsForFx(pendingFx.Count > 0);
+                if (waitFx)
+                {
+                    deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor);
+                    PumpFxQueue();
+                    return true;
+                }
+
+                QueueCaptureMotion(before, team, actor);
                 return true;
             }
             if (deal)
@@ -1979,6 +2095,8 @@ namespace Malandro.Presentation
                         break;
                     case "DamageDealt":
                         if (sfx != null) sfx.PlayDamage();
+                        if (TableShakeMath.ShouldShakeForPlayerDamage(ev.Message))
+                            TriggerTableShake(TableShakeMath.IsSuperCaidaDamage(ev.Message));
                         if (!playedKnockdownFx && ev.Message != null
                             && ev.Message.IndexOf("supercaída", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
@@ -2058,9 +2176,82 @@ namespace Malandro.Presentation
 
         private void OnFxFinished()
         {
+            if (pendingFx.Count > 0)
+            {
+                resolving = false;
+                PumpFxQueue();
+                return;
+            }
+
+            // Tras FX de caída/limpia: recién entonces el vuelo de cartas (orden GM).
+            if (deferredCaptureMotion != null)
+            {
+                System.Action capture = deferredCaptureMotion;
+                deferredCaptureMotion = null;
+                resolving = true;
+                capture();
+                return;
+            }
+
             resolving = false;
-            if (pendingFx.Count > 0) PumpFxQueue();
-            else RefreshUI();
+            RefreshUI();
+        }
+
+        private void CacheTableShakeBases()
+        {
+            if (tableShakeBasesCached) return;
+            if (arenaTable != null)
+                arenaTableBasePos = arenaTable.rectTransform.anchoredPosition;
+            if (tableGrid != null)
+                tableGridBasePos = tableGrid.anchoredPosition;
+            tableShakeBasesCached = true;
+        }
+
+        private void TriggerTableShake(bool superCaida)
+        {
+            if (!TableShakeEnabled) return;
+            CacheTableShakeBases();
+            float intensityGm = superCaida ? TableShakeSuperIntensityGm : TableShakeIntensityGm;
+            float duration = superCaida ? TableShakeSuperDurationSec : TableShakeDurationSec;
+            if (intensityGm <= 0f || duration <= 0f) return;
+            float intensity = intensityGm * GmScale;
+            // Si ya hay shake, refuerza al máximo y reinicia timer (GM max intensidad).
+            if (intensity > tableShakeIntensity) tableShakeIntensity = intensity;
+            tableShakeDuration = duration;
+            tableShakeTimer = duration;
+        }
+
+        private void TickTableShake()
+        {
+            if (!TableShakeEnabled && tableShakeTimer <= 0f) return;
+            CacheTableShakeBases();
+
+            if (tableShakeTimer <= 0f)
+            {
+                if (arenaTable != null)
+                    arenaTable.rectTransform.anchoredPosition = arenaTableBasePos;
+                if (tableGrid != null)
+                    tableGrid.anchoredPosition = tableGridBasePos;
+                return;
+            }
+
+            tableShakeTimer -= Time.deltaTime;
+            float force = TableShakeMath.CurrentForce(tableShakeIntensity, Mathf.Max(0f, tableShakeTimer), tableShakeDuration);
+            Vector2 offset = new Vector2(
+                TableShakeMath.AxisOffset(force, UnityEngine.Random.Range(-1f, 1f)),
+                TableShakeMath.AxisOffset(force, UnityEngine.Random.Range(-1f, 1f)));
+
+            if (tableShakeTimer <= 0f)
+            {
+                tableShakeTimer = 0f;
+                tableShakeIntensity = 0f;
+                offset = Vector2.zero;
+            }
+
+            if (arenaTable != null)
+                arenaTable.rectTransform.anchoredPosition = arenaTableBasePos + offset;
+            if (tableGrid != null)
+                tableGrid.anchoredPosition = tableGridBasePos + offset;
         }
 
         private RectTransform CreateRect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
