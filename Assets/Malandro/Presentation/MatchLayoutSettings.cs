@@ -133,6 +133,8 @@ namespace Malandro.Presentation
         public float CaptureStopPauseSec = 8f / 60f;
         [Tooltip("Pausa tras recoger todo, antes de volar al cartón (GM impacto 20/60).")]
         public float CaptureImpactPauseSec = 20f / 60f;
+        [Tooltip("Si resolving/pausa de presentación supera este tiempo, se libera con warning (0 = off).")]
+        public float ResolvingWatchdogSeconds = 20f;
 
         [Header("Shake de mesa (GM obj_bk_mesa, al recibir caída)")]
         public bool TableShakeEnabled = true;

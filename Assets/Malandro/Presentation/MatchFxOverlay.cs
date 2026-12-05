@@ -132,6 +132,12 @@ namespace Malandro.Presentation
             string title = fromHold ? MatchFxMath.TitleSuperCaida : string.Empty;
 
             if (playing != null) StopCoroutine(playing);
+            if (group == null)
+            {
+                playing = null;
+                if (onDone != null) onDone();
+                return;
+            }
             playing = StartCoroutine(PlayKnockdownRoutine(
                 lib, kind, frames, showBanner, portrait, title, bannerSfx, impactSfx, onDone));
         }
@@ -139,7 +145,25 @@ namespace Malandro.Presentation
         public void PlayLimpia(MatchPresentationLibrary lib, System.Action onDone)
         {
             if (playing != null) StopCoroutine(playing);
+            if (group == null)
+            {
+                playing = null;
+                if (onDone != null) onDone();
+                return;
+            }
             playing = StartCoroutine(PlayLimpiaRoutine(lib, onDone));
+        }
+
+        /// <summary>Cancela FX en curso (watchdog / restart). No invoca onDone.</summary>
+        public void ForceStop()
+        {
+            if (playing != null)
+            {
+                StopCoroutine(playing);
+                playing = null;
+            }
+            HideAll();
+            if (group != null) group.alpha = 0f;
         }
 
         private IEnumerator PlayKnockdownRoutine(
@@ -153,6 +177,12 @@ namespace Malandro.Presentation
             AudioClip impactSfx,
             System.Action onDone)
         {
+            if (group == null)
+            {
+                playing = null;
+                if (onDone != null) onDone();
+                yield break;
+            }
             group.alpha = 1f;
             List<MatchFxPhase> sequence = new List<MatchFxPhase>(MatchFxMath.SequenceFor(kind));
             if (showBanner && !sequence.Contains(MatchFxPhase.Banner))
