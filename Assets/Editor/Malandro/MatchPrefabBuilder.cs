@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Malandro.App;
 using Malandro.Core;
@@ -56,6 +57,82 @@ namespace Malandro.Editor
             EditorUtility.DisplayDialog("Malandro",
                 "Back/Light/Arrow/Think creados o cableados en MatchCanvas.\nAjusta a mano en Inspector; Play no los recrea.",
                 "OK");
+        }
+
+        [MenuItem("Malandro/Validate Match FX Refs")]
+        public static void ValidateMatchFxRefsMenu()
+        {
+            string message;
+            bool ok = ValidateMatchFxRefs(out message);
+            if (ok)
+                EditorUtility.DisplayDialog("Malandro FX", "OK: MatchCanvas tiene todas las referencias FX.", "OK");
+            else
+                EditorUtility.DisplayDialog("Malandro FX", message, "OK");
+            if (!ok) Debug.LogError(message);
+            else Debug.Log(message);
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.ValidateMatchFxRefsBatch</summary>
+        public static void ValidateMatchFxRefsBatch()
+        {
+            string message;
+            if (!ValidateMatchFxRefs(out message))
+            {
+                Debug.LogError(message);
+                EditorApplication.Exit(1);
+                return;
+            }
+            Debug.Log(message);
+            EditorApplication.Exit(0);
+        }
+
+        public static bool ValidateMatchFxRefs(out string message)
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                message = "Falta MatchCanvas.prefab. Corre Malandro > Build Editable Match Prefabs.";
+                return false;
+            }
+
+            MatchUiRefs refs = canvasPrefab.GetComponent<MatchUiRefs>();
+            if (refs == null)
+            {
+                message = "MatchCanvas no tiene MatchUiRefs.";
+                return false;
+            }
+
+            Dictionary<string, bool> present = new Dictionary<string, bool>
+            {
+                { "FxOverlayRoot", refs.FxOverlayRoot != null },
+                { "FxBannerBg", refs.FxBannerBg != null },
+                { "FxBannerPortrait", refs.FxBannerPortrait != null },
+                { "FxBannerFrame", refs.FxBannerFrame != null },
+                { "FxBannerLabel", refs.FxBannerLabel != null },
+                { "FxCaidaImage", refs.FxCaidaImage != null },
+                { "FxLimpiaRoot", refs.FxLimpiaRoot != null },
+                { "FxLimpiaLabel", refs.FxLimpiaLabel != null }
+            };
+
+            List<string> missing = MatchFxRefsRules.MissingRequiredRefs(present);
+            // Nodos en jerarquía
+            string yaml = File.ReadAllText(CanvasPrefabPath);
+            for (int i = 0; i < MatchFxRefsRules.RequiredFxNodeNames.Length; i++)
+            {
+                string node = MatchFxRefsRules.RequiredFxNodeNames[i];
+                if (yaml.IndexOf("m_Name: " + node, System.StringComparison.Ordinal) < 0
+                    && !missing.Contains(node))
+                    missing.Add("nodo:" + node);
+            }
+
+            if (missing.Count > 0)
+            {
+                message = MatchFxRefsRules.FormatMissingMessage(missing);
+                return false;
+            }
+
+            message = "Validate Match FX Refs: OK (" + MatchFxRefsRules.RequiredFxRefNames.Length + " refs).";
+            return true;
         }
 
         /// <summary>
