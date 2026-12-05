@@ -1,0 +1,54 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Malandro.Presentation
+{
+    /// <summary>
+    /// Referencias de UI del combate en escena (editables en Hierarchy/Inspector).
+    /// MalandroMatchView solo enlaza datos; no crea estos nodos en runtime.
+    /// </summary>
+    public sealed class MatchUiRefs : MonoBehaviour
+    {
+        [Header("Root")]
+        public RectTransform CanvasRoot;
+        public Canvas Canvas;
+
+        [Header("Arena")]
+        public Image ArenaFloor;
+        public Image ArenaTable;
+
+        [Header("Scores")]
+        public Text HpUsLabel;
+        public Text HpThemLabel;
+        public RectTransform CartonUsAnchor;
+        public RectTransform CartonThemAnchor;
+
+        [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
+        public Image PartnerPortrait;
+        public Image RivalAPortrait;
+        public Image RivalBPortrait;
+
+        [Header("Mesa 3×3")]
+        public RectTransform TableGrid;
+        public RectTransform[] TableSlots = new RectTransform[9];
+
+        [Header("Mano / hold")]
+        public RectTransform HandContent;
+        public RectTransform HoldSlotMarker;
+
+        [Header("HUD misc")]
+        public Text FeedbackLabel;
+        public GameObject HistoryPanelRoot;
+        public Text HistoryLabel;
+        public Text HistoryToggleLabel;
+        public GameObject PauseOverlay;
+        public Button HistoryToggleButton;
+        public Button RestartButton;
+        public Button ResumeButton;
+
+        [Header("Cursor / FX root")]
+        public RectTransform CursorRect;
+        public Image CursorImage;
+        public RectTransform FlightLayerRoot;
+    }
+}

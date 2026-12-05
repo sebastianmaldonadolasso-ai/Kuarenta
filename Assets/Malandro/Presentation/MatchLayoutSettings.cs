@@ -1,0 +1,74 @@
+using UnityEngine;
+
+namespace Malandro.Presentation
+{
+    /// <summary>
+    /// Ajustes visuales/timing del combate editables en Inspector.
+    /// Valores por defecto = paridad GM actual (canvas 1920×1080 = room ×0.5).
+    /// </summary>
+    [CreateAssetMenu(menuName = "Malandro/Match Layout Settings", fileName = "MatchLayoutSettings")]
+    public sealed class MatchLayoutSettings : ScriptableObject
+    {
+        [Header("Canvas / mesa")]
+        public float GmScale = 0.5f;
+        public float MesaYNorm = 0.37f;
+        public float HandYNorm = 0.85f;
+        public float MesaSpacingGm = 500f;
+        public float HandSpacingGm = 450f;
+        public float CardSpriteGm = 450f;
+
+        [Header("Hover mano")]
+        public float HoverOffsetGm = -80f;
+        public float InactiveHandOffsetGm = 32f;
+        public float HandMoveLerp = 0.2f;
+        public float HoverHitMarginXGm = 28f;
+        public float HoverHitMarginTopGm = 36f;
+        public float HoverHitMarginBottomGm = 12f;
+        public int HoverBufferMax = 1;
+
+        [Header("Mesa selección")]
+        public float TableSelectLiftGm = -18f;
+        public float TableSelectScaleHovered = 0.06f;
+        public float ButtonHoverScale = 1.06f;
+
+        [Header("Hold preview (hover)")]
+        public float HoldPreviewSpeed = 0.9f;
+        public int HoldPreviewLoopStart = 6;
+        public float HoldPreviewLoopSpeed = 5f / 60f;
+        public float HoldPreviewShakeDuration = 0.18f;
+        public float HoldPreviewShakeAmountGm = 10f;
+        public Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
+        public Vector2 HoldSelectedPivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
+        public Vector2 HoldGlowSize = new Vector2(611f, 592f);
+
+        [Header("Hold slot / llama")]
+        public float HoldSelectedAnimSpeed = 8f / 60f;
+        public float HoldSlotOffsetExtra = 1.35f;
+        public float HoldSlotLiftGm = 50f;
+
+        [Header("Sombras (GM Y↓ → Unity Y↑)")]
+        public Vector2 HandShadowOffset = new Vector2(5f, -17f);
+        public Vector2 TableShadowOffset = new Vector2(1f, -2.5f);
+
+        [Header("Motion / vuelo")]
+        public float MoveLerpPerFrame = 0.2f;
+        public float DealMoveLerpPerFrame = 0.14f;
+        public float AngleLerpPerFrame = 0.1f;
+        public float ArriveTablePx = 5f;
+        public float ArriveHandPx = 13f;
+        public float CaptureStopDelaySec = 8f / 60f;
+        public float CaptureImpactDelaySec = 20f / 60f;
+        public Vector2 CaptureArriveOffsetGm = new Vector2(-14f, -12f);
+        public float DealStaggerDelaySec = 1.1f;
+
+        public float CardSize { get { return CardSpriteGm * GmScale; } }
+        public float HandSpacing { get { return HandSpacingGm * GmScale; } }
+        public float MesaSpacing { get { return MesaSpacingGm * GmScale; } }
+        public float HoverLift { get { return -HoverOffsetGm * GmScale; } }
+        public float HoldSlotLift { get { return HoldSlotLiftGm * GmScale; } }
+        public Vector2 CaptureArriveOffset
+        {
+            get { return new Vector2(CaptureArriveOffsetGm.x * GmScale, -CaptureArriveOffsetGm.y * GmScale); }
+        }
+    }
+}

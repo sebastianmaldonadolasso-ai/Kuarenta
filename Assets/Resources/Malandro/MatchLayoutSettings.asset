@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3b24787de3b56d44add3159da97c319, type: 3}
+  m_Name: MatchLayoutSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.MatchLayoutSettings
+  GmScale: 0.5
+  MesaYNorm: 0.37
+  HandYNorm: 0.85
+  MesaSpacingGm: 500
+  HandSpacingGm: 450
+  CardSpriteGm: 450
+  HoverOffsetGm: -80
+  InactiveHandOffsetGm: 32
+  HandMoveLerp: 0.2
+  HoverHitMarginXGm: 28
+  HoverHitMarginTopGm: 36
+  HoverHitMarginBottomGm: 12
+  HoverBufferMax: 1
+  TableSelectLiftGm: -18
+  TableSelectScaleHovered: 0.06
+  ButtonHoverScale: 1.06
+  HoldPreviewSpeed: 0.9
+  HoldPreviewLoopStart: 6
+  HoldPreviewLoopSpeed: 0.083333336
+  HoldPreviewShakeDuration: 0.18
+  HoldPreviewShakeAmountGm: 10
+  HoldSpritePivot: {x: 0.5859247, y: 0.33952704}
+  HoldSelectedPivot: {x: 0.5, y: 0.3758446}
+  HoldGlowSize: {x: 611, y: 592}
+  HoldSelectedAnimSpeed: 0.13333334
+  HoldSlotOffsetExtra: 1.35
+  HoldSlotLiftGm: 50
+  HandShadowOffset: {x: 5, y: -17}
+  TableShadowOffset: {x: 1, y: -2.5}
+  MoveLerpPerFrame: 0.2
+  DealMoveLerpPerFrame: 0.14
+  AngleLerpPerFrame: 0.1
+  ArriveTablePx: 5
+  ArriveHandPx: 13
+  CaptureStopDelaySec: 0.13333334
+  CaptureImpactDelaySec: 0.33333334
+  CaptureArriveOffsetGm: {x: -14, y: -12}
+  DealStaggerDelaySec: 1.1
