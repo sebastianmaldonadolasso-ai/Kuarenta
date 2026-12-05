@@ -52,6 +52,9 @@ En la escena: `Malandro Match` → `MatchCanvas` (componente `MatchUiRefs`).
 6. **Constantes visuales / timing**  
    Abre `MatchLayoutSettings`: hover lift, márgenes hit, sombras, lerp de vuelo, delays de captura, pivotes de hold, etc. Los defaults son paridad GM actual.
 
+7. **Jitter de mesa (posición/ángulo al caer)**  
+   En `MatchLayoutSettings`: `TableJitterEnabled`, `TableJitterOffsetGm` (±8 GM como `mesaElegirDestinoAleatorio`), `TableJitterAngleDeg` (±10°), `TableJitterSeed` (0 = azar; ≠0 fija semilla). La rejilla 3×3 de reglas no cambia; solo el asiento visual. El vuelo llega a offset+ángulo finales.
+
 ## Qué hace / no hace el runtime
 
 - **Sí:** enlaza refs, asigna sprites/datos, instancia cartas de mano/mesa, dispara animaciones/FX/SFX.  
