@@ -346,6 +346,7 @@ namespace Malandro.Presentation
             seats[(int)SeatId.RivalB] = BuildSeatWidgets(
                 SeatId.RivalB, ui.RivalBPortrait,
                 ref ui.RivalBFrame, ref ui.RivalBArrow, ref ui.RivalBThinkBubble, ref ui.RivalBLight);
+            ApplyScoreHudLayout();
 
             throwOriginPlayer = ui.ThrowOriginPlayer;
             throwOriginPartner = ui.ThrowOriginPartner;
@@ -450,6 +451,9 @@ namespace Malandro.Presentation
             SeatWidgets widgets = new SeatWidgets { Seat = seat, Portrait = portrait };
             if (portrait == null) return widgets;
 
+            ApplySeatRootLayout(portrait.rectTransform, seat, turnActive: false);
+            portrait.preserveAspect = false; // mismo footprint que back/light (paridad GM)
+
             CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(seat) : null;
             Sprite frameSprite = artSet != null && artSet.PanelBack != null
                 ? artSet.PanelBack
@@ -468,90 +472,176 @@ namespace Malandro.Presentation
                     : null);
             Sprite thinkSprite = presentation != null ? presentation.ThinkBubble : null;
 
-            RectTransform portraitRt = portrait.rectTransform;
-            Vector2 frameSize = portraitRt.sizeDelta * 1.45f;
-            if (frameSize.x < 10f) frameSize = new Vector2(280f, 420f);
+            RectTransform seatRt = portrait.rectTransform;
 
-            widgets.Frame = EnsureSeatChrome(
-                ref frameRef, portrait, seat + "_Frame", frameSprite,
-                behindPortrait: true, anchoredPos: Vector2.zero, size: frameSize);
-            Vector2 arrowPos = SeatArrowOffset(seat, portraitRt);
-            Vector2 arrowSize = new Vector2(
-                Mathf.Max(48f, portraitRt.sizeDelta.x * 0.35f),
-                Mathf.Max(36f, portraitRt.sizeDelta.y * 0.18f));
-            widgets.Arrow = EnsureSeatChrome(
-                ref arrowRef, portrait, seat + "_Arrow", arrowSprite,
-                behindPortrait: false, anchoredPos: arrowPos, size: arrowSize);
-            widgets.Light = EnsureSeatChrome(
-                ref lightRef, portrait, seat + "_Light", lightSprite,
-                behindPortrait: false, anchoredPos: Vector2.zero, size: portraitRt.sizeDelta);
+            // Brick back: hermano justo detrás del asiento, mismo rect.
+            widgets.Frame = EnsureSeatLayer(
+                ref frameRef, seatRt, seat + "_Back", frameSprite,
+                SeatLayerKind.SiblingBehind, Vector2.zero, seatRt.sizeDelta);
+            // Marco de color (ch_*_l): hijo encima del retrato, siempre visible.
+            widgets.Light = EnsureSeatLayer(
+                ref lightRef, seatRt, "Light", lightSprite,
+                SeatLayerKind.ChildFill, Vector2.zero, Vector2.zero);
             if (widgets.Light != null)
             {
-                widgets.Light.color = new Color(1f, 1f, 1f, 0.55f);
-                widgets.Light.enabled = false;
+                widgets.Light.color = Color.white;
+                widgets.Light.enabled = lightSprite != null;
+                widgets.Light.preserveAspect = false;
             }
-            Vector2 bubblePos = new Vector2(0f, portraitRt.sizeDelta.y * 0.55f + 36f);
-            Vector2 bubbleSize = new Vector2(72f, 48f);
-            widgets.ThinkBubble = EnsureSeatChrome(
-                ref thinkRef, portrait, seat + "_Think", thinkSprite,
-                behindPortrait: false, anchoredPos: bubblePos, size: bubbleSize);
+
+            float ax, ay;
+            SeatHudLayoutMath.GetArrowLocalTopLeft(seat, seatRt.sizeDelta.x, seatRt.sizeDelta.y, out ax, out ay);
+            widgets.Arrow = EnsureSeatLayer(
+                ref arrowRef, seatRt, "Arrow", arrowSprite,
+                SeatLayerKind.ChildTopLeft,
+                new Vector2(ax, -ay),
+                new Vector2(SeatHudLayoutMath.ArrowW, SeatHudLayoutMath.ArrowH));
+            if (widgets.Arrow != null) widgets.Arrow.enabled = false;
+
+            float tx, ty;
+            bool mirror;
+            SeatHudLayoutMath.GetThinkLocalTopLeft(seat, seatRt.sizeDelta.x, out tx, out ty, out mirror);
+            float bw = SeatHudLayoutMath.ThinkBubbleNativeW * SeatHudLayoutMath.ThinkScale;
+            float bh = SeatHudLayoutMath.ThinkBubbleNativeH * SeatHudLayoutMath.ThinkScale;
+            Vector2 thinkPos = mirror
+                ? new Vector2(tx, -ty) // pivote top-right: x = borde derecho local
+                : new Vector2(tx, -ty);
+            widgets.ThinkBubble = EnsureSeatLayer(
+                ref thinkRef, seatRt, "Think", thinkSprite,
+                mirror ? SeatLayerKind.ChildTopRight : SeatLayerKind.ChildTopLeft,
+                thinkPos, new Vector2(bw, bh));
             if (widgets.ThinkBubble != null)
+            {
                 widgets.ThinkBubble.enabled = false;
+                widgets.ThinkBubble.rectTransform.localScale = mirror
+                    ? new Vector3(-1f, 1f, 1f)
+                    : Vector3.one;
+            }
+
             return widgets;
         }
 
-        private static Vector2 SeatArrowOffset(SeatId seat, RectTransform portraitRt)
+        private void ApplySeatRootLayout(RectTransform seatRt, SeatId seat, bool turnActive)
         {
-            float halfH = portraitRt != null ? portraitRt.sizeDelta.y * 0.5f : 120f;
-            // Flecha hacia la mesa (centro): partner arriba → abajo; rivales laterales → hacia dentro.
-            switch (seat)
-            {
-                case SeatId.RivalA: return new Vector2(-halfH * 0.15f, -halfH * 0.75f);
-                case SeatId.RivalB: return new Vector2(halfH * 0.15f, -halfH * 0.75f);
-                default: return new Vector2(0f, -halfH * 0.85f);
-            }
+            if (seatRt == null) return;
+            float gx, gy, w, h;
+            SeatHudLayoutMath.GetSeatRect(seat, turnActive, out gx, out gy, out w, out h);
+            float ux, uy;
+            SeatHudLayoutMath.ToUnityTopLeft(gx, gy, out ux, out uy);
+            seatRt.anchorMin = seatRt.anchorMax = new Vector2(0f, 1f);
+            seatRt.pivot = new Vector2(0f, 1f);
+            seatRt.anchoredPosition = new Vector2(ux, uy);
+            seatRt.sizeDelta = new Vector2(w, h);
         }
 
-        private static Image EnsureSeatChrome(
-            ref Image existing, Image portrait, string name, Sprite sprite,
-            bool behindPortrait, Vector2 anchoredPos, Vector2 size)
+        private void ApplyScoreHudLayout()
         {
-            if (portrait == null) return existing;
+            if (ui == null) return;
+            PlaceScorePanel(ui.HpUsLabel, true);
+            PlaceScorePanel(ui.HpThemLabel, false);
+        }
+
+        private static void PlaceScorePanel(Text hpLabel, bool us)
+        {
+            if (hpLabel == null) return;
+            // HP number → Score square → Score panel
+            RectTransform square = hpLabel.rectTransform.parent as RectTransform;
+            RectTransform panel = square != null ? square.parent as RectTransform : null;
+            if (panel == null) return;
+
+            float gx = us ? SeatHudLayoutMath.ScoreUsX : SeatHudLayoutMath.ScoreThemX;
+            float gy = us ? SeatHudLayoutMath.ScoreUsY : SeatHudLayoutMath.ScoreThemY;
+            float ux, uy;
+            SeatHudLayoutMath.ToUnityTopLeft(gx, gy, out ux, out uy);
+            panel.anchorMin = panel.anchorMax = new Vector2(0f, 1f);
+            panel.pivot = new Vector2(0f, 1f);
+            panel.anchoredPosition = new Vector2(ux, uy);
+            panel.sizeDelta = new Vector2(SeatHudLayoutMath.ScoreW, SeatHudLayoutMath.ScoreH);
+
+            if (square == null) return;
+            float sx = us ? SeatHudLayoutMath.ScoreSquareUsX : SeatHudLayoutMath.ScoreSquareThemX;
+            float sy = us ? SeatHudLayoutMath.ScoreSquareUsY : SeatHudLayoutMath.ScoreSquareThemY;
+            float sux, suy;
+            SeatHudLayoutMath.ToUnityTopLeft(sx, sy, out sux, out suy);
+            square.anchorMin = square.anchorMax = new Vector2(0f, 1f);
+            square.pivot = new Vector2(0f, 1f);
+            square.anchoredPosition = new Vector2(sux, suy);
+            square.sizeDelta = new Vector2(SeatHudLayoutMath.ScoreSquareW, SeatHudLayoutMath.ScoreSquareH);
+        }
+
+        private enum SeatLayerKind
+        {
+            SiblingBehind,
+            ChildFill,
+            ChildTopLeft,
+            ChildTopRight
+        }
+
+        private static Image EnsureSeatLayer(
+            ref Image existing, RectTransform seatRt, string name, Sprite sprite,
+            SeatLayerKind kind, Vector2 anchoredPos, Vector2 size)
+        {
+            if (seatRt == null) return existing;
             Image img = existing;
             if (img == null)
             {
-                Transform parent = portrait.transform.parent != null ? portrait.transform.parent : portrait.transform;
+                Transform parent = kind == SeatLayerKind.SiblingBehind
+                    ? seatRt.parent
+                    : seatRt;
                 GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
                 go.transform.SetParent(parent, false);
                 img = go.GetComponent<Image>();
                 img.raycastTarget = false;
                 existing = img;
             }
+            else if (kind != SeatLayerKind.SiblingBehind && img.transform.parent != seatRt)
+            {
+                img.transform.SetParent(seatRt, false);
+            }
 
             RectTransform rt = img.rectTransform;
-            RectTransform pr = portrait.rectTransform;
-            rt.anchorMin = pr.anchorMin;
-            rt.anchorMax = pr.anchorMax;
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = size;
-            rt.anchoredPosition = pr.anchoredPosition + anchoredPos;
+            if (kind == SeatLayerKind.SiblingBehind)
+            {
+                rt.anchorMin = seatRt.anchorMin;
+                rt.anchorMax = seatRt.anchorMax;
+                rt.pivot = seatRt.pivot;
+                rt.sizeDelta = seatRt.sizeDelta;
+                rt.anchoredPosition = seatRt.anchoredPosition;
+                int idx = seatRt.GetSiblingIndex();
+                img.transform.SetSiblingIndex(idx);
+            }
+            else if (kind == SeatLayerKind.ChildFill)
+            {
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+                rt.SetAsLastSibling();
+            }
+            else if (kind == SeatLayerKind.ChildTopLeft)
+            {
+                rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = anchoredPos;
+                rt.sizeDelta = size;
+                rt.SetAsLastSibling();
+            }
+            else // ChildTopRight
+            {
+                rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(1f, 1f);
+                // anchoredPos.x for mirror is seat-local from left; convert to inset from right.
+                float fromRight = seatRt.sizeDelta.x - anchoredPos.x;
+                rt.anchoredPosition = new Vector2(-fromRight, anchoredPos.y);
+                rt.sizeDelta = size;
+                rt.SetAsLastSibling();
+            }
+
             if (sprite != null) img.sprite = sprite;
-            img.preserveAspect = true;
+            img.preserveAspect = kind != SeatLayerKind.ChildFill && kind != SeatLayerKind.SiblingBehind;
             img.enabled = sprite != null;
             img.color = Color.white;
-
-            if (behindPortrait)
-            {
-                int idx = portrait.transform.GetSiblingIndex();
-                img.transform.SetSiblingIndex(Mathf.Max(0, idx));
-                if (img.transform.GetSiblingIndex() > portrait.transform.GetSiblingIndex())
-                    portrait.transform.SetSiblingIndex(img.transform.GetSiblingIndex() + 1);
-            }
-            else
-            {
-                img.transform.SetAsLastSibling();
-            }
-
             return img;
         }
 
@@ -1209,7 +1299,11 @@ namespace Malandro.Presentation
                 if (artSet == null) continue;
                 bool hold = seat.Hold.Card != null;
                 widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                widget.Portrait.preserveAspect = false;
                 bool isSeatTurn = state.Phase == MatchPhase.AwaitingPlay && state.CurrentSeat == seat.Id;
+
+                ApplySeatRootLayout(widget.Portrait.rectTransform, seat.Id, isSeatTurn);
+                SyncSeatBackRect(widget);
 
                 if (widget.Frame != null)
                 {
@@ -1218,7 +1312,21 @@ namespace Malandro.Presentation
                         : (seat.Id == SeatId.Partner ? presentation.FrameAlly : presentation.FrameRival);
                     if (frameSp != null) widget.Frame.sprite = frameSp;
                     widget.Frame.enabled = frameSp != null;
-                    widget.Frame.color = isSeatTurn ? Color.white : new Color(1f, 1f, 1f, 0.92f);
+                    widget.Frame.preserveAspect = false;
+                    widget.Frame.color = Color.white;
+                }
+
+                if (widget.Light != null)
+                {
+                    // GM: ch_*_l siempre encima del retrato.
+                    Sprite lightSp = artSet.PanelLight != null
+                        ? artSet.PanelLight
+                        : (seat.Id == SeatId.Partner ? presentation.LightAlly : presentation.LightRival);
+                    if (lightSp != null) widget.Light.sprite = lightSp;
+                    widget.Light.enabled = lightSp != null;
+                    widget.Light.preserveAspect = false;
+                    widget.Light.color = Color.white;
+                    widget.Light.transform.SetAsLastSibling();
                 }
 
                 if (widget.Arrow != null)
@@ -1227,16 +1335,20 @@ namespace Malandro.Presentation
                         ? artSet.PanelArrow
                         : (seat.Id == SeatId.Partner ? presentation.ArrowAlly : presentation.ArrowRival);
                     if (arrowSp != null) widget.Arrow.sprite = arrowSp;
-                    widget.Arrow.enabled = arrowSp != null;
-                }
-
-                if (widget.Light != null)
-                {
-                    Sprite lightSp = artSet.PanelLight != null
-                        ? artSet.PanelLight
-                        : (seat.Id == SeatId.Partner ? presentation.LightAlly : presentation.LightRival);
-                    if (lightSp != null) widget.Light.sprite = lightSp;
-                    widget.Light.enabled = isSeatTurn && lightSp != null;
+                    // GM: pico solo en turno activo.
+                    widget.Arrow.enabled = isSeatTurn && arrowSp != null;
+                    if (widget.Arrow.enabled)
+                    {
+                        float ax, ay;
+                        RectTransform seatRt = widget.Portrait.rectTransform;
+                        SeatHudLayoutMath.GetArrowLocalTopLeft(seat.Id, seatRt.sizeDelta.x, seatRt.sizeDelta.y, out ax, out ay);
+                        RectTransform art = widget.Arrow.rectTransform;
+                        art.anchorMin = art.anchorMax = new Vector2(0f, 1f);
+                        art.pivot = new Vector2(0f, 1f);
+                        art.anchoredPosition = new Vector2(ax, -ay);
+                        art.sizeDelta = new Vector2(SeatHudLayoutMath.ArrowW, SeatHudLayoutMath.ArrowH);
+                        art.SetAsLastSibling();
+                    }
                 }
 
                 if (widget.ThinkBubble != null)
@@ -1250,8 +1362,25 @@ namespace Malandro.Presentation
                         && deferredCaptureMotion == null
                         && pendingFx.Count == 0;
                     widget.ThinkBubble.enabled = thinking && widget.ThinkBubble.sprite != null;
+                    if (widget.ThinkBubble.enabled)
+                        widget.ThinkBubble.transform.SetAsLastSibling();
                 }
             }
+        }
+
+        private static void SyncSeatBackRect(SeatWidgets widget)
+        {
+            if (widget == null || widget.Portrait == null || widget.Frame == null) return;
+            RectTransform seatRt = widget.Portrait.rectTransform;
+            RectTransform back = widget.Frame.rectTransform;
+            back.anchorMin = seatRt.anchorMin;
+            back.anchorMax = seatRt.anchorMax;
+            back.pivot = seatRt.pivot;
+            back.sizeDelta = seatRt.sizeDelta;
+            back.anchoredPosition = seatRt.anchoredPosition;
+            int idx = seatRt.GetSiblingIndex();
+            if (back.GetSiblingIndex() > idx)
+                back.SetSiblingIndex(idx);
         }
 
         private void RefreshTable()

@@ -11,11 +11,11 @@ namespace Malandro.Presentation
         public string CharacterId;
         public Sprite Panel;
         public Sprite PanelHold;
-        [Tooltip("Marco/caja de color detrás del retrato (ch_*_back).")]
+        [Tooltip("Fondo ladrillo detrás del retrato (ch_*_back_1).")]
         public Sprite PanelBack;
-        [Tooltip("Flecha hacia la mesa (ch_*_arrow).")]
+        [Tooltip("Flecha/pico hacia la mesa (ch_*_arrow), solo en turno.")]
         public Sprite PanelArrow;
-        [Tooltip("Luz/resalte de turno (ch_*_l).")]
+        [Tooltip("Marco de color encima del retrato (ch_*_l) — siempre visible.")]
         public Sprite PanelLight;
         [Tooltip("Capa de retrato full-bleed del banner de super caída (spr_caida_banner_*).")]
         public Sprite KnockdownBanner;

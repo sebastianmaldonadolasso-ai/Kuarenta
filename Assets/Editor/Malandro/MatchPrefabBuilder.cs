@@ -235,9 +235,9 @@ namespace Malandro.Editor
             BuildScore(root, refs, true, font, presentation);
             BuildScore(root, refs, false, font, presentation);
 
-            refs.PartnerPortrait = BuildSeat(root, "Seat Partner", new Vector2(0, 1), new Vector2(-20, -320), new Vector2(300, 450), presentation != null ? presentation.Partner : null);
-            refs.RivalAPortrait = BuildSeat(root, "Seat RivalA", new Vector2(1, 1), new Vector2(20, -300), new Vector2(260, 230), presentation != null ? presentation.RivalA : null);
-            refs.RivalBPortrait = BuildSeat(root, "Seat RivalB", new Vector2(1, 1), new Vector2(20, -520), new Vector2(260, 230), presentation != null ? presentation.RivalB : null);
+            BuildSeatFull(root, refs, SeatId.Partner, presentation);
+            BuildSeatFull(root, refs, SeatId.RivalA, presentation);
+            BuildSeatFull(root, refs, SeatId.RivalB, presentation);
 
             // Orígenes de lanzamiento editables (GM: compañero izq, rivales der, jugador mano).
             refs.ThrowOriginPartner = CreateThrowOrigin(refs.PartnerPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(40f, 80f));
@@ -328,21 +328,29 @@ namespace Malandro.Editor
 
         private static void BuildScore(RectTransform root, MatchUiRefs refs, bool us, Font font, MatchPresentationLibrary presentation)
         {
-            Vector2 anchor = us ? new Vector2(0, 1) : new Vector2(1, 1);
-            RectTransform panel = CreateRect(root, us ? "Score Us" : "Score Them", anchor, anchor, anchor, Vector2.zero, new Vector2(300, 351));
+            float gx = us ? SeatHudLayoutMath.ScoreUsX : SeatHudLayoutMath.ScoreThemX;
+            float gy = us ? SeatHudLayoutMath.ScoreUsY : SeatHudLayoutMath.ScoreThemY;
+            float ux, uy;
+            SeatHudLayoutMath.ToUnityTopLeft(gx, gy, out ux, out uy);
+            Vector2 topLeft = new Vector2(0f, 1f);
+            RectTransform panel = CreateRect(root, us ? "Score Us" : "Score Them", topLeft, topLeft, topLeft,
+                new Vector2(ux, uy), new Vector2(SeatHudLayoutMath.ScoreW, SeatHudLayoutMath.ScoreH));
             Image bg = panel.gameObject.AddComponent<Image>();
             bg.raycastTarget = false;
-            bg.preserveAspect = true;
+            bg.preserveAspect = false;
             Sprite bgSprite = presentation == null ? null : (us ? presentation.ScorePlayerBg : presentation.ScoreCpuBg);
             if (bgSprite != null) bg.sprite = bgSprite;
             else bg.color = new Color(0.12f, 0.1f, 0.08f, 0.85f);
 
-            float bias = us ? -10f : 10f;
-            RectTransform square = CreateRect(panel, "Score square", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(bias, 0), new Vector2(200, 197));
+            float sx = us ? SeatHudLayoutMath.ScoreSquareUsX : SeatHudLayoutMath.ScoreSquareThemX;
+            float sy = us ? SeatHudLayoutMath.ScoreSquareUsY : SeatHudLayoutMath.ScoreSquareThemY;
+            float sux, suy;
+            SeatHudLayoutMath.ToUnityTopLeft(sx, sy, out sux, out suy);
+            RectTransform square = CreateRect(panel, "Score square", topLeft, topLeft, topLeft,
+                new Vector2(sux, suy), new Vector2(SeatHudLayoutMath.ScoreSquareW, SeatHudLayoutMath.ScoreSquareH));
             Image squareImg = square.gameObject.AddComponent<Image>();
             squareImg.raycastTarget = false;
-            squareImg.preserveAspect = true;
+            squareImg.preserveAspect = false;
             Sprite sq = presentation == null ? null : (us ? presentation.ScorePlayerSquare : presentation.ScoreCpuSquare);
             if (sq != null) squareImg.sprite = sq;
 
@@ -353,7 +361,7 @@ namespace Malandro.Editor
                 Image layerImg = layer.gameObject.AddComponent<Image>();
                 layerImg.sprite = layerSp;
                 layerImg.raycastTarget = false;
-                layerImg.preserveAspect = true;
+                layerImg.preserveAspect = false;
             }
 
             Text hp = AddText(square, "HP number", "40", 72, Color.black, TextAnchor.MiddleCenter, font,
@@ -371,15 +379,105 @@ namespace Malandro.Editor
             else refs.CartonThemAnchor = carton;
         }
 
-        private static Image BuildSeat(RectTransform root, string name, Vector2 anchor, Vector2 pos, Vector2 size, CharacterArtSet art)
+        private static void BuildSeatFull(RectTransform root, MatchUiRefs refs, SeatId seat, MatchPresentationLibrary presentation)
         {
-            RectTransform panel = CreateRect(root, name, anchor, anchor, anchor, pos, size);
+            CharacterArtSet art = presentation != null ? presentation.GetCharacter(seat) : null;
+            float gx, gy, w, h;
+            SeatHudLayoutMath.GetSeatRect(seat, false, out gx, out gy, out w, out h);
+            float ux, uy;
+            SeatHudLayoutMath.ToUnityTopLeft(gx, gy, out ux, out uy);
+            string name = seat == SeatId.Partner ? "Seat Partner"
+                : seat == SeatId.RivalA ? "Seat RivalA" : "Seat RivalB";
+            Vector2 topLeft = new Vector2(0f, 1f);
+
+            // Brick back (hermano, detrás).
+            Sprite backSp = art != null && art.PanelBack != null
+                ? art.PanelBack
+                : (presentation != null ? (seat == SeatId.Partner ? presentation.FrameAlly : presentation.FrameRival) : null);
+            RectTransform backRt = CreateRect(root, name + " Back", topLeft, topLeft, topLeft, new Vector2(ux, uy), new Vector2(w, h));
+            Image backImg = backRt.gameObject.AddComponent<Image>();
+            backImg.raycastTarget = false;
+            backImg.preserveAspect = false;
+            if (backSp != null) backImg.sprite = backSp;
+
+            RectTransform panel = CreateRect(root, name, topLeft, topLeft, topLeft, new Vector2(ux, uy), new Vector2(w, h));
             Image portrait = panel.gameObject.AddComponent<Image>();
-            portrait.preserveAspect = true;
+            portrait.preserveAspect = false;
             portrait.raycastTarget = false;
             if (art != null && art.Panel != null) portrait.sprite = art.Panel;
             else portrait.color = Ivory;
-            return portrait;
+
+            Sprite lightSp = art != null && art.PanelLight != null
+                ? art.PanelLight
+                : (presentation != null ? (seat == SeatId.Partner ? presentation.LightAlly : presentation.LightRival) : null);
+            RectTransform lightRt = CreateFull(panel, "Light");
+            Image lightImg = lightRt.gameObject.AddComponent<Image>();
+            lightImg.raycastTarget = false;
+            lightImg.preserveAspect = false;
+            if (lightSp != null) lightImg.sprite = lightSp;
+
+            Sprite arrowSp = art != null && art.PanelArrow != null
+                ? art.PanelArrow
+                : (presentation != null ? (seat == SeatId.Partner ? presentation.ArrowAlly : presentation.ArrowRival) : null);
+            float ax, ay;
+            SeatHudLayoutMath.GetArrowLocalTopLeft(seat, w, h, out ax, out ay);
+            RectTransform arrowRt = CreateRect(panel, "Arrow", topLeft, topLeft, topLeft,
+                new Vector2(ax, -ay), new Vector2(SeatHudLayoutMath.ArrowW, SeatHudLayoutMath.ArrowH));
+            Image arrowImg = arrowRt.gameObject.AddComponent<Image>();
+            arrowImg.raycastTarget = false;
+            arrowImg.preserveAspect = true;
+            if (arrowSp != null) arrowImg.sprite = arrowSp;
+            arrowImg.enabled = false;
+
+            Sprite thinkSp = presentation != null ? presentation.ThinkBubble : null;
+            float tx, ty;
+            bool mirror;
+            SeatHudLayoutMath.GetThinkLocalTopLeft(seat, w, out tx, out ty, out mirror);
+            float bw = SeatHudLayoutMath.ThinkBubbleNativeW * SeatHudLayoutMath.ThinkScale;
+            float bh = SeatHudLayoutMath.ThinkBubbleNativeH * SeatHudLayoutMath.ThinkScale;
+            RectTransform thinkRt;
+            if (mirror)
+            {
+                Vector2 topRight = new Vector2(1f, 1f);
+                thinkRt = CreateRect(panel, "Think", topRight, topRight, topRight,
+                    new Vector2(-(w - tx), -ty), new Vector2(bw, bh));
+                thinkRt.localScale = new Vector3(-1f, 1f, 1f);
+            }
+            else
+            {
+                thinkRt = CreateRect(panel, "Think", topLeft, topLeft, topLeft,
+                    new Vector2(tx, -ty), new Vector2(bw, bh));
+            }
+            Image thinkImg = thinkRt.gameObject.AddComponent<Image>();
+            thinkImg.raycastTarget = false;
+            thinkImg.preserveAspect = true;
+            if (thinkSp != null) thinkImg.sprite = thinkSp;
+            thinkImg.enabled = false;
+
+            if (seat == SeatId.Partner)
+            {
+                refs.PartnerPortrait = portrait;
+                refs.PartnerFrame = backImg;
+                refs.PartnerLight = lightImg;
+                refs.PartnerArrow = arrowImg;
+                refs.PartnerThinkBubble = thinkImg;
+            }
+            else if (seat == SeatId.RivalA)
+            {
+                refs.RivalAPortrait = portrait;
+                refs.RivalAFrame = backImg;
+                refs.RivalALight = lightImg;
+                refs.RivalAArrow = arrowImg;
+                refs.RivalAThinkBubble = thinkImg;
+            }
+            else
+            {
+                refs.RivalBPortrait = portrait;
+                refs.RivalBFrame = backImg;
+                refs.RivalBLight = lightImg;
+                refs.RivalBArrow = arrowImg;
+                refs.RivalBThinkBubble = thinkImg;
+            }
         }
 
         private static RectTransform CreateThrowOrigin(RectTransform parent, string name, Vector2 anchor, Vector2 localPos)

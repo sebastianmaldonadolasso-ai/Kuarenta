@@ -27,7 +27,7 @@ namespace Malandro.Presentation
         public Image PartnerPortrait;
         public Image RivalAPortrait;
         public Image RivalBPortrait;
-        [Tooltip("Marcos de color (ch_*_back). Opcional: se crean en runtime si faltan.")]
+        [Tooltip("Brick back (ch_*_back_1). El marco de color es Light (ch_*_l).")]
         public Image PartnerFrame;
         public Image RivalAFrame;
         public Image RivalBFrame;
