@@ -44,6 +44,14 @@ namespace Malandro.Presentation
         public Sprite PowerupSlotFrameHover;
         public Sprite PowerupItemSample;
 
+        [Header("Hold preview (spr_card_hold*)")]
+        public Sprite[] HoldPreviewFrames;
+        public Sprite HoldPreviewFront;
+        public Sprite HoldPreviewFrontUnavailable;
+
+        [Header("Fonts")]
+        public Font HudFont;
+
         [Header("Characters")]
         public CharacterArtSet Player;
         public CharacterArtSet Partner;

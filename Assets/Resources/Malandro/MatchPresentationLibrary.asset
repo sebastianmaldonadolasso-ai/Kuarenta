@@ -40,6 +40,19 @@ MonoBehaviour:
   PowerupSlotBgPressed: {fileID: 21300000, guid: 226290dcd859c7d49bb3687e67a01979, type: 3}
   PowerupSlotFrameHover: {fileID: 21300000, guid: 3a9a8fbb62e47bd49919d7c3e995c94e, type: 3}
   PowerupItemSample: {fileID: 21300000, guid: 5c6132dd30e46a443bf0aebcf5b72ebc, type: 3}
+  HoldPreviewFrames:
+  - {fileID: 21300000, guid: 1a2ba07b2d66c694c9d6d2cfb7bf70d0, type: 3}
+  - {fileID: 21300000, guid: 6638c9dac73175a4badaa0773eeafc12, type: 3}
+  - {fileID: 21300000, guid: 665e56e6b7c5a004bbe3811cda23abc6, type: 3}
+  - {fileID: 21300000, guid: b321f54eafccb9040b1b17198ca186a1, type: 3}
+  - {fileID: 21300000, guid: 1770ac1e1c4d2974697f29bdfc8e6acc, type: 3}
+  - {fileID: 21300000, guid: 7522f91495abaf948aed3c7560b27fa0, type: 3}
+  - {fileID: 21300000, guid: 6074ef23527565748a92076d59b11827, type: 3}
+  - {fileID: 21300000, guid: c180d5949703e824fba2c17bb2e048c4, type: 3}
+  - {fileID: 21300000, guid: 436e5a93d921fcf4494f2a06c3f1cb66, type: 3}
+  HoldPreviewFront: {fileID: 21300000, guid: d745cf5fd2a26b14d93dc0e43ad3ac8f, type: 3}
+  HoldPreviewFrontUnavailable: {fileID: 21300000, guid: a117914b14fd5a446954810295cb05b0, type: 3}
+  HudFont: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
   Player:
     Panel: {fileID: 21300000, guid: 310e8525d90671b43a4cd8a5ba009f29, type: 3}
     PanelHold: {fileID: 21300000, guid: dc56da2afef9e7343af3f5429ab02a85, type: 3}

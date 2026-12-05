@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Malandro.Presentation;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 
@@ -48,6 +49,14 @@ namespace Malandro.Editor
             library.PowerupSlotBgPressed = LoadSprite("Assets/Art/UI/Hud/Powerups/powerup_bg_pressed.png");
             library.PowerupSlotFrameHover = LoadSprite("Assets/Art/UI/Hud/Powerups/powerup_frame_hover.png");
             library.PowerupItemSample = LoadSprite("Assets/Art/UI/Hud/Items/item_trompo_oro.png");
+
+            library.HoldPreviewFrames = LoadSpritesInFolder("Assets/Art/UI/Hud/HoldPreview/Frames");
+            library.HoldPreviewFront = LoadSprite("Assets/Art/UI/Hud/HoldPreview/hold_front.png");
+            library.HoldPreviewFrontUnavailable = LoadSprite("Assets/Art/UI/Hud/HoldPreview/hold_front_unavailable.png");
+
+            ConfigureFont("Assets/Art/Fonts/Bangers-Custom.ttf");
+            library.HudFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Bangers-Custom.ttf");
+            EnsureTmpFontAsset("Assets/Art/Fonts/Bangers-Custom.ttf", "Assets/Art/Fonts/BangersCustomSDF.asset");
 
             library.Player = LoadCharacter("Assets/Art/Characters/Player", "Jugador");
             library.Partner = LoadCharacter("Assets/Art/Characters/Partner", "Compañero");
@@ -196,6 +205,46 @@ namespace Malandro.Editor
             int idx = projectPath.IndexOf("Assets/");
             if (idx >= 0) projectPath = projectPath.Substring(idx);
             return AssetDatabase.LoadAssetAtPath<AudioClip>(projectPath);
+        }
+
+        private static void ConfigureFont(string path)
+        {
+            TrueTypeFontImporter importer = AssetImporter.GetAtPath(path) as TrueTypeFontImporter;
+            if (importer == null) return;
+            bool changed = false;
+            if (importer.fontTextureCase != FontTextureCase.Dynamic)
+            {
+                importer.fontTextureCase = FontTextureCase.Dynamic;
+                changed = true;
+            }
+            if (importer.fontSize != 90)
+            {
+                importer.fontSize = 90;
+                changed = true;
+            }
+            if (changed) importer.SaveAndReimport();
+        }
+
+        private static void EnsureTmpFontAsset(string ttfPath, string assetPath)
+        {
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            if (font == null) return;
+            TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+            if (existing != null) return;
+            try
+            {
+                // Requiere TMP Settings (Window > TextMeshPro > Import TMP Essential Resources).
+                TMP_FontAsset tmp = TMP_FontAsset.CreateFontAsset(font);
+                if (tmp == null) return;
+                AssetDatabase.CreateAsset(tmp, assetPath);
+                AssetDatabase.SaveAssets();
+                Debug.Log("TMP Font Asset creado: " + assetPath);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("No se pudo crear TMP Font Asset (¿faltan Essential Resources?): " + ex.Message
+                    + " — HudFont TrueType queda disponible para UI.Text.");
+            }
         }
     }
 }
