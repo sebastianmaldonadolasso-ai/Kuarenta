@@ -22,6 +22,20 @@ namespace Malandro.Presentation
         private const float MesaYNorm = 0.37f;
         private const float HandYNorm = 0.85f;
         private const float MesaSpacingGm = 500f;
+        private const float HandSpacingGm = 450f;
+        private const float CardSpriteGm = 450f;
+        // obj_carta Create_0: hover_offset=-80 (GM y↓); move_speed=0.2; visual_inactiva_offset_y=32.
+        private const float HoverOffsetGm = -80f;
+        private const float InactiveHandOffsetGm = 32f;
+        private const float HandMoveLerp = 0.2f;
+        private const float HoverHitMarginXGm = 28f;
+        private const float HoverHitMarginTopGm = 36f;
+        private const float HoverHitMarginBottomGm = 12f;
+        private const int HoverBufferMax = 1;
+        // obj_cartamesa: select_lift_y → -18; select_scale +0.03 hovered.
+        private const float TableSelectLiftGm = -18f;
+        private const float TableSelectScaleHovered = 0.06f;
+        private const float ButtonHoverScale = 1.06f;
 
         private static readonly Color Felt = Hex("#0C342D");
         private static readonly Color PanelDark = Hex("#102F29");
@@ -45,6 +59,8 @@ namespace Malandro.Presentation
         private float aiTimer;
         private string feedback;
         private Guid? lastHoveredCardId;
+        private float leftPressTime = -999f;
+        private string handFingerprint = "";
 
         private Guid? pressCardId;
         private bool choosingCapture;
@@ -60,11 +76,27 @@ namespace Malandro.Presentation
         private GameObject historyPanelRoot;
         private SeatWidgets[] seats = new SeatWidgets[4];
         private RectTransform[] tableSlots = new RectTransform[CaptureRules.TableSlotCount];
+        private readonly List<HandCardVisual> handVisuals = new List<HandCardVisual>();
 
         private sealed class SeatWidgets
         {
             public Image Portrait;
             public SeatId Seat;
+        }
+
+        private sealed class HandCardVisual
+        {
+            public Guid CardId;
+            public RectTransform Rect;
+            public Image Image;
+            public float BaseX;
+            public float BaseY;
+            public float Angle;
+            public float DisplayY;
+            public float DisplayScale = 1f;
+            public int HoverBuffer;
+            public bool Charging;
+            public bool Interactive;
         }
 
         private void Start()
@@ -97,6 +129,7 @@ namespace Malandro.Presentation
         private void Update()
         {
             UpdateCursor();
+            TickHandHover();
             HandleKeyboard();
             HandlePointer();
             TickAi();
@@ -256,15 +289,37 @@ namespace Malandro.Presentation
             cursorRect.position = screen;
             if (cursorImage == null) return;
 
+            // GM mouseCursorApply: middle > right > left (click then hold after delay).
             Sprite sprite = null;
             if (presentation != null)
             {
-                if (mouse.rightButton.isPressed) sprite = presentation.CursorRightClick;
+                if (mouse.middleButton.isPressed)
+                {
+                    sprite = presentation.CursorMiddleClick != null
+                        ? presentation.CursorMiddleClick
+                        : presentation.CursorPointer;
+                }
+                else if (mouse.rightButton.isPressed)
+                {
+                    sprite = presentation.CursorRightClick;
+                }
                 else if (mouse.leftButton.isPressed)
-                    sprite = choosingCapture || pressCardId.HasValue
-                        ? presentation.CursorLeftHold
-                        : presentation.CursorLeftClick;
-                else sprite = presentation.CursorPointer;
+                {
+                    if (mouse.leftButton.wasPressedThisFrame)
+                        leftPressTime = Time.unscaledTime;
+                    float delayMs = SettingsStore.Current != null && SettingsStore.Current.Controls != null
+                        ? SettingsStore.Current.Controls.CursorHoldDelayMs
+                        : 150;
+                    delayMs = Mathf.Clamp(delayMs, 0f, 500f);
+                    bool holding = (Time.unscaledTime - leftPressTime) * 1000f >= delayMs
+                                   || choosingCapture
+                                   || pressCardId.HasValue;
+                    sprite = holding ? presentation.CursorLeftHold : presentation.CursorLeftClick;
+                }
+                else
+                {
+                    sprite = presentation.CursorPointer;
+                }
             }
 
             if (sprite != null)
@@ -276,7 +331,8 @@ namespace Malandro.Presentation
             else
             {
                 cursorImage.sprite = null;
-                if (mouse.leftButton.isPressed) cursorImage.color = Gold;
+                if (mouse.middleButton.isPressed) cursorImage.color = Gold;
+                else if (mouse.leftButton.isPressed) cursorImage.color = Gold;
                 else if (mouse.rightButton.isPressed) cursorImage.color = Red;
                 else cursorImage.color = Ivory;
             }
@@ -291,17 +347,65 @@ namespace Malandro.Presentation
 
         private Guid? HitTestHandCard(Vector2 screen)
         {
-            if (handContent == null) return null;
-            // Recorrer de derecha a izquierda (carta superior del abanico primero).
-            for (int i = handContent.childCount - 1; i >= 0; i--)
+            if (handContent == null || handVisuals.Count == 0) return null;
+            float cardSize = CardSpriteGm * GmScale;
+            float half = cardSize * 0.5f;
+            float marginX = HoverHitMarginXGm * GmScale;
+            float marginTop = HoverHitMarginTopGm * GmScale;
+            float marginBottom = HoverHitMarginBottomGm * GmScale;
+            float hoverLift = -HoverOffsetGm * GmScale; // Unity UI +Y = up
+
+            // Frente = último índice (como depth menor en GM).
+            for (int i = handVisuals.Count - 1; i >= 0; i--)
             {
-                RectTransform child = handContent.GetChild(i) as RectTransform;
-                if (child == null) continue;
-                if (!RectTransformUtility.RectangleContainsScreenPoint(child, screen, null)) continue;
-                CardHandTag tag = child.GetComponent<CardHandTag>();
-                if (tag != null) return tag.CardId;
+                HandCardVisual visual = handVisuals[i];
+                if (visual.Rect == null || !visual.Interactive) continue;
+                Vector2 local;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(handContent, screen, null, out local))
+                    continue;
+
+                float baseY = visual.BaseY;
+                float raisedY = baseY + hoverLift;
+                float left = visual.BaseX - half - marginX;
+                float right = visual.BaseX + half + marginX;
+                float top = Mathf.Max(baseY + half + marginTop, raisedY + half + marginTop);
+                float bottom = Mathf.Min(baseY - half - marginBottom, raisedY - half - marginBottom);
+                if (local.x >= left && local.x <= right && local.y >= bottom && local.y <= top)
+                    return visual.CardId;
             }
             return null;
+        }
+
+        private void TickHandHover()
+        {
+            if (handVisuals.Count == 0) return;
+            Mouse mouse = Mouse.current;
+            Vector2 screen = mouse != null ? mouse.position.ReadValue() : Vector2.zero;
+            Guid? hovered = mouse != null ? HitTestHandCard(screen) : null;
+            if (pressCardId.HasValue) hovered = pressCardId;
+
+            float hoverLift = -HoverOffsetGm * GmScale;
+            float t = 1f - Mathf.Pow(1f - HandMoveLerp, Time.deltaTime * 60f);
+            float cardSize = CardSpriteGm * GmScale;
+
+            for (int i = 0; i < handVisuals.Count; i++)
+            {
+                HandCardVisual visual = handVisuals[i];
+                if (visual.Rect == null) continue;
+
+                bool wantHover = visual.Interactive && hovered.HasValue && hovered.Value == visual.CardId;
+                if (wantHover) visual.HoverBuffer = HoverBufferMax;
+                else if (visual.HoverBuffer > 0) visual.HoverBuffer--;
+
+                bool hover = visual.HoverBuffer > 0 || (visual.Charging && visual.Interactive);
+                float targetY = visual.BaseY + (hover ? hoverLift : 0f);
+                float targetScale = visual.Charging ? 1.04f : 1f;
+                visual.DisplayY = Mathf.Lerp(visual.DisplayY, targetY, t);
+                visual.DisplayScale = Mathf.Lerp(visual.DisplayScale, targetScale, t);
+                visual.Rect.anchoredPosition = new Vector2(visual.BaseX, visual.DisplayY);
+                visual.Rect.localScale = new Vector3(visual.DisplayScale, visual.DisplayScale, 1f);
+                visual.Rect.sizeDelta = new Vector2(cardSize, cardSize);
+            }
         }
 
         private void BuildUI()
@@ -349,7 +453,7 @@ namespace Malandro.Presentation
             // Mano: abanico centrado, solapa el borde inferior del tablero (GM cy = 0.85).
             float handYFromCenter = 540f - (1080f * HandYNorm);
             handContent = CreateRect(root, "Hand cards", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0, handYFromCenter), new Vector2(900, 200));
+                new Vector2(0.5f, 0.5f), new Vector2(0, handYFromCenter), new Vector2(1400, 320));
 
             feedbackLabel = AddText(root, "Feedback", feedback, 14, Ivory, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(900, 32), FontStyle.Normal);
@@ -488,7 +592,8 @@ namespace Malandro.Presentation
             // La rejilla dibujada (≈7×5) y esquinas azul/naranja viven en bg_table_*.
             float mesaYFromCenter = 540f - (1080f * MesaYNorm);
             float spacing = MesaSpacingGm * GmScale;
-            float gridSize = spacing * 2f + 140f;
+            float cardSize = CardSpriteGm * GmScale;
+            float gridSize = spacing * 2f + cardSize;
 
             tableGrid = CreateRect(root, "Playable 3x3", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f), new Vector2(0, mesaYFromCenter), new Vector2(gridSize, gridSize));
@@ -502,7 +607,7 @@ namespace Malandro.Presentation
                     float y = -fila * spacing; // GM y↓; Unity UI y↑
                     RectTransform slot = CreateRect(tableGrid, "Slot " + index,
                         new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(x, y), new Vector2(140, 140));
+                        new Vector2(x, y), new Vector2(cardSize, cardSize));
                     // Sin fondo verde: la casilla dibujada está en el sprite de mesa.
                     tableSlots[index] = slot;
                 }
@@ -650,6 +755,9 @@ namespace Malandro.Presentation
                     highlighted.Add(option.TableCards[i].Id);
             }
 
+            float cardSize = CardSpriteGm * GmScale;
+            float lift = -TableSelectLiftGm * GmScale;
+
             for (int i = 0; i < cards.Count; i++)
             {
                 Card card = cards[i];
@@ -657,15 +765,19 @@ namespace Malandro.Presentation
                 if (slotIndex < 0 || slotIndex >= tableSlots.Length) slotIndex = i % CaptureRules.TableSlotCount;
                 RectTransform slot = tableSlots[slotIndex];
                 if (slot == null) continue;
+
+                bool selected = highlighted.Contains(card.Id);
+                float size = cardSize * (selected ? (1f + TableSelectScaleHovered) : 1f);
+                float y = selected ? lift : 0f;
                 RectTransform rect = CreateRect(slot, "Table card " + card.ShortName,
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(120, 120));
+                    new Vector2(0, y), new Vector2(size, size));
                 Image image = rect.gameObject.AddComponent<Image>();
                 image.sprite = art != null ? art.GetFace(card) : null;
                 image.preserveAspect = true;
                 image.raycastTarget = false;
                 if (image.sprite == null) image.color = Ivory;
-                if (highlighted.Contains(card.Id))
+                if (selected)
                 {
                     Outline outline = rect.gameObject.AddComponent<Outline>();
                     outline.effectColor = pressOptions[chooseIndex].IsKnockdown ? Red : Gold;
@@ -676,26 +788,49 @@ namespace Malandro.Presentation
 
         private void RefreshHand(MatchInputMode mode)
         {
-            ClearChildren(handContent);
             MatchState state = simulation.State;
             SeatState player = state.GetSeat(SeatId.Player);
             bool interactive = InputGate.AllowsCardPlay(mode);
+            System.Text.StringBuilder fp = new System.Text.StringBuilder();
+            fp.Append(interactive ? '1' : '0').Append('|');
+            fp.Append(pressCardId.HasValue ? pressCardId.Value.ToString() : "-").Append('|');
+            for (int i = 0; i < player.Hand.Count; i++)
+            {
+                Card c = player.Hand[i];
+                fp.Append(c.Id).Append(':').Append(c.InHold ? 'H' : 'N').Append(c.HoldReady ? 'R' : '_').Append(';');
+            }
+            string nextFp = fp.ToString();
+            if (nextFp == handFingerprint && handVisuals.Count == player.Hand.Count)
+            {
+                for (int i = 0; i < handVisuals.Count; i++)
+                {
+                    handVisuals[i].Interactive = interactive && !(player.Hand[i].InHold && !player.Hand[i].HoldReady);
+                    handVisuals[i].Charging = pressCardId.HasValue && pressCardId.Value == handVisuals[i].CardId;
+                }
+                return;
+            }
+
+            handFingerprint = nextFp;
+            ClearChildren(handContent);
+            handVisuals.Clear();
+
             int count = player.Hand.Count;
             if (count == 0) return;
 
-            // Abanico: solape + leve arco (GM spacing ~ mano_spacing + abs(offset)*20).
-            float cardSize = 130f;
-            float spacing = 78f;
-            float startX = -((count - 1) * spacing) * 0.5f;
+            // GM mostrarManoJugador: spacing=450, angle=-offset*2, cy+abs(offset)*20.
+            float cardSize = CardSpriteGm * GmScale;
+            float spacing = HandSpacingGm * GmScale;
+            float inactiveDrop = InactiveHandOffsetGm * GmScale;
 
             for (int i = 0; i < count; i++)
             {
                 Card card = player.Hand[i];
                 bool charging = pressCardId.HasValue && pressCardId.Value == card.Id;
+                bool canPlay = interactive && !(card.InHold && !card.HoldReady);
                 float offset = i - (count - 1) * 0.5f;
-                float x = startX + i * spacing;
-                float y = Mathf.Abs(offset) * 10f + (charging ? 22f : 0f) + (interactive ? 0f : -12f);
-                float angle = offset * -6f;
+                float x = offset * spacing;
+                float y = Mathf.Abs(offset) * (20f * GmScale) + (interactive ? 0f : -inactiveDrop);
+                float angle = -offset * 2f;
 
                 GameObject go = new GameObject("Card " + card.ShortName, typeof(RectTransform), typeof(Image), typeof(CardHandTag));
                 go.transform.SetParent(handContent, false);
@@ -710,7 +845,7 @@ namespace Malandro.Presentation
                 image.preserveAspect = true;
                 image.raycastTarget = true;
                 if (image.sprite == null) image.color = Ivory;
-                if (!interactive || (card.InHold && !card.HoldReady))
+                if (!canPlay)
                     image.color = new Color(image.color.r, image.color.g, image.color.b, 0.55f);
                 go.GetComponent<CardHandTag>().CardId = card.Id;
 
@@ -724,13 +859,27 @@ namespace Malandro.Presentation
                 if (card.InHold)
                 {
                     CreatePanel(rect, "Hold stripe", new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 28), new Color(0.04f, 0.12f, 0.10f, 0.9f));
+                        new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 36), new Color(0.04f, 0.12f, 0.10f, 0.9f));
                     Text badge = AddText(rect, "Hold badge",
                         card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"),
-                        10, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0, 10), new Vector2(100, 20), FontStyle.Bold);
+                        12, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0),
+                        new Vector2(0, 12), new Vector2(140, 24), FontStyle.Bold);
                     badge.raycastTarget = false;
                 }
+
+                handVisuals.Add(new HandCardVisual
+                {
+                    CardId = card.Id,
+                    Rect = rect,
+                    Image = image,
+                    BaseX = x,
+                    BaseY = y,
+                    Angle = angle,
+                    DisplayY = y,
+                    DisplayScale = 1f,
+                    Charging = charging,
+                    Interactive = canPlay
+                });
             }
         }
 
@@ -740,6 +889,8 @@ namespace Malandro.Presentation
             CancelCharge();
             simulation.StartNewMatch();
             history.Clear();
+            handFingerprint = "";
+            handVisuals.Clear();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
             RefreshUI();
@@ -895,6 +1046,15 @@ namespace Malandro.Presentation
             Text text = AddText(rect, "Label", label, 14, PanelDark, TextAnchor.MiddleCenter,
                 new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Bold);
             text.raycastTarget = false;
+
+            // Escala suave al hover (battle_setup / UI GM ~1.06).
+            EventTrigger trigger = rect.gameObject.AddComponent<EventTrigger>();
+            EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => rect.localScale = Vector3.one * ButtonHoverScale);
+            trigger.triggers.Add(enter);
+            EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => rect.localScale = Vector3.one);
+            trigger.triggers.Add(exit);
             return button;
         }
 
