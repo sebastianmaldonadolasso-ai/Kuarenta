@@ -34,9 +34,14 @@ Assets importados (solo lectura desde MalandroV2):
 Biblioteca: `Assets/Resources/Malandro/MatchPresentationLibrary.asset`  
 Menú: **Malandro > Build Match Presentation Library**.
 
+## UI editable (prefabs)
+
+Guía: [`editable-match-ui.md`](editable-match-ui.md).  
+Menú: **Malandro > Build Editable Match Prefabs** (o **Create Playable Match Scene**, que también los genera).
+
 ## Cómo jugar el MVP
 
-1. En Unity: **Malandro > Build Match Presentation Library** (y/o **Create Playable Match Scene**).
+1. En Unity: **Malandro > Create Playable Match Scene** (art + presentation + prefabs editables).
 2. Abrir `Assets/Scenes/MalandroMatch.unity` y pulsar Play.
 3. Controles:
    - **Clic izquierdo** en carta de mano: juega (0 o 1 captura).
