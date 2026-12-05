@@ -1,72 +1,57 @@
 # UI editable del combate (prefabs)
 
-La UI base del combate **ya no se crea en runtime**. Vive en prefabs y en la escena `MalandroMatch`, editables desde Hierarchy/Inspector.
+**Regla permanente:** todo elemento visual (marcos, retratos, puntajes, burbujas, flechas, banners, VFX, anclas, paneles, fondos) es un **objeto de escena/prefab** con `RectTransform`, sprites y tamaños editables en el Inspector.  
+`MalandroMatchView` **solo referencia y activa/anima**. No instancia ni reposiciona HUD al dar Play (excepción: cartas desde `HandCard`/`TableCard` prefab + vuelos efímeros).
 
-## Regenerar / cablear
+## Menús
 
 | Menú | Qué hace |
 |------|----------|
-| **Malandro > Build Editable Match Prefabs** | Crea/actualiza prefabs + SO de layout y cablea `MalandroMatch`. |
-| **Malandro > Create Playable Match Scene** | Construye art/presentation libraries y luego los prefabs editables. |
+| **Malandro > Build Editable Match Prefabs** | Regenera prefabs + cablea `MalandroMatch`. |
+| **Malandro > Ensure Seat Chrome Editable** | Crea/cablea Back, Light, Arrow, Think en asientos si faltan. |
+| **Malandro > Reset layout to GM defaults** | Aplica coords GM (1920×1080) a asientos/puntajes **solo en editor**. Play no las vuelve a aplicar. |
+| **Malandro > Create Playable Match Scene** | Libraries + prefabs. |
 
-Batch (CI / headless):
+Batch:
 
 ```text
 Unity.exe -batchmode -projectPath <Kuarenta> -executeMethod Malandro.Editor.MatchPrefabBuilder.BuildAllBatch -quit -logFile -
 ```
 
-## Dónde está cada pieza
+## Dónde editar cada pieza
 
-| Pieza | Ruta |
-|-------|------|
-| Ajustes (tamaños, hover, sombras, motion) | `Assets/Resources/Malandro/MatchLayoutSettings.asset` |
-| Canvas HUD completo | `Assets/Malandro/Prefabs/Combat/MatchCanvas.prefab` |
-| Carta de mano (sombra, hold, LANZAR/MANTENER) | `Assets/Malandro/Prefabs/Combat/HandCard.prefab` |
-| Carta de mesa | `Assets/Malandro/Prefabs/Combat/TableCard.prefab` |
-| Escena cableada | `Assets/Scenes/MalandroMatch.unity` |
+| Pieza | Objeto en `MatchCanvas` | Notas |
+|-------|-------------------------|--------|
+| Fondo / mesa | `Arena Floor`, `Arena Table` | Full-bleed |
+| Puntaje nosotros | `Score Us` → `Score square` → `HP number` | Ajustar marco azul del score aquí |
+| Puntaje rivales | `Score Them` → `Score square` → `HP number` | |
+| Cartón (vuelo captura) | `Carton anchor` dentro de cada Score | |
+| Compañero (retrato) | `Seat Partner` (Image) | Tamaño/posición del panel |
+| Compañero brick | `Seat Partner Back` | Detrás del retrato (`ch_*_back`) |
+| Compañero **marco color** | `Seat Partner` → `Light` | **`ch_friend_l` azul** — edita aquí el marco |
+| Compañero flecha | `Seat Partner` → `Arrow` | Solo visible en turno (enable runtime) |
+| Compañero "..." | `Seat Partner` → `Think` | Enable en pausa IA |
+| Rival A / B | `Seat RivalA/B`, `… Back`, hijos `Light`/`Arrow`/`Think` | `Light` = marco naranja |
+| Mesa 3×3 | `Playable 3x3` / `Slot 0..8` | |
+| Mano | `Hand cards`, `Hold Slot Marker` | |
+| Throw origins | `Throw Origin*` bajo asientos / mano | |
+| Vuelos de cartas | `Card flights` | Contenedor; vuelos individuales sí se crean en Play |
+| FX / banners | `FX Overlay` → `Banner BG/Portrait/Frame/Label`, `VFX Caida`, `Limpia Root` | |
+| Cursor | `Cursor` | |
+| Timing / hover | `MatchLayoutSettings` asset | No mueve asientos en Play |
 
-En la escena: `Malandro Match` → `MatchCanvas` (componente `MatchUiRefs`).  
-`MalandroMatchView` solo tiene referencias serializadas: `ui`, `layout`, `handCardPrefab`, `tableCardPrefab`.
+## Cómo ajustar el marco (feedback Randi)
 
-## Cómo editar
+1. Abre `Assets/Malandro/Prefabs/Combat/MatchCanvas.prefab` (o la instancia en `MalandroMatch`).
+2. Selecciona **`Seat Partner / Light`** (azul) o **`Seat RivalA|B / Light`** (naranja).
+3. Mueve/escala el `RectTransform` y/o cambia el sprite. El brick está en `… Back` (hermano).
+4. Guarda. Al dar Play **no** se sobrescribe.
 
-1. **HUD (puntajes, asientos, historial, pausa, feedback, powerups, cursor)**  
-   Abre `MatchCanvas.prefab` o la instancia en escena. Mueve/escala nodos (`Score Us/Them`, `Seat Partner`, `Seat RivalA/B`, `History`, `Pause overlay`, `Cursor`). Los textos usan la fuente Bangers vía el builder; cámbiala en el componente `Text` si hace falta.
-
-2. **Mesa 3×3 y fondo**  
-   `Arena Floor` / `Arena Table` = sprites full-bleed.  
-   `Playable 3x3` / `Slot 0..8` = anclas de casillas; reposiciónalas para mover la mesa jugable. El runtime coloca cartas **dentro** de esos slots.
-
-3. **Mano / hold**  
-   Contenedor `Hand cards`: ancla de la mano.  
-   `Hold Slot Marker`: guía visual en editor (se oculta en Play). La posición runtime del hold sigue la fórmula de `MatchLayoutSettings` (`HoldSlotOffsetExtra`, `HoldSlotLiftGm`) para respetar el abanico dinámico.
-
-4. **Cartas**  
-   Edita `HandCard.prefab` (Face, Shadow, HoldGlow, HoldFront, banners).  
-   Edita `TableCard.prefab` (Shadow + Face).  
-   En Play, las cartas se **instancian** desde estos prefabs (contenido dinámico); no hace falta colocarlas a mano en la escena.
-
-5. **Anclas de captura (cartón)**  
-   Dentro de cada score panel: `Carton anchor`. Los vuelos de captura apuntan ahí.
-
-6. **Constantes visuales / timing**  
-   Abre `MatchLayoutSettings`: hover lift, márgenes hit, sombras, lerp de vuelo, delays de captura, pivotes de hold, etc. Los defaults son paridad GM actual.
-
-7. **Asiento visual de mesa**  
-   En `MatchLayoutSettings`:
-   - `TablePlaceMode`: **FreeInBox** (default) = cualquier punto interior de la caja 3×3; **SlotWithJitter** = ancla al slot lógico ± jitter GM.
-   - `TablePlaceAngleDeg` (±12.5° por defecto, rango útil 10–15), `TablePlaceMarginGm`, `TablePlaceAttempts` (elige el candidato más separado).
-   - `TableJitterEnabled` / `TableJitterSeed` (0 = azar).
-   La rejilla 3×3 de **reglas** no cambia. Apilado = orden de llegada (última encima). El vuelo llega a la pose final.
-
-8. **Orígenes de lanzamiento**  
-   En `MatchCanvas`: `Throw Origin Player` (mano), `Throw Origin` bajo Partner / RivalA / RivalB.  
-   Mueve esos RectTransforms para cambiar de dónde salen las cartas de cada asiento.  
-   Fallbacks y escala/ángulo inicial: `MatchLayoutSettings` (`FlightStartScale` 0.9, `FlightStartAngleDeg` ±10).
+Si el layout se desvió: **Malandro > Reset layout to GM defaults** (editor), luego retoca a mano.
 
 ## Qué hace / no hace el runtime
 
-- **Sí:** enlaza refs, asigna sprites/datos, instancia cartas de mano/mesa, dispara animaciones/FX/SFX.  
-- **No:** construye el canvas HUD, slots, scores ni cursor desde código.
+- **Sí:** sprites hold/normal, enable Arrow/Think, HP text, instanciar cartas, animar vuelos/FX ya cableados.
+- **No:** `new GameObject` de asientos/marcos/scores; no escribe `anchoredPosition` de HUD.
 
-Si falta `MatchCanvas` al dar Play, verás el mensaje de feedback pidiendo **Build Editable Match Prefabs**.
+Validación: tests `EditableMatchUiRulesTests`, `MatchCanvasPrefabEditableTests`.
