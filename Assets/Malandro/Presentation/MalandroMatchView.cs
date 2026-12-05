@@ -60,6 +60,11 @@ namespace Malandro.Presentation
         private float TableShakeDurationSec = 0.3f;
         private float TableShakeSuperIntensityGm = 28f;
         private float TableShakeSuperDurationSec = 0.45f;
+        private float TurnPauseSeconds = 2f;
+        private float TurnPauseExtraKnockdownSec = 0.35f;
+        private float TurnPauseExtraLimpiaSec = 0.5f;
+        private float CaptureStopPauseSec = 8f / 60f;
+        private float CaptureImpactPauseSec = 20f / 60f;
         private float HoldPreviewSpeed = 0.9f;
         private int HoldPreviewLoopStart = 6;
         private float HoldPreviewLoopSpeed = 5f / 60f;
@@ -99,6 +104,9 @@ namespace Malandro.Presentation
         private System.Action deferredCaptureMotion;
         /// <summary>Limpia diferida hasta mesa vacía / fin del vuelo (orden GM distinto a caída).</summary>
         private bool deferredLimpiaFx;
+        private bool lastPlayHadKnockdownFx;
+        private bool lastPlayHadLimpiaFx;
+        private float turnPauseTimer;
         private float tableShakeTimer;
         private float tableShakeDuration = 0.3f;
         private float tableShakeIntensity;
@@ -144,11 +152,15 @@ namespace Malandro.Presentation
             public Sprite Sprite;
             public bool InHold;
             public int? GridIndex;
+            public int Rank;
         }
 
         private sealed class SeatWidgets
         {
             public Image Portrait;
+            public Image Frame;
+            public Image Arrow;
+            public Image ThinkBubble;
             public SeatId Seat;
         }
 
@@ -262,6 +274,15 @@ namespace Malandro.Presentation
             TableShakeDurationSec = layout.TableShakeDurationSec;
             TableShakeSuperIntensityGm = layout.TableShakeSuperIntensityGm;
             TableShakeSuperDurationSec = layout.TableShakeSuperDurationSec;
+            TurnPauseSeconds = layout.TurnPauseSeconds;
+            TurnPauseExtraKnockdownSec = layout.TurnPauseExtraKnockdownSec;
+            TurnPauseExtraLimpiaSec = layout.TurnPauseExtraLimpiaSec;
+            CaptureStopPauseSec = layout.CaptureStopPauseSec > 0f
+                ? layout.CaptureStopPauseSec
+                : CaptureCollectMath.DefaultStopPauseSec;
+            CaptureImpactPauseSec = layout.CaptureImpactPauseSec > 0f
+                ? layout.CaptureImpactPauseSec
+                : CaptureCollectMath.DefaultImpactPauseSec;
             if (TableJitterSeed != 0)
                 tableJitterRng = new TableCardJitterRng(TableJitterSeed);
             else
@@ -315,9 +336,12 @@ namespace Malandro.Presentation
             cursorRect = ui.CursorRect;
             cursorImage = ui.CursorImage;
 
-            seats[(int)SeatId.Partner] = new SeatWidgets { Portrait = ui.PartnerPortrait, Seat = SeatId.Partner };
-            seats[(int)SeatId.RivalA] = new SeatWidgets { Portrait = ui.RivalAPortrait, Seat = SeatId.RivalA };
-            seats[(int)SeatId.RivalB] = new SeatWidgets { Portrait = ui.RivalBPortrait, Seat = SeatId.RivalB };
+            seats[(int)SeatId.Partner] = BuildSeatWidgets(
+                SeatId.Partner, ui.PartnerPortrait, ref ui.PartnerFrame, ref ui.PartnerArrow, ref ui.PartnerThinkBubble);
+            seats[(int)SeatId.RivalA] = BuildSeatWidgets(
+                SeatId.RivalA, ui.RivalAPortrait, ref ui.RivalAFrame, ref ui.RivalAArrow, ref ui.RivalAThinkBubble);
+            seats[(int)SeatId.RivalB] = BuildSeatWidgets(
+                SeatId.RivalB, ui.RivalBPortrait, ref ui.RivalBFrame, ref ui.RivalBArrow, ref ui.RivalBThinkBubble);
 
             throwOriginPlayer = ui.ThrowOriginPlayer;
             throwOriginPartner = ui.ThrowOriginPartner;
@@ -407,11 +431,110 @@ namespace Malandro.Presentation
             TickMotionDelay();
             if (flightLayer != null) flightLayer.Tick(Time.deltaTime);
             TickTableShake();
+            TickTurnPause();
             UpdateCursor();
             TickHandHover();
             HandleKeyboard();
             HandlePointer();
             TickAi();
+        }
+
+        private SeatWidgets BuildSeatWidgets(
+            SeatId seat, Image portrait, ref Image frameRef, ref Image arrowRef, ref Image thinkRef)
+        {
+            SeatWidgets widgets = new SeatWidgets { Seat = seat, Portrait = portrait };
+            if (portrait == null) return widgets;
+
+            CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(seat) : null;
+            Sprite frameSprite = artSet != null && artSet.PanelBack != null
+                ? artSet.PanelBack
+                : (presentation != null
+                    ? (seat == SeatId.Partner ? presentation.FrameAlly : presentation.FrameRival)
+                    : null);
+            Sprite arrowSprite = artSet != null && artSet.PanelArrow != null
+                ? artSet.PanelArrow
+                : (presentation != null
+                    ? (seat == SeatId.Partner ? presentation.ArrowAlly : presentation.ArrowRival)
+                    : null);
+            Sprite thinkSprite = presentation != null ? presentation.ThinkBubble : null;
+
+            RectTransform portraitRt = portrait.rectTransform;
+            Vector2 frameSize = portraitRt.sizeDelta * 1.45f;
+            if (frameSize.x < 10f) frameSize = new Vector2(280f, 420f);
+
+            widgets.Frame = EnsureSeatChrome(
+                ref frameRef, portrait, seat + "_Frame", frameSprite,
+                behindPortrait: true, anchoredPos: Vector2.zero, size: frameSize);
+            Vector2 arrowPos = SeatArrowOffset(seat, portraitRt);
+            Vector2 arrowSize = new Vector2(
+                Mathf.Max(48f, portraitRt.sizeDelta.x * 0.35f),
+                Mathf.Max(36f, portraitRt.sizeDelta.y * 0.18f));
+            widgets.Arrow = EnsureSeatChrome(
+                ref arrowRef, portrait, seat + "_Arrow", arrowSprite,
+                behindPortrait: false, anchoredPos: arrowPos, size: arrowSize);
+            Vector2 bubblePos = new Vector2(0f, portraitRt.sizeDelta.y * 0.55f + 36f);
+            Vector2 bubbleSize = new Vector2(72f, 48f);
+            widgets.ThinkBubble = EnsureSeatChrome(
+                ref thinkRef, portrait, seat + "_Think", thinkSprite,
+                behindPortrait: false, anchoredPos: bubblePos, size: bubbleSize);
+            if (widgets.ThinkBubble != null)
+                widgets.ThinkBubble.enabled = false;
+            return widgets;
+        }
+
+        private static Vector2 SeatArrowOffset(SeatId seat, RectTransform portraitRt)
+        {
+            float halfH = portraitRt != null ? portraitRt.sizeDelta.y * 0.5f : 120f;
+            // Flecha hacia la mesa (centro): partner arriba → abajo; rivales laterales → hacia dentro.
+            switch (seat)
+            {
+                case SeatId.RivalA: return new Vector2(-halfH * 0.15f, -halfH * 0.75f);
+                case SeatId.RivalB: return new Vector2(halfH * 0.15f, -halfH * 0.75f);
+                default: return new Vector2(0f, -halfH * 0.85f);
+            }
+        }
+
+        private static Image EnsureSeatChrome(
+            ref Image existing, Image portrait, string name, Sprite sprite,
+            bool behindPortrait, Vector2 anchoredPos, Vector2 size)
+        {
+            if (portrait == null) return existing;
+            Image img = existing;
+            if (img == null)
+            {
+                Transform parent = portrait.transform.parent != null ? portrait.transform.parent : portrait.transform;
+                GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(parent, false);
+                img = go.GetComponent<Image>();
+                img.raycastTarget = false;
+                existing = img;
+            }
+
+            RectTransform rt = img.rectTransform;
+            RectTransform pr = portrait.rectTransform;
+            rt.anchorMin = pr.anchorMin;
+            rt.anchorMax = pr.anchorMax;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = pr.anchoredPosition + anchoredPos;
+            if (sprite != null) img.sprite = sprite;
+            img.preserveAspect = true;
+            img.enabled = sprite != null;
+            img.color = Color.white;
+
+            if (behindPortrait)
+            {
+                int idx = portrait.transform.GetSiblingIndex();
+                img.transform.SetSiblingIndex(Mathf.Max(0, idx));
+                if (img.transform.GetSiblingIndex() > portrait.transform.GetSiblingIndex())
+                    portrait.transform.SetSiblingIndex(img.transform.GetSiblingIndex() + 1);
+            }
+            else
+            {
+                img.transform.SetAsLastSibling();
+            }
+
+            return img;
         }
 
         private void EnsureEventSystem()
@@ -550,8 +673,14 @@ namespace Malandro.Presentation
             if (aiTimer > 0f) return;
 
             MatchCommand command = EasyAiAgent.Decide(simulation, current.Id, aiRandom);
-            if (command != null) ApplyCommandWithMotion(command);
-            aiTimer = Mathf.Max(0.35f, SettingsStore.CpuTurnDelaySeconds);
+            if (command != null)
+            {
+                ApplyCommandWithMotion(command);
+                // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
+                aiTimer = 0f;
+            }
+            else
+                aiTimer = Mathf.Max(0.35f, SettingsStore.CpuTurnDelaySeconds);
         }
 
         private void UpdateCursor()
@@ -1062,6 +1191,40 @@ namespace Malandro.Presentation
                 if (artSet == null) continue;
                 bool hold = seat.Hold.Card != null;
                 widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+
+                if (widget.Frame != null)
+                {
+                    Sprite frameSp = artSet.PanelBack != null
+                        ? artSet.PanelBack
+                        : (seat.Id == SeatId.Partner ? presentation.FrameAlly : presentation.FrameRival);
+                    if (frameSp != null) widget.Frame.sprite = frameSp;
+                    widget.Frame.enabled = frameSp != null;
+                    bool isTurn = state.Phase == MatchPhase.AwaitingPlay && state.CurrentSeat == seat.Id;
+                    widget.Frame.color = isTurn ? Color.white : new Color(1f, 1f, 1f, 0.92f);
+                }
+
+                if (widget.Arrow != null)
+                {
+                    Sprite arrowSp = artSet.PanelArrow != null
+                        ? artSet.PanelArrow
+                        : (seat.Id == SeatId.Partner ? presentation.ArrowAlly : presentation.ArrowRival);
+                    if (arrowSp != null) widget.Arrow.sprite = arrowSp;
+                    widget.Arrow.enabled = arrowSp != null;
+                }
+
+                if (widget.ThinkBubble != null)
+                {
+                    if (presentation.ThinkBubble != null)
+                        widget.ThinkBubble.sprite = presentation.ThinkBubble;
+                    bool thinking = seat.Controller == ControllerKind.Ai
+                        && state.Phase == MatchPhase.AwaitingPlay
+                        && state.CurrentSeat == seat.Id
+                        && turnPauseTimer > 0f
+                        && !motionRunning
+                        && deferredCaptureMotion == null
+                        && pendingFx.Count == 0;
+                    widget.ThinkBubble.enabled = thinking && widget.ThinkBubble.sprite != null;
+                }
             }
         }
 
@@ -1603,6 +1766,11 @@ namespace Malandro.Presentation
             tableArrivalCounter = 0;
             tableShakeTimer = 0f;
             tableShakeIntensity = 0f;
+            turnPauseTimer = 0f;
+            lastPlayHadKnockdownFx = false;
+            lastPlayHadLimpiaFx = false;
+            deferredLimpiaFx = false;
+            deferredCaptureMotion = null;
             if (flightLayer != null) flightLayer.DestroyAll();
             resolving = false;
             simulation.StartNewMatch();
@@ -1624,7 +1792,10 @@ namespace Malandro.Presentation
             if (!TryBeginCardMotion(before, events, actor))
             {
                 RefreshUI();
-                PumpFxQueue();
+                if (pendingFx.Count > 0)
+                    PumpFxQueue();
+                else
+                    BeginTurnPause();
             }
         }
 
@@ -1650,7 +1821,8 @@ namespace Malandro.Presentation
                     CanvasPos = AnchoredInRoot(v.Rect),
                     Angle = v.Rect.localEulerAngles.z,
                     Sprite = v.Image.sprite,
-                    InHold = v.InHold
+                    InHold = v.InHold,
+                    Rank = LookupCardRank(v.CardId)
                 };
             }
 
@@ -1672,11 +1844,30 @@ namespace Malandro.Presentation
                         CanvasPos = TableCardCanvas(c.Id, slotIndex),
                         Angle = tablePose.AngleDeg,
                         Sprite = art != null ? art.GetFace(c) : null,
-                        GridIndex = c.GridIndex
+                        GridIndex = c.GridIndex,
+                        Rank = c.Rank
                     };
                 }
             }
             return map;
+        }
+
+        private int LookupCardRank(Guid cardId)
+        {
+            if (simulation == null) return 0;
+            for (int s = 0; s < simulation.State.Seats.Length; s++)
+            {
+                SeatState seat = simulation.State.Seats[s];
+                if (seat == null) continue;
+                for (int i = 0; i < seat.Hand.Count; i++)
+                    if (seat.Hand[i].Id == cardId) return seat.Hand[i].Rank;
+                if (seat.Hold.Card != null && seat.Hold.Card.Id == cardId)
+                    return seat.Hold.Card.Rank;
+            }
+            List<Card> table = simulation.State.Table;
+            for (int i = 0; i < table.Count; i++)
+                if (table[i].Id == cardId) return table[i].Rank;
+            return 0;
         }
 
         private Vector2 AnchoredInRoot(RectTransform rt)
@@ -1830,11 +2021,51 @@ namespace Malandro.Presentation
             if (deferredLimpiaFx)
             {
                 deferredLimpiaFx = false;
+                lastPlayHadLimpiaFx = true;
                 QueueLimpiaFx();
+                RefreshUI();
+                PumpFxQueue();
+                return;
             }
+            if (pendingFx.Count > 0)
+            {
+                resolving = false;
+                RefreshUI();
+                PumpFxQueue();
+                return;
+            }
+            BeginTurnPause();
+        }
+
+        private void BeginTurnPause()
+        {
+            float extra = TurnPaceMath.ExtraForResolvedPlay(
+                lastPlayHadKnockdownFx,
+                lastPlayHadLimpiaFx,
+                TurnPauseExtraKnockdownSec,
+                TurnPauseExtraLimpiaSec);
+            lastPlayHadKnockdownFx = false;
+            lastPlayHadLimpiaFx = false;
+            turnPauseTimer = TurnPaceMath.ResolvePauseSec(TurnPauseSeconds, extra);
+            RefreshUI();
+            RefreshSeats();
+            if (!TurnPaceMath.BlocksNextPlay(false, turnPauseTimer))
+            {
+                resolving = false;
+                return;
+            }
+            resolving = true;
+        }
+
+        private void TickTurnPause()
+        {
+            if (turnPauseTimer <= 0f) return;
+            turnPauseTimer -= Time.deltaTime;
+            if (turnPauseTimer > 0f) return;
+            turnPauseTimer = 0f;
             resolving = false;
             RefreshUI();
-            if (pendingFx.Count > 0) PumpFxQueue();
+            RefreshSeats();
         }
 
         private void DelayMotion(float seconds, System.Action then)
@@ -1977,13 +2208,14 @@ namespace Malandro.Presentation
 
         private void QueueCaptureMotion(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
         {
-            // Lead = carta jugada (ya no en mano ni mesa); followers = cartas que estaban en mesa y ya no.
+            // Lead = carta jugada; stops = cartas de mesa en orden de recolección (objetivo → arrastre).
             List<Card> carton = simulation.State.GetCarton(team);
             if (carton.Count == 0)
             {
                 if (deferredLimpiaFx)
                 {
                     deferredLimpiaFx = false;
+                    lastPlayHadLimpiaFx = true;
                     QueueLimpiaFx();
                     PumpFxQueue();
                 }
@@ -1992,7 +2224,7 @@ namespace Malandro.Presentation
                 return;
             }
 
-            List<CardPose> takenPoses = new List<CardPose>();
+            List<CardPose> takenUnordered = new List<CardPose>();
             CardPose leadPose = null;
             Card leadCard = null;
 
@@ -2002,11 +2234,15 @@ namespace Malandro.Presentation
                 CardPose pose;
                 if (!before.TryGetValue(c.Id, out pose)) continue;
                 if (pose.GridIndex.HasValue)
-                    takenPoses.Add(pose);
+                {
+                    if (pose.Rank == 0) pose.Rank = c.Rank;
+                    takenUnordered.Add(pose);
+                }
                 else
                 {
                     leadPose = pose;
                     leadCard = c;
+                    if (leadPose.Rank == 0) leadPose.Rank = c.Rank;
                 }
             }
 
@@ -2019,17 +2255,40 @@ namespace Malandro.Presentation
                     Id = leadCard.Id,
                     CanvasPos = ThrowOriginCanvas(actor),
                     Angle = RandomFlightStartAngle(),
-                    Sprite = art != null ? art.GetFace(leadCard) : null
+                    Sprite = art != null ? art.GetFace(leadCard) : null,
+                    Rank = leadCard.Rank
                 };
             }
 
-            Vector2 firstStop = takenPoses.Count > 0
-                ? takenPoses[0].CanvasPos + new Vector2(CardMotionMath.CaptureArriveOxGm * GmScale, -CardMotionMath.CaptureArriveOyGm * GmScale)
+            List<Guid> takenIds = new List<Guid>(takenUnordered.Count);
+            List<int> takenRanks = new List<int>(takenUnordered.Count);
+            Dictionary<Guid, CardPose> takenById = new Dictionary<Guid, CardPose>();
+            for (int i = 0; i < takenUnordered.Count; i++)
+            {
+                CardPose p = takenUnordered[i];
+                takenIds.Add(p.Id);
+                takenRanks.Add(p.Rank);
+                takenById[p.Id] = p;
+            }
+            List<Guid> orderedIds = CaptureCollectMath.OrderCollectCardIds(leadPose.Rank, takenIds, takenRanks);
+            List<CardPose> stops = new List<CardPose>(orderedIds.Count);
+            for (int i = 0; i < orderedIds.Count; i++)
+            {
+                CardPose stop;
+                if (takenById.TryGetValue(orderedIds[i], out stop))
+                    stops.Add(stop);
+            }
+
+            Vector2 arriveOff = new Vector2(
+                CardMotionMath.CaptureArriveOxGm * GmScale,
+                -CardMotionMath.CaptureArriveOyGm * GmScale);
+            Vector2 firstStop = stops.Count > 0
+                ? stops[0].CanvasPos + arriveOff
                 : leadPose.CanvasPos;
             Vector2 cartonDest = CartonCanvas(team);
 
-            for (int i = 0; i < takenPoses.Count; i++)
-                hiddenFromTable.Add(takenPoses[i].Id);
+            for (int i = 0; i < stops.Count; i++)
+                hiddenFromTable.Add(stops[i].Id);
             hiddenFromHand.Add(leadPose.Id);
 
             BeginMotion();
@@ -2037,37 +2296,78 @@ namespace Malandro.Presentation
             RefreshTable();
 
             CardFlightLayer.Flight lead = null;
-            lead = flightLayer.SpawnLead(leadPose.Sprite, leadPose.CanvasPos, leadPose.Angle, firstStop, () =>
+            List<CardFlightLayer.Flight> pack = new List<CardFlightLayer.Flight>();
+
+            System.Action flyPackToCarton = null;
+            flyPackToCarton = () =>
             {
-                // Spawn followers at table poses, then pause, then all to carton.
-                List<CardFlightLayer.Flight> pack = new List<CardFlightLayer.Flight> { lead };
-                for (int i = 0; i < takenPoses.Count; i++)
+                if (sfx != null) sfx.PlayCapture();
+                int pending = pack.Count;
+                if (pending == 0)
                 {
-                    Vector2 off = new Vector2(UnityEngine.Random.Range(-10f, 10f) * GmScale, UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                    pack.Add(flightLayer.SpawnFollower(takenPoses[i].Sprite, takenPoses[i].CanvasPos, takenPoses[i].Angle, lead, off));
+                    hiddenFromHand.Clear();
+                    hiddenFromTable.Clear();
+                    if (flightLayer != null) flightLayer.DestroyAll();
+                    FinishMotion();
+                    return;
+                }
+                for (int i = 0; i < pack.Count; i++)
+                {
+                    CardFlightLayer.Flight f = pack[i];
+                    f.FollowLead = false;
+                    f.Lead = null;
+                    int idx = i;
+                    flightLayer.Retarget(f, cartonDest + new Vector2(idx * 6f, -idx * 4f), () =>
+                    {
+                        pending--;
+                        if (pending > 0) return;
+                        hiddenFromHand.Clear();
+                        hiddenFromTable.Clear();
+                        flightLayer.DestroyAll();
+                        FinishMotion();
+                    });
+                }
+            };
+
+            System.Action<int> goToStop = null;
+            goToStop = stopIndex =>
+            {
+                if (stopIndex >= stops.Count)
+                {
+                    DelayMotion(CaptureImpactPauseSec, flyPackToCarton);
+                    return;
                 }
 
-                DelayMotion(CardMotionMath.CaptureStopDelaySec + CardMotionMath.CaptureImpactDelaySec, () =>
+                CardPose stop = stops[stopIndex];
+                Vector2 target = stop.CanvasPos + arriveOff;
+                flightLayer.Retarget(lead, target, () =>
                 {
-                    int pending = pack.Count;
-                    for (int i = 0; i < pack.Count; i++)
-                    {
-                        CardFlightLayer.Flight f = pack[i];
-                        f.FollowLead = false;
-                        f.Lead = null;
-                        flightLayer.Retarget(f, cartonDest + new Vector2(i * 6f, -i * 4f), () =>
-                        {
-                            pending--;
-                            if (pending <= 0)
-                            {
-                                hiddenFromHand.Clear();
-                                hiddenFromTable.Clear();
-                                flightLayer.DestroyAll();
-                                FinishMotion();
-                            }
-                        });
-                    }
+                    Vector2 off = new Vector2(
+                        UnityEngine.Random.Range(-10f, 10f) * GmScale,
+                        UnityEngine.Random.Range(-10f, 10f) * GmScale);
+                    pack.Add(flightLayer.SpawnFollower(stop.Sprite, stop.CanvasPos, stop.Angle, lead, off));
+                    if (sfx != null) sfx.PlayCapture();
+                    DelayMotion(CaptureStopPauseSec, () => goToStop(stopIndex + 1));
                 });
+            };
+
+            lead = flightLayer.SpawnLead(leadPose.Sprite, leadPose.CanvasPos, leadPose.Angle, firstStop, () =>
+            {
+                pack.Add(lead);
+                if (stops.Count == 0)
+                {
+                    DelayMotion(CaptureImpactPauseSec, flyPackToCarton);
+                    return;
+                }
+
+                // Primera parada: la carta sobre la que “cayó”.
+                CardPose first = stops[0];
+                Vector2 off0 = new Vector2(
+                    UnityEngine.Random.Range(-10f, 10f) * GmScale,
+                    UnityEngine.Random.Range(-10f, 10f) * GmScale);
+                pack.Add(flightLayer.SpawnFollower(first.Sprite, first.CanvasPos, first.Angle, lead, off0));
+                if (sfx != null) sfx.PlayCapture();
+                DelayMotion(CaptureStopPauseSec, () => goToStop(1));
             }, FlightStartScale, 1f);
         }
 
@@ -2125,6 +2425,7 @@ namespace Malandro.Presentation
                         {
                             QueueKnockdownFx(bannerSeat, true);
                             playedKnockdownFx = true;
+                            lastPlayHadKnockdownFx = true;
                             queuedFx = true;
                         }
                         else if (!playedKnockdownFx && ev.Message != null
@@ -2132,6 +2433,7 @@ namespace Malandro.Presentation
                         {
                             QueueKnockdownFx(bannerSeat, false);
                             playedKnockdownFx = true;
+                            lastPlayHadKnockdownFx = true;
                             queuedFx = true;
                         }
                         else if (!playedLimpiaFx && ev.Message != null
@@ -2140,6 +2442,7 @@ namespace Malandro.Presentation
                             // Limpia después del vuelo (mesa vacía), no en la cola pre-captura.
                             deferredLimpiaFx = true;
                             playedLimpiaFx = true;
+                            lastPlayHadLimpiaFx = true;
                         }
                         break;
                     case "DealOccurred":
@@ -2206,7 +2509,7 @@ namespace Malandro.Presentation
                 return;
             }
 
-            // Tras FX de caída/limpia: recién entonces el vuelo de cartas (orden GM).
+            // Tras FX de caída: recién entonces el vuelo de cartas (orden GM).
             if (deferredCaptureMotion != null)
             {
                 System.Action capture = deferredCaptureMotion;
@@ -2216,8 +2519,7 @@ namespace Malandro.Presentation
                 return;
             }
 
-            resolving = false;
-            RefreshUI();
+            BeginTurnPause();
         }
 
         private void CacheTableShakeBases()
