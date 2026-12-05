@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df689c9e7ec7eff4d891a87fcbda0696, type: 3}
+  m_Name: CardArtLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.CardArtLibrary
+  CardBack: {fileID: 1809363707948818839, guid: 8f3104b0d6fc0fc41b1157b991a5505d, type: 3}
+  Cards:
+  - Suit: 0
+    Rank: 1
+    Face: {fileID: 7319057803959206475, guid: 158fdf03cf4db734382f90a76ccdd669, type: 3}
+  - Suit: 0
+    Rank: 2
+    Face: {fileID: 6717822802004968149, guid: 1dc8f8e52731ade48b8086a0264c8649, type: 3}
+  - Suit: 0
+    Rank: 3
+    Face: {fileID: 2074133689615554745, guid: 0ac7ce193ae8b14448be44842ee58c07, type: 3}
+  - Suit: 0
+    Rank: 4
+    Face: {fileID: -1263950724519715293, guid: 69a4dc7fd39a90045a599693faa90f80, type: 3}
+  - Suit: 0
+    Rank: 5
+    Face: {fileID: -8204510219190190681, guid: 2cff560cc2796cc4cba11e6fd97a044b, type: 3}
+  - Suit: 0
+    Rank: 6
+    Face: {fileID: -8581813943594229869, guid: fb24570b971b46f418e020626e57d826, type: 3}
+  - Suit: 0
+    Rank: 7
+    Face: {fileID: -7792759176657004101, guid: ff61d43fad769db4e9cb8cbd097b76ab, type: 3}
+  - Suit: 0
+    Rank: 11
+    Face: {fileID: 582541797015961206, guid: f89d51528a9624a40b183be448c70219, type: 3}
+  - Suit: 0
+    Rank: 12
+    Face: {fileID: -3946929013169142081, guid: 9ae43592abda93a4dbc236365a631085, type: 3}
+  - Suit: 0
+    Rank: 13
+    Face: {fileID: 7324255623061122053, guid: 101acb40551df6e4cb91ef4d48361103, type: 3}
+  - Suit: 1
+    Rank: 1
+    Face: {fileID: 1599869209100488494, guid: d254e952bf0c1204ba918a608ab9f853, type: 3}
+  - Suit: 1
+    Rank: 2
+    Face: {fileID: -7139989871520302756, guid: 03a6ee154eca9ee43b4357b49366e8b2, type: 3}
+  - Suit: 1
+    Rank: 3
+    Face: {fileID: -5473796110231210875, guid: 8f543f3de8e232748b5a5986eb24ada0, type: 3}
+  - Suit: 1
+    Rank: 4
+    Face: {fileID: -3807079677667400904, guid: 5b9cf2a81dcd9ad448a1ce5b1240366a, type: 3}
+  - Suit: 1
+    Rank: 5
+    Face: {fileID: -3815875299781695610, guid: 0d04bdef4182aad4598139d9c60bc440, type: 3}
+  - Suit: 1
+    Rank: 6
+    Face: {fileID: -1900052894202804007, guid: 11d0bfb345b584d438b90ba0ed6bd0b5, type: 3}
+  - Suit: 1
+    Rank: 7
+    Face: {fileID: -5162550186110015584, guid: 64d371f48f7d43448971439f653e84f8, type: 3}
+  - Suit: 1
+    Rank: 11
+    Face: {fileID: -8141000093908936987, guid: dc0fdef7b915a50468f97019faf41099, type: 3}
+  - Suit: 1
+    Rank: 12
+    Face: {fileID: -8456718571685724001, guid: c8905f65f2af2c54481963da981f2943, type: 3}
+  - Suit: 1
+    Rank: 13
+    Face: {fileID: -3613698742277240216, guid: 682d6e4d9a0bffb44b4afbeac3ac7d0b, type: 3}
+  - Suit: 2
+    Rank: 1
+    Face: {fileID: -4221252351050648320, guid: e9d61e02eb434864c88e56be61955e9a, type: 3}
+  - Suit: 2
+    Rank: 2
+    Face: {fileID: 6592238087926359390, guid: 86f509e17394f3e45886ae7908a62c1c, type: 3}
+  - Suit: 2
+    Rank: 3
+    Face: {fileID: -546224587682798978, guid: 5d4eb0afe7697d241883d2a129658cdd, type: 3}
+  - Suit: 2
+    Rank: 4
+    Face: {fileID: 5761581714460341249, guid: ee3505d7dc72b7241a60015e13146b01, type: 3}
+  - Suit: 2
+    Rank: 5
+    Face: {fileID: 2761121637138493841, guid: 28ddaccb3f77023409cd582295f5563b, type: 3}
+  - Suit: 2
+    Rank: 6
+    Face: {fileID: -4599170357625156997, guid: 6b3f6b744544c03419060f3abd8211f8, type: 3}
+  - Suit: 2
+    Rank: 7
+    Face: {fileID: -1346851781471155036, guid: 617b46af584ec7c4bb07161b9a3a71c7, type: 3}
+  - Suit: 2
+    Rank: 11
+    Face: {fileID: -8407852122510676044, guid: a25824225b4b43b47b0c2cc3c9a61687, type: 3}
+  - Suit: 2
+    Rank: 12
+    Face: {fileID: -8608803424790010141, guid: f1f2226feab112140878f3f749454878, type: 3}
+  - Suit: 2
+    Rank: 13
+    Face: {fileID: -4451953755629302222, guid: 374aac7c98e64244884b04504a2379f9, type: 3}
+  - Suit: 3
+    Rank: 1
+    Face: {fileID: -5717321874302976259, guid: 2aba4d32191fcc547a900906aeb10956, type: 3}
+  - Suit: 3
+    Rank: 2
+    Face: {fileID: 6474192781578853444, guid: 257babf32d626164cbf0534fa7a4ef17, type: 3}
+  - Suit: 3
+    Rank: 3
+    Face: {fileID: -2071067154876299944, guid: e5837955667fc9749b2a85e3efc9dce9, type: 3}
+  - Suit: 3
+    Rank: 4
+    Face: {fileID: -7874244518594638235, guid: be2139497ec3d19428965fb75b1ebcd0, type: 3}
+  - Suit: 3
+    Rank: 5
+    Face: {fileID: 4550335671454972635, guid: 87785224e0a069546b543d9f89885488, type: 3}
+  - Suit: 3
+    Rank: 6
+    Face: {fileID: -7196450946843792851, guid: c31f1d9b4f932ab4f8c09b5478a4a298, type: 3}
+  - Suit: 3
+    Rank: 7
+    Face: {fileID: -7876887201909681849, guid: 2125f2f9ce33e1745a6f719e332b18af, type: 3}
+  - Suit: 3
+    Rank: 11
+    Face: {fileID: -5556644736398236500, guid: a73a1960bf1141d43a9bb294bdf7bd78, type: 3}
+  - Suit: 3
+    Rank: 12
+    Face: {fileID: -8846721097619469321, guid: 55f36bc4126519d45b9b70fef7a6cf45, type: 3}
+  - Suit: 3
+    Rank: 13
+    Face: {fileID: 1463879398232258736, guid: fc8a987b6485c6c48bac270421a8bc60, type: 3}
