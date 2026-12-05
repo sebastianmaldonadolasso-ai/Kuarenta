@@ -57,3 +57,9 @@ MonoBehaviour:
   CaptureImpactDelaySec: 0.33333334
   CaptureArriveOffsetGm: {x: -14, y: -12}
   DealStaggerDelaySec: 1.1
+  FlightStartScale: 0.9
+  FlightStartAngleDeg: 10
+  ThrowFallbackPlayer: {x: 0, y: -324}
+  ThrowFallbackPartner: {x: -860, y: 0}
+  ThrowFallbackRivalA: {x: 860, y: 180}
+  ThrowFallbackRivalB: {x: 860, y: -40}

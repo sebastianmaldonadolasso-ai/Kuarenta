@@ -28,6 +28,13 @@ namespace Malandro.Presentation
         public Image RivalAPortrait;
         public Image RivalBPortrait;
 
+        [Header("Orígenes de lanzamiento (editables)")]
+        [Tooltip("Jugador: por defecto cerca de la mano. CPU/compañero: cerca del panel.")]
+        public RectTransform ThrowOriginPlayer;
+        public RectTransform ThrowOriginPartner;
+        public RectTransform ThrowOriginRivalA;
+        public RectTransform ThrowOriginRivalB;
+
         [Header("Mesa 3×3")]
         public RectTransform TableGrid;
         public RectTransform[] TableSlots = new RectTransform[9];

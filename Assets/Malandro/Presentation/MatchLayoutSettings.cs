@@ -78,6 +78,17 @@ namespace Malandro.Presentation
         public Vector2 CaptureArriveOffsetGm = new Vector2(-14f, -12f);
         public float DealStaggerDelaySec = 1.1f;
 
+        [Header("Origen de lanzamiento (GM obj_cartamesa / obtenerOrigenFallback)")]
+        [Tooltip("Escala inicial del vuelo (GM image_xscale 0.9 → 1 al llegar).")]
+        public float FlightStartScale = 0.9f;
+        [Tooltip("Ángulo inicial al azar ± este valor al salir del origen (GM Create ±10).")]
+        public float FlightStartAngleDeg = 10f;
+        [Tooltip("Fallbacks canvas (centro 1920×1080) si faltan anclas en escena.")]
+        public Vector2 ThrowFallbackPlayer = new Vector2(0f, -324f);
+        public Vector2 ThrowFallbackPartner = new Vector2(-860f, 0f);
+        public Vector2 ThrowFallbackRivalA = new Vector2(860f, 180f);
+        public Vector2 ThrowFallbackRivalB = new Vector2(860f, -40f);
+
         public float CardSize { get { return CardSpriteGm * GmScale; } }
         public float HandSpacing { get { return HandSpacingGm * GmScale; } }
         public float MesaSpacing { get { return MesaSpacingGm * GmScale; } }
