@@ -18,6 +18,8 @@ namespace Malandro.App
             { "match.your_hand", "TU MANO" },
             { "match.hold", "HOLD" },
             { "match.hold_ready", "HOLD LISTO" },
+            { "hold.preview.throw", "LANZAR" },
+            { "hold.preview.hold", "MANTENER" },
             { "match.pause", "PAUSA" },
             { "match.resume", "CONTINUAR" },
             { "match.new_game", "NUEVA PARTIDA" },

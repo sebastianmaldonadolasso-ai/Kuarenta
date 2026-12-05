@@ -36,6 +36,14 @@ namespace Malandro.Presentation
         private const float TableSelectLiftGm = -18f;
         private const float TableSelectScaleHovered = 0.06f;
         private const float ButtonHoverScale = 1.06f;
+        // spr_card_hold preview (Create_0 / Step_0).
+        private const float HoldPreviewSpeed = 0.9f;
+        private const int HoldPreviewLoopStart = 6;
+        private const float HoldPreviewLoopSpeed = 5f / 60f;
+        private const float HoldPreviewShakeDuration = 0.18f;
+        private const float HoldPreviewShakeAmountGm = 10f;
+        private static readonly Vector2 HoldSpritePivot = new Vector2(716f / 1222f, (1183f - 782f) / 1183f);
+        private static readonly Vector2 HoldGlowSize = new Vector2(611f, 592f);
 
         private static readonly Color Felt = Hex("#0C342D");
         private static readonly Color PanelDark = Hex("#102F29");
@@ -97,6 +105,21 @@ namespace Malandro.Presentation
             public int HoverBuffer;
             public bool Charging;
             public bool Interactive;
+            public bool InHold;
+            public bool HoldReady;
+            public bool PreviewActive;
+            public float PreviewFrame;
+            public bool PreviewLooping;
+            public bool FrontVisible;
+            public float FrontShakeTimer;
+            public Image GlowImage;
+            public Image FrontImage;
+            public Text ThrowLabel;
+            public Text HoldLabel;
+            public RectTransform GlowRect;
+            public RectTransform FrontRect;
+            public RectTransform ThrowRect;
+            public RectTransform HoldRect;
         }
 
         private void Start()
@@ -104,7 +127,9 @@ namespace Malandro.Presentation
             SettingsStore.Load();
             art = Resources.Load<CardArtLibrary>("Malandro/CardArtLibrary");
             presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
-            uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            uiFont = presentation != null && presentation.HudFont != null
+                ? presentation.HudFont
+                : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             simulation = new MatchSimulation();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
@@ -387,6 +412,8 @@ namespace Malandro.Presentation
             float hoverLift = -HoverOffsetGm * GmScale;
             float t = 1f - Mathf.Pow(1f - HandMoveLerp, Time.deltaTime * 60f);
             float cardSize = CardSpriteGm * GmScale;
+            bool holdPreviewEnabled = SettingsStore.Current.Gameplay.HoldPreview;
+            float frameStep = Time.deltaTime * 60f;
 
             for (int i = 0; i < handVisuals.Count; i++)
             {
@@ -405,7 +432,192 @@ namespace Malandro.Presentation
                 visual.Rect.anchoredPosition = new Vector2(visual.BaseX, visual.DisplayY);
                 visual.Rect.localScale = new Vector3(visual.DisplayScale, visual.DisplayScale, 1f);
                 visual.Rect.sizeDelta = new Vector2(cardSize, cardSize);
+
+                TickHoldPreview(visual, hover && !visual.Charging, holdPreviewEnabled, frameStep);
             }
+        }
+
+        private void TickHoldPreview(HandCardVisual visual, bool hover, bool enabled, float frameStep)
+        {
+            // GM: hover + !es_hold + hold_preview setting → mostrar_hold_preview.
+            bool wantPreview = enabled && hover && visual.Interactive && !visual.InHold && !visual.Charging
+                               && presentation != null
+                               && presentation.HoldPreviewFrames != null
+                               && presentation.HoldPreviewFrames.Length > 0;
+
+            if (!wantPreview)
+            {
+                if (visual.PreviewActive || visual.FrontVisible)
+                    SetHoldPreviewVisible(visual, false, false);
+                visual.PreviewActive = false;
+                visual.PreviewFrame = 0f;
+                visual.PreviewLooping = false;
+                visual.FrontVisible = false;
+                visual.FrontShakeTimer = 0f;
+                return;
+            }
+
+            if (!visual.PreviewActive)
+            {
+                visual.PreviewActive = true;
+                visual.PreviewFrame = 0f;
+                visual.PreviewLooping = false;
+                visual.FrontVisible = false;
+                visual.FrontShakeTimer = 0f;
+            }
+
+            int frameCount = presentation.HoldPreviewFrames.Length;
+            int loopStart = Mathf.Clamp(HoldPreviewLoopStart, 0, frameCount - 1);
+            if (!visual.PreviewLooping)
+            {
+                visual.PreviewFrame += HoldPreviewSpeed * frameStep;
+                if (visual.PreviewFrame >= frameCount)
+                {
+                    visual.PreviewFrame = loopStart;
+                    visual.PreviewLooping = true;
+                }
+            }
+            else
+            {
+                visual.PreviewFrame += HoldPreviewLoopSpeed * frameStep;
+                if (visual.PreviewFrame >= frameCount)
+                {
+                    float span = Mathf.Max(1, frameCount - loopStart);
+                    visual.PreviewFrame = loopStart + ((visual.PreviewFrame - loopStart) % span);
+                }
+            }
+
+            int frameIndex = Mathf.Clamp(Mathf.FloorToInt(visual.PreviewFrame), 0, frameCount - 1);
+            bool frontOn = visual.PreviewLooping || frameIndex >= loopStart;
+            if (frontOn && !visual.FrontVisible)
+            {
+                visual.FrontVisible = true;
+                visual.FrontShakeTimer = 0f;
+            }
+
+            if (visual.FrontVisible && visual.FrontShakeTimer < HoldPreviewShakeDuration)
+                visual.FrontShakeTimer += Time.deltaTime;
+
+            // GM hold_preview_available = puede_hacer_hold (no capturas múltiples).
+            bool holdAvailable = simulation != null && simulation.CanPlaceHold(SeatId.Player, visual.CardId);
+            SetHoldPreviewVisible(visual, true, frontOn);
+            if (visual.GlowImage != null)
+                visual.GlowImage.sprite = presentation.HoldPreviewFrames[frameIndex];
+            if (visual.FrontImage != null)
+            {
+                visual.FrontImage.sprite = holdAvailable
+                    ? presentation.HoldPreviewFront
+                    : (presentation.HoldPreviewFrontUnavailable != null
+                        ? presentation.HoldPreviewFrontUnavailable
+                        : presentation.HoldPreviewFront);
+            }
+
+            float shakeMix = visual.FrontVisible
+                ? 1f - Mathf.Clamp01(visual.FrontShakeTimer / HoldPreviewShakeDuration)
+                : 0f;
+            float shakeAmt = HoldPreviewShakeAmountGm * GmScale * shakeMix;
+            float phase = visual.FrontShakeTimer * 60f;
+            float shakeX = Mathf.Sin(phase * 1.7f) * shakeAmt;
+            float shakeY = Mathf.Cos(phase * 2.3f) * shakeAmt * 0.42f;
+            if (visual.FrontRect != null)
+                visual.FrontRect.anchoredPosition = new Vector2(shakeX, shakeY);
+            UpdateHoldLabels(visual, shakeX, shakeY, holdAvailable);
+        }
+
+        private void SetHoldPreviewVisible(HandCardVisual visual, bool glow, bool front)
+        {
+            if (visual.GlowImage != null) visual.GlowImage.enabled = glow;
+            if (visual.FrontImage != null) visual.FrontImage.enabled = front;
+            if (visual.ThrowLabel != null) visual.ThrowLabel.enabled = front;
+            if (visual.HoldLabel != null) visual.HoldLabel.enabled = front;
+        }
+
+        private void UpdateHoldLabels(HandCardVisual visual, float shakeX, float shakeY, bool holdAvailable)
+        {
+            // GM drawHoldPreviewFrontLabel locales (×0.5 canvas): throw (118,-502) ang 52; hold (292,-334) ang 22.
+            if (visual.ThrowRect != null)
+            {
+                visual.ThrowRect.anchoredPosition = new Vector2(118f * GmScale + shakeX, 502f * GmScale + shakeY);
+                visual.ThrowRect.localRotation = Quaternion.Euler(0, 0, 52f);
+            }
+            if (visual.HoldRect != null)
+            {
+                visual.HoldRect.anchoredPosition = new Vector2(292f * GmScale + shakeX, 334f * GmScale + shakeY);
+                visual.HoldRect.localRotation = Quaternion.Euler(0, 0, 22f);
+                if (visual.HoldLabel != null)
+                    visual.HoldLabel.color = holdAvailable ? Color.black : new Color(0f, 0f, 0f, 0.45f);
+            }
+        }
+
+        private void BuildHoldPreviewOverlays(HandCardVisual visual)
+        {
+            // Glow detrás de la cara: sibling 0; cara (Image del root) dibuja antes que hijos → glow como hermano debajo.
+            // Reparent: root sin Image; children Glow, Face, Front, Labels.
+            GameObject faceGo = new GameObject("Face", typeof(RectTransform), typeof(Image));
+            faceGo.transform.SetParent(visual.Rect, false);
+            RectTransform faceRect = faceGo.GetComponent<RectTransform>();
+            Stretch(faceRect);
+            Image faceImage = faceGo.GetComponent<Image>();
+            faceImage.sprite = visual.Image.sprite;
+            faceImage.color = visual.Image.color;
+            faceImage.preserveAspect = true;
+            faceImage.raycastTarget = true;
+
+            // Mover CardHandTag / raycast al face; root Image se elimina.
+            CardHandTag tag = visual.Rect.GetComponent<CardHandTag>();
+            if (tag != null)
+            {
+                CardHandTag faceTag = faceGo.AddComponent<CardHandTag>();
+                faceTag.CardId = tag.CardId;
+                Destroy(tag);
+            }
+            Image rootImage = visual.Image;
+            rootImage.sprite = null;
+            rootImage.color = new Color(0, 0, 0, 0);
+            rootImage.raycastTarget = false;
+            visual.Image = faceImage;
+
+            GameObject glowGo = new GameObject("HoldGlow", typeof(RectTransform), typeof(Image));
+            glowGo.transform.SetParent(visual.Rect, false);
+            glowGo.transform.SetAsFirstSibling();
+            visual.GlowRect = glowGo.GetComponent<RectTransform>();
+            visual.GlowRect.anchorMin = visual.GlowRect.anchorMax = visual.GlowRect.pivot = HoldSpritePivot;
+            visual.GlowRect.sizeDelta = HoldGlowSize;
+            visual.GlowRect.anchoredPosition = Vector2.zero;
+            visual.GlowImage = glowGo.GetComponent<Image>();
+            visual.GlowImage.preserveAspect = true;
+            visual.GlowImage.raycastTarget = false;
+            visual.GlowImage.enabled = false;
+
+            GameObject frontGo = new GameObject("HoldFront", typeof(RectTransform), typeof(Image));
+            frontGo.transform.SetParent(visual.Rect, false);
+            visual.FrontRect = frontGo.GetComponent<RectTransform>();
+            visual.FrontRect.anchorMin = visual.FrontRect.anchorMax = visual.FrontRect.pivot = HoldSpritePivot;
+            visual.FrontRect.sizeDelta = HoldGlowSize;
+            visual.FrontRect.anchoredPosition = Vector2.zero;
+            visual.FrontImage = frontGo.GetComponent<Image>();
+            visual.FrontImage.preserveAspect = true;
+            visual.FrontImage.raycastTarget = false;
+            visual.FrontImage.enabled = false;
+
+            visual.ThrowLabel = AddText(visual.Rect, "ThrowLabel", I18nStub.T("hold.preview.throw"), 28, Color.black,
+                TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(118f * GmScale, 502f * GmScale), new Vector2(296f * GmScale, 104f * GmScale), FontStyle.Bold);
+            visual.ThrowRect = visual.ThrowLabel.rectTransform;
+            visual.ThrowRect.localRotation = Quaternion.Euler(0, 0, 52f);
+            visual.ThrowLabel.enabled = false;
+
+            visual.HoldLabel = AddText(visual.Rect, "HoldLabel", I18nStub.T("hold.preview.hold"), 28, Color.black,
+                TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(292f * GmScale, 334f * GmScale), new Vector2(470f * GmScale, 100f * GmScale), FontStyle.Bold);
+            visual.HoldRect = visual.HoldLabel.rectTransform;
+            visual.HoldRect.localRotation = Quaternion.Euler(0, 0, 22f);
+            visual.HoldLabel.enabled = false;
+
+            faceGo.transform.SetSiblingIndex(1);
+            frontGo.transform.SetSiblingIndex(2);
+            visual.ThrowRect.SetAsLastSibling();
+            visual.HoldRect.SetAsLastSibling();
         }
 
         private void BuildUI()
@@ -804,8 +1016,11 @@ namespace Malandro.Presentation
             {
                 for (int i = 0; i < handVisuals.Count; i++)
                 {
-                    handVisuals[i].Interactive = interactive && !(player.Hand[i].InHold && !player.Hand[i].HoldReady);
+                    Card card = player.Hand[i];
+                    handVisuals[i].Interactive = interactive && !(card.InHold && !card.HoldReady);
                     handVisuals[i].Charging = pressCardId.HasValue && pressCardId.Value == handVisuals[i].CardId;
+                    handVisuals[i].InHold = card.InHold;
+                    handVisuals[i].HoldReady = card.HoldReady;
                 }
                 return;
             }
@@ -849,25 +1064,7 @@ namespace Malandro.Presentation
                     image.color = new Color(image.color.r, image.color.g, image.color.b, 0.55f);
                 go.GetComponent<CardHandTag>().CardId = card.Id;
 
-                if (charging)
-                {
-                    Outline outline = go.AddComponent<Outline>();
-                    outline.effectColor = Gold;
-                    outline.effectDistance = new Vector2(4, 4);
-                }
-
-                if (card.InHold)
-                {
-                    CreatePanel(rect, "Hold stripe", new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 36), new Color(0.04f, 0.12f, 0.10f, 0.9f));
-                    Text badge = AddText(rect, "Hold badge",
-                        card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"),
-                        12, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0, 12), new Vector2(140, 24), FontStyle.Bold);
-                    badge.raycastTarget = false;
-                }
-
-                handVisuals.Add(new HandCardVisual
+                HandCardVisual visual = new HandCardVisual
                 {
                     CardId = card.Id,
                     Rect = rect,
@@ -878,8 +1075,31 @@ namespace Malandro.Presentation
                     DisplayY = y,
                     DisplayScale = 1f,
                     Charging = charging,
-                    Interactive = canPlay
-                });
+                    Interactive = canPlay,
+                    InHold = card.InHold,
+                    HoldReady = card.HoldReady
+                };
+                BuildHoldPreviewOverlays(visual);
+
+                if (charging && visual.Image != null)
+                {
+                    Outline outline = visual.Image.gameObject.AddComponent<Outline>();
+                    outline.effectColor = Gold;
+                    outline.effectDistance = new Vector2(4, 4);
+                }
+
+                if (card.InHold)
+                {
+                    CreatePanel(visual.Image.rectTransform, "Hold stripe", new Vector2(0, 0), new Vector2(1, 0),
+                        new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 36), new Color(0.04f, 0.12f, 0.10f, 0.9f));
+                    Text badge = AddText(visual.Image.rectTransform, "Hold badge",
+                        card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"),
+                        12, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0),
+                        new Vector2(0, 12), new Vector2(140, 24), FontStyle.Bold);
+                    badge.raycastTarget = false;
+                }
+
+                handVisuals.Add(visual);
             }
         }
 
