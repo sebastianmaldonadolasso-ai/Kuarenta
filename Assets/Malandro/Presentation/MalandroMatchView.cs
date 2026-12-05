@@ -11,8 +11,8 @@ using UnityEngine.UI;
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Presentación del combate MVP (Fases A/B). Lee MatchState; envía comandos.
-    /// Input: clic (0/1 captura), hold-to-choose (2+), clic derecho = hold, Escape = pausa.
+    /// Presentación del combate (Fases A–C). Lee MatchState; envía comandos.
+    /// Input: clic / hold-to-choose / hold derecho / Escape. Fase C: arena, paneles, cursor, SFX, VFX.
     /// </summary>
     public sealed class MalandroMatchView : MonoBehaviour
     {
@@ -26,14 +26,19 @@ namespace Malandro.Presentation
 
         private MatchSimulation simulation;
         private CardArtLibrary art;
+        private MatchPresentationLibrary presentation;
+        private MatchSfxPlayer sfx;
+        private MatchFxOverlay fx;
         private Font uiFont;
         private readonly System.Random aiRandom = new System.Random();
         private readonly List<string> history = new List<string>();
+        private readonly Queue<System.Action> pendingFx = new Queue<System.Action>();
 
         private bool paused;
         private bool resolving;
         private float aiTimer;
         private string feedback;
+        private Guid? lastHoveredCardId;
 
         private Guid? pressCardId;
         private bool choosingCapture;
@@ -42,6 +47,9 @@ namespace Malandro.Presentation
 
         private Text roundLabel, turnLabel, feedbackLabel, hpUsLabel, hpThemLabel, cartonUsLabel, cartonThemLabel, tableCountLabel, historyLabel, modeLabel;
         private Image hpUsFill, hpThemFill;
+        private Image arenaFloor;
+        private Image arenaTable;
+        private Image playerPortrait;
         private RectTransform tableGrid, handContent, cursorRect;
         private Image cursorImage;
         private GameObject pauseOverlay;
@@ -53,20 +61,28 @@ namespace Malandro.Presentation
             public Text Count;
             public Text Hold;
             public RectTransform Backs;
+            public Image Portrait;
+            public SeatId Seat;
         }
 
         private void Start()
         {
             SettingsStore.Load();
             art = Resources.Load<CardArtLibrary>("Malandro/CardArtLibrary");
+            presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
             uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             simulation = new MatchSimulation();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
+            sfx = gameObject.GetComponent<MatchSfxPlayer>();
+            if (sfx == null) sfx = gameObject.AddComponent<MatchSfxPlayer>();
+            sfx.Initialize(presentation);
             EnsureEventSystem();
             BuildUI();
             if (art == null)
                 feedback = "Falta la biblioteca de cartas. Ejecuta Malandro > Create Playable Match Scene.";
+            else if (presentation == null)
+                feedback = "Falta MatchPresentationLibrary. Ejecuta Malandro > Build Match Presentation Library.";
             Cursor.visible = false;
             RefreshUI();
         }
@@ -126,7 +142,7 @@ namespace Malandro.Presentation
         private void HandlePointer()
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null || simulation == null) return;
+            if (mouse == null || simulation == null || resolving) return;
 
             MatchInputMode mode = CurrentMode();
             Vector2 screen = mouse.position.ReadValue();
@@ -212,7 +228,7 @@ namespace Malandro.Presentation
 
         private void TickAi()
         {
-            if (simulation == null) return;
+            if (simulation == null || resolving) return;
             MatchInputMode mode = CurrentMode();
             if (InputGate.BlocksAi(mode) || simulation.State.MatchOver) return;
             if (simulation.State.Phase != MatchPhase.AwaitingPlay) return;
@@ -237,9 +253,38 @@ namespace Malandro.Presentation
             Vector2 screen = mouse.position.ReadValue();
             cursorRect.position = screen;
             if (cursorImage == null) return;
-            if (mouse.leftButton.isPressed) cursorImage.color = Gold;
-            else if (mouse.rightButton.isPressed) cursorImage.color = Red;
-            else cursorImage.color = Ivory;
+
+            Sprite sprite = null;
+            if (presentation != null)
+            {
+                if (mouse.rightButton.isPressed) sprite = presentation.CursorRightClick;
+                else if (mouse.leftButton.isPressed)
+                    sprite = choosingCapture || pressCardId.HasValue
+                        ? presentation.CursorLeftHold
+                        : presentation.CursorLeftClick;
+                else sprite = presentation.CursorPointer;
+            }
+
+            if (sprite != null)
+            {
+                cursorImage.sprite = sprite;
+                cursorImage.color = Color.white;
+                cursorRect.sizeDelta = new Vector2(48, 48);
+            }
+            else
+            {
+                cursorImage.sprite = null;
+                if (mouse.leftButton.isPressed) cursorImage.color = Gold;
+                else if (mouse.rightButton.isPressed) cursorImage.color = Red;
+                else cursorImage.color = Ivory;
+            }
+
+            Guid? hovered = HitTestHandCard(screen);
+            if (hovered.HasValue && hovered != lastHoveredCardId && InputGate.AllowsCardPlay(CurrentMode()))
+            {
+                if (sfx != null) sfx.PlayHover();
+            }
+            lastHoveredCardId = hovered;
         }
 
         private Guid? HitTestHandCard(Vector2 screen)
@@ -270,6 +315,7 @@ namespace Malandro.Presentation
             Image background = root.gameObject.AddComponent<Image>();
             background.color = Felt;
             background.raycastTarget = false;
+            BuildArena(root);
 
             CreatePanel(root, "Top accent", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(1920, 8), Gold);
             CreatePanel(root, "Bottom accent", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(1920, 6), Gold);
@@ -280,11 +326,12 @@ namespace Malandro.Presentation
             roundLabel = AddText(root, "Round", "", 18, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -145), new Vector2(420, 38), FontStyle.Bold);
             modeLabel = AddText(root, "Mode", "", 13, Muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -175), new Vector2(420, 24), FontStyle.Normal);
 
-            BuildSeatPanel(root, SeatId.Partner, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -250), new Vector2(320, 110));
-            BuildSeatPanel(root, SeatId.RivalA, new Vector2(0, 0.55f), new Vector2(0, 0.5f), new Vector2(35, 0), new Vector2(230, 150));
-            BuildSeatPanel(root, SeatId.RivalB, new Vector2(1, 0.55f), new Vector2(1, 0.5f), new Vector2(-35, 0), new Vector2(230, 150));
+            BuildPlayerPortrait(root);
+            BuildSeatPanel(root, SeatId.Partner, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -250), new Vector2(320, 150));
+            BuildSeatPanel(root, SeatId.RivalA, new Vector2(0, 0.55f), new Vector2(0, 0.5f), new Vector2(35, 0), new Vector2(250, 210));
+            BuildSeatPanel(root, SeatId.RivalB, new Vector2(1, 0.55f), new Vector2(1, 0.5f), new Vector2(-35, 0), new Vector2(250, 210));
 
-            RectTransform board = CreatePanel(root, "Table", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 36), new Vector2(520, 520), PanelDark);
+            RectTransform board = CreatePanel(root, "Table", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 36), new Vector2(520, 520), new Color(0.06f, 0.14f, 0.12f, 0.72f));
             AddText(board, "Table title", I18nStub.T("match.table"), 16, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(200, 28), FontStyle.Bold);
             tableCountLabel = AddText(board, "Table count", "", 13, Muted, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-25, -8), new Vector2(160, 26), FontStyle.Normal);
             BuildTableGrid(board);
@@ -328,11 +375,64 @@ namespace Malandro.Presentation
             });
             pauseOverlay.SetActive(false);
 
-            cursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(22, 22));
+            fx = gameObject.GetComponent<MatchFxOverlay>();
+            if (fx == null) fx = gameObject.AddComponent<MatchFxOverlay>();
+            fx.Build(root, uiFont);
+
+            cursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(48, 48));
             cursorImage = cursorRect.gameObject.AddComponent<Image>();
-            cursorImage.color = Ivory;
+            cursorImage.color = Color.white;
+            cursorImage.preserveAspect = true;
             cursorImage.raycastTarget = false;
+            if (presentation != null && presentation.CursorPointer != null)
+                cursorImage.sprite = presentation.CursorPointer;
             cursorRect.SetAsLastSibling();
+        }
+
+        private void BuildArena(RectTransform root)
+        {
+            int floorIndex = 0;
+            int tableIndex = 0;
+            if (presentation != null)
+            {
+                if (presentation.FloorBackgrounds != null && presentation.FloorBackgrounds.Length > 0)
+                    floorIndex = aiRandom.Next(presentation.FloorBackgrounds.Length);
+                if (presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
+                    tableIndex = aiRandom.Next(presentation.TableOverlays.Length);
+            }
+
+            RectTransform floorRect = CreateRect(root, "Arena Floor", new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Stretch(floorRect);
+            arenaFloor = floorRect.gameObject.AddComponent<Image>();
+            arenaFloor.raycastTarget = false;
+            arenaFloor.preserveAspect = false;
+            if (presentation != null && presentation.FloorBackgrounds != null && presentation.FloorBackgrounds.Length > 0)
+                arenaFloor.sprite = presentation.FloorBackgrounds[floorIndex];
+            else
+                arenaFloor.color = Felt;
+
+            RectTransform tableRect = CreateRect(root, "Arena Table", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(1400, 820));
+            arenaTable = tableRect.gameObject.AddComponent<Image>();
+            arenaTable.raycastTarget = false;
+            arenaTable.preserveAspect = true;
+            if (presentation != null && presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
+                arenaTable.sprite = presentation.TableOverlays[tableIndex];
+            else
+                arenaTable.color = new Color(0.1f, 0.22f, 0.18f, 0.35f);
+        }
+
+        private void BuildPlayerPortrait(RectTransform root)
+        {
+            RectTransform panel = CreatePanel(root, "Player portrait", new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(36, 330), new Vector2(170, 220), Panel);
+            AddText(panel, "Player name", "JUGADOR", 13, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(150, 22), FontStyle.Bold);
+            RectTransform portraitRect = CreateRect(panel, "Portrait", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -8), new Vector2(140, 170));
+            playerPortrait = portraitRect.gameObject.AddComponent<Image>();
+            playerPortrait.preserveAspect = true;
+            playerPortrait.raycastTarget = false;
+            if (presentation != null && presentation.Player != null && presentation.Player.Panel != null)
+                playerPortrait.sprite = presentation.Player.Panel;
+            else
+                playerPortrait.color = Ivory;
         }
 
         private void BuildTableGrid(RectTransform board)
@@ -387,16 +487,25 @@ namespace Malandro.Presentation
             RectTransform panel = CreatePanel(root, "Seat " + seat.DisplayName, anchor, anchor, pivot, position, size, Panel);
             Color accent = seat.Team == TeamId.Us ? Gold : Red;
             CreatePanel(panel, "Seat accent", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 4), accent);
-            AddText(panel, "Seat name", seat.DisplayName.ToUpperInvariant(), 14, Ivory, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(size.x - 24, 26), FontStyle.Bold);
-            Text count = AddText(panel, "Seat count", "", 13, Muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -46), new Vector2(size.x - 24, 22), FontStyle.Normal);
-            Text hold = AddText(panel, "Seat hold", "", 11, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 3), new Vector2(size.x - 20, 18), FontStyle.Bold);
-            RectTransform backs = CreateRect(panel, "Card backs", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -12), new Vector2(size.x - 24, 40));
+            AddText(panel, "Seat name", seat.DisplayName.ToUpperInvariant(), 14, Ivory, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(size.x - 24, 22), FontStyle.Bold);
+
+            RectTransform portraitRect = CreateRect(panel, "Portrait", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(size.x - 40, size.y - 100));
+            Image portrait = portraitRect.gameObject.AddComponent<Image>();
+            portrait.preserveAspect = true;
+            portrait.raycastTarget = false;
+            CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(id) : null;
+            if (artSet != null && artSet.Panel != null) portrait.sprite = artSet.Panel;
+            else portrait.color = Ivory;
+
+            Text count = AddText(panel, "Seat count", "", 12, Muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(size.x - 24, 20), FontStyle.Normal);
+            Text hold = AddText(panel, "Seat hold", "", 11, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(size.x - 20, 18), FontStyle.Bold);
+            RectTransform backs = CreateRect(panel, "Card backs", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(size.x - 24, 28));
             HorizontalLayoutGroup layout = backs.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.spacing = 5;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-            seats[(int)id] = new SeatWidgets { Count = count, Hold = hold, Backs = backs };
+            seats[(int)id] = new SeatWidgets { Count = count, Hold = hold, Backs = backs, Portrait = portrait, Seat = id };
         }
 
         private void RefreshUI()
@@ -441,24 +550,41 @@ namespace Malandro.Presentation
         private void RefreshSeats()
         {
             MatchState state = simulation.State;
+            if (playerPortrait != null && presentation != null && presentation.Player != null)
+            {
+                SeatState player = state.GetSeat(SeatId.Player);
+                bool hold = player.Hold.Card != null;
+                playerPortrait.sprite = hold && presentation.Player.PanelHold != null
+                    ? presentation.Player.PanelHold
+                    : presentation.Player.Panel;
+            }
+
             for (int i = 1; i < state.Seats.Length; i++)
             {
                 SeatState seat = state.Seats[i];
                 SeatWidgets widget = seats[i];
-                widget.Count.text = seat.Id == SeatId.Partner
-                    ? ""
-                    : seat.Hand.Count + (seat.Hand.Count == 1 ? " carta" : " cartas") + (seat.Hold.Card != null ? "  ·  hold" : "");
-                widget.Hold.text = seat.Id == SeatId.Partner
-                    ? ""
-                    : (state.CurrentSeat == seat.Id
-                        ? "JUGANDO"
-                        : (seat.Hold.Card != null
-                            ? (seat.Hold.Card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"))
-                            : ""));
+                if (widget == null) continue;
+                widget.Count.text = seat.Hand.Count + (seat.Hand.Count == 1 ? " carta" : " cartas");
+                widget.Hold.text = state.CurrentSeat == seat.Id
+                    ? "JUGANDO"
+                    : (seat.Hold.Card != null
+                        ? (seat.Hold.Card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"))
+                        : "");
+
+                if (widget.Portrait != null && presentation != null)
+                {
+                    CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
+                    if (artSet != null)
+                    {
+                        bool hold = seat.Hold.Card != null;
+                        widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                    }
+                }
+
                 ClearChildren(widget.Backs);
                 for (int j = 0; j < Mathf.Min(seat.Hand.Count, 6); j++)
                 {
-                    RectTransform rect = CreateRect(widget.Backs, "Back " + j, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32, 32));
+                    RectTransform rect = CreateRect(widget.Backs, "Back " + j, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28, 28));
                     Image image = rect.gameObject.AddComponent<Image>();
                     image.sprite = art != null ? art.CardBack : null;
                     image.preserveAspect = true;
@@ -566,13 +692,114 @@ namespace Malandro.Presentation
         private void ReadEvents(List<MatchEvent> result)
         {
             if (result == null) return;
+            bool queuedFx = false;
+            bool playedKnockdownFx = false;
+            bool playedLimpiaFx = false;
+            SeatId bannerSeat = InferActingSeat(result);
+
             for (int i = 0; i < result.Count; i++)
             {
-                if (string.IsNullOrEmpty(result[i].Message)) continue;
-                feedback = result[i].Message;
-                history.Add(result[i].Message);
+                MatchEvent ev = result[i];
+                if (!string.IsNullOrEmpty(ev.Message))
+                {
+                    feedback = ev.Message;
+                    history.Add(ev.Message);
+                }
+
+                switch (ev.Kind)
+                {
+                    case "CardPlayed":
+                        if (sfx != null) sfx.PlayCardPlay();
+                        break;
+                    case "HoldPlaced":
+                        if (sfx != null) sfx.PlayHold();
+                        break;
+                    case "CaptureStarted":
+                        if (sfx != null) sfx.PlayCapture();
+                        break;
+                    case "DamageDealt":
+                        if (sfx != null) sfx.PlayDamage();
+                        if (!playedKnockdownFx && ev.Message != null
+                            && ev.Message.IndexOf("supercaída", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            QueueKnockdownFx(bannerSeat, true);
+                            playedKnockdownFx = true;
+                            queuedFx = true;
+                        }
+                        else if (!playedKnockdownFx && ev.Message != null
+                                 && ev.Message.IndexOf("caída", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            QueueKnockdownFx(bannerSeat, false);
+                            playedKnockdownFx = true;
+                            queuedFx = true;
+                        }
+                        else if (!playedLimpiaFx && ev.Message != null
+                                 && ev.Message.IndexOf("limpia", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            QueueLimpiaFx();
+                            playedLimpiaFx = true;
+                            queuedFx = true;
+                        }
+                        break;
+                    case "DealOccurred":
+                        if (sfx != null) sfx.PlayDeal();
+                        break;
+                }
             }
             while (history.Count > 40) history.RemoveAt(0);
+            if (queuedFx) PumpFxQueue();
+        }
+
+        private SeatId InferActingSeat(List<MatchEvent> events)
+        {
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i].Kind != "CardPlayed" || string.IsNullOrEmpty(events[i].Message)) continue;
+                string msg = events[i].Message;
+                if (msg.StartsWith("Jugador", System.StringComparison.Ordinal)) return SeatId.Player;
+                if (msg.StartsWith("Compañero", System.StringComparison.Ordinal) || msg.StartsWith("Companero", System.StringComparison.Ordinal)) return SeatId.Partner;
+                if (msg.StartsWith("Rival A", System.StringComparison.Ordinal)) return SeatId.RivalA;
+                if (msg.StartsWith("Rival B", System.StringComparison.Ordinal)) return SeatId.RivalB;
+            }
+            return SeatId.Player;
+        }
+
+        private void QueueKnockdownFx(SeatId seat, bool fromHold)
+        {
+            if (presentation == null || fx == null) return;
+            Sprite portrait = presentation.GetBannerPortrait(seat);
+            string title = fromHold ? "¡SUPERCAÍDA!" : "¡CAÍDA!";
+            pendingFx.Enqueue(() =>
+            {
+                resolving = true;
+                if (sfx != null) sfx.PlayBanner();
+                fx.PlayKnockdown(presentation, fromHold, portrait, title, OnFxFinished);
+            });
+        }
+
+        private void QueueLimpiaFx()
+        {
+            if (presentation == null || fx == null) return;
+            pendingFx.Enqueue(() =>
+            {
+                resolving = true;
+                fx.PlayLimpia(presentation, OnFxFinished);
+            });
+        }
+
+        private void PumpFxQueue()
+        {
+            if (resolving || pendingFx.Count == 0) return;
+            System.Action next = pendingFx.Dequeue();
+            next();
+            RefreshUI();
+        }
+
+        private void OnFxFinished()
+        {
+            resolving = false;
+            if (pendingFx.Count > 0) PumpFxQueue();
+            else RefreshUI();
         }
 
         private Text AddText(RectTransform parent, string name, string value, int size, Color color, TextAnchor alignment,
