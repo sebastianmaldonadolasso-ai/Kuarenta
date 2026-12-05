@@ -40,6 +40,10 @@ namespace Malandro.Presentation
         private float TableSelectLiftGm = -18f;
         private float TableSelectScaleHovered = 0.06f;
         private float ButtonHoverScale = 1.06f;
+        private bool TableJitterEnabled = true;
+        private float TableJitterOffsetGm = 8f;
+        private float TableJitterAngleDeg = 10f;
+        private int TableJitterSeed;
         private float HoldPreviewSpeed = 0.9f;
         private int HoldPreviewLoopStart = 6;
         private float HoldPreviewLoopSpeed = 5f / 60f;
@@ -72,6 +76,8 @@ namespace Malandro.Presentation
         private readonly HashSet<Guid> hiddenFromTable = new HashSet<Guid>();
         private readonly Dictionary<Guid, Vector2> preservedHandPos = new Dictionary<Guid, Vector2>();
         private readonly Dictionary<Guid, float> preservedHandAngle = new Dictionary<Guid, float>();
+        private readonly Dictionary<Guid, TableCardJitter> tableJitters = new Dictionary<Guid, TableCardJitter>();
+        private TableCardJitterRng tableJitterRng = new TableCardJitterRng();
 
         private bool paused;
         private bool resolving;
@@ -202,6 +208,14 @@ namespace Malandro.Presentation
             TableSelectLiftGm = layout.TableSelectLiftGm;
             TableSelectScaleHovered = layout.TableSelectScaleHovered;
             ButtonHoverScale = layout.ButtonHoverScale;
+            TableJitterEnabled = layout.TableJitterEnabled;
+            TableJitterOffsetGm = layout.TableJitterOffsetGm;
+            TableJitterAngleDeg = layout.TableJitterAngleDeg;
+            TableJitterSeed = layout.TableJitterSeed;
+            if (TableJitterSeed != 0)
+                tableJitterRng = new TableCardJitterRng(TableJitterSeed);
+            else
+                tableJitterRng = new TableCardJitterRng();
             HoldPreviewSpeed = layout.HoldPreviewSpeed;
             HoldPreviewLoopStart = layout.HoldPreviewLoopStart;
             HoldPreviewLoopSpeed = layout.HoldPreviewLoopSpeed;
@@ -997,7 +1011,9 @@ namespace Malandro.Presentation
 
                 bool selected = highlighted.Contains(card.Id);
                 float size = cardSize * (selected ? (1f + TableSelectScaleHovered) : 1f);
-                float y = selected ? lift : 0f;
+                TableCardJitter jitter = GetOrCreateTableJitter(card.Id);
+                Vector2 local = TableJitterLocal(jitter);
+                if (selected) local.y += lift;
 
                 GameObject cardGo;
                 if (tableCardPrefab != null)
@@ -1021,7 +1037,8 @@ namespace Malandro.Presentation
 
                 RectTransform root = cardGo.GetComponent<RectTransform>();
                 root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
-                root.anchoredPosition = new Vector2(0, y);
+                root.anchoredPosition = local;
+                root.localRotation = Quaternion.Euler(0f, 0f, jitter.AngleDeg);
                 root.sizeDelta = new Vector2(size, size);
 
                 Sprite faceSprite = art != null ? art.GetFace(card) : null;
@@ -1054,6 +1071,59 @@ namespace Malandro.Presentation
                     }
                 }
             }
+
+            PruneTableJitters(cards);
+        }
+
+        private TableCardJitter GetOrCreateTableJitter(Guid cardId)
+        {
+            TableCardJitter existing;
+            if (tableJitters.TryGetValue(cardId, out existing))
+                return existing;
+            TableCardJitter created = tableJitterRng.Next(TableJitterOffsetGm, TableJitterAngleDeg, TableJitterEnabled);
+            tableJitters[cardId] = created;
+            return created;
+        }
+
+        private Vector2 TableJitterLocal(TableCardJitter jitter)
+        {
+            // GM room Y↓ → Unity UI Y↑.
+            return new Vector2(jitter.OffsetXGm * GmScale, -jitter.OffsetYGm * GmScale);
+        }
+
+        private Vector2 TableCardCanvas(Guid cardId, int gridIndex)
+        {
+            Vector2 slot = TableSlotCanvas(gridIndex);
+            return slot + TableJitterLocal(GetOrCreateTableJitter(cardId));
+        }
+
+        private void PruneTableJitters(List<Card> tableCards)
+        {
+            if (tableJitters.Count == 0) return;
+            HashSet<Guid> live = new HashSet<Guid>();
+            if (tableCards != null)
+            {
+                for (int i = 0; i < tableCards.Count; i++)
+                    live.Add(tableCards[i].Id);
+            }
+            List<Guid> remove = null;
+            foreach (KeyValuePair<Guid, TableCardJitter> kv in tableJitters)
+            {
+                if (live.Contains(kv.Key)) continue;
+                if (remove == null) remove = new List<Guid>();
+                remove.Add(kv.Key);
+            }
+            if (remove == null) return;
+            for (int i = 0; i < remove.Count; i++)
+                tableJitters.Remove(remove[i]);
+        }
+
+        /// <summary>Inyecta semilla determinista (EditMode / replay). Limpia jitter cacheados.</summary>
+        public void SetTableJitterSeed(int seed)
+        {
+            TableJitterSeed = seed;
+            tableJitterRng = new TableCardJitterRng(seed);
+            tableJitters.Clear();
         }
 
         private void RefreshHand(MatchInputMode mode)
@@ -1270,6 +1340,7 @@ namespace Malandro.Presentation
             motionDelayCallback = null;
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
+            tableJitters.Clear();
             if (flightLayer != null) flightLayer.DestroyAll();
             resolving = false;
             simulation.StartNewMatch();
@@ -1320,11 +1391,12 @@ namespace Malandro.Presentation
                     if (map.ContainsKey(c.Id)) continue;
                     int slotIndex = c.GridIndex.HasValue ? c.GridIndex.Value : (i % CaptureRules.TableSlotCount);
                     if (slotIndex < 0 || slotIndex >= tableSlots.Length || tableSlots[slotIndex] == null) continue;
+                    TableCardJitter jitter = GetOrCreateTableJitter(c.Id);
                     map[c.Id] = new CardPose
                     {
                         Id = c.Id,
-                        CanvasPos = AnchoredInRoot(tableSlots[slotIndex]),
-                        Angle = 0f,
+                        CanvasPos = TableCardCanvas(c.Id, slotIndex),
+                        Angle = jitter.AngleDeg,
                         Sprite = art != null ? art.GetFace(c) : null,
                         GridIndex = c.GridIndex
                     };
@@ -1513,14 +1585,16 @@ namespace Malandro.Presentation
             }
 
             int slot = played.GridIndex.HasValue ? played.GridIndex.Value : 0;
-            Vector2 dest = TableSlotCanvas(slot);
+            TableCardJitter jitter = GetOrCreateTableJitter(played.Id);
+            Vector2 dest = TableCardCanvas(played.Id, slot);
+            float destAngle = jitter.AngleDeg;
             hiddenFromHand.Add(played.Id);
             hiddenFromTable.Add(played.Id);
             BeginMotion();
             RefreshHand(CurrentMode());
             RefreshTable();
 
-            flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, 0f, () =>
+            flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, destAngle, () =>
             {
                 hiddenFromHand.Remove(played.Id);
                 hiddenFromTable.Remove(played.Id);
@@ -1607,7 +1681,7 @@ namespace Malandro.Presentation
                 for (int i = 0; i < takenPoses.Count; i++)
                 {
                     Vector2 off = new Vector2(UnityEngine.Random.Range(-10f, 10f) * GmScale, UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                    pack.Add(flightLayer.SpawnFollower(takenPoses[i].Sprite, takenPoses[i].CanvasPos, 0f, lead, off));
+                    pack.Add(flightLayer.SpawnFollower(takenPoses[i].Sprite, takenPoses[i].CanvasPos, takenPoses[i].Angle, lead, off));
                 }
 
                 DelayMotion(CardMotionMath.CaptureStopDelaySec + CardMotionMath.CaptureImpactDelaySec, () =>
