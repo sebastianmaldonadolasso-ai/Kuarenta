@@ -8,15 +8,15 @@ namespace Malandro.Presentation
     /// </summary>
     public static class CardMotionMath
     {
-        public const float MoveLerpPerFrame = 0.2f;
-        public const float DealMoveLerpPerFrame = 0.14f;
-        public const float AngleLerpPerFrame = 0.1f;
-        public const float ArriveTablePx = 5f;
-        public const float ArriveHandPx = 13f;
-        public const float CaptureStopDelaySec = 8f / 60f;
-        public const float CaptureImpactDelaySec = 20f / 60f;
-        public const float CaptureArriveOxGm = -14f;
-        public const float CaptureArriveOyGm = -12f;
+        public static float MoveLerpPerFrame = 0.2f;
+        public static float DealMoveLerpPerFrame = 0.14f;
+        public static float AngleLerpPerFrame = 0.1f;
+        public static float ArriveTablePx = 5f;
+        public static float ArriveHandPx = 13f;
+        public static float CaptureStopDelaySec = 8f / 60f;
+        public static float CaptureImpactDelaySec = 20f / 60f;
+        public static float CaptureArriveOxGm = -14f;
+        public static float CaptureArriveOyGm = -12f;
 
         public static float FrameLerp(float perFrame, float deltaTime)
         {
@@ -40,11 +40,11 @@ namespace Malandro.Presentation
             return (current - target).sqrMagnitude <= epsilon * epsilon;
         }
 
-        /// <summary>GM hold slot: x = (((n-1)*0.5)+1.35)*spacing; y = +50 (Unity ↑) cuando n&gt;0.</summary>
-        public static Vector2 HoldSlotLocal(int normalCount, float spacing, float lift)
+        /// <summary>GM hold slot: x = (((n-1)*0.5)+offsetExtra)*spacing; y = lift (Unity ↑) cuando n&gt;0.</summary>
+        public static Vector2 HoldSlotLocal(int normalCount, float spacing, float lift, float offsetExtra = 1.35f)
         {
             if (normalCount <= 0) return Vector2.zero;
-            float x = (((normalCount - 1) * 0.5f) + 1.35f) * spacing;
+            float x = (((normalCount - 1) * 0.5f) + offsetExtra) * spacing;
             return new Vector2(x, lift);
         }
     }

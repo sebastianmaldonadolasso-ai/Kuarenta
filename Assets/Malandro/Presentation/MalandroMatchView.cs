@@ -17,50 +17,52 @@ namespace Malandro.Presentation
     /// </summary>
     public sealed class MalandroMatchView : MonoBehaviour
     {
-        // GM Partida 3840×2160 → canvas 1920×1080 (escala 0.5).
-        private const float GmScale = 0.5f;
-        private const float MesaYNorm = 0.37f;
-        private const float HandYNorm = 0.85f;
-        private const float MesaSpacingGm = 500f;
-        private const float HandSpacingGm = 450f;
-        private const float CardSpriteGm = 450f;
-        // obj_carta Create_0: hover_offset=-80 (GM y↓); move_speed=0.2; visual_inactiva_offset_y=32.
-        private const float HoverOffsetGm = -80f;
-        private const float InactiveHandOffsetGm = 32f;
-        private const float HandMoveLerp = 0.2f;
-        private const float HoverHitMarginXGm = 28f;
-        private const float HoverHitMarginTopGm = 36f;
-        private const float HoverHitMarginBottomGm = 12f;
-        private const int HoverBufferMax = 1;
-        // obj_cartamesa: select_lift_y → -18; select_scale +0.03 hovered.
-        private const float TableSelectLiftGm = -18f;
-        private const float TableSelectScaleHovered = 0.06f;
-        private const float ButtonHoverScale = 1.06f;
-        // spr_card_hold preview (Create_0 / Step_0).
-        private const float HoldPreviewSpeed = 0.9f;
-        private const int HoldPreviewLoopStart = 6;
-        private const float HoldPreviewLoopSpeed = 5f / 60f;
-        private const float HoldPreviewShakeDuration = 0.18f;
-        private const float HoldPreviewShakeAmountGm = 10f;
-        // spr_card_hold origin (716,782) in 1222×1183 → UI pivot (from bottom-left) on half-res art.
-        private static readonly Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
-        // spr_card_hold_cartaelegida origin (611,739) → half-res pivot.
-        private static readonly Vector2 HoldSelectedPivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
-        private static readonly Vector2 HoldGlowSize = new Vector2(611f, 592f);
-        // GM hold_selected_anim_speed = 8 / room_speed → ~8 fps.
-        private const float HoldSelectedAnimSpeed = 8f / 60f;
-        // GM: hold a la derecha (((n-1)*0.5)+1.35)*spacing, y = cy-50, angle 0.
-        private const float HoldSlotOffsetExtra = 1.35f;
-        private const float HoldSlotLiftGm = 50f;
-        // GM sombra mano: +10,+34 (Y↓); mesa: +2,+5.
-        private static readonly Vector2 HandShadowOffset = new Vector2(10f * GmScale, -34f * GmScale);
-        private static readonly Vector2 TableShadowOffset = new Vector2(2f * GmScale, -5f * GmScale);
+        [Header("Escena / prefabs (no construir UI en runtime)")]
+        [SerializeField] private MatchUiRefs ui;
+        [SerializeField] private MatchLayoutSettings layout;
+        [SerializeField] private GameObject handCardPrefab;
+        [SerializeField] private GameObject tableCardPrefab;
 
-        private static readonly Color Felt = Hex("#0C342D");
-        private static readonly Color PanelDark = Hex("#102F29");
+        // Copiados desde MatchLayoutSettings en Start (editables vía SO).
+        private float GmScale = 0.5f;
+        private float MesaYNorm = 0.37f;
+        private float HandYNorm = 0.85f;
+        private float MesaSpacingGm = 500f;
+        private float HandSpacingGm = 450f;
+        private float CardSpriteGm = 450f;
+        private float HoverOffsetGm = -80f;
+        private float InactiveHandOffsetGm = 32f;
+        private float HandMoveLerp = 0.2f;
+        private float HoverHitMarginXGm = 28f;
+        private float HoverHitMarginTopGm = 36f;
+        private float HoverHitMarginBottomGm = 12f;
+        private int HoverBufferMax = 1;
+        private float TableSelectLiftGm = -18f;
+        private float TableSelectScaleHovered = 0.06f;
+        private float ButtonHoverScale = 1.06f;
+        private TableCardPlaceMode TablePlaceMode = TableCardPlaceMode.FreeInBox;
+        private bool TableJitterEnabled = true;
+        private float TableJitterOffsetGm = 8f;
+        private float TablePlaceAngleDeg = 12.5f;
+        private float TablePlaceMarginGm = 24f;
+        private int TablePlaceAttempts = 10;
+        private int TableJitterSeed;
+        private float HoldPreviewSpeed = 0.9f;
+        private int HoldPreviewLoopStart = 6;
+        private float HoldPreviewLoopSpeed = 5f / 60f;
+        private float HoldPreviewShakeDuration = 0.18f;
+        private float HoldPreviewShakeAmountGm = 10f;
+        private Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
+        private Vector2 HoldSelectedPivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
+        private Vector2 HoldGlowSize = new Vector2(611f, 592f);
+        private float HoldSelectedAnimSpeed = 8f / 60f;
+        private float HoldSlotOffsetExtra = 1.35f;
+        private float HoldSlotLiftGm = 50f;
+        private Vector2 HandShadowOffset = new Vector2(5f, -17f);
+        private Vector2 TableShadowOffset = new Vector2(1f, -2.5f);
+
         private static readonly Color Gold = Hex("#D8B56D");
         private static readonly Color Ivory = Hex("#F4ECD8");
-        private static readonly Color Muted = Hex("#B6C9BC");
         private static readonly Color Red = Hex("#B94C48");
 
         private MatchSimulation simulation;
@@ -77,6 +79,9 @@ namespace Malandro.Presentation
         private readonly HashSet<Guid> hiddenFromTable = new HashSet<Guid>();
         private readonly Dictionary<Guid, Vector2> preservedHandPos = new Dictionary<Guid, Vector2>();
         private readonly Dictionary<Guid, float> preservedHandAngle = new Dictionary<Guid, float>();
+        private readonly Dictionary<Guid, TableCardVisualPose> tablePoses = new Dictionary<Guid, TableCardVisualPose>();
+        private TableCardJitterRng tableJitterRng = new TableCardJitterRng();
+        private int tableArrivalCounter;
 
         private bool paused;
         private bool resolving;
@@ -160,6 +165,7 @@ namespace Malandro.Presentation
         private void Start()
         {
             SettingsStore.Load();
+            CacheLayoutFromSettings();
             art = Resources.Load<CardArtLibrary>("Malandro/CardArtLibrary");
             presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
             uiFont = presentation != null && presentation.HudFont != null
@@ -172,13 +178,170 @@ namespace Malandro.Presentation
             if (sfx == null) sfx = gameObject.AddComponent<MatchSfxPlayer>();
             sfx.Initialize(presentation);
             EnsureEventSystem();
-            BuildUI();
+            if (!BindSceneUi())
+            {
+                feedback = "Falta MatchCanvas en escena. Ejecuta Malandro > Build Editable Match Prefabs.";
+                return;
+            }
             if (art == null)
                 feedback = "Falta la biblioteca de cartas. Ejecuta Malandro > Create Playable Match Scene.";
             else if (presentation == null)
                 feedback = "Falta MatchPresentationLibrary. Ejecuta Malandro > Build Match Presentation Library.";
             Cursor.visible = false;
             RefreshUI();
+        }
+
+        private void CacheLayoutFromSettings()
+        {
+            if (layout == null)
+                layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout == null) return;
+            GmScale = layout.GmScale;
+            MesaYNorm = layout.MesaYNorm;
+            HandYNorm = layout.HandYNorm;
+            MesaSpacingGm = layout.MesaSpacingGm;
+            HandSpacingGm = layout.HandSpacingGm;
+            CardSpriteGm = layout.CardSpriteGm;
+            HoverOffsetGm = layout.HoverOffsetGm;
+            InactiveHandOffsetGm = layout.InactiveHandOffsetGm;
+            HandMoveLerp = layout.HandMoveLerp;
+            HoverHitMarginXGm = layout.HoverHitMarginXGm;
+            HoverHitMarginTopGm = layout.HoverHitMarginTopGm;
+            HoverHitMarginBottomGm = layout.HoverHitMarginBottomGm;
+            HoverBufferMax = layout.HoverBufferMax;
+            TableSelectLiftGm = layout.TableSelectLiftGm;
+            TableSelectScaleHovered = layout.TableSelectScaleHovered;
+            ButtonHoverScale = layout.ButtonHoverScale;
+            TablePlaceMode = layout.TablePlaceMode;
+            TableJitterEnabled = layout.TableJitterEnabled;
+            TableJitterOffsetGm = layout.TableJitterOffsetGm;
+            TablePlaceAngleDeg = layout.TablePlaceAngleDeg;
+            TablePlaceMarginGm = layout.TablePlaceMarginGm;
+            TablePlaceAttempts = layout.TablePlaceAttempts < 1 ? 1 : layout.TablePlaceAttempts;
+            TableJitterSeed = layout.TableJitterSeed;
+            if (TableJitterSeed != 0)
+                tableJitterRng = new TableCardJitterRng(TableJitterSeed);
+            else
+                tableJitterRng = new TableCardJitterRng();
+            HoldPreviewSpeed = layout.HoldPreviewSpeed;
+            HoldPreviewLoopStart = layout.HoldPreviewLoopStart;
+            HoldPreviewLoopSpeed = layout.HoldPreviewLoopSpeed;
+            HoldPreviewShakeDuration = layout.HoldPreviewShakeDuration;
+            HoldPreviewShakeAmountGm = layout.HoldPreviewShakeAmountGm;
+            HoldSpritePivot = layout.HoldSpritePivot;
+            HoldSelectedPivot = layout.HoldSelectedPivot;
+            HoldGlowSize = layout.HoldGlowSize;
+            HoldSelectedAnimSpeed = layout.HoldSelectedAnimSpeed;
+            HoldSlotOffsetExtra = layout.HoldSlotOffsetExtra;
+            HoldSlotLiftGm = layout.HoldSlotLiftGm;
+            HandShadowOffset = layout.HandShadowOffset;
+            TableShadowOffset = layout.TableShadowOffset;
+            CardMotionMath.MoveLerpPerFrame = layout.MoveLerpPerFrame;
+            CardMotionMath.DealMoveLerpPerFrame = layout.DealMoveLerpPerFrame;
+            CardMotionMath.AngleLerpPerFrame = layout.AngleLerpPerFrame;
+            CardMotionMath.ArriveTablePx = layout.ArriveTablePx;
+            CardMotionMath.ArriveHandPx = layout.ArriveHandPx;
+            CardMotionMath.CaptureStopDelaySec = layout.CaptureStopDelaySec;
+            CardMotionMath.CaptureImpactDelaySec = layout.CaptureImpactDelaySec;
+            CardMotionMath.CaptureArriveOxGm = layout.CaptureArriveOffsetGm.x;
+            CardMotionMath.CaptureArriveOyGm = layout.CaptureArriveOffsetGm.y;
+        }
+
+        private bool BindSceneUi()
+        {
+            if (ui == null) ui = GetComponentInChildren<MatchUiRefs>(true);
+            if (ui == null || ui.CanvasRoot == null || ui.HandContent == null || ui.TableSlots == null
+                || ui.TableSlots.Length < CaptureRules.TableSlotCount)
+                return false;
+
+            canvasRoot = ui.CanvasRoot;
+            arenaFloor = ui.ArenaFloor;
+            arenaTable = ui.ArenaTable;
+            hpUsLabel = ui.HpUsLabel;
+            hpThemLabel = ui.HpThemLabel;
+            cartonUsAnchor = ui.CartonUsAnchor;
+            cartonThemAnchor = ui.CartonThemAnchor;
+            tableGrid = ui.TableGrid;
+            tableSlots = ui.TableSlots;
+            handContent = ui.HandContent;
+            feedbackLabel = ui.FeedbackLabel;
+            historyPanelRoot = ui.HistoryPanelRoot;
+            historyLabel = ui.HistoryLabel;
+            historyToggleLabel = ui.HistoryToggleLabel;
+            pauseOverlay = ui.PauseOverlay;
+            cursorRect = ui.CursorRect;
+            cursorImage = ui.CursorImage;
+
+            seats[(int)SeatId.Partner] = new SeatWidgets { Portrait = ui.PartnerPortrait, Seat = SeatId.Partner };
+            seats[(int)SeatId.RivalA] = new SeatWidgets { Portrait = ui.RivalAPortrait, Seat = SeatId.RivalA };
+            seats[(int)SeatId.RivalB] = new SeatWidgets { Portrait = ui.RivalBPortrait, Seat = SeatId.RivalB };
+
+            if (ui.HistoryToggleButton != null)
+            {
+                ui.HistoryToggleButton.onClick.RemoveAllListeners();
+                ui.HistoryToggleButton.onClick.AddListener(OnHistoryTogglePressed);
+            }
+            if (ui.RestartButton != null)
+            {
+                ui.RestartButton.onClick.RemoveAllListeners();
+                ui.RestartButton.onClick.AddListener(OnRestartPressed);
+            }
+            if (ui.ResumeButton != null)
+            {
+                ui.ResumeButton.onClick.RemoveAllListeners();
+                ui.ResumeButton.onClick.AddListener(() =>
+                {
+                    paused = false;
+                    feedback = I18nStub.T("match.feedback.select");
+                    RefreshUI();
+                });
+            }
+            WireButtonHover(ui.HistoryToggleButton);
+            WireButtonHover(ui.RestartButton);
+            WireButtonHover(ui.ResumeButton);
+
+            // Marker de hold: guía de edición; runtime usa fórmula de layout.
+            if (ui.HoldSlotMarker != null)
+                ui.HoldSlotMarker.gameObject.SetActive(false);
+
+            // Arena sprites (aleatorio como antes).
+            if (presentation != null)
+            {
+                if (arenaFloor != null && presentation.FloorBackgrounds != null && presentation.FloorBackgrounds.Length > 0)
+                    arenaFloor.sprite = presentation.FloorBackgrounds[aiRandom.Next(presentation.FloorBackgrounds.Length)];
+                if (arenaTable != null && presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
+                    arenaTable.sprite = presentation.TableOverlays[aiRandom.Next(presentation.TableOverlays.Length)];
+                if (cursorImage != null && presentation.CursorPointer != null)
+                    cursorImage.sprite = presentation.CursorPointer;
+            }
+
+            fx = gameObject.GetComponent<MatchFxOverlay>();
+            if (fx == null) fx = gameObject.AddComponent<MatchFxOverlay>();
+            fx.Build(canvasRoot, uiFont);
+
+            float cardSize = CardSpriteGm * GmScale;
+            RectTransform flightRoot = ui.FlightLayerRoot != null ? ui.FlightLayerRoot : canvasRoot;
+            flightLayer = new CardFlightLayer(flightRoot, cardSize, HandShadowOffset);
+            if (pauseOverlay != null) pauseOverlay.SetActive(false);
+            if (historyPanelRoot != null)
+                historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
+            return true;
+        }
+
+        private void WireButtonHover(Button button)
+        {
+            if (button == null) return;
+            RectTransform rect = button.transform as RectTransform;
+            if (rect == null) return;
+            EventTrigger trigger = button.GetComponent<EventTrigger>();
+            if (trigger == null) trigger = button.gameObject.AddComponent<EventTrigger>();
+            trigger.triggers.Clear();
+            EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => rect.localScale = Vector3.one * ButtonHoverScale);
+            trigger.triggers.Add(enter);
+            EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => rect.localScale = Vector3.one);
+            trigger.triggers.Add(exit);
         }
 
         private void OnDestroy()
@@ -716,7 +879,7 @@ namespace Malandro.Presentation
             frontGo.transform.SetSiblingIndex(3);
         }
 
-        private static RectTransform ConfigureHoldOverlayRect(RectTransform rect, Vector2 pivot)
+        private RectTransform ConfigureHoldOverlayRect(RectTransform rect, Vector2 pivot)
         {
             // Ancla al centro de la carta; pivote = origen GM del sprite de hold.
             if (rect == null) return null;
@@ -755,281 +918,6 @@ namespace Malandro.Presentation
             text.resizeTextMinSize = 8;
             text.resizeTextMaxSize = Mathf.RoundToInt(Mathf.Max(boxSize.y * 1.65f, 48f));
             return text;
-        }
-
-        private void BuildUI()
-        {
-            GameObject canvasObject = new GameObject("Malandro UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasObject.transform.SetParent(transform, false);
-            Canvas canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            RectTransform root = canvasObject.GetComponent<RectTransform>();
-            canvasRoot = root;
-
-            BuildArena(root);
-            BuildScoreHud(root, TeamId.Us);
-            BuildScoreHud(root, TeamId.Them);
-
-            // GM default_table @ 0.5: partner_panel (-223,661), rivals (3280,661) stacked.
-            BuildSeatPortrait(root, SeatId.Partner, new Vector2(0, 1), new Vector2(0, 1),
-                new Vector2(-20, -320), new Vector2(300, 450));
-            BuildSeatPortrait(root, SeatId.RivalA, new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(20, -300), new Vector2(260, 230));
-            BuildSeatPortrait(root, SeatId.RivalB, new Vector2(1, 1), new Vector2(1, 1),
-                new Vector2(20, -520), new Vector2(260, 230));
-
-            BuildPowerupSlots(root);
-            BuildPlayableTable(root);
-
-            // Historial oculto por defecto (GM mostrar_debug).
-            RectTransform historyPanel = CreatePanel(root, "History", new Vector2(0, 0.5f), new Vector2(0, 0.5f),
-                new Vector2(0, 0.5f), new Vector2(310, 0), new Vector2(280, 360), new Color(0.04f, 0.08f, 0.07f, 0.88f));
-            historyPanelRoot = historyPanel.gameObject;
-            AddText(historyPanel, "History title", I18nStub.T("match.history"), 14, Gold, TextAnchor.MiddleLeft,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(200, 24), FontStyle.Bold);
-            historyLabel = AddText(historyPanel, "History body", "", 12, Ivory, TextAnchor.UpperLeft,
-                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Normal);
-            historyLabel.rectTransform.offsetMin = new Vector2(14, 12);
-            historyLabel.rectTransform.offsetMax = new Vector2(-14, -40);
-            historyLabel.alignment = TextAnchor.UpperLeft;
-            historyLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
-            historyLabel.verticalOverflow = VerticalWrapMode.Truncate;
-            historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
-
-            // Mano: abanico centrado, solapa el borde inferior del tablero (GM cy = 0.85).
-            float handYFromCenter = 540f - (1080f * HandYNorm);
-            handContent = CreateRect(root, "Hand cards", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0, handYFromCenter), new Vector2(1400, 320));
-
-            feedbackLabel = AddText(root, "Feedback", feedback, 14, Ivory, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(900, 32), FontStyle.Normal);
-            feedbackLabel.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.85f);
-
-            pauseOverlay = new GameObject("Pause overlay", typeof(RectTransform), typeof(Image));
-            pauseOverlay.transform.SetParent(root, false);
-            Stretch(pauseOverlay.GetComponent<RectTransform>());
-            Image dim = pauseOverlay.GetComponent<Image>();
-            dim.color = new Color(0.015f, 0.035f, 0.03f, 0.82f);
-            dim.raycastTarget = true;
-            RectTransform pauseModal = CreatePanel(pauseOverlay.transform, "Pause modal", new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 360), PanelDark);
-            AddText(pauseModal, "Pause title", I18nStub.T("match.pause"), 28, Gold, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(400, 40), FontStyle.Bold);
-            AddText(pauseModal, "Pause hint", "Escape para continuar", 14, Ivory, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(400, 28), FontStyle.Normal);
-            historyToggleLabel = CreateTextButton(pauseModal, "History toggle", HistoryToggleCaption(), Gold,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(320, 48),
-                OnHistoryTogglePressed).GetComponentInChildren<Text>();
-            CreateTextButton(pauseModal, "Restart", I18nStub.T("match.new_game"), Red,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(220, 48), OnRestartPressed);
-            CreateTextButton(pauseModal, "Resume", I18nStub.T("match.resume"), new Color(0.36f, 0.64f, 0.44f),
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(220, 48), () =>
-                {
-                    paused = false;
-                    feedback = I18nStub.T("match.feedback.select");
-                    RefreshUI();
-                });
-            pauseOverlay.SetActive(false);
-
-            fx = gameObject.GetComponent<MatchFxOverlay>();
-            if (fx == null) fx = gameObject.AddComponent<MatchFxOverlay>();
-            fx.Build(root, uiFont);
-
-            float cardSize = CardSpriteGm * GmScale;
-            flightLayer = new CardFlightLayer(root, cardSize, HandShadowOffset);
-
-            cursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(64, 64));
-            cursorImage = cursorRect.gameObject.AddComponent<Image>();
-            cursorImage.color = Color.white;
-            cursorImage.preserveAspect = true;
-            cursorImage.raycastTarget = false;
-            if (presentation != null && presentation.CursorPointer != null)
-                cursorImage.sprite = presentation.CursorPointer;
-            cursorRect.SetAsLastSibling();
-        }
-
-        private void BuildArena(RectTransform root)
-        {
-            int floorIndex = 0;
-            int tableIndex = 0;
-            if (presentation != null)
-            {
-                if (presentation.FloorBackgrounds != null && presentation.FloorBackgrounds.Length > 0)
-                    floorIndex = aiRandom.Next(presentation.FloorBackgrounds.Length);
-                if (presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
-                    tableIndex = aiRandom.Next(presentation.TableOverlays.Length);
-            }
-
-            // GM obj_bk_mesa: floor + table stretched to full room. La rejilla 7×5 y
-            // las zonas azul/naranja de esquina van pintadas en bg_table_* (no son slots).
-            RectTransform floorRect = CreateRect(root, "Arena Floor", new Vector2(0, 0), new Vector2(1, 1),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            Stretch(floorRect);
-            arenaFloor = floorRect.gameObject.AddComponent<Image>();
-            arenaFloor.raycastTarget = false;
-            arenaFloor.preserveAspect = false;
-            if (presentation != null && presentation.FloorBackgrounds != null && presentation.FloorBackgrounds.Length > 0)
-                arenaFloor.sprite = presentation.FloorBackgrounds[floorIndex];
-            else
-                arenaFloor.color = Felt;
-
-            RectTransform tableRect = CreateRect(root, "Arena Table", new Vector2(0, 0), new Vector2(1, 1),
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            Stretch(tableRect);
-            arenaTable = tableRect.gameObject.AddComponent<Image>();
-            arenaTable.raycastTarget = false;
-            arenaTable.preserveAspect = false;
-            if (presentation != null && presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
-                arenaTable.sprite = presentation.TableOverlays[tableIndex];
-            else
-                arenaTable.color = new Color(0.1f, 0.22f, 0.18f, 0.35f);
-        }
-
-        private void BuildScoreHud(RectTransform root, TeamId team)
-        {
-            bool us = team == TeamId.Us;
-            Vector2 anchor = us ? new Vector2(0, 1) : new Vector2(1, 1);
-            // GM: puntaje_panel_nosotros (0,0); cpu = room_width - sprite_w.
-            Vector2 panelPos = us ? new Vector2(0, 0) : new Vector2(0, 0);
-            Vector2 panelSize = new Vector2(300, 351);
-
-            RectTransform panel = CreateRect(root, us ? "Score Us" : "Score Them", anchor, anchor, anchor, panelPos, panelSize);
-            Image bg = panel.gameObject.AddComponent<Image>();
-            bg.raycastTarget = false;
-            bg.preserveAspect = true;
-            Sprite bgSprite = presentation == null ? null : (us ? presentation.ScorePlayerBg : presentation.ScoreCpuBg);
-            if (bgSprite != null) bg.sprite = bgSprite;
-            else bg.color = new Color(0.12f, 0.1f, 0.08f, 0.85f);
-
-            Sprite squareSprite = presentation == null ? null : (us ? presentation.ScorePlayerSquare : presentation.ScoreCpuSquare);
-            Vector2 squareSize = new Vector2(200, 197);
-            // GM: square centered on panel with ±20 x bias.
-            float squareBiasX = us ? -10f : 10f;
-            RectTransform square = CreateRect(panel, "Score square", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(squareBiasX, 0), squareSize);
-            Image squareImg = square.gameObject.AddComponent<Image>();
-            squareImg.raycastTarget = false;
-            squareImg.preserveAspect = true;
-            if (squareSprite != null) squareImg.sprite = squareSprite;
-            else squareImg.color = us ? new Color(0.25f, 0.45f, 0.85f) : new Color(0.9f, 0.45f, 0.15f);
-
-            Sprite layerSprite = presentation == null ? null : (us ? presentation.ScorePlayerLayer : presentation.ScoreCpuLayer);
-            if (layerSprite != null)
-            {
-                RectTransform layer = CreateRect(panel, "Score layer", new Vector2(0, 0), new Vector2(1, 1),
-                    new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-                Stretch(layer);
-                Image layerImg = layer.gameObject.AddComponent<Image>();
-                layerImg.sprite = layerSprite;
-                layerImg.raycastTarget = false;
-                layerImg.preserveAspect = true;
-            }
-
-            Text hp = AddText(square, "HP number", "40", 72, Color.black, TextAnchor.MiddleCenter,
-                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Bold);
-            hp.resizeTextForBestFit = true;
-            hp.resizeTextMinSize = 28;
-            hp.resizeTextMaxSize = 78;
-            if (us) hpUsLabel = hp;
-            else hpThemLabel = hp;
-
-            // Ancla de vuelo al cartón (aprox. bajo el panel de puntaje).
-            RectTransform carton = CreateRect(panel, "Carton anchor",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -40f), new Vector2(40f, 40f));
-            if (us) cartonUsAnchor = carton;
-            else cartonThemAnchor = carton;
-        }
-
-        private void BuildPlayableTable(RectTransform root)
-        {
-            // Mesa jugable = 3×3 lógica (Create_0 spacing 500 alrededor de mesa_x/y).
-            // La rejilla dibujada (≈7×5) y esquinas azul/naranja viven en bg_table_*.
-            float mesaYFromCenter = 540f - (1080f * MesaYNorm);
-            float spacing = MesaSpacingGm * GmScale;
-            float cardSize = CardSpriteGm * GmScale;
-            float gridSize = spacing * 2f + cardSize;
-
-            tableGrid = CreateRect(root, "Playable 3x3", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0, mesaYFromCenter), new Vector2(gridSize, gridSize));
-
-            for (int fila = -1; fila <= 1; fila++)
-            {
-                for (int col = -1; col <= 1; col++)
-                {
-                    int index = (fila + 1) * 3 + (col + 1);
-                    float x = col * spacing;
-                    float y = -fila * spacing; // GM y↓; Unity UI y↑
-                    RectTransform slot = CreateRect(tableGrid, "Slot " + index,
-                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(x, y), new Vector2(cardSize, cardSize));
-                    // Sin fondo verde: la casilla dibujada está en el sprite de mesa.
-                    tableSlots[index] = slot;
-                }
-            }
-        }
-
-        private void BuildSeatPortrait(RectTransform root, SeatId id, Vector2 anchor, Vector2 pivot,
-            Vector2 position, Vector2 size)
-        {
-            RectTransform panel = CreateRect(root, "Seat " + id, anchor, anchor, pivot, position, size);
-            Image portrait = panel.gameObject.AddComponent<Image>();
-            portrait.preserveAspect = true;
-            portrait.raycastTarget = false;
-            CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(id) : null;
-            if (artSet != null && artSet.Panel != null) portrait.sprite = artSet.Panel;
-            else portrait.color = Ivory;
-            seats[(int)id] = new SeatWidgets { Portrait = portrait, Seat = id };
-        }
-
-        private void BuildPowerupSlots(RectTransform root)
-        {
-            // GM: powerup_slot_x=42, w=255, gap=22 → ×0.5; bajo el compañero a la izquierda.
-            float slotW = 128f;
-            float slotH = 124f;
-            float gap = 11f;
-            float startX = 21f;
-            float y = 180f;
-
-            for (int i = 0; i < 2; i++)
-            {
-                float x = startX + i * (slotW + gap);
-                RectTransform slot = CreateRect(root, "Powerup " + i, new Vector2(0, 0), new Vector2(0, 0),
-                    new Vector2(0, 0), new Vector2(x, y), new Vector2(slotW, slotH));
-                Image bg = slot.gameObject.AddComponent<Image>();
-                bg.raycastTarget = false;
-                bg.preserveAspect = true;
-                if (presentation != null && presentation.PowerupSlotBg != null)
-                    bg.sprite = presentation.PowerupSlotBg;
-                else
-                    bg.color = new Color(0.08f, 0.1f, 0.12f, 0.9f);
-
-                if (i == 0 && presentation != null && presentation.PowerupItemSample != null)
-                {
-                    RectTransform icon = CreateRect(slot, "Item", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88, 88));
-                    Image iconImg = icon.gameObject.AddComponent<Image>();
-                    iconImg.sprite = presentation.PowerupItemSample;
-                    iconImg.preserveAspect = true;
-                    iconImg.raycastTarget = false;
-                }
-
-                if (presentation != null && presentation.PowerupSlotFrame != null)
-                {
-                    RectTransform frame = CreateRect(slot, "Frame", new Vector2(0, 0), new Vector2(1, 1),
-                        new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-                    Stretch(frame);
-                    Image frameImg = frame.gameObject.AddComponent<Image>();
-                    frameImg.sprite = presentation.PowerupSlotFrame;
-                    frameImg.preserveAspect = true;
-                    frameImg.raycastTarget = false;
-                }
-            }
         }
 
         private void RefreshUI()
@@ -1098,13 +986,7 @@ namespace Malandro.Presentation
 
         private void RefreshTable()
         {
-            for (int i = 0; i < tableSlots.Length; i++)
-            {
-                RectTransform slot = tableSlots[i];
-                if (slot == null) continue;
-                for (int c = slot.childCount - 1; c >= 0; c--)
-                    Destroy(slot.GetChild(c).gameObject);
-            }
+            ClearTableCardVisuals();
 
             List<Card> cards = simulation.State.Table;
             HashSet<Guid> highlighted = new HashSet<Guid>();
@@ -1117,49 +999,253 @@ namespace Malandro.Presentation
 
             float cardSize = CardSpriteGm * GmScale;
             float lift = -TableSelectLiftGm * GmScale;
+            bool free = TablePlaceMode == TableCardPlaceMode.FreeInBox;
+            Transform freeParent = free && tableGrid != null ? tableGrid : null;
 
+            // Asegurar poses y ordenar por llegada (última encima).
+            List<Card> drawOrder = new List<Card>(cards.Count);
             for (int i = 0; i < cards.Count; i++)
             {
                 Card card = cards[i];
-                int slotIndex = card.GridIndex.HasValue ? card.GridIndex.Value : (i % CaptureRules.TableSlotCount);
-                if (slotIndex < 0 || slotIndex >= tableSlots.Length) slotIndex = i % CaptureRules.TableSlotCount;
-                RectTransform slot = tableSlots[slotIndex];
-                if (slot == null) continue;
+                GetOrCreateTablePose(card);
+                drawOrder.Add(card);
+            }
+            drawOrder.Sort((a, b) =>
+            {
+                int oa = tablePoses.ContainsKey(a.Id) ? tablePoses[a.Id].ArrivalOrder : 0;
+                int ob = tablePoses.ContainsKey(b.Id) ? tablePoses[b.Id].ArrivalOrder : 0;
+                return oa.CompareTo(ob);
+            });
 
+            for (int i = 0; i < drawOrder.Count; i++)
+            {
+                Card card = drawOrder[i];
                 if (hiddenFromTable.Contains(card.Id)) continue;
 
+                TableCardVisualPose pose = GetOrCreateTablePose(card);
                 bool selected = highlighted.Contains(card.Id);
                 float size = cardSize * (selected ? (1f + TableSelectScaleHovered) : 1f);
-                float y = selected ? lift : 0f;
-                RectTransform root = CreateRect(slot, "Table card " + card.ShortName,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0, y), new Vector2(size, size));
 
-                // obj_cartamesa: sombra negra offset (+2,+5) Y↓ antes de la cara.
-                RectTransform shadowRect = CreateRect(root, "Shadow",
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    TableShadowOffset, new Vector2(size, size));
-                Image shadowImg = shadowRect.gameObject.AddComponent<Image>();
-                shadowImg.sprite = art != null ? art.GetFace(card) : null;
+                Transform parent;
+                Vector2 local;
+                if (free)
+                {
+                    if (freeParent == null) continue;
+                    parent = freeParent;
+                    local = new Vector2(pose.LocalX, pose.LocalY);
+                    if (selected) local.y += lift;
+                }
+                else
+                {
+                    int slotIndex = card.GridIndex.HasValue ? card.GridIndex.Value : (i % CaptureRules.TableSlotCount);
+                    if (slotIndex < 0 || slotIndex >= tableSlots.Length) slotIndex = i % CaptureRules.TableSlotCount;
+                    RectTransform slot = tableSlots[slotIndex];
+                    if (slot == null) continue;
+                    parent = slot;
+                    // Slot mode: pose Local* están en px GM; convertir a Unity (Y↑).
+                    local = new Vector2(pose.LocalX * GmScale, -pose.LocalY * GmScale);
+                    if (selected) local.y += lift;
+                }
+
+                GameObject cardGo = SpawnTableCardVisual(parent, card, size);
+                RectTransform root = cardGo.GetComponent<RectTransform>();
+                root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0.5f);
+                root.anchoredPosition = local;
+                root.localRotation = Quaternion.Euler(0f, 0f, pose.AngleDeg);
+                root.sizeDelta = new Vector2(size, size);
+                root.SetAsLastSibling();
+
+                ApplyTableCardFace(root, card, size, selected);
+            }
+
+            PruneTablePoses(cards);
+        }
+
+        private void ClearTableCardVisuals()
+        {
+            for (int i = 0; i < tableSlots.Length; i++)
+            {
+                RectTransform slot = tableSlots[i];
+                if (slot == null) continue;
+                for (int c = slot.childCount - 1; c >= 0; c--)
+                    Destroy(slot.GetChild(c).gameObject);
+            }
+
+            if (tableGrid == null) return;
+            for (int i = tableGrid.childCount - 1; i >= 0; i--)
+            {
+                Transform child = tableGrid.GetChild(i);
+                if (IsTableSlotTransform(child)) continue;
+                Destroy(child.gameObject);
+            }
+        }
+
+        private bool IsTableSlotTransform(Transform t)
+        {
+            if (t == null || tableSlots == null) return false;
+            for (int i = 0; i < tableSlots.Length; i++)
+                if (tableSlots[i] == t) return true;
+            return false;
+        }
+
+        private GameObject SpawnTableCardVisual(Transform parent, Card card, float size)
+        {
+            GameObject cardGo;
+            if (tableCardPrefab != null)
+            {
+                cardGo = Instantiate(tableCardPrefab, parent);
+                cardGo.name = "Table card " + card.ShortName;
+            }
+            else
+            {
+                cardGo = new GameObject("Table card " + card.ShortName, typeof(RectTransform));
+                cardGo.transform.SetParent(parent, false);
+                RectTransform fallbackRoot = cardGo.GetComponent<RectTransform>();
+                fallbackRoot.anchorMin = fallbackRoot.anchorMax = fallbackRoot.pivot = new Vector2(0.5f, 0.5f);
+                CreateRect(fallbackRoot, "Shadow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), TableShadowOffset, new Vector2(size, size))
+                    .gameObject.AddComponent<Image>();
+                CreateRect(fallbackRoot, "Face", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size))
+                    .gameObject.AddComponent<Image>();
+            }
+            return cardGo;
+        }
+
+        private void ApplyTableCardFace(RectTransform root, Card card, float size, bool selected)
+        {
+            Sprite faceSprite = art != null ? art.GetFace(card) : null;
+            Transform shadowT = root.Find("Shadow");
+            Transform faceT = root.Find("Face");
+            Image shadowImg = shadowT != null ? shadowT.GetComponent<Image>() : null;
+            Image image = faceT != null ? faceT.GetComponent<Image>() : null;
+            if (shadowImg != null)
+            {
+                shadowImg.sprite = faceSprite;
                 shadowImg.color = Color.black;
                 shadowImg.preserveAspect = true;
                 shadowImg.raycastTarget = false;
-
-                RectTransform faceRect = CreateRect(root, "Face",
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(size, size));
-                Image image = faceRect.gameObject.AddComponent<Image>();
-                image.sprite = shadowImg.sprite;
+                RectTransform shadowRect = shadowImg.rectTransform;
+                shadowRect.sizeDelta = new Vector2(size, size);
+                shadowRect.anchoredPosition = TableShadowOffset;
+            }
+            if (image != null)
+            {
+                image.sprite = faceSprite;
                 image.preserveAspect = true;
                 image.raycastTarget = false;
                 if (image.sprite == null) image.color = Ivory;
+                image.rectTransform.sizeDelta = new Vector2(size, size);
                 if (selected)
                 {
-                    Outline outline = faceRect.gameObject.AddComponent<Outline>();
+                    Outline outline = image.gameObject.AddComponent<Outline>();
                     outline.effectColor = pressOptions[chooseIndex].IsKnockdown ? Red : Gold;
                     outline.effectDistance = new Vector2(4, 4);
                 }
             }
+        }
+
+        private TableCardVisualPose GetOrCreateTablePose(Card card)
+        {
+            TableCardVisualPose existing;
+            if (tablePoses.TryGetValue(card.Id, out existing))
+                return existing;
+
+            tableArrivalCounter++;
+            int arrival = tableArrivalCounter;
+            TableCardVisualPose created;
+            if (TablePlaceMode == TableCardPlaceMode.FreeInBox)
+                created = CreateFreeTablePose(card.Id, arrival);
+            else
+            {
+                float offset = TableJitterOffsetGm;
+                created = tableJitterRng.NextSlotJitter(offset, TablePlaceAngleDeg, TableJitterEnabled, arrival);
+            }
+            tablePoses[card.Id] = created;
+            return created;
+        }
+
+        private TableCardVisualPose CreateFreeTablePose(Guid selfId, int arrival)
+        {
+            float cardSize = CardSpriteGm * GmScale;
+            float boxW;
+            float boxH;
+            if (tableGrid != null)
+            {
+                boxW = tableGrid.rect.width;
+                boxH = tableGrid.rect.height;
+            }
+            else
+            {
+                float spacing = MesaSpacingGm * GmScale;
+                float grid = spacing * 2f + cardSize;
+                boxW = grid;
+                boxH = grid;
+            }
+
+            float halfW;
+            float halfH;
+            TableCardJitterRng.UsableHalfExtents(boxW, boxH, cardSize, TablePlaceMarginGm * GmScale, out halfW, out halfH);
+
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>();
+            foreach (KeyValuePair<Guid, TableCardVisualPose> kv in tablePoses)
+            {
+                if (kv.Key == selfId) continue;
+                occupied.Add(kv.Value);
+            }
+
+            return tableJitterRng.ChooseFreeInBox(
+                halfW, halfH, TablePlaceAngleDeg, TablePlaceAttempts, occupied, arrival, TableJitterEnabled);
+        }
+
+        private Vector2 TableCardCanvas(Guid cardId, int gridIndex)
+        {
+            TableCardVisualPose pose;
+            if (!tablePoses.TryGetValue(cardId, out pose))
+            {
+                // Fallback: crear sin Card (solo id) vía stub — no debería pasar en vuelo normal.
+                pose = TableCardVisualPose.Zero;
+            }
+
+            if (TablePlaceMode == TableCardPlaceMode.FreeInBox)
+            {
+                if (tableGrid == null) return TableSlotCanvas(gridIndex);
+                Vector3 world = tableGrid.TransformPoint(new Vector3(pose.LocalX, pose.LocalY, 0f));
+                return (Vector2)canvasRoot.InverseTransformPoint(world);
+            }
+
+            Vector2 slot = TableSlotCanvas(gridIndex);
+            return slot + new Vector2(pose.LocalX * GmScale, -pose.LocalY * GmScale);
+        }
+
+        private void PruneTablePoses(List<Card> tableCards)
+        {
+            if (tablePoses.Count == 0) return;
+            HashSet<Guid> live = new HashSet<Guid>();
+            if (tableCards != null)
+            {
+                for (int i = 0; i < tableCards.Count; i++)
+                    live.Add(tableCards[i].Id);
+            }
+            List<Guid> remove = null;
+            foreach (KeyValuePair<Guid, TableCardVisualPose> kv in tablePoses)
+            {
+                if (live.Contains(kv.Key)) continue;
+                if (remove == null) remove = new List<Guid>();
+                remove.Add(kv.Key);
+            }
+            if (remove == null) return;
+            for (int i = 0; i < remove.Count; i++)
+                tablePoses.Remove(remove[i]);
+        }
+
+        /// <summary>Inyecta semilla determinista (EditMode / replay). Limpia poses cacheadas.</summary>
+        public void SetTableJitterSeed(int seed)
+        {
+            TableJitterSeed = seed;
+            tableJitterRng = new TableCardJitterRng(seed);
+            tablePoses.Clear();
+            tableArrivalCounter = 0;
         }
 
         private void RefreshHand(MatchInputMode mode)
@@ -1201,7 +1287,7 @@ namespace Malandro.Presentation
             }
 
             handFingerprint = nextFp;
-            ClearChildren(handContent);
+            ClearHandCards();
             handVisuals.Clear();
 
             int count = player.Hand.Count;
@@ -1235,7 +1321,7 @@ namespace Malandro.Presentation
 
             if (holdCard != null)
             {
-                Vector2 slot = CardMotionMath.HoldSlotLocal(normalCount, spacing, HoldSlotLiftGm * GmScale);
+                Vector2 slot = CardMotionMath.HoldSlotLocal(normalCount, spacing, HoldSlotLiftGm * GmScale, HoldSlotOffsetExtra);
                 float holdY = slot.y + (interactive ? 0f : -inactiveDrop);
                 handVisuals.Add(CreateHandCardVisual(holdCard, slot.x, holdY, 0f, cardSize, interactive, true));
             }
@@ -1247,24 +1333,53 @@ namespace Malandro.Presentation
             bool charging = pressCardId.HasValue && pressCardId.Value == card.Id;
             bool canPlay = handInteractive && !(card.InHold && !card.HoldReady);
 
-            GameObject go = new GameObject((inHoldSlot ? "Hold " : "Card ") + card.ShortName,
-                typeof(RectTransform), typeof(Image), typeof(CardHandTag));
-            go.transform.SetParent(handContent, false);
-            RectTransform rect = go.GetComponent<RectTransform>();
+            HandCardView view;
+            if (handCardPrefab != null)
+            {
+                GameObject instance = Instantiate(handCardPrefab, handContent);
+                instance.name = (inHoldSlot ? "Hold " : "Card ") + card.ShortName;
+                view = instance.GetComponent<HandCardView>();
+                if (view == null) view = instance.AddComponent<HandCardView>();
+            }
+            else
+            {
+                GameObject go = new GameObject((inHoldSlot ? "Hold " : "Card ") + card.ShortName,
+                    typeof(RectTransform), typeof(HandCardView));
+                go.transform.SetParent(handContent, false);
+                view = go.GetComponent<HandCardView>();
+                view.Rect = go.GetComponent<RectTransform>();
+                BuildHoldPreviewOverlaysFallback(view);
+            }
+
+            RectTransform rect = view.Rect != null ? view.Rect : view.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(cardSize, cardSize);
             rect.anchoredPosition = new Vector2(x, y);
             rect.localRotation = Quaternion.Euler(0, 0, angle);
 
-            Image image = go.GetComponent<Image>();
+            Image image = view.Face != null ? view.Face : view.GetComponentInChildren<Image>();
+            if (image == null) image = view.gameObject.AddComponent<Image>();
             image.sprite = art != null ? art.GetFace(card) : null;
             image.preserveAspect = true;
             image.raycastTarget = true;
             if (image.sprite == null) image.color = Ivory;
-            // Hold slot: color pleno (GM). Inactiva solo para cartas normales no jugables.
             if (!canPlay && !inHoldSlot)
                 image.color = new Color(image.color.r, image.color.g, image.color.b, 0.55f);
-            go.GetComponent<CardHandTag>().CardId = card.Id;
+
+            CardHandTag tag = view.Tag != null ? view.Tag : view.GetComponentInChildren<CardHandTag>(true);
+            if (tag == null) tag = image.gameObject.AddComponent<CardHandTag>();
+            tag.CardId = card.Id;
+
+            if (view.Shadow != null)
+            {
+                view.Shadow.sprite = image.sprite;
+                view.Shadow.color = Color.black;
+                if (view.ShadowRect != null)
+                {
+                    view.ShadowRect.sizeDelta = new Vector2(cardSize, cardSize);
+                    view.ShadowRect.anchoredPosition = HandShadowOffset;
+                }
+            }
 
             float startX = x;
             float startY = y;
@@ -1293,11 +1408,20 @@ namespace Malandro.Presentation
                 Charging = charging,
                 Interactive = canPlay,
                 InHold = card.InHold,
-                HoldReady = card.HoldReady
+                HoldReady = card.HoldReady,
+                GlowImage = view.Glow,
+                FrontImage = view.Front,
+                ShadowImage = view.Shadow,
+                ThrowLabel = view.ThrowLabel,
+                HoldLabel = view.HoldLabel,
+                GlowRect = view.GlowRect,
+                FrontRect = view.FrontRect,
+                ShadowRect = view.ShadowRect,
+                ThrowRect = view.ThrowRect,
+                HoldRect = view.HoldRect
             };
             rect.anchoredPosition = new Vector2(startX, startY);
             rect.localRotation = Quaternion.Euler(0, 0, startAngle);
-            BuildHoldPreviewOverlays(visual);
 
             if (charging && visual.Image != null)
             {
@@ -1307,6 +1431,25 @@ namespace Malandro.Presentation
             }
 
             return visual;
+        }
+
+        private void BuildHoldPreviewOverlaysFallback(HandCardView view)
+        {
+            // Solo si no hay prefab: reutiliza el builder histórico sobre un GO vacío.
+            HandCardVisual temp = new HandCardVisual { Rect = view.Rect, Image = view.gameObject.AddComponent<Image>() };
+            BuildHoldPreviewOverlays(temp);
+            view.Face = temp.Image;
+            view.Shadow = temp.ShadowImage;
+            view.ShadowRect = temp.ShadowRect;
+            view.Glow = temp.GlowImage;
+            view.GlowRect = temp.GlowRect;
+            view.Front = temp.FrontImage;
+            view.FrontRect = temp.FrontRect;
+            view.ThrowLabel = temp.ThrowLabel;
+            view.ThrowRect = temp.ThrowRect;
+            view.HoldLabel = temp.HoldLabel;
+            view.HoldRect = temp.HoldRect;
+            view.Tag = view.GetComponentInChildren<CardHandTag>(true);
         }
 
         private void OnRestartPressed()
@@ -1319,6 +1462,8 @@ namespace Malandro.Presentation
             motionDelayCallback = null;
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
+            tablePoses.Clear();
+            tableArrivalCounter = 0;
             if (flightLayer != null) flightLayer.DestroyAll();
             resolving = false;
             simulation.StartNewMatch();
@@ -1368,12 +1513,15 @@ namespace Malandro.Presentation
                     Card c = table[i];
                     if (map.ContainsKey(c.Id)) continue;
                     int slotIndex = c.GridIndex.HasValue ? c.GridIndex.Value : (i % CaptureRules.TableSlotCount);
-                    if (slotIndex < 0 || slotIndex >= tableSlots.Length || tableSlots[slotIndex] == null) continue;
+                    if (TablePlaceMode == TableCardPlaceMode.SlotWithJitter
+                        && (slotIndex < 0 || slotIndex >= tableSlots.Length || tableSlots[slotIndex] == null))
+                        continue;
+                    TableCardVisualPose tablePose = GetOrCreateTablePose(c);
                     map[c.Id] = new CardPose
                     {
                         Id = c.Id,
-                        CanvasPos = AnchoredInRoot(tableSlots[slotIndex]),
-                        Angle = 0f,
+                        CanvasPos = TableCardCanvas(c.Id, slotIndex),
+                        Angle = tablePose.AngleDeg,
                         Sprite = art != null ? art.GetFace(c) : null,
                         GridIndex = c.GridIndex
                     };
@@ -1528,7 +1676,7 @@ namespace Malandro.Presentation
             for (int i = 0; i < player.Hand.Count; i++)
                 if (!player.Hand[i].InHold) normals++;
             float spacing = HandSpacingGm * GmScale;
-            Vector2 slotLocal = CardMotionMath.HoldSlotLocal(normals, spacing, HoldSlotLiftGm * GmScale);
+            Vector2 slotLocal = CardMotionMath.HoldSlotLocal(normals, spacing, HoldSlotLiftGm * GmScale, HoldSlotOffsetExtra);
             Vector2 dest = (handContent != null ? handContent.anchoredPosition : Vector2.zero) + slotLocal;
 
             flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, 0f, () =>
@@ -1562,14 +1710,16 @@ namespace Malandro.Presentation
             }
 
             int slot = played.GridIndex.HasValue ? played.GridIndex.Value : 0;
-            Vector2 dest = TableSlotCanvas(slot);
+            TableCardVisualPose tablePose = GetOrCreateTablePose(played);
+            Vector2 dest = TableCardCanvas(played.Id, slot);
+            float destAngle = tablePose.AngleDeg;
             hiddenFromHand.Add(played.Id);
             hiddenFromTable.Add(played.Id);
             BeginMotion();
             RefreshHand(CurrentMode());
             RefreshTable();
 
-            flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, 0f, () =>
+            flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, destAngle, () =>
             {
                 hiddenFromHand.Remove(played.Id);
                 hiddenFromTable.Remove(played.Id);
@@ -1656,7 +1806,7 @@ namespace Malandro.Presentation
                 for (int i = 0; i < takenPoses.Count; i++)
                 {
                     Vector2 off = new Vector2(UnityEngine.Random.Range(-10f, 10f) * GmScale, UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                    pack.Add(flightLayer.SpawnFollower(takenPoses[i].Sprite, takenPoses[i].CanvasPos, 0f, lead, off));
+                    pack.Add(flightLayer.SpawnFollower(takenPoses[i].Sprite, takenPoses[i].CanvasPos, takenPoses[i].Angle, lead, off));
                 }
 
                 DelayMotion(CardMotionMath.CaptureStopDelaySec + CardMotionMath.CaptureImpactDelaySec, () =>
@@ -1813,65 +1963,6 @@ namespace Malandro.Presentation
             else RefreshUI();
         }
 
-        private Text AddText(RectTransform parent, string name, string value, int size, Color color, TextAnchor alignment,
-            Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 rectSize, FontStyle style)
-        {
-            Vector2 pivot = new Vector2(anchorMin.x == anchorMax.x ? anchorMin.x : 0.5f, anchorMin.y == anchorMax.y ? anchorMin.y : 0.5f);
-            RectTransform rect = CreateRect(parent, name, anchorMin, anchorMax, pivot, position, rectSize);
-            Text text = rect.gameObject.AddComponent<Text>();
-            text.font = uiFont;
-            text.fontSize = size;
-            text.fontStyle = style;
-            text.color = color;
-            text.alignment = alignment;
-            text.text = value;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            return text;
-        }
-
-        private Button CreateTextButton(Transform parent, string name, string label, Color color, Vector2 anchorMin,
-            Vector2 anchorMax, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction action)
-        {
-            RectTransform rect = CreateRect(parent, name, anchorMin, anchorMax, new Vector2(0.5f, 0.5f), position, size);
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            ColorBlock colors = button.colors;
-            colors.normalColor = color;
-            colors.highlightedColor = Color.Lerp(color, Color.white, 0.18f);
-            colors.pressedColor = Color.Lerp(color, Color.black, 0.18f);
-            colors.selectedColor = color;
-            colors.disabledColor = new Color(color.r, color.g, color.b, 0.42f);
-            button.colors = colors;
-            button.onClick.AddListener(action);
-            Text text = AddText(rect, "Label", label, 14, PanelDark, TextAnchor.MiddleCenter,
-                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Bold);
-            text.raycastTarget = false;
-
-            // Escala suave al hover (battle_setup / UI GM ~1.06).
-            EventTrigger trigger = rect.gameObject.AddComponent<EventTrigger>();
-            EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => rect.localScale = Vector3.one * ButtonHoverScale);
-            trigger.triggers.Add(enter);
-            EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => rect.localScale = Vector3.one);
-            trigger.triggers.Add(exit);
-            return button;
-        }
-
-        private RectTransform CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
-            Vector2 pivot, Vector2 position, Vector2 size, Color color)
-        {
-            RectTransform rect = CreateRect(parent, name, anchorMin, anchorMax, pivot, position, size);
-            Image image = rect.gameObject.AddComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return rect;
-        }
-
         private RectTransform CreateRect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
             Vector2 pivot, Vector2 position, Vector2 size)
         {
@@ -1894,10 +1985,16 @@ namespace Malandro.Presentation
             rect.offsetMax = Vector2.zero;
         }
 
-        private static void ClearChildren(Transform parent)
+        private void ClearHandCards()
         {
-            for (int i = parent.childCount - 1; i >= 0; i--)
-                Destroy(parent.GetChild(i).gameObject);
+            if (handContent == null) return;
+            for (int i = handContent.childCount - 1; i >= 0; i--)
+            {
+                Transform child = handContent.GetChild(i);
+                if (ui != null && ui.HoldSlotMarker != null && child == ui.HoldSlotMarker)
+                    continue;
+                Destroy(child.gameObject);
+            }
         }
 
         private static Card FindInHand(SeatState seat, Guid id)
@@ -1913,10 +2010,5 @@ namespace Malandro.Presentation
             ColorUtility.TryParseHtmlString(value, out color);
             return color;
         }
-    }
-
-    public sealed class CardHandTag : MonoBehaviour
-    {
-        public Guid CardId;
     }
 }
