@@ -107,6 +107,9 @@ namespace Malandro.Presentation
         private bool lastPlayHadKnockdownFx;
         private bool lastPlayHadLimpiaFx;
         private float turnPauseTimer;
+        private float resolvingWatchdogSec = PresentationResolveGate.DefaultWatchdogSec;
+        private float resolvingElapsedSec;
+        private string resolvingStuckLabel = "idle";
         private float tableShakeTimer;
         private float tableShakeDuration = 0.3f;
         private float tableShakeIntensity;
@@ -278,6 +281,9 @@ namespace Malandro.Presentation
             TurnPauseSeconds = layout.TurnPauseSeconds;
             TurnPauseExtraKnockdownSec = layout.TurnPauseExtraKnockdownSec;
             TurnPauseExtraLimpiaSec = layout.TurnPauseExtraLimpiaSec;
+            resolvingWatchdogSec = layout.ResolvingWatchdogSeconds > 0f
+                ? layout.ResolvingWatchdogSeconds
+                : PresentationResolveGate.DefaultWatchdogSec;
             CaptureStopPauseSec = layout.CaptureStopPauseSec > 0f
                 ? layout.CaptureStopPauseSec
                 : CaptureCollectMath.DefaultStopPauseSec;
@@ -433,6 +439,7 @@ namespace Malandro.Presentation
             if (flightLayer != null) flightLayer.Tick(Time.deltaTime);
             TickTableShake();
             TickTurnPause();
+            TickResolvingWatchdog();
             UpdateCursor();
             TickHandHover();
             HandleKeyboard();
@@ -1682,7 +1689,8 @@ namespace Malandro.Presentation
             deferredLimpiaFx = false;
             deferredCaptureMotion = null;
             if (flightLayer != null) flightLayer.DestroyAll();
-            resolving = false;
+            if (fx != null) fx.ForceStop();
+            SetResolving(false, "restart");
             simulation.StartNewMatch();
             history.Clear();
             handFingerprint = "";
@@ -1897,7 +1905,7 @@ namespace Malandro.Presentation
 
         private void BeginMotion()
         {
-            resolving = true;
+            SetResolving(true, "card-motion");
             motionRunning = true;
         }
 
@@ -1927,19 +1935,23 @@ namespace Malandro.Presentation
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
             if (flightLayer != null) flightLayer.DestroyAll();
-            // Limpia: mesa ya vacía → recién ahora el FX (GM tras llegar al cartón).
-            if (deferredLimpiaFx)
+
+            PresentationResolveGate.AfterMotion next = PresentationResolveGate.DecideAfterMotion(
+                deferredLimpiaFx, pendingFx.Count > 0);
+            if (next == PresentationResolveGate.AfterMotion.PumpDeferredLimpiaFx)
             {
+                // Limpia: mesa ya vacía → FX ahora. Hay que bajar resolving antes de PumpFxQueue.
                 deferredLimpiaFx = false;
                 lastPlayHadLimpiaFx = true;
                 QueueLimpiaFx();
                 RefreshUI();
+                SetResolving(false, "finish-motion-before-limpia-fx");
                 PumpFxQueue();
                 return;
             }
-            if (pendingFx.Count > 0)
+            if (next == PresentationResolveGate.AfterMotion.PumpPendingFx)
             {
-                resolving = false;
+                SetResolving(false, "finish-motion-before-pending-fx");
                 RefreshUI();
                 PumpFxQueue();
                 return;
@@ -1961,10 +1973,10 @@ namespace Malandro.Presentation
             RefreshSeats();
             if (!TurnPaceMath.BlocksNextPlay(false, turnPauseTimer))
             {
-                resolving = false;
+                SetResolving(false, "turn-pause-skipped");
                 return;
             }
-            resolving = true;
+            SetResolving(true, "turn-pause");
         }
 
         private void TickTurnPause()
@@ -1973,7 +1985,54 @@ namespace Malandro.Presentation
             turnPauseTimer -= Time.deltaTime;
             if (turnPauseTimer > 0f) return;
             turnPauseTimer = 0f;
-            resolving = false;
+            SetResolving(false, "turn-pause-done");
+            RefreshUI();
+            RefreshSeats();
+        }
+
+        private void SetResolving(bool value, string label)
+        {
+            resolving = value;
+            resolvingStuckLabel = label ?? "unknown";
+            if (!value) resolvingElapsedSec = 0f;
+        }
+
+        private void TickResolvingWatchdog()
+        {
+            if (!resolving)
+            {
+                resolvingElapsedSec = 0f;
+                return;
+            }
+
+            resolvingElapsedSec += Time.deltaTime;
+            if (!PresentationResolveGate.WatchdogTripped(resolvingElapsedSec, resolvingWatchdogSec))
+                return;
+
+            string stuck = resolvingStuckLabel;
+            if (deferredCaptureMotion != null) stuck = "deferred-capture-motion";
+            else if (deferredLimpiaFx) stuck = "deferred-limpia-fx";
+            else if (pendingFx.Count > 0) stuck = "pending-fx-x" + pendingFx.Count;
+            else if (motionRunning) stuck = "motion-running";
+            else if (turnPauseTimer > 0f) stuck = "turn-pause-timer";
+            else if (fx != null && fx.IsPlaying) stuck = "fx-overlay-playing";
+            else if (flightLayer != null && flightLayer.Busy) stuck = "card-flight-busy";
+
+            Debug.LogWarning(
+                "[Malandro] Watchdog: resolving atascado (" + stuck + ") tras "
+                + resolvingElapsedSec.ToString("0.0") + "s. Liberando.");
+
+            motionSteps.Clear();
+            motionRunning = false;
+            motionDelay = 0f;
+            motionDelayCallback = null;
+            deferredCaptureMotion = null;
+            deferredLimpiaFx = false;
+            pendingFx.Clear();
+            turnPauseTimer = 0f;
+            if (flightLayer != null) flightLayer.DestroyAll();
+            if (fx != null) fx.ForceStop();
+            SetResolving(false, "watchdog-release:" + stuck);
             RefreshUI();
             RefreshSeats();
         }
@@ -2003,6 +2062,7 @@ namespace Malandro.Presentation
             if (hold == null)
             {
                 RefreshUI();
+                BeginTurnPause();
                 return;
             }
 
@@ -2061,6 +2121,7 @@ namespace Malandro.Presentation
             if (played == null)
             {
                 RefreshUI();
+                BeginTurnPause();
                 return;
             }
 
@@ -2122,15 +2183,25 @@ namespace Malandro.Presentation
             List<Card> carton = simulation.State.GetCarton(team);
             if (carton.Count == 0)
             {
-                if (deferredLimpiaFx)
+                PresentationResolveGate.AfterMotion next = PresentationResolveGate.DecideAfterEmptyCaptureStart(
+                    deferredLimpiaFx, pendingFx.Count > 0);
+                if (next == PresentationResolveGate.AfterMotion.PumpDeferredLimpiaFx)
                 {
                     deferredLimpiaFx = false;
                     lastPlayHadLimpiaFx = true;
                     QueueLimpiaFx();
+                    RefreshUI();
+                    SetResolving(false, "empty-capture-before-limpia-fx");
+                    PumpFxQueue();
+                }
+                else if (next == PresentationResolveGate.AfterMotion.PumpPendingFx)
+                {
+                    SetResolving(false, "empty-capture-before-pending-fx");
+                    RefreshUI();
                     PumpFxQueue();
                 }
                 else
-                    RefreshUI();
+                    BeginTurnPause();
                 return;
             }
 
@@ -2386,7 +2457,7 @@ namespace Malandro.Presentation
             Sprite portrait = presentation.ResolveKnockdownBanner(characterId, seat);
             pendingFx.Enqueue(() =>
             {
-                resolving = true;
+                SetResolving(true, "fx-knockdown");
                 // SFX de banner lo dispara el overlay al iniciar la fase Banner (solo HOLD).
                 fx.PlayKnockdown(presentation, fromHold, portrait, OnFxFinished);
             });
@@ -2397,7 +2468,7 @@ namespace Malandro.Presentation
             if (presentation == null || fx == null) return;
             pendingFx.Enqueue(() =>
             {
-                resolving = true;
+                SetResolving(true, "fx-limpia");
                 fx.PlayLimpia(presentation, OnFxFinished);
             });
         }
@@ -2414,7 +2485,7 @@ namespace Malandro.Presentation
         {
             if (pendingFx.Count > 0)
             {
-                resolving = false;
+                SetResolving(false, "fx-chain-next");
                 PumpFxQueue();
                 return;
             }
@@ -2424,7 +2495,7 @@ namespace Malandro.Presentation
             {
                 System.Action capture = deferredCaptureMotion;
                 deferredCaptureMotion = null;
-                resolving = true;
+                SetResolving(true, "deferred-capture-after-fx");
                 capture();
                 return;
             }
