@@ -32,6 +32,22 @@ namespace Malandro.Editor
             library.FloorBackgrounds = LoadSpritesInFolder("Assets/Art/Backgrounds/Partida/Floor");
             library.TableOverlays = LoadSpritesInFolder("Assets/Art/Backgrounds/Partida/Table");
 
+            library.ScorePlayerBg = LoadSprite("Assets/Art/UI/Hud/Score/puntaje_player.png");
+            library.ScorePlayerSquare = LoadSprite("Assets/Art/UI/Hud/Score/puntaje_player_c.png");
+            library.ScorePlayerLayer = LoadSprite("Assets/Art/UI/Hud/Score/puntaje_player_l.png");
+            library.ScoreCpuBg = LoadSprite("Assets/Art/UI/Hud/Score/puntaje_cpu.png");
+            library.ScoreCpuSquare = LoadSprite("Assets/Art/UI/Hud/Score/puntaje_cpu_c.png");
+            library.ScoreCpuLayer = LoadSprite("Assets/Art/UI/Hud/Score/puntaje_cpu_l.png");
+
+            library.CartonPlayer = LoadSprite("Assets/Art/UI/Hud/Carton/carton_player.png");
+            library.CartonCpu = LoadSprite("Assets/Art/UI/Hud/Carton/carton_cpu.png");
+
+            library.PowerupSlotBg = LoadSprite("Assets/Art/UI/Hud/Powerups/powerup_bg.png");
+            library.PowerupSlotFrame = LoadSprite("Assets/Art/UI/Hud/Powerups/powerup_frame.png");
+            library.PowerupSlotBgPressed = LoadSprite("Assets/Art/UI/Hud/Powerups/powerup_bg_pressed.png");
+            library.PowerupSlotFrameHover = LoadSprite("Assets/Art/UI/Hud/Powerups/powerup_frame_hover.png");
+            library.PowerupItemSample = LoadSprite("Assets/Art/UI/Hud/Items/item_trompo_oro.png");
+
             library.Player = LoadCharacter("Assets/Art/Characters/Player", "Jugador");
             library.Partner = LoadCharacter("Assets/Art/Characters/Partner", "Compañero");
             library.RivalA = LoadCharacter("Assets/Art/Characters/RivalA", "Rival A");

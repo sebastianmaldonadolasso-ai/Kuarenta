@@ -24,6 +24,25 @@ namespace Malandro.Presentation
         public Sprite[] FloorBackgrounds;
         public Sprite[] TableOverlays;
 
+        [Header("Score HUD (bg_puntaje_*)")]
+        public Sprite ScorePlayerBg;
+        public Sprite ScorePlayerSquare;
+        public Sprite ScorePlayerLayer;
+        public Sprite ScoreCpuBg;
+        public Sprite ScoreCpuSquare;
+        public Sprite ScoreCpuLayer;
+
+        [Header("Carton frames")]
+        public Sprite CartonPlayer;
+        public Sprite CartonCpu;
+
+        [Header("Power-up slots")]
+        public Sprite PowerupSlotBg;
+        public Sprite PowerupSlotFrame;
+        public Sprite PowerupSlotBgPressed;
+        public Sprite PowerupSlotFrameHover;
+        public Sprite PowerupItemSample;
+
         [Header("Characters")]
         public CharacterArtSet Player;
         public CharacterArtSet Partner;
