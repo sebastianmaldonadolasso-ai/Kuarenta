@@ -160,6 +160,7 @@ namespace Malandro.Presentation
             public Image Portrait;
             public Image Frame;
             public Image Arrow;
+            public Image Light;
             public Image ThinkBubble;
             public SeatId Seat;
         }
@@ -337,11 +338,14 @@ namespace Malandro.Presentation
             cursorImage = ui.CursorImage;
 
             seats[(int)SeatId.Partner] = BuildSeatWidgets(
-                SeatId.Partner, ui.PartnerPortrait, ref ui.PartnerFrame, ref ui.PartnerArrow, ref ui.PartnerThinkBubble);
+                SeatId.Partner, ui.PartnerPortrait,
+                ref ui.PartnerFrame, ref ui.PartnerArrow, ref ui.PartnerThinkBubble, ref ui.PartnerLight);
             seats[(int)SeatId.RivalA] = BuildSeatWidgets(
-                SeatId.RivalA, ui.RivalAPortrait, ref ui.RivalAFrame, ref ui.RivalAArrow, ref ui.RivalAThinkBubble);
+                SeatId.RivalA, ui.RivalAPortrait,
+                ref ui.RivalAFrame, ref ui.RivalAArrow, ref ui.RivalAThinkBubble, ref ui.RivalALight);
             seats[(int)SeatId.RivalB] = BuildSeatWidgets(
-                SeatId.RivalB, ui.RivalBPortrait, ref ui.RivalBFrame, ref ui.RivalBArrow, ref ui.RivalBThinkBubble);
+                SeatId.RivalB, ui.RivalBPortrait,
+                ref ui.RivalBFrame, ref ui.RivalBArrow, ref ui.RivalBThinkBubble, ref ui.RivalBLight);
 
             throwOriginPlayer = ui.ThrowOriginPlayer;
             throwOriginPartner = ui.ThrowOriginPartner;
@@ -440,7 +444,8 @@ namespace Malandro.Presentation
         }
 
         private SeatWidgets BuildSeatWidgets(
-            SeatId seat, Image portrait, ref Image frameRef, ref Image arrowRef, ref Image thinkRef)
+            SeatId seat, Image portrait,
+            ref Image frameRef, ref Image arrowRef, ref Image thinkRef, ref Image lightRef)
         {
             SeatWidgets widgets = new SeatWidgets { Seat = seat, Portrait = portrait };
             if (portrait == null) return widgets;
@@ -455,6 +460,11 @@ namespace Malandro.Presentation
                 ? artSet.PanelArrow
                 : (presentation != null
                     ? (seat == SeatId.Partner ? presentation.ArrowAlly : presentation.ArrowRival)
+                    : null);
+            Sprite lightSprite = artSet != null && artSet.PanelLight != null
+                ? artSet.PanelLight
+                : (presentation != null
+                    ? (seat == SeatId.Partner ? presentation.LightAlly : presentation.LightRival)
                     : null);
             Sprite thinkSprite = presentation != null ? presentation.ThinkBubble : null;
 
@@ -472,6 +482,14 @@ namespace Malandro.Presentation
             widgets.Arrow = EnsureSeatChrome(
                 ref arrowRef, portrait, seat + "_Arrow", arrowSprite,
                 behindPortrait: false, anchoredPos: arrowPos, size: arrowSize);
+            widgets.Light = EnsureSeatChrome(
+                ref lightRef, portrait, seat + "_Light", lightSprite,
+                behindPortrait: false, anchoredPos: Vector2.zero, size: portraitRt.sizeDelta);
+            if (widgets.Light != null)
+            {
+                widgets.Light.color = new Color(1f, 1f, 1f, 0.55f);
+                widgets.Light.enabled = false;
+            }
             Vector2 bubblePos = new Vector2(0f, portraitRt.sizeDelta.y * 0.55f + 36f);
             Vector2 bubbleSize = new Vector2(72f, 48f);
             widgets.ThinkBubble = EnsureSeatChrome(
@@ -1191,6 +1209,7 @@ namespace Malandro.Presentation
                 if (artSet == null) continue;
                 bool hold = seat.Hold.Card != null;
                 widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                bool isSeatTurn = state.Phase == MatchPhase.AwaitingPlay && state.CurrentSeat == seat.Id;
 
                 if (widget.Frame != null)
                 {
@@ -1199,8 +1218,7 @@ namespace Malandro.Presentation
                         : (seat.Id == SeatId.Partner ? presentation.FrameAlly : presentation.FrameRival);
                     if (frameSp != null) widget.Frame.sprite = frameSp;
                     widget.Frame.enabled = frameSp != null;
-                    bool isTurn = state.Phase == MatchPhase.AwaitingPlay && state.CurrentSeat == seat.Id;
-                    widget.Frame.color = isTurn ? Color.white : new Color(1f, 1f, 1f, 0.92f);
+                    widget.Frame.color = isSeatTurn ? Color.white : new Color(1f, 1f, 1f, 0.92f);
                 }
 
                 if (widget.Arrow != null)
@@ -1212,13 +1230,21 @@ namespace Malandro.Presentation
                     widget.Arrow.enabled = arrowSp != null;
                 }
 
+                if (widget.Light != null)
+                {
+                    Sprite lightSp = artSet.PanelLight != null
+                        ? artSet.PanelLight
+                        : (seat.Id == SeatId.Partner ? presentation.LightAlly : presentation.LightRival);
+                    if (lightSp != null) widget.Light.sprite = lightSp;
+                    widget.Light.enabled = isSeatTurn && lightSp != null;
+                }
+
                 if (widget.ThinkBubble != null)
                 {
                     if (presentation.ThinkBubble != null)
                         widget.ThinkBubble.sprite = presentation.ThinkBubble;
                     bool thinking = seat.Controller == ControllerKind.Ai
-                        && state.Phase == MatchPhase.AwaitingPlay
-                        && state.CurrentSeat == seat.Id
+                        && isSeatTurn
                         && turnPauseTimer > 0f
                         && !motionRunning
                         && deferredCaptureMotion == null

@@ -37,6 +37,9 @@ namespace Malandro.Presentation
         public Image PartnerThinkBubble;
         public Image RivalAThinkBubble;
         public Image RivalBThinkBubble;
+        public Image PartnerLight;
+        public Image RivalALight;
+        public Image RivalBLight;
 
         [Header("Orígenes de lanzamiento (editables)")]
         [Tooltip("Jugador: por defecto cerca de la mano. CPU/compañero: cerca del panel.")]
