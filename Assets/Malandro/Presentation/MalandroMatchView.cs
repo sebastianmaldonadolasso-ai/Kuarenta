@@ -60,11 +60,16 @@ namespace Malandro.Presentation
         private float TableShakeDurationSec = 0.3f;
         private float TableShakeSuperIntensityGm = 28f;
         private float TableShakeSuperDurationSec = 0.45f;
-        private float TurnPauseSeconds = 2f;
-        private float TurnPauseExtraKnockdownSec = 0.35f;
-        private float TurnPauseExtraLimpiaSec = 0.5f;
-        private float CaptureStopPauseSec = 8f / 60f;
-        private float CaptureImpactPauseSec = 20f / 60f;
+        private float TurnPauseSeconds = TurnPaceMath.DefaultTurnPauseSec;
+        private float TurnPauseExtraKnockdownSec = TurnPaceMath.DefaultExtraAfterKnockdownSec;
+        private float TurnPauseExtraLimpiaSec = TurnPaceMath.DefaultExtraAfterLimpiaSec;
+        private float CaptureStopPauseSec = TurnPaceMath.DefaultCaptureStopPauseSec;
+        private float CaptureImpactPauseSec = TurnPaceMath.DefaultCaptureImpactPauseSec;
+        private float DealStaggerDelaySec = TurnPaceMath.DefaultDealStaggerSec;
+        private float PortraitDimFactor = SeatPortraitTintMath.DefaultDimFactor;
+        private float PortraitTintSeconds = SeatPortraitTintMath.DefaultTintSeconds;
+        private readonly float[] seatPortraitMul = new float[4];
+        private readonly float[] seatPortraitTarget = new float[4];
         private float HoldPreviewSpeed = 0.9f;
         private int HoldPreviewLoopStart = 6;
         private float HoldPreviewLoopSpeed = 5f / 60f;
@@ -286,10 +291,24 @@ namespace Malandro.Presentation
                 : PresentationResolveGate.DefaultWatchdogSec;
             CaptureStopPauseSec = layout.CaptureStopPauseSec > 0f
                 ? layout.CaptureStopPauseSec
-                : CaptureCollectMath.DefaultStopPauseSec;
+                : TurnPaceMath.DefaultCaptureStopPauseSec;
             CaptureImpactPauseSec = layout.CaptureImpactPauseSec > 0f
                 ? layout.CaptureImpactPauseSec
-                : CaptureCollectMath.DefaultImpactPauseSec;
+                : TurnPaceMath.DefaultCaptureImpactPauseSec;
+            DealStaggerDelaySec = layout.DealStaggerDelaySec > 0f
+                ? layout.DealStaggerDelaySec
+                : TurnPaceMath.DefaultDealStaggerSec;
+            PortraitDimFactor = layout.PortraitDimFactor > 0f
+                ? layout.PortraitDimFactor
+                : SeatPortraitTintMath.DefaultDimFactor;
+            PortraitTintSeconds = layout.PortraitTintSeconds > 0f
+                ? layout.PortraitTintSeconds
+                : SeatPortraitTintMath.DefaultTintSeconds;
+            for (int i = 0; i < seatPortraitMul.Length; i++)
+            {
+                seatPortraitMul[i] = PortraitDimFactor;
+                seatPortraitTarget[i] = PortraitDimFactor;
+            }
             if (TableJitterSeed != 0)
                 tableJitterRng = new TableCardJitterRng(TableJitterSeed);
             else
@@ -440,6 +459,7 @@ namespace Malandro.Presentation
             TickTableShake();
             TickTurnPause();
             TickResolvingWatchdog();
+            TickPortraitTints();
             UpdateCursor();
             TickHandHover();
             HandleKeyboard();
@@ -1109,20 +1129,31 @@ namespace Malandro.Presentation
         private void RefreshSeats()
         {
             MatchState state = simulation.State;
-            for (int i = 1; i < state.Seats.Length; i++)
+            bool awaiting = state.Phase == MatchPhase.AwaitingPlay;
+            bool canAct = awaiting && !resolving && turnPauseTimer <= 0f;
+            for (int i = 0; i < state.Seats.Length; i++)
             {
                 SeatState seat = state.Seats[i];
                 SeatWidgets widget = seats[i];
-                if (widget == null || widget.Portrait == null || presentation == null) continue;
-                CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
-                if (artSet == null) continue;
-                bool hold = seat.Hold.Card != null;
-                // Solo sprites / enable: transforms viven en el prefab (editables).
-                if (artSet.Panel != null || artSet.PanelHold != null)
-                    widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                if (widget == null || widget.Portrait == null) continue;
 
-                bool isSeatTurn = state.Phase == MatchPhase.AwaitingPlay && state.CurrentSeat == seat.Id;
+                if (presentation != null)
+                {
+                    CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
+                    if (artSet != null)
+                    {
+                        bool hold = seat.Hold.Card != null;
+                        // Solo sprites / enable: transforms viven en el prefab (editables).
+                        if (artSet.Panel != null || artSet.PanelHold != null)
+                            widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                    }
+                }
 
+                bool isCurrent = awaiting && state.CurrentSeat == seat.Id;
+                bool portraitActive = SeatPortraitTintMath.IsPortraitActiveTurn(awaiting, isCurrent);
+                seatPortraitTarget[i] = SeatPortraitTintMath.TargetMultiplier(portraitActive, PortraitDimFactor);
+
+                // Marco color siempre visible; flecha solo cuando puede actuar.
                 if (widget.Frame != null)
                     widget.Frame.enabled = widget.Frame.sprite != null;
 
@@ -1130,18 +1161,34 @@ namespace Malandro.Presentation
                     widget.Light.enabled = widget.Light.sprite != null;
 
                 if (widget.Arrow != null)
-                    widget.Arrow.enabled = isSeatTurn && widget.Arrow.sprite != null;
+                    widget.Arrow.enabled = canAct && isCurrent && widget.Arrow.sprite != null;
 
                 if (widget.ThinkBubble != null)
                 {
                     bool thinking = seat.Controller == ControllerKind.Ai
-                        && isSeatTurn
+                        && isCurrent
                         && turnPauseTimer > 0f
                         && !motionRunning
                         && deferredCaptureMotion == null
                         && pendingFx.Count == 0;
                     widget.ThinkBubble.enabled = thinking && widget.ThinkBubble.sprite != null;
                 }
+            }
+        }
+
+        private void TickPortraitTints()
+        {
+            for (int i = 0; i < seats.Length; i++)
+            {
+                SeatWidgets widget = seats[i];
+                if (widget == null || widget.Portrait == null) continue;
+                float next = SeatPortraitTintMath.StepMultiplier(
+                    seatPortraitMul[i], seatPortraitTarget[i], PortraitTintSeconds, Time.deltaTime);
+                seatPortraitMul[i] = next;
+                float r, g, b;
+                SeatPortraitTintMath.ToRgb(next, out r, out g, out b);
+                Color c = widget.Portrait.color;
+                widget.Portrait.color = new Color(r, g, b, c.a);
             }
         }
 
@@ -2282,7 +2329,7 @@ namespace Malandro.Presentation
             System.Action flyPackToCarton = null;
             flyPackToCarton = () =>
             {
-                if (sfx != null) sfx.PlayCapture();
+                // Sin SFX aquí: solo en llegadas a paradas de mesa.
                 int pending = pack.Count;
                 if (pending == 0)
                 {
@@ -2310,6 +2357,11 @@ namespace Malandro.Presentation
                 }
             };
 
+            System.Action PlayCollectSfxAtStop = () =>
+            {
+                if (sfx != null) sfx.PlayCapture();
+            };
+
             System.Action<int> goToStop = null;
             goToStop = stopIndex =>
             {
@@ -2321,13 +2373,15 @@ namespace Malandro.Presentation
 
                 CardPose stop = stops[stopIndex];
                 Vector2 target = stop.CanvasPos + arriveOff;
+                int arrivedStop = stopIndex;
                 flightLayer.Retarget(lead, target, () =>
                 {
                     Vector2 off = new Vector2(
                         UnityEngine.Random.Range(-10f, 10f) * GmScale,
                         UnityEngine.Random.Range(-10f, 10f) * GmScale);
                     pack.Add(flightLayer.SpawnFollower(stop.Sprite, stop.CanvasPos, stop.Angle, lead, off));
-                    if (sfx != null) sfx.PlayCapture();
+                    if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(arrivedStop, stops.Count))
+                        PlayCollectSfxAtStop();
                     DelayMotion(CaptureStopPauseSec, () => goToStop(stopIndex + 1));
                 });
             };
@@ -2347,7 +2401,8 @@ namespace Malandro.Presentation
                     UnityEngine.Random.Range(-10f, 10f) * GmScale,
                     UnityEngine.Random.Range(-10f, 10f) * GmScale);
                 pack.Add(flightLayer.SpawnFollower(first.Sprite, first.CanvasPos, first.Angle, lead, off0));
-                if (sfx != null) sfx.PlayCapture();
+                if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(0, stops.Count))
+                    PlayCollectSfxAtStop();
                 DelayMotion(CaptureStopPauseSec, () => goToStop(1));
             }, FlightStartScale, 1f);
         }
@@ -2366,7 +2421,7 @@ namespace Malandro.Presentation
                 v.DisplayY = v.BaseY;
                 if (v.Rect != null) v.Rect.anchoredPosition = new Vector2(v.DisplayX, v.DisplayY);
             }
-            DelayMotion(1.1f, FinishMotion);
+            DelayMotion(DealStaggerDelaySec, FinishMotion);
         }
 
         private void ReadEvents(List<MatchEvent> result, bool deferFx = false)
@@ -2395,7 +2450,7 @@ namespace Malandro.Presentation
                         if (sfx != null) sfx.PlayHold();
                         break;
                     case "CaptureStarted":
-                        if (sfx != null) sfx.PlayCapture();
+                        // SFX de recolección solo en llegadas a paradas (QueueCaptureMotion).
                         break;
                     case "DamageDealt":
                         if (sfx != null) sfx.PlayDamage();
