@@ -131,7 +131,25 @@ namespace Malandro.Editor
                 return false;
             }
 
-            message = "Validate Match FX Refs: OK (" + MatchFxRefsRules.RequiredFxRefNames.Length + " refs).";
+            List<string> badFonts = CombatUiFontRules.FindNonBangersFontLines(yaml);
+            if (badFonts.Count > 0)
+            {
+                message = CombatUiFontRules.FormatFontFailure(badFonts);
+                return false;
+            }
+
+            // HandCard LANZAR/MANTENER
+            string handYaml = File.Exists(HandCardPrefabPath) ? File.ReadAllText(HandCardPrefabPath) : string.Empty;
+            List<string> badHandFonts = CombatUiFontRules.FindNonBangersFontLines(handYaml);
+            if (badHandFonts.Count > 0)
+            {
+                message = "HandCard: " + CombatUiFontRules.FormatFontFailure(badHandFonts);
+                return false;
+            }
+
+            message = "Validate Match FX Refs: OK ("
+                      + MatchFxRefsRules.RequiredFxRefNames.Length
+                      + " refs, Bangers en todos los Text de combate).";
             return true;
         }
 
@@ -464,8 +482,9 @@ namespace Malandro.Editor
 
         private static Font LoadHudFont()
         {
-            Font font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Bangers-Custom.ttf");
-            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(CombatUiFontRules.BangersAssetPath);
+            if (font == null)
+                Debug.LogError("Falta " + CombatUiFontRules.BangersAssetPath + " — no usar LegacyRuntime/Arial en combate.");
             return font;
         }
 
