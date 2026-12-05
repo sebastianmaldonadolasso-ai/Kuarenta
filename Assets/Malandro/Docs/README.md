@@ -1,0 +1,35 @@
+# Malandro en Kuarenta (Fases A/B)
+
+## Specs de verdad (solo lectura en GameMaker)
+
+| Documento | Ruta |
+|-----------|------|
+| Reglas base | `C:\Users\Randi\Documents\ENGINE\MalandroV2\MalandroV2\docs\unity-port\00-base-gameplay-spec.md` |
+| Input / controles | `C:\Users\Randi\Documents\ENGINE\MalandroV2\MalandroV2\docs\unity-port\01-input-and-controls.md` |
+| Plan de migración | store del proyecto → `docs/malandrov2-plan-migracion.md` |
+
+## Mapa de carpetas (convención del plan)
+
+| Plan (`Assets/Scripts/...`) | Aquí |
+|-----------------------------|------|
+| `Match` (reglas puras) | `Assets/Malandro/Core/` |
+| `App` (settings, i18n, flow) | `Assets/Malandro/App/` |
+| `UI` (input + vista) | `Assets/Malandro/Presentation/` |
+
+Arquitectura: `InputGate` → comandos → `MatchSimulation` → eventos → `MalandroMatchView`.
+
+## Cómo jugar el MVP
+
+1. En Unity: menú **Malandro > Create Playable Match Scene** (si aún no existe arte/escena).
+2. Abrir `Assets/Scenes/MalandroMatch.unity` y pulsar Play.
+3. Controles:
+   - **Clic izquierdo** en carta de mano: juega (0 o 1 captura).
+   - **Mantener izquierdo** y mover horizontalmente si hay 2+ capturas; soltar confirma.
+   - **Clic derecho**: hold (una vez por reparto, con >1 carta).
+   - **Escape**: pausa / reanudar.
+   - **Nueva partida**: reinicia el combate.
+
+## Tests
+
+EditMode: `Assets/Tests/EditMode/Malandro/MatchRulesTests.cs`  
+Window → General → Test Runner → EditMode → Run All.
