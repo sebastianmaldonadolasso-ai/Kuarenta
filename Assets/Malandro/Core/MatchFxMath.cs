@@ -24,6 +24,15 @@ namespace Malandro.Core
         LimpiaBurst
     }
 
+    /// <summary>Orden de presentación de una captura con caída (GM obj_vfx_caida → cartas → cartón).</summary>
+    public enum MatchCaptureFlowStep
+    {
+        Fx,
+        LeadCard,
+        PackToCarton
+    }
+
+
     public static class MatchFxMath
     {
         public const float RefWidth = 1920f;
@@ -87,6 +96,26 @@ namespace Malandro.Core
         {
             return fromHold ? MatchFxKind.SuperCaida : MatchFxKind.Caida;
         }
+
+        /// <summary>True si la captura debe esperar a vaciar la cola de FX antes del vuelo de cartas.</summary>
+        public static bool CaptureWaitsForFx(bool hasPendingKnockdownOrLimpiaFx)
+        {
+            return hasPendingKnockdownOrLimpiaFx;
+        }
+
+        /// <summary>
+        /// Flujo visual GM de una caída: FX primero, luego aparece la carta que cae, luego el paquete al cartón.
+        /// </summary>
+        public static IReadOnlyList<MatchCaptureFlowStep> CaptureFlowOrder()
+        {
+            return new[]
+            {
+                MatchCaptureFlowStep.Fx,
+                MatchCaptureFlowStep.LeadCard,
+                MatchCaptureFlowStep.PackToCarton
+            };
+        }
+
 
         /// <summary>Tamaño visual del VFX de caída en canvas 1920×1080 (GM × gmScale).</summary>
         public static void CaidaVfxSize(float gmScale, out float width, out float height)
