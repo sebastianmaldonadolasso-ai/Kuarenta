@@ -54,6 +54,9 @@ namespace Malandro.Presentation
                 return;
             }
 
+            // Asegura el root activo (CanvasGroup.alpha maneja el hide).
+            if (!rect.gameObject.activeSelf) rect.gameObject.SetActive(true);
+
             group = rect.GetComponent<CanvasGroup>();
             if (group == null) group = rect.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
@@ -66,6 +69,12 @@ namespace Malandro.Presentation
             bannerFrame = ResolveImage(ui != null ? ui.FxBannerFrame : null, rect, "Banner Frame");
             vfxImage = ResolveImage(ui != null ? ui.FxCaidaImage : null, rect, "VFX Caida");
             if (vfxImage != null) vfxImage.preserveAspect = true;
+            // Prefab inyectado dejó Graphic.enabled=0; sin esto SetActive no pinta nada.
+            EnsureGraphicReady(bannerBg);
+            EnsureGraphicReady(bannerPortrait);
+            EnsureGraphicReady(bannerFrame);
+            EnsureGraphicReady(vfxImage);
+            EnsureGraphicReady(bannerLabel);
 
             if (ui != null && ui.FxLimpiaRoot != null)
                 limpiaRoot = ui.FxLimpiaRoot;
@@ -77,13 +86,32 @@ namespace Malandro.Presentation
             if (limpiaRoot == null)
                 Debug.LogError("MatchFxOverlay: falta Limpia Root bajo FX Overlay.");
             else
+            {
+                if (!limpiaRoot.gameObject.activeSelf) limpiaRoot.gameObject.SetActive(true);
                 limpiaLabel = ResolveText(ui != null ? ui.FxLimpiaLabel : null, limpiaRoot, "Limpia Label");
+                EnsureGraphicReady(limpiaLabel);
+            }
 
             // font solo si el label editable no trae una (no mueve transforms).
             if (bannerLabel != null && bannerLabel.font == null && font != null) bannerLabel.font = font;
             if (limpiaLabel != null && limpiaLabel.font == null && font != null) limpiaLabel.font = font;
 
             HideAll();
+        }
+
+        private static void EnsureGraphicReady(Behaviour graphic)
+        {
+            if (graphic == null) return;
+            // Debe poder habilitarse al mostrar; el hide usa SetActive en el GO.
+            graphic.enabled = true;
+        }
+
+        private static void SetGraphicShown(Behaviour graphic, bool shown)
+        {
+            if (graphic == null) return;
+            if (shown) graphic.enabled = true;
+            if (graphic.gameObject != null)
+                graphic.gameObject.SetActive(shown);
         }
 
         private static Image ResolveImage(Image wired, RectTransform parent, string name)
@@ -183,6 +211,8 @@ namespace Malandro.Presentation
                 if (onDone != null) onDone();
                 yield break;
             }
+            if (group.gameObject != null && !group.gameObject.activeSelf)
+                group.gameObject.SetActive(true);
             group.alpha = 1f;
             List<MatchFxPhase> sequence = new List<MatchFxPhase>(MatchFxMath.SequenceFor(kind));
             if (showBanner && !sequence.Contains(MatchFxPhase.Banner))
@@ -221,9 +251,11 @@ namespace Malandro.Presentation
 
         private IEnumerator PlayLimpiaRoutine(MatchPresentationLibrary lib, System.Action onDone)
         {
+            if (group.gameObject != null && !group.gameObject.activeSelf)
+                group.gameObject.SetActive(true);
             group.alpha = 1f;
             HideBanner();
-            if (vfxImage != null) vfxImage.gameObject.SetActive(false);
+            SetGraphicShown(vfxImage, false);
 
             if (lib.SfxLimpia != null) AudioSource.PlayClipAtPoint(lib.SfxLimpia, Vector3.zero);
 
@@ -235,7 +267,7 @@ namespace Malandro.Presentation
 
             if (limpiaLabel != null)
             {
-                limpiaLabel.gameObject.SetActive(true);
+                SetGraphicShown(limpiaLabel, true);
                 limpiaLabel.text = MatchFxMath.TitleLimpia;
                 limpiaLabel.fontSize = Mathf.RoundToInt(LimpiaFontSize());
             }
@@ -257,7 +289,7 @@ namespace Malandro.Presentation
             }
 
             ClearLimpiaParticles();
-            if (limpiaLabel != null) limpiaLabel.gameObject.SetActive(false);
+            SetGraphicShown(limpiaLabel, false);
             HideAll();
             group.alpha = 0f;
             playing = null;
@@ -266,13 +298,19 @@ namespace Malandro.Presentation
 
         private IEnumerator PlayFrames(Sprite[] frames, float frameTime)
         {
+            if (vfxImage == null)
+            {
+                yield return new WaitForSeconds(0.45f);
+                yield break;
+            }
+
             if (frames == null || frames.Length == 0)
             {
                 yield return new WaitForSeconds(0.45f);
                 yield break;
             }
 
-            vfxImage.gameObject.SetActive(true);
+            SetGraphicShown(vfxImage, true);
             vfxImage.rectTransform.sizeDelta = CaidaSize();
             for (int i = 0; i < frames.Length; i++)
             {
@@ -281,7 +319,7 @@ namespace Malandro.Presentation
                 yield return new WaitForSeconds(frameTime);
             }
 
-            vfxImage.gameObject.SetActive(false);
+            SetGraphicShown(vfxImage, false);
         }
 
         private void ShowBanner(MatchPresentationLibrary lib, Sprite portrait, string title)
@@ -289,28 +327,28 @@ namespace Malandro.Presentation
             if (bannerBg != null)
             {
                 bannerBg.sprite = lib != null ? lib.BannerBg : null;
-                bannerBg.gameObject.SetActive(bannerBg.sprite != null);
+                SetGraphicShown(bannerBg, bannerBg.sprite != null);
                 bannerBg.preserveAspect = false;
             }
 
             if (bannerPortrait != null)
             {
                 bannerPortrait.sprite = portrait;
-                bannerPortrait.gameObject.SetActive(portrait != null);
+                SetGraphicShown(bannerPortrait, portrait != null);
                 bannerPortrait.preserveAspect = false;
             }
 
             if (bannerFrame != null)
             {
                 bannerFrame.sprite = lib != null ? lib.BannerFrame : null;
-                bannerFrame.gameObject.SetActive(bannerFrame.sprite != null);
+                SetGraphicShown(bannerFrame, bannerFrame.sprite != null);
                 bannerFrame.preserveAspect = false;
             }
 
             if (bannerLabel != null)
             {
                 bool hasTitle = !string.IsNullOrEmpty(title);
-                bannerLabel.gameObject.SetActive(hasTitle);
+                SetGraphicShown(bannerLabel, hasTitle);
                 bannerLabel.text = title ?? string.Empty;
                 bannerLabel.fontSize = Mathf.RoundToInt(BannerFontSize());
                 // GM: derecha, mitad vertical; margen ~6.5% del ancho.
@@ -331,17 +369,17 @@ namespace Malandro.Presentation
 
         private void HideBanner()
         {
-            if (bannerBg != null) bannerBg.gameObject.SetActive(false);
-            if (bannerPortrait != null) bannerPortrait.gameObject.SetActive(false);
-            if (bannerFrame != null) bannerFrame.gameObject.SetActive(false);
-            if (bannerLabel != null) bannerLabel.gameObject.SetActive(false);
+            SetGraphicShown(bannerBg, false);
+            SetGraphicShown(bannerPortrait, false);
+            SetGraphicShown(bannerFrame, false);
+            SetGraphicShown(bannerLabel, false);
         }
 
         private void HideAll()
         {
             HideBanner();
-            if (vfxImage != null) vfxImage.gameObject.SetActive(false);
-            if (limpiaLabel != null) limpiaLabel.gameObject.SetActive(false);
+            SetGraphicShown(vfxImage, false);
+            SetGraphicShown(limpiaLabel, false);
             ClearLimpiaParticles();
         }
 
@@ -392,6 +430,7 @@ namespace Malandro.Presentation
                     mesaY + Random.Range(-halfH, halfH));
                 rt.sizeDelta = new Vector2(size, size);
                 slot.sprite = frames[0];
+                slot.enabled = true;
                 slot.gameObject.SetActive(true);
                 // Guarda progreso de frame en color.a unused → usar name tag via localScale.z hack avoided;
                 // frame index in image fillAmount unused. Store via GetInstanceID map — simple: use material?
