@@ -1,0 +1,552 @@
+using System.IO;
+using Malandro.App;
+using Malandro.Core;
+using Malandro.Presentation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Malandro.Editor
+{
+    /// <summary>
+    /// Genera prefabs editables + cablea MalandroMatch.
+    /// Menu: Malandro > Build Editable Match Prefabs
+    /// Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.BuildAll
+    /// </summary>
+    public static class MatchPrefabBuilder
+    {
+        private const string PrefabRoot = "Assets/Malandro/Prefabs";
+        private const string CombatFolder = PrefabRoot + "/Combat";
+        private const string SettingsPath = "Assets/Resources/Malandro/MatchLayoutSettings.asset";
+        private const string CanvasPrefabPath = CombatFolder + "/MatchCanvas.prefab";
+        private const string HandCardPrefabPath = CombatFolder + "/HandCard.prefab";
+        private const string TableCardPrefabPath = CombatFolder + "/TableCard.prefab";
+        private const string ScenePath = "Assets/Scenes/MalandroMatch.unity";
+
+        private static readonly Color Gold = new Color(0.847f, 0.710f, 0.427f);
+        private static readonly Color Ivory = new Color(0.957f, 0.925f, 0.847f);
+        private static readonly Color PanelDark = new Color(0.063f, 0.184f, 0.161f);
+        private static readonly Color Red = new Color(0.725f, 0.298f, 0.282f);
+        private static readonly Color Felt = new Color(0.047f, 0.204f, 0.176f);
+
+        [MenuItem("Malandro/Build Editable Match Prefabs")]
+        public static void BuildAllMenu()
+        {
+            BuildAll();
+            EditorUtility.DisplayDialog("Malandro", "Prefabs + escena MalandroMatch cableados.\nEdita Hierarchy/Inspector y guarda la escena.", "OK");
+        }
+
+        public static void BuildAll()
+        {
+            Directory.CreateDirectory(CombatFolder.Replace("Assets/", Application.dataPath + "/"));
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Resources/Malandro"));
+
+            MatchLayoutSettings settings = EnsureSettings();
+            Font font = LoadHudFont();
+            MatchPresentationLibrary presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
+            if (presentation == null)
+                presentation = MatchPresentationLibraryBuilder.Build();
+
+            GameObject handCard = BuildHandCardPrefab(settings, font);
+            PrefabUtility.SaveAsPrefabAsset(handCard, HandCardPrefabPath);
+            Object.DestroyImmediate(handCard);
+
+            GameObject tableCard = BuildTableCardPrefab(settings);
+            PrefabUtility.SaveAsPrefabAsset(tableCard, TableCardPrefabPath);
+            Object.DestroyImmediate(tableCard);
+
+            GameObject canvas = BuildMatchCanvas(settings, font, presentation);
+            PrefabUtility.SaveAsPrefabAsset(canvas, CanvasPrefabPath);
+            Object.DestroyImmediate(canvas);
+
+            WireScene(settings,
+                AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(HandCardPrefabPath),
+                AssetDatabase.LoadAssetAtPath<GameObject>(TableCardPrefabPath));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("MatchPrefabBuilder: prefabs y escena listos.");
+        }
+
+        /// <summary>Unity -batchmode -executeMethod Malandro.Editor.MatchPrefabBuilder.BuildAllBatch</summary>
+        public static void BuildAllBatch()
+        {
+            try
+            {
+                CardArtLibraryBuilder.Build();
+                MatchPresentationLibraryBuilder.Build();
+                BuildAll();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static MatchLayoutSettings EnsureSettings()
+        {
+            MatchLayoutSettings settings = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<MatchLayoutSettings>();
+                AssetDatabase.CreateAsset(settings, SettingsPath);
+            }
+            EditorUtility.SetDirty(settings);
+            return settings;
+        }
+
+        private static Font LoadHudFont()
+        {
+            Font font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Bangers-Custom.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return font;
+        }
+
+        private static GameObject BuildHandCardPrefab(MatchLayoutSettings s, Font font)
+        {
+            float size = s.CardSize;
+            GameObject root = new GameObject("HandCard", typeof(RectTransform), typeof(HandCardView));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(size, size);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+
+            // Transparent root image removed — Face handles raycast.
+            Image rootImg = root.AddComponent<Image>();
+            rootImg.color = new Color(0, 0, 0, 0);
+            rootImg.raycastTarget = false;
+
+            RectTransform shadow = CreateChild(rect, "Shadow", s.HandShadowOffset, new Vector2(size, size));
+            Image shadowImg = shadow.gameObject.AddComponent<Image>();
+            shadowImg.color = Color.black;
+            shadowImg.preserveAspect = true;
+            shadowImg.raycastTarget = false;
+
+            RectTransform face = CreateChild(rect, "Face", Vector2.zero, new Vector2(size, size));
+            Stretch(face);
+            Image faceImg = face.gameObject.AddComponent<Image>();
+            faceImg.preserveAspect = true;
+            faceImg.raycastTarget = true;
+            CardHandTag tag = face.gameObject.AddComponent<CardHandTag>();
+
+            RectTransform glow = CreateChild(rect, "HoldGlow", Vector2.zero, s.HoldGlowSize);
+            glow.pivot = s.HoldSpritePivot;
+            Image glowImg = glow.gameObject.AddComponent<Image>();
+            glowImg.preserveAspect = false;
+            glowImg.raycastTarget = false;
+            glowImg.enabled = false;
+
+            RectTransform front = CreateChild(rect, "HoldFront", Vector2.zero, s.HoldGlowSize);
+            front.pivot = s.HoldSpritePivot;
+            Image frontImg = front.gameObject.AddComponent<Image>();
+            frontImg.preserveAspect = false;
+            frontImg.raycastTarget = false;
+            frontImg.enabled = false;
+
+            Text throwLabel = CreateBannerLabel(front, "ThrowLabel", "LANZAR", font,
+                new Vector2(118f * s.GmScale, 502f * s.GmScale),
+                new Vector2(296f * s.GmScale, 104f * s.GmScale), 52f, s.HoldSpritePivot);
+            throwLabel.enabled = false;
+            Text holdLabel = CreateBannerLabel(front, "HoldLabel", "MANTENER", font,
+                new Vector2(292f * s.GmScale, 334f * s.GmScale),
+                new Vector2(470f * s.GmScale, 100f * s.GmScale), 22f, s.HoldSpritePivot);
+            holdLabel.enabled = false;
+
+            shadow.SetSiblingIndex(0);
+            glow.SetSiblingIndex(1);
+            face.SetSiblingIndex(2);
+            front.SetSiblingIndex(3);
+
+            HandCardView view = root.GetComponent<HandCardView>();
+            view.Rect = rect;
+            view.Face = faceImg;
+            view.Shadow = shadowImg;
+            view.ShadowRect = shadow;
+            view.Glow = glowImg;
+            view.GlowRect = glow;
+            view.Front = frontImg;
+            view.FrontRect = front;
+            view.ThrowLabel = throwLabel;
+            view.ThrowRect = throwLabel.rectTransform;
+            view.HoldLabel = holdLabel;
+            view.HoldRect = holdLabel.rectTransform;
+            view.Tag = tag;
+            return root;
+        }
+
+        private static GameObject BuildTableCardPrefab(MatchLayoutSettings s)
+        {
+            float size = s.CardSize;
+            GameObject root = new GameObject("TableCard", typeof(RectTransform));
+            RectTransform rect = root.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(size, size);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+
+            RectTransform shadow = CreateChild(rect, "Shadow", s.TableShadowOffset, new Vector2(size, size));
+            Image shadowImg = shadow.gameObject.AddComponent<Image>();
+            shadowImg.color = Color.black;
+            shadowImg.preserveAspect = true;
+            shadowImg.raycastTarget = false;
+
+            RectTransform face = CreateChild(rect, "Face", Vector2.zero, new Vector2(size, size));
+            Image faceImg = face.gameObject.AddComponent<Image>();
+            faceImg.preserveAspect = true;
+            faceImg.raycastTarget = false;
+            return root;
+        }
+
+        private static GameObject BuildMatchCanvas(MatchLayoutSettings s, Font font, MatchPresentationLibrary presentation)
+        {
+            GameObject canvasObject = new GameObject("MatchCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(MatchUiRefs));
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            RectTransform root = canvasObject.GetComponent<RectTransform>();
+            MatchUiRefs refs = canvasObject.GetComponent<MatchUiRefs>();
+            refs.CanvasRoot = root;
+            refs.Canvas = canvas;
+
+            // Arena
+            RectTransform floor = CreateFull(root, "Arena Floor");
+            refs.ArenaFloor = floor.gameObject.AddComponent<Image>();
+            refs.ArenaFloor.raycastTarget = false;
+            refs.ArenaFloor.preserveAspect = false;
+            if (presentation != null && presentation.FloorBackgrounds != null && presentation.FloorBackgrounds.Length > 0)
+                refs.ArenaFloor.sprite = presentation.FloorBackgrounds[0];
+            else refs.ArenaFloor.color = Felt;
+
+            RectTransform tableBg = CreateFull(root, "Arena Table");
+            refs.ArenaTable = tableBg.gameObject.AddComponent<Image>();
+            refs.ArenaTable.raycastTarget = false;
+            refs.ArenaTable.preserveAspect = false;
+            if (presentation != null && presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
+                refs.ArenaTable.sprite = presentation.TableOverlays[0];
+            else refs.ArenaTable.color = new Color(0.1f, 0.22f, 0.18f, 0.35f);
+
+            BuildScore(root, refs, true, font, presentation);
+            BuildScore(root, refs, false, font, presentation);
+
+            refs.PartnerPortrait = BuildSeat(root, "Seat Partner", new Vector2(0, 1), new Vector2(-20, -320), new Vector2(300, 450), presentation != null ? presentation.Partner : null);
+            refs.RivalAPortrait = BuildSeat(root, "Seat RivalA", new Vector2(1, 1), new Vector2(20, -300), new Vector2(260, 230), presentation != null ? presentation.RivalA : null);
+            refs.RivalBPortrait = BuildSeat(root, "Seat RivalB", new Vector2(1, 1), new Vector2(20, -520), new Vector2(260, 230), presentation != null ? presentation.RivalB : null);
+
+            BuildPowerups(root, presentation);
+
+            float mesaY = 540f - (1080f * s.MesaYNorm);
+            float spacing = s.MesaSpacing;
+            float cardSize = s.CardSize;
+            float gridSize = spacing * 2f + cardSize;
+            refs.TableGrid = CreateRect(root, "Playable 3x3", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0, mesaY), new Vector2(gridSize, gridSize));
+            refs.TableSlots = new RectTransform[9];
+            for (int fila = -1; fila <= 1; fila++)
+            {
+                for (int col = -1; col <= 1; col++)
+                {
+                    int index = (fila + 1) * 3 + (col + 1);
+                    float x = col * spacing;
+                    float y = -fila * spacing;
+                    refs.TableSlots[index] = CreateRect(refs.TableGrid, "Slot " + index,
+                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        new Vector2(x, y), new Vector2(cardSize, cardSize));
+                }
+            }
+
+            RectTransform history = CreatePanel(root, "History", new Vector2(0, 0.5f), new Vector2(0, 0.5f),
+                new Vector2(0, 0.5f), new Vector2(310, 0), new Vector2(280, 360), new Color(0.04f, 0.08f, 0.07f, 0.88f));
+            refs.HistoryPanelRoot = history.gameObject;
+            AddText(history, "History title", "Historial", 14, Gold, TextAnchor.MiddleLeft, font,
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(200, 24));
+            refs.HistoryLabel = AddText(history, "History body", "", 12, Ivory, TextAnchor.UpperLeft, font,
+                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero);
+            refs.HistoryLabel.rectTransform.offsetMin = new Vector2(14, 12);
+            refs.HistoryLabel.rectTransform.offsetMax = new Vector2(-14, -40);
+            refs.HistoryPanelRoot.SetActive(false);
+
+            float handY = 540f - (1080f * s.HandYNorm);
+            refs.HandContent = CreateRect(root, "Hand cards", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0, handY), new Vector2(1400, 320));
+            // Marker visual del slot hold (editable); runtime usa fórmula + marker si se mueve.
+            refs.HoldSlotMarker = CreateRect(refs.HandContent, "Hold Slot Marker",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(s.HandSpacing * 2.85f, s.HoldSlotLift), new Vector2(cardSize, cardSize));
+
+            refs.FeedbackLabel = AddText(root, "Feedback", "", 14, Ivory, TextAnchor.MiddleCenter, font,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(900, 32));
+            refs.FeedbackLabel.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.85f);
+
+            refs.PauseOverlay = new GameObject("Pause overlay", typeof(RectTransform), typeof(Image));
+            refs.PauseOverlay.transform.SetParent(root, false);
+            Stretch(refs.PauseOverlay.GetComponent<RectTransform>());
+            Image dim = refs.PauseOverlay.GetComponent<Image>();
+            dim.color = new Color(0.015f, 0.035f, 0.03f, 0.82f);
+            dim.raycastTarget = true;
+            RectTransform pauseModal = CreatePanel(refs.PauseOverlay.transform, "Pause modal", new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 360), PanelDark);
+            AddText(pauseModal, "Pause title", "Pausa", 28, Gold, TextAnchor.MiddleCenter, font,
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(400, 40));
+            AddText(pauseModal, "Pause hint", "Escape para continuar", 14, Ivory, TextAnchor.MiddleCenter, font,
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(400, 28));
+            refs.HistoryToggleButton = CreateButton(pauseModal, "History toggle", "Historial", Gold, font,
+                new Vector2(0, 40), new Vector2(320, 48));
+            refs.HistoryToggleLabel = refs.HistoryToggleButton.GetComponentInChildren<Text>();
+            refs.RestartButton = CreateButton(pauseModal, "Restart", "Nueva partida", Red, font,
+                new Vector2(0, -20), new Vector2(220, 48));
+            refs.ResumeButton = CreateButton(pauseModal, "Resume", "Continuar", new Color(0.36f, 0.64f, 0.44f), font,
+                new Vector2(0, -80), new Vector2(220, 48));
+            refs.PauseOverlay.SetActive(false);
+
+            refs.FlightLayerRoot = CreateFull(root, "Card flights");
+
+            refs.CursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(64, 64));
+            refs.CursorImage = refs.CursorRect.gameObject.AddComponent<Image>();
+            refs.CursorImage.preserveAspect = true;
+            refs.CursorImage.raycastTarget = false;
+            if (presentation != null && presentation.CursorPointer != null)
+                refs.CursorImage.sprite = presentation.CursorPointer;
+            refs.CursorRect.SetAsLastSibling();
+
+            return canvasObject;
+        }
+
+        private static void BuildScore(RectTransform root, MatchUiRefs refs, bool us, Font font, MatchPresentationLibrary presentation)
+        {
+            Vector2 anchor = us ? new Vector2(0, 1) : new Vector2(1, 1);
+            RectTransform panel = CreateRect(root, us ? "Score Us" : "Score Them", anchor, anchor, anchor, Vector2.zero, new Vector2(300, 351));
+            Image bg = panel.gameObject.AddComponent<Image>();
+            bg.raycastTarget = false;
+            bg.preserveAspect = true;
+            Sprite bgSprite = presentation == null ? null : (us ? presentation.ScorePlayerBg : presentation.ScoreCpuBg);
+            if (bgSprite != null) bg.sprite = bgSprite;
+            else bg.color = new Color(0.12f, 0.1f, 0.08f, 0.85f);
+
+            float bias = us ? -10f : 10f;
+            RectTransform square = CreateRect(panel, "Score square", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(bias, 0), new Vector2(200, 197));
+            Image squareImg = square.gameObject.AddComponent<Image>();
+            squareImg.raycastTarget = false;
+            squareImg.preserveAspect = true;
+            Sprite sq = presentation == null ? null : (us ? presentation.ScorePlayerSquare : presentation.ScoreCpuSquare);
+            if (sq != null) squareImg.sprite = sq;
+
+            Sprite layerSp = presentation == null ? null : (us ? presentation.ScorePlayerLayer : presentation.ScoreCpuLayer);
+            if (layerSp != null)
+            {
+                RectTransform layer = CreateFull(panel, "Score layer");
+                Image layerImg = layer.gameObject.AddComponent<Image>();
+                layerImg.sprite = layerSp;
+                layerImg.raycastTarget = false;
+                layerImg.preserveAspect = true;
+            }
+
+            Text hp = AddText(square, "HP number", "40", 72, Color.black, TextAnchor.MiddleCenter, font,
+                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero);
+            hp.resizeTextForBestFit = true;
+            hp.resizeTextMinSize = 28;
+            hp.resizeTextMaxSize = 78;
+            if (us) refs.HpUsLabel = hp;
+            else refs.HpThemLabel = hp;
+
+            RectTransform carton = CreateRect(panel, "Carton anchor",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, -40f), new Vector2(40f, 40f));
+            if (us) refs.CartonUsAnchor = carton;
+            else refs.CartonThemAnchor = carton;
+        }
+
+        private static Image BuildSeat(RectTransform root, string name, Vector2 anchor, Vector2 pos, Vector2 size, CharacterArtSet art)
+        {
+            RectTransform panel = CreateRect(root, name, anchor, anchor, anchor, pos, size);
+            Image portrait = panel.gameObject.AddComponent<Image>();
+            portrait.preserveAspect = true;
+            portrait.raycastTarget = false;
+            if (art != null && art.Panel != null) portrait.sprite = art.Panel;
+            else portrait.color = Ivory;
+            return portrait;
+        }
+
+        private static void BuildPowerups(RectTransform root, MatchPresentationLibrary presentation)
+        {
+            float slotW = 128f, slotH = 124f, gap = 11f, startX = 21f, y = 180f;
+            for (int i = 0; i < 2; i++)
+            {
+                float x = startX + i * (slotW + gap);
+                RectTransform slot = CreateRect(root, "Powerup " + i, new Vector2(0, 0), new Vector2(0, 0),
+                    new Vector2(0, 0), new Vector2(x, y), new Vector2(slotW, slotH));
+                Image bg = slot.gameObject.AddComponent<Image>();
+                bg.raycastTarget = false;
+                bg.preserveAspect = true;
+                if (presentation != null && presentation.PowerupSlotBg != null) bg.sprite = presentation.PowerupSlotBg;
+                else bg.color = new Color(0.08f, 0.1f, 0.12f, 0.9f);
+                if (i == 0 && presentation != null && presentation.PowerupItemSample != null)
+                {
+                    RectTransform icon = CreateRect(slot, "Item", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88, 88));
+                    Image iconImg = icon.gameObject.AddComponent<Image>();
+                    iconImg.sprite = presentation.PowerupItemSample;
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                }
+                if (presentation != null && presentation.PowerupSlotFrame != null)
+                {
+                    RectTransform frame = CreateFull(slot, "Frame");
+                    Image frameImg = frame.gameObject.AddComponent<Image>();
+                    frameImg.sprite = presentation.PowerupSlotFrame;
+                    frameImg.preserveAspect = true;
+                    frameImg.raycastTarget = false;
+                }
+            }
+        }
+
+        private static void WireScene(MatchLayoutSettings settings, GameObject canvasPrefab, GameObject handCardPrefab, GameObject tableCardPrefab)
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            GameObject match = GameObject.Find("Malandro Match");
+            if (match == null)
+            {
+                match = new GameObject("Malandro Match");
+                match.AddComponent<MalandroMatchView>();
+            }
+
+            // Remove old runtime children under match (previous code-built UI).
+            for (int i = match.transform.childCount - 1; i >= 0; i--)
+                Object.DestroyImmediate(match.transform.GetChild(i).gameObject);
+
+            GameObject canvasInstance = (GameObject)PrefabUtility.InstantiatePrefab(canvasPrefab, scene);
+            canvasInstance.name = "MatchCanvas";
+            canvasInstance.transform.SetParent(match.transform, false);
+
+            MatchUiRefs refs = canvasInstance.GetComponent<MatchUiRefs>();
+            MalandroMatchView view = match.GetComponent<MalandroMatchView>();
+            if (view == null) view = match.AddComponent<MalandroMatchView>();
+
+            SerializedObject so = new SerializedObject(view);
+            so.Update();
+            so.FindProperty("ui").objectReferenceValue = refs;
+            so.FindProperty("layout").objectReferenceValue = settings;
+            so.FindProperty("handCardPrefab").objectReferenceValue = handCardPrefab;
+            so.FindProperty("tableCardPrefab").objectReferenceValue = tableCardPrefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(view);
+            Debug.Log("MatchPrefabBuilder WireScene: hand=" + (handCardPrefab != null) + " table=" + (tableCardPrefab != null) + " ui=" + (refs != null));
+
+            EnsureEventSystem(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void EnsureEventSystem(Scene scene)
+        {
+            if (Object.FindAnyObjectByType<EventSystem>() != null) return;
+            GameObject go = new GameObject("EventSystem");
+            SceneManager.MoveGameObjectToScene(go, scene);
+            go.AddComponent<EventSystem>();
+            go.AddComponent<InputSystemUIInputModule>();
+        }
+
+        // ---- UI helpers ----
+        private static RectTransform CreateChild(RectTransform parent, string name, Vector2 pos, Vector2 size)
+        {
+            return CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
+        }
+
+        private static RectTransform CreateFull(RectTransform parent, string name)
+        {
+            RectTransform r = CreateRect(parent, name, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Stretch(r);
+            return r;
+        }
+
+        private static RectTransform CreateRect(Transform parent, string name, Vector2 amin, Vector2 amax, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform r = go.GetComponent<RectTransform>();
+            r.anchorMin = amin;
+            r.anchorMax = amax;
+            r.pivot = pivot;
+            r.anchoredPosition = pos;
+            r.sizeDelta = size;
+            return r;
+        }
+
+        private static RectTransform CreatePanel(Transform parent, string name, Vector2 amin, Vector2 amax, Vector2 pivot, Vector2 pos, Vector2 size, Color color)
+        {
+            RectTransform r = CreateRect(parent, name, amin, amax, pivot, pos, size);
+            Image img = r.gameObject.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = true;
+            return r;
+        }
+
+        private static void Stretch(RectTransform r)
+        {
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = Vector2.zero;
+            r.offsetMax = Vector2.zero;
+        }
+
+        private static Text AddText(RectTransform parent, string name, string value, int size, Color color, TextAnchor align, Font font,
+            Vector2 amin, Vector2 amax, Vector2 pos, Vector2 rectSize)
+        {
+            Vector2 pivot = new Vector2(amin.x == amax.x ? amin.x : 0.5f, amin.y == amax.y ? amin.y : 0.5f);
+            RectTransform r = CreateRect(parent, name, amin, amax, pivot, pos, rectSize);
+            Text t = r.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = align;
+            t.text = value;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        private static Text CreateBannerLabel(RectTransform parent, string name, string value, Font font,
+            Vector2 localPos, Vector2 boxSize, float angleDeg, Vector2 holdPivot)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = holdPivot;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = boxSize;
+            rect.anchoredPosition = localPos;
+            rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+            Text text = go.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = 38;
+            text.color = Color.black;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.text = value;
+            text.raycastTarget = false;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 8;
+            text.resizeTextMaxSize = Mathf.RoundToInt(Mathf.Max(boxSize.y * 1.65f, 48f));
+            return text;
+        }
+
+        private static Button CreateButton(RectTransform parent, string name, string label, Color color, Font font, Vector2 pos, Vector2 size)
+        {
+            RectTransform r = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), pos, size);
+            Image img = r.gameObject.AddComponent<Image>();
+            img.color = color;
+            Button btn = r.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            AddText(r, "Label", label, 14, PanelDark, TextAnchor.MiddleCenter, font,
+                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero);
+            return btn;
+        }
+    }
+}

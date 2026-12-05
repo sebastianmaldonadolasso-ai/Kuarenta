@@ -34,19 +34,9 @@ namespace Malandro.Editor
                 if (!File.Exists(sceneBackup)) File.Copy(absoluteScenePath, sceneBackup);
             }
 
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            GameObject cameraObject = new GameObject("Main Camera");
-            cameraObject.tag = "MainCamera";
-            Camera camera = cameraObject.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.035f, 0.12f, 0.095f);
-            camera.orthographic = true;
-            cameraObject.AddComponent<AudioListener>();
+            EnsureBaseScene();
+            MatchPrefabBuilder.BuildAll();
 
-            GameObject match = new GameObject("Malandro Match");
-            match.AddComponent<MalandroMatchView>();
-
-            EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettingsScene[] oldScenes = EditorBuildSettings.scenes;
             bool found = false;
             for (int i = 0; i < oldScenes.Length; i++)
@@ -62,7 +52,43 @@ namespace Malandro.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
-            EditorUtility.DisplayDialog("Malandro", "La escena jugable y las 40 cartas ya están listas. Pulsa Play para comenzar.", "Entendido");
+            EditorUtility.DisplayDialog("Malandro",
+                "Escena jugable lista con prefabs editables.\n" +
+                "Abre MalandroMatch, edita Hierarchy/Inspector, o vuelve a correr\n" +
+                "Malandro > Build Editable Match Prefabs para regenerar.",
+                "Entendido");
+        }
+
+        private static void EnsureBaseScene()
+        {
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            string absoluteScenePath = Path.Combine(projectRoot, ScenePath.Replace("/", Path.DirectorySeparatorChar.ToString()));
+            if (File.Exists(absoluteScenePath))
+            {
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+            else
+            {
+                Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                GameObject cameraObject = new GameObject("Main Camera");
+                cameraObject.tag = "MainCamera";
+                Camera camera = cameraObject.AddComponent<Camera>();
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(0.035f, 0.12f, 0.095f);
+                camera.orthographic = true;
+                cameraObject.AddComponent<AudioListener>();
+                GameObject match = new GameObject("Malandro Match");
+                match.AddComponent<MalandroMatchView>();
+                EditorSceneManager.SaveScene(scene, ScenePath);
+            }
+
+            if (GameObject.Find("Malandro Match") == null)
+            {
+                GameObject match = new GameObject("Malandro Match");
+                match.AddComponent<MalandroMatchView>();
+                EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+                EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            }
         }
     }
 }
