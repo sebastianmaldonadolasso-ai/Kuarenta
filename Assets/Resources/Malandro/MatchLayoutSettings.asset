@@ -63,3 +63,16 @@ MonoBehaviour:
   ThrowFallbackPartner: {x: -860, y: 0}
   ThrowFallbackRivalA: {x: 860, y: 180}
   ThrowFallbackRivalB: {x: 860, y: -40}
+  FxBannerDurationSec: 1.3333334
+  FxCaidaFrameFps: 30
+  FxLimpiaDurationSec: 1.5
+  FxBannerTextScale: 2
+  FxLimpiaTextScale: 1.5
+  FxBannerFontPx: 200
+  FxCaidaSpriteWGm: 4849
+  FxCaidaSpriteHGm: 3179
+  FxLimpiaSpawnHalfNorm: 0.28
+  FxLimpiaParticleScaleMin: 0.18
+  FxLimpiaParticleScaleMax: 0.52
+  FxBannerOnNormalCaida: 0
+  FxRespectGmSequenceOrder: 1

@@ -89,6 +89,34 @@ namespace Malandro.Presentation
         public Vector2 ThrowFallbackRivalA = new Vector2(860f, 180f);
         public Vector2 ThrowFallbackRivalB = new Vector2(860f, -40f);
 
+        [Header("VFX / banners (paridad GM obj_vfx_caida + limpia)")]
+        [Tooltip("Duración del banner de super caída (GM fin_ronda_banner_duracion×2/3 = 80/60 s).")]
+        public float FxBannerDurationSec = 80f / 60f;
+        [Tooltip("FPS del sprite de caída / super caída (GM playbackSpeed 30).")]
+        public float FxCaidaFrameFps = 30f;
+        [Tooltip("Duración limpia (GM room_speed×1.5).")]
+        public float FxLimpiaDurationSec = 1.5f;
+        [Tooltip("Escala del texto del banner (GM draw_text_transformed ×2).")]
+        public float FxBannerTextScale = 2f;
+        [Tooltip("Escala del texto LIMPIA (GM ×1.5).")]
+        public float FxLimpiaTextScale = 1.5f;
+        [Tooltip("Tamaño base Bangers en px GM (ROUND_BANNER_FONT_PX / CAIDA_FONT_PX).")]
+        public float FxBannerFontPx = 200f;
+        [Tooltip("Ancho visual del VFX caída en px GM (sprite 4849). ×GmScale en canvas.")]
+        public float FxCaidaSpriteWGm = 4849f;
+        [Tooltip("Alto visual del VFX caída en px GM (sprite 3179).")]
+        public float FxCaidaSpriteHGm = 3179f;
+        [Tooltip("Semiancho de spawn limpia como fracción del canvas (GM room×0.28).")]
+        public float FxLimpiaSpawnHalfNorm = 0.28f;
+        [Tooltip("Escala mínima partícula limpia (GM 0.18 sobre 800px).")]
+        public float FxLimpiaParticleScaleMin = 0.18f;
+        [Tooltip("Escala máxima partícula limpia (GM 0.52).")]
+        public float FxLimpiaParticleScaleMax = 0.52f;
+        [Tooltip("Si true: caída normal también muestra banner (GM = false; solo HOLD).")]
+        public bool FxBannerOnNormalCaida = false;
+        [Tooltip("Orden: SuperCaída = Banner→Impact; Caída = Impact; Limpia = Burst. Editable vía prefab/overlay.")]
+        public bool FxRespectGmSequenceOrder = true;
+
         public float CardSize { get { return CardSpriteGm * GmScale; } }
         public float HandSpacing { get { return HandSpacingGm * GmScale; } }
         public float MesaSpacing { get { return MesaSpacingGm * GmScale; } }

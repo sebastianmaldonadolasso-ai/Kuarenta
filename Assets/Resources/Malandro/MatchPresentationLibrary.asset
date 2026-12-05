@@ -63,20 +63,28 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 614ae0967bfc4a6d86f4c5c952a05050, type: 3}
   HudFont: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
   Player:
+    CharacterId: player_default
     Panel: {fileID: 21300000, guid: 310e8525d90671b43a4cd8a5ba009f29, type: 3}
     PanelHold: {fileID: 21300000, guid: dc56da2afef9e7343af3f5429ab02a85, type: 3}
+    KnockdownBanner: {fileID: 21300000, guid: 2a96fcf46f8644744830744a1a3cd58d, type: 3}
     DisplayLabel: Jugador
   Partner:
+    CharacterId: partner_default
     Panel: {fileID: 21300000, guid: 87dfb011f8c8ab44c9142133c6e2d7cf, type: 3}
     PanelHold: {fileID: 21300000, guid: 3913fc99bc5211d44baed19290fc7719, type: 3}
+    KnockdownBanner: {fileID: 21300000, guid: 68cbb460f128b854cb776fa683535e84, type: 3}
     DisplayLabel: "Compa\xF1ero"
   RivalA:
+    CharacterId: rival_top_default
     Panel: {fileID: 21300000, guid: 13fd2d675a963ca4a9d42a18c01579c4, type: 3}
     PanelHold: {fileID: 21300000, guid: ec458dcfd8cbaf249a793ca5d9e42015, type: 3}
+    KnockdownBanner: {fileID: 21300000, guid: ac9bd0821a889544f8d80c16243011dc, type: 3}
     DisplayLabel: Rival A
   RivalB:
+    CharacterId: rival_bottom_default
     Panel: {fileID: 21300000, guid: db302f2f1d729d44eb9ebb5193245cbd, type: 3}
     PanelHold: {fileID: 21300000, guid: 26506d7bb4be91e43959d791a5ec2240, type: 3}
+    KnockdownBanner: {fileID: 21300000, guid: 1fa463235ba34c0449c754f101a3d9e1, type: 3}
     DisplayLabel: Rival B
   VfxCaida:
   - {fileID: 21300000, guid: 4a670fbde0a7f52409d6c416054e2069, type: 3}
@@ -118,6 +126,8 @@ MonoBehaviour:
   BannerRivalA: {fileID: 21300000, guid: ac9bd0821a889544f8d80c16243011dc, type: 3}
   BannerRivalB: {fileID: 21300000, guid: 1fa463235ba34c0449c754f101a3d9e1, type: 3}
   BannerGeneric: {fileID: 21300000, guid: 230fe85d6f3f6bb41be18a828fa8f932, type: 3}
+  CharacterBanners: []
+  RunPlayerCharacterId: 
   SfxCardPlay: {fileID: 8300000, guid: 5a7055528a01e52468e2e3547ecdcfaa, type: 3}
   SfxCardHover: {fileID: 8300000, guid: 349f305528f6fbf4e97bfe542db70fd5, type: 3}
   SfxCardHold: {fileID: 8300000, guid: 336308076e8cda748b39b10a1af2ab98, type: 3}
