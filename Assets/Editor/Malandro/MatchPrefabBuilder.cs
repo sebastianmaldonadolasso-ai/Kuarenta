@@ -239,6 +239,11 @@ namespace Malandro.Editor
             refs.RivalAPortrait = BuildSeat(root, "Seat RivalA", new Vector2(1, 1), new Vector2(20, -300), new Vector2(260, 230), presentation != null ? presentation.RivalA : null);
             refs.RivalBPortrait = BuildSeat(root, "Seat RivalB", new Vector2(1, 1), new Vector2(20, -520), new Vector2(260, 230), presentation != null ? presentation.RivalB : null);
 
+            // Orígenes de lanzamiento editables (GM: compañero izq, rivales der, jugador mano).
+            refs.ThrowOriginPartner = CreateThrowOrigin(refs.PartnerPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(40f, 80f));
+            refs.ThrowOriginRivalA = CreateThrowOrigin(refs.RivalAPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(-40f, 60f));
+            refs.ThrowOriginRivalB = CreateThrowOrigin(refs.RivalBPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(-40f, 60f));
+
             BuildPowerups(root, presentation);
 
             float mesaY = 540f - (1080f * s.MesaYNorm);
@@ -279,6 +284,8 @@ namespace Malandro.Editor
             refs.HoldSlotMarker = CreateRect(refs.HandContent, "Hold Slot Marker",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(s.HandSpacing * 2.85f, s.HoldSlotLift), new Vector2(cardSize, cardSize));
+            refs.ThrowOriginPlayer = CreateThrowOrigin(refs.HandContent, "Throw Origin Player",
+                new Vector2(0.5f, 0.5f), Vector2.zero);
 
             refs.FeedbackLabel = AddText(root, "Feedback", "", 14, Ivory, TextAnchor.MiddleCenter, font,
                 new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(900, 32));
@@ -373,6 +380,16 @@ namespace Malandro.Editor
             if (art != null && art.Panel != null) portrait.sprite = art.Panel;
             else portrait.color = Ivory;
             return portrait;
+        }
+
+        private static RectTransform CreateThrowOrigin(RectTransform parent, string name, Vector2 anchor, Vector2 localPos)
+        {
+            RectTransform origin = CreateRect(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f), localPos, new Vector2(24f, 24f));
+            // Marcador semi-visible en editor; no raycast en Play.
+            Image img = origin.gameObject.AddComponent<Image>();
+            img.color = new Color(1f, 0.85f, 0.3f, 0.35f);
+            img.raycastTarget = false;
+            return origin;
         }
 
         private static void BuildPowerups(RectTransform root, MatchPresentationLibrary presentation)

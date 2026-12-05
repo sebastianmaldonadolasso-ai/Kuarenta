@@ -47,6 +47,12 @@ namespace Malandro.Presentation
         private float TablePlaceMarginGm = 24f;
         private int TablePlaceAttempts = 10;
         private int TableJitterSeed;
+        private float FlightStartScale = 0.9f;
+        private float FlightStartAngleDeg = 10f;
+        private Vector2 ThrowFallbackPlayer = new Vector2(0f, -324f);
+        private Vector2 ThrowFallbackPartner = new Vector2(-860f, 0f);
+        private Vector2 ThrowFallbackRivalA = new Vector2(860f, 180f);
+        private Vector2 ThrowFallbackRivalB = new Vector2(860f, -40f);
         private float HoldPreviewSpeed = 0.9f;
         private int HoldPreviewLoopStart = 6;
         private float HoldPreviewLoopSpeed = 5f / 60f;
@@ -104,6 +110,7 @@ namespace Malandro.Presentation
         private Image arenaTable;
         private RectTransform canvasRoot, tableGrid, handContent, cursorRect;
         private RectTransform cartonUsAnchor, cartonThemAnchor;
+        private RectTransform throwOriginPlayer, throwOriginPartner, throwOriginRivalA, throwOriginRivalB;
         private CardFlightLayer flightLayer;
         private Image cursorImage;
         private GameObject pauseOverlay;
@@ -219,6 +226,12 @@ namespace Malandro.Presentation
             TablePlaceMarginGm = layout.TablePlaceMarginGm;
             TablePlaceAttempts = layout.TablePlaceAttempts < 1 ? 1 : layout.TablePlaceAttempts;
             TableJitterSeed = layout.TableJitterSeed;
+            FlightStartScale = layout.FlightStartScale > 0f ? layout.FlightStartScale : ThrowOriginMath.DefaultFlightStartScale;
+            FlightStartAngleDeg = layout.FlightStartAngleDeg;
+            ThrowFallbackPlayer = layout.ThrowFallbackPlayer;
+            ThrowFallbackPartner = layout.ThrowFallbackPartner;
+            ThrowFallbackRivalA = layout.ThrowFallbackRivalA;
+            ThrowFallbackRivalB = layout.ThrowFallbackRivalB;
             if (TableJitterSeed != 0)
                 tableJitterRng = new TableCardJitterRng(TableJitterSeed);
             else
@@ -275,6 +288,15 @@ namespace Malandro.Presentation
             seats[(int)SeatId.Partner] = new SeatWidgets { Portrait = ui.PartnerPortrait, Seat = SeatId.Partner };
             seats[(int)SeatId.RivalA] = new SeatWidgets { Portrait = ui.RivalAPortrait, Seat = SeatId.RivalA };
             seats[(int)SeatId.RivalB] = new SeatWidgets { Portrait = ui.RivalBPortrait, Seat = SeatId.RivalB };
+
+            throwOriginPlayer = ui.ThrowOriginPlayer;
+            throwOriginPartner = ui.ThrowOriginPartner;
+            throwOriginRivalA = ui.ThrowOriginRivalA;
+            throwOriginRivalB = ui.ThrowOriginRivalB;
+            if (throwOriginPlayer != null) throwOriginPlayer.gameObject.SetActive(false);
+            if (throwOriginPartner != null) throwOriginPartner.gameObject.SetActive(false);
+            if (throwOriginRivalA != null) throwOriginRivalA.gameObject.SetActive(false);
+            if (throwOriginRivalB != null) throwOriginRivalB.gameObject.SetActive(false);
 
             if (ui.HistoryToggleButton != null)
             {
@@ -1478,14 +1500,24 @@ namespace Malandro.Presentation
         private void ApplyCommandWithMotion(MatchCommand command)
         {
             if (command == null || simulation == null) return;
+            SeatId actor = InferCommandSeat(command);
             Dictionary<Guid, CardPose> before = SnapshotCardPoses();
             List<MatchEvent> events = simulation.Apply(command);
             ReadEvents(events, deferFx: true);
-            if (!TryBeginCardMotion(before, events))
+            if (!TryBeginCardMotion(before, events, actor))
             {
                 RefreshUI();
                 PumpFxQueue();
             }
+        }
+
+        private static SeatId InferCommandSeat(MatchCommand command)
+        {
+            PlayCardCommand play = command as PlayCardCommand;
+            if (play != null) return play.Seat;
+            PlaceHoldCommand hold = command as PlaceHoldCommand;
+            if (hold != null) return hold.Seat;
+            return SeatId.Player;
         }
 
         private Dictionary<Guid, CardPose> SnapshotCardPoses()
@@ -1550,7 +1582,7 @@ namespace Malandro.Presentation
             return team == TeamId.Us ? new Vector2(-700f, 350f) : new Vector2(700f, 350f);
         }
 
-        private bool TryBeginCardMotion(Dictionary<Guid, CardPose> before, List<MatchEvent> events)
+        private bool TryBeginCardMotion(Dictionary<Guid, CardPose> before, List<MatchEvent> events, SeatId actor)
         {
             if (flightLayer == null || events == null) return false;
             bool hold = false;
@@ -1568,17 +1600,17 @@ namespace Malandro.Presentation
 
             if (hold)
             {
-                QueueHoldMotion(before);
+                QueueHoldMotion(before, actor);
                 return true;
             }
             if (toTable)
             {
-                QueueThrowToTableMotion(before);
+                QueueThrowToTableMotion(before, actor);
                 return true;
             }
             if (capture)
             {
-                QueueCaptureMotion(before, InferActingTeam(events));
+                QueueCaptureMotion(before, InferActingTeam(events), actor);
                 return true;
             }
             if (deal)
@@ -1587,6 +1619,39 @@ namespace Malandro.Presentation
                 return true;
             }
             return false;
+        }
+
+        private Vector2 ThrowOriginCanvas(SeatId seat)
+        {
+            RectTransform anchor = null;
+            Vector2 fallback = ThrowFallbackPlayer;
+            switch (seat)
+            {
+                case SeatId.Partner:
+                    anchor = throwOriginPartner;
+                    fallback = ThrowFallbackPartner;
+                    break;
+                case SeatId.RivalA:
+                    anchor = throwOriginRivalA;
+                    fallback = ThrowFallbackRivalA;
+                    break;
+                case SeatId.RivalB:
+                    anchor = throwOriginRivalB;
+                    fallback = ThrowFallbackRivalB;
+                    break;
+                default:
+                    anchor = throwOriginPlayer != null ? throwOriginPlayer : handContent;
+                    fallback = ThrowFallbackPlayer;
+                    break;
+            }
+            if (anchor != null) return AnchoredInRoot(anchor);
+            return fallback;
+        }
+
+        private float RandomFlightStartAngle()
+        {
+            if (FlightStartAngleDeg <= 0f) return 0f;
+            return UnityEngine.Random.Range(-FlightStartAngleDeg, FlightStartAngleDeg);
         }
 
         private static TeamId InferActingTeam(List<MatchEvent> events)
@@ -1656,39 +1721,67 @@ namespace Malandro.Presentation
             else PumpMotionSteps();
         }
 
-        private void QueueHoldMotion(Dictionary<Guid, CardPose> before)
+        private void QueueHoldMotion(Dictionary<Guid, CardPose> before, SeatId actor)
         {
-            SeatState player = simulation.State.GetSeat(SeatId.Player);
-            Card hold = player.Hold.Card;
-            if (hold == null || !before.ContainsKey(hold.Id))
+            SeatState seat = simulation.State.GetSeat(actor);
+            Card hold = seat != null ? seat.Hold.Card : null;
+            if (hold == null)
             {
                 RefreshUI();
                 return;
             }
 
-            CardPose pose = before[hold.Id];
-            hiddenFromHand.Add(hold.Id);
+            // Jugador: vuelo mano → slot hold. CPU/compañero: aparece en su ancla (GM panel origin).
+            Vector2 start;
+            float startAngle;
+            Sprite sprite;
+            if (actor == SeatId.Player && before.ContainsKey(hold.Id))
+            {
+                CardPose pose = before[hold.Id];
+                start = pose.CanvasPos;
+                startAngle = pose.Angle;
+                sprite = pose.Sprite;
+                hiddenFromHand.Add(hold.Id);
+            }
+            else
+            {
+                start = ThrowOriginCanvas(actor);
+                startAngle = RandomFlightStartAngle();
+                sprite = art != null ? art.GetFace(hold) : null;
+            }
+
+            Vector2 dest;
+            if (actor == SeatId.Player)
+            {
+                int normals = 0;
+                for (int i = 0; i < seat.Hand.Count; i++)
+                    if (!seat.Hand[i].InHold) normals++;
+                float spacing = HandSpacingGm * GmScale;
+                Vector2 slotLocal = CardMotionMath.HoldSlotLocal(normals, spacing, HoldSlotLiftGm * GmScale, HoldSlotOffsetExtra);
+                dest = (handContent != null ? handContent.anchoredPosition : Vector2.zero) + slotLocal;
+            }
+            else
+            {
+                // Ligeramente hacia el centro del panel (misma ancla + offset corto).
+                Vector2 origin = ThrowOriginCanvas(actor);
+                dest = origin + new Vector2(actor == SeatId.Partner ? 30f : -30f, 20f);
+            }
+
             BeginMotion();
             RefreshHand(CurrentMode());
             RefreshSeats();
 
-            int normals = 0;
-            for (int i = 0; i < player.Hand.Count; i++)
-                if (!player.Hand[i].InHold) normals++;
-            float spacing = HandSpacingGm * GmScale;
-            Vector2 slotLocal = CardMotionMath.HoldSlotLocal(normals, spacing, HoldSlotLiftGm * GmScale, HoldSlotOffsetExtra);
-            Vector2 dest = (handContent != null ? handContent.anchoredPosition : Vector2.zero) + slotLocal;
-
-            flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, 0f, () =>
+            flightLayer.Spawn(sprite, start, startAngle, dest, 0f, () =>
             {
                 hiddenFromHand.Remove(hold.Id);
                 handFingerprint = "";
                 RefreshHand(CurrentMode());
+                RefreshSeats();
                 DelayMotion(0.02f, FinishMotion);
-            });
+            }, CardMotionMath.MoveLerpPerFrame, CardMotionMath.ArriveHandPx, FlightStartScale, 1f);
         }
 
-        private void QueueThrowToTableMotion(Dictionary<Guid, CardPose> before)
+        private void QueueThrowToTableMotion(Dictionary<Guid, CardPose> before, SeatId actor)
         {
             Card played = FindPlayedToTableCard(before);
             if (played == null)
@@ -1697,29 +1790,34 @@ namespace Malandro.Presentation
                 return;
             }
 
-            CardPose pose;
-            if (!before.TryGetValue(played.Id, out pose))
+            Vector2 start;
+            float startAngle;
+            Sprite sprite;
+            CardPose handPose;
+            if (actor == SeatId.Player && before.TryGetValue(played.Id, out handPose))
             {
-                pose = new CardPose
-                {
-                    Id = played.Id,
-                    CanvasPos = handContent != null ? handContent.anchoredPosition : Vector2.zero,
-                    Angle = 0f,
-                    Sprite = art != null ? art.GetFace(played) : null
-                };
+                start = handPose.CanvasPos;
+                startAngle = handPose.Angle;
+                sprite = handPose.Sprite;
+            }
+            else
+            {
+                start = ThrowOriginCanvas(actor);
+                startAngle = RandomFlightStartAngle();
+                sprite = art != null ? art.GetFace(played) : null;
             }
 
             int slot = played.GridIndex.HasValue ? played.GridIndex.Value : 0;
             TableCardVisualPose tablePose = GetOrCreateTablePose(played);
             Vector2 dest = TableCardCanvas(played.Id, slot);
             float destAngle = tablePose.AngleDeg;
-            hiddenFromHand.Add(played.Id);
+            if (actor == SeatId.Player) hiddenFromHand.Add(played.Id);
             hiddenFromTable.Add(played.Id);
             BeginMotion();
             RefreshHand(CurrentMode());
             RefreshTable();
 
-            flightLayer.Spawn(pose.Sprite, pose.CanvasPos, pose.Angle, dest, destAngle, () =>
+            flightLayer.Spawn(sprite, start, startAngle, dest, destAngle, () =>
             {
                 hiddenFromHand.Remove(played.Id);
                 hiddenFromTable.Remove(played.Id);
@@ -1727,7 +1825,7 @@ namespace Malandro.Presentation
                 handFingerprint = "";
                 RefreshHand(CurrentMode());
                 DelayMotion(0.02f, FinishMotion);
-            }, CardMotionMath.MoveLerpPerFrame, CardMotionMath.ArriveTablePx);
+            }, CardMotionMath.MoveLerpPerFrame, CardMotionMath.ArriveTablePx, FlightStartScale, 1f);
         }
 
         private Card FindPlayedToTableCard(Dictionary<Guid, CardPose> before)
@@ -1744,7 +1842,7 @@ namespace Malandro.Presentation
             return null;
         }
 
-        private void QueueCaptureMotion(Dictionary<Guid, CardPose> before, TeamId team)
+        private void QueueCaptureMotion(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
         {
             // Lead = carta jugada (ya no en mano ni mesa); followers = cartas que estaban en mesa y ya no.
             List<Card> carton = simulation.State.GetCarton(team);
@@ -1772,15 +1870,15 @@ namespace Malandro.Presentation
                 }
             }
 
-            // Si no hay lead en before (IA), inventar desde mano.
+            // Si no hay lead en before (IA), sale del ancla del asiento (GM obtenerOrigenFallback).
             if (leadPose == null)
             {
                 leadCard = carton[carton.Count - 1];
                 leadPose = new CardPose
                 {
                     Id = leadCard.Id,
-                    CanvasPos = handContent != null ? handContent.anchoredPosition : Vector2.zero,
-                    Angle = 0f,
+                    CanvasPos = ThrowOriginCanvas(actor),
+                    Angle = RandomFlightStartAngle(),
                     Sprite = art != null ? art.GetFace(leadCard) : null
                 };
             }
@@ -1830,7 +1928,7 @@ namespace Malandro.Presentation
                         });
                     }
                 });
-            });
+            }, FlightStartScale, 1f);
         }
 
         private void QueueDealMotion()

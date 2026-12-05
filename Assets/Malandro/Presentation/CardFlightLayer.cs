@@ -19,6 +19,8 @@ namespace Malandro.Presentation
             public Vector2 Target;
             public float Angle;
             public float TargetAngle;
+            public float Scale = 1f;
+            public float TargetScale = 1f;
             public float Lerp;
             public float ArriveEps;
             public Action OnArrive;
@@ -59,11 +61,13 @@ namespace Malandro.Presentation
         }
 
         public void Spawn(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, float targetAngle,
-            Action onArrive, float lerp = -1f, float arriveEps = -1f)
+            Action onArrive, float lerp = -1f, float arriveEps = -1f, float startScale = 1f, float endScale = 1f)
         {
-            Flight f = CreateFlight(sprite, canvasPos, angle);
+            Flight f = CreateFlight(sprite, canvasPos, angle, startScale);
             f.Target = target;
             f.TargetAngle = targetAngle;
+            f.Scale = startScale;
+            f.TargetScale = endScale;
             f.Lerp = lerp < 0f ? CardMotionMath.MoveLerpPerFrame : lerp;
             f.ArriveEps = arriveEps < 0f ? CardMotionMath.ArriveTablePx : arriveEps;
             f.OnArrive = onArrive;
@@ -84,11 +88,14 @@ namespace Malandro.Presentation
             return f;
         }
 
-        public Flight SpawnLead(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, Action onArrive)
+        public Flight SpawnLead(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, Action onArrive,
+            float startScale = 1f, float endScale = 1f)
         {
-            Flight f = CreateFlight(sprite, canvasPos, angle);
+            Flight f = CreateFlight(sprite, canvasPos, angle, startScale);
             f.Target = target;
             f.TargetAngle = 0f;
+            f.Scale = startScale;
+            f.TargetScale = endScale;
             f.Lerp = CardMotionMath.MoveLerpPerFrame;
             f.ArriveEps = CardMotionMath.ArriveTablePx;
             f.OnArrive = onArrive;
@@ -105,7 +112,7 @@ namespace Malandro.Presentation
             flight.OnArrive = onArrive;
         }
 
-        private Flight CreateFlight(Sprite sprite, Vector2 canvasPos, float angle)
+        private Flight CreateFlight(Sprite sprite, Vector2 canvasPos, float angle, float startScale = 1f)
         {
             GameObject go = new GameObject("Flight", typeof(RectTransform));
             go.transform.SetParent(root, false);
@@ -115,6 +122,8 @@ namespace Malandro.Presentation
             rect.sizeDelta = new Vector2(cardSize, cardSize);
             rect.anchoredPosition = canvasPos;
             rect.localRotation = Quaternion.Euler(0, 0, angle);
+            float s = startScale <= 0f ? 1f : startScale;
+            rect.localScale = new Vector3(s, s, 1f);
 
             GameObject shadowGo = new GameObject("Shadow", typeof(RectTransform), typeof(Image));
             shadowGo.transform.SetParent(rect, false);
@@ -147,7 +156,9 @@ namespace Malandro.Presentation
                 Face = face,
                 Shadow = shadowImg,
                 Pos = canvasPos,
-                Angle = angle
+                Angle = angle,
+                Scale = s,
+                TargetScale = 1f
             };
         }
 
@@ -172,15 +183,20 @@ namespace Malandro.Presentation
                 {
                     f.Pos = CardMotionMath.StepToward(f.Pos, f.Target, f.Lerp, deltaTime);
                     f.Angle = CardMotionMath.StepAngle(f.Angle, f.TargetAngle, CardMotionMath.AngleLerpPerFrame, deltaTime);
+                    float scaleT = CardMotionMath.FrameLerp(CardMotionMath.AngleLerpPerFrame, deltaTime);
+                    f.Scale = Mathf.Lerp(f.Scale, f.TargetScale, scaleT);
                     f.Rect.anchoredPosition = f.Pos;
                     f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
+                    f.Rect.localScale = new Vector3(f.Scale, f.Scale, 1f);
 
                     if (!f.FollowLead && CardMotionMath.Arrived(f.Pos, f.Target, f.ArriveEps))
                     {
                         f.Pos = f.Target;
                         f.Angle = f.TargetAngle;
+                        f.Scale = f.TargetScale;
                         f.Rect.anchoredPosition = f.Pos;
                         f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
+                        f.Rect.localScale = new Vector3(f.Scale, f.Scale, 1f);
                         f.Arrived = true;
                         Action cb = f.OnArrive;
                         f.OnArrive = null;
