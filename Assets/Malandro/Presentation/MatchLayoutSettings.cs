@@ -31,6 +31,13 @@ namespace Malandro.Presentation
         public float TableSelectScaleHovered = 0.06f;
         public float ButtonHoverScale = 1.06f;
 
+        [Header("Mesa jitter (GM ox/oy ±8; asiento ±10° — vuelo llega al ángulo final)")]
+        public bool TableJitterEnabled = true;
+        public float TableJitterOffsetGm = 8f;
+        public float TableJitterAngleDeg = 10f;
+        [Tooltip("0 = no determinista. ≠0 fija la semilla al cargar (tests / replay).")]
+        public int TableJitterSeed = 0;
+
         [Header("Hold preview (hover)")]
         public float HoldPreviewSpeed = 0.9f;
         public int HoldPreviewLoopStart = 6;
