@@ -97,10 +97,19 @@ namespace Malandro.Core
             return fromHold ? MatchFxKind.SuperCaida : MatchFxKind.Caida;
         }
 
-        /// <summary>True si la captura debe esperar a vaciar la cola de FX antes del vuelo de cartas.</summary>
-        public static bool CaptureWaitsForFx(bool hasPendingKnockdownOrLimpiaFx)
+        /// <summary>
+        /// True si la captura debe esperar FX de <b>caída/supercaída</b> antes del vuelo.
+        /// La limpia NO espera: cartas primero, FX después (GM obj_animacion_captura / vfx_caida).
+        /// </summary>
+        public static bool CaptureWaitsForKnockdownFx(bool hasPendingKnockdownFx)
         {
-            return hasPendingKnockdownOrLimpiaFx;
+            return hasPendingKnockdownFx;
+        }
+
+        /// <summary>Compat: solo knockdown bloquea; limpia sola no.</summary>
+        public static bool CaptureWaitsForFx(bool hasPendingKnockdownFx)
+        {
+            return CaptureWaitsForKnockdownFx(hasPendingKnockdownFx);
         }
 
         /// <summary>
@@ -114,6 +123,25 @@ namespace Malandro.Core
                 MatchCaptureFlowStep.LeadCard,
                 MatchCaptureFlowStep.PackToCarton
             };
+        }
+
+        /// <summary>
+        /// Flujo limpia (sin caída): lead → paquete (mesa vacía) → FX limpia.
+        /// </summary>
+        public static IReadOnlyList<MatchCaptureFlowStep> LimpiaFlowOrder()
+        {
+            return new[]
+            {
+                MatchCaptureFlowStep.LeadCard,
+                MatchCaptureFlowStep.PackToCarton,
+                MatchCaptureFlowStep.Fx
+            };
+        }
+
+        /// <summary>Solo el jugador anima la carta grande al hold; rival/compañero usan panel hold.</summary>
+        public static bool ShowsHoldCardFlight(SeatId seat)
+        {
+            return seat == SeatId.Player;
         }
 
 

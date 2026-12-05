@@ -59,10 +59,31 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void CaptureWaitsForFx_OnlyWhenPending()
+        public void LimpiaFlow_IsLeadThenPackThenFx()
         {
-            Assert.That(MatchFxMath.CaptureWaitsForFx(true), Is.True);
+            var order = MatchFxMath.LimpiaFlowOrder();
+            Assert.That(order.Count, Is.EqualTo(3));
+            Assert.That(order[0], Is.EqualTo(MatchCaptureFlowStep.LeadCard));
+            Assert.That(order[1], Is.EqualTo(MatchCaptureFlowStep.PackToCarton));
+            Assert.That(order[2], Is.EqualTo(MatchCaptureFlowStep.Fx));
+            Assert.That(order[0], Is.Not.EqualTo(MatchFxMath.CaptureFlowOrder()[0]));
+        }
+
+        [Test]
+        public void CaptureWaitsForKnockdownFx_NotForLimpiaAlone()
+        {
+            Assert.That(MatchFxMath.CaptureWaitsForKnockdownFx(true), Is.True);
+            Assert.That(MatchFxMath.CaptureWaitsForKnockdownFx(false), Is.False);
             Assert.That(MatchFxMath.CaptureWaitsForFx(false), Is.False);
+        }
+
+        [Test]
+        public void HoldCardFlight_OnlyForPlayer()
+        {
+            Assert.That(MatchFxMath.ShowsHoldCardFlight(SeatId.Player), Is.True);
+            Assert.That(MatchFxMath.ShowsHoldCardFlight(SeatId.Partner), Is.False);
+            Assert.That(MatchFxMath.ShowsHoldCardFlight(SeatId.RivalA), Is.False);
+            Assert.That(MatchFxMath.ShowsHoldCardFlight(SeatId.RivalB), Is.False);
         }
 
         [Test]

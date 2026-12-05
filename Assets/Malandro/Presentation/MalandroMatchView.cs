@@ -43,9 +43,10 @@ namespace Malandro.Presentation
         private TableCardPlaceMode TablePlaceMode = TableCardPlaceMode.FreeInBox;
         private bool TableJitterEnabled = true;
         private float TableJitterOffsetGm = 8f;
-        private float TablePlaceAngleDeg = 12.5f;
+        private float TablePlaceAngleDeg = 8f;
         private float TablePlaceMarginGm = 24f;
-        private int TablePlaceAttempts = 10;
+        private int TablePlaceAttempts = 48;
+        private float TableMaxOverlapFraction = 0.30f;
         private int TableJitterSeed;
         private float FlightStartScale = 0.9f;
         private float FlightStartAngleDeg = 10f;
@@ -94,8 +95,10 @@ namespace Malandro.Presentation
         private readonly Dictionary<Guid, TableCardVisualPose> tablePoses = new Dictionary<Guid, TableCardVisualPose>();
         private TableCardJitterRng tableJitterRng = new TableCardJitterRng();
         private int tableArrivalCounter;
-        /// <summary>Captura diferida hasta que terminen FX de caída/limpia (orden GM).</summary>
+        /// <summary>Captura diferida hasta que terminen FX de caída/supercaída (orden GM).</summary>
         private System.Action deferredCaptureMotion;
+        /// <summary>Limpia diferida hasta mesa vacía / fin del vuelo (orden GM distinto a caída).</summary>
+        private bool deferredLimpiaFx;
         private float tableShakeTimer;
         private float tableShakeDuration = 0.3f;
         private float tableShakeIntensity;
@@ -240,7 +243,12 @@ namespace Malandro.Presentation
             TableJitterOffsetGm = layout.TableJitterOffsetGm;
             TablePlaceAngleDeg = layout.TablePlaceAngleDeg;
             TablePlaceMarginGm = layout.TablePlaceMarginGm;
-            TablePlaceAttempts = layout.TablePlaceAttempts < 1 ? 1 : layout.TablePlaceAttempts;
+            TablePlaceAttempts = layout.TablePlaceAttempts < 1
+                ? TableCardJitterRng.DefaultFreeInBoxAttempts
+                : layout.TablePlaceAttempts;
+            TableMaxOverlapFraction = layout.TableMaxOverlapFraction;
+            if (TableMaxOverlapFraction < 0f) TableMaxOverlapFraction = 0f;
+            if (TableMaxOverlapFraction > 0.9f) TableMaxOverlapFraction = 0.9f;
             TableJitterSeed = layout.TableJitterSeed;
             FlightStartScale = layout.FlightStartScale > 0f ? layout.FlightStartScale : ThrowOriginMath.DefaultFlightStartScale;
             FlightStartAngleDeg = layout.FlightStartAngleDeg;
@@ -1268,7 +1276,8 @@ namespace Malandro.Presentation
             }
 
             return tableJitterRng.ChooseFreeInBox(
-                halfW, halfH, TablePlaceAngleDeg, TablePlaceAttempts, occupied, arrival, TableJitterEnabled);
+                halfW, halfH, TablePlaceAngleDeg, TablePlaceAttempts, occupied, arrival, TableJitterEnabled,
+                cardSize, TableMaxOverlapFraction);
         }
 
         private Vector2 TableCardCanvas(Guid cardId, int gridIndex)
@@ -1586,6 +1595,7 @@ namespace Malandro.Presentation
             motionDelay = 0f;
             motionDelayCallback = null;
             deferredCaptureMotion = null;
+            deferredLimpiaFx = false;
             pendingFx.Clear();
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
@@ -1718,9 +1728,10 @@ namespace Malandro.Presentation
             if (capture)
             {
                 TeamId team = InferActingTeam(events);
-                // GM: FX de caída/limpia antes de que aparezca la carta y vuele al cartón.
-                bool waitFx = FxBeforeCaptureMotion && MatchFxMath.CaptureWaitsForFx(pendingFx.Count > 0);
-                if (waitFx)
+                // Caída/supercaída: FX primero. Limpia sola: cartas primero (deferredLimpiaFx al final).
+                bool waitKnockdownFx = FxBeforeCaptureMotion
+                    && MatchFxMath.CaptureWaitsForKnockdownFx(pendingFx.Count > 0);
+                if (waitKnockdownFx)
                 {
                     deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor);
                     PumpFxQueue();
@@ -1815,6 +1826,12 @@ namespace Malandro.Presentation
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
             if (flightLayer != null) flightLayer.DestroyAll();
+            // Limpia: mesa ya vacía → recién ahora el FX (GM tras llegar al cartón).
+            if (deferredLimpiaFx)
+            {
+                deferredLimpiaFx = false;
+                QueueLimpiaFx();
+            }
             resolving = false;
             RefreshUI();
             if (pendingFx.Count > 0) PumpFxQueue();
@@ -1848,11 +1865,20 @@ namespace Malandro.Presentation
                 return;
             }
 
-            // Jugador: vuelo mano → slot hold. CPU/compañero: aparece en su ancla (GM panel origin).
+            // Rival/compañero: sin carta grande en vuelo; solo panel hold (RefreshSeats).
+            if (actor != SeatId.Player)
+            {
+                BeginMotion();
+                RefreshSeats();
+                DelayMotion(0.05f, FinishMotion);
+                return;
+            }
+
+            // Jugador: vuelo mano → slot hold.
             Vector2 start;
             float startAngle;
             Sprite sprite;
-            if (actor == SeatId.Player && before.ContainsKey(hold.Id))
+            if (before.ContainsKey(hold.Id))
             {
                 CardPose pose = before[hold.Id];
                 start = pose.CanvasPos;
@@ -1867,22 +1893,12 @@ namespace Malandro.Presentation
                 sprite = art != null ? art.GetFace(hold) : null;
             }
 
-            Vector2 dest;
-            if (actor == SeatId.Player)
-            {
-                int normals = 0;
-                for (int i = 0; i < seat.Hand.Count; i++)
-                    if (!seat.Hand[i].InHold) normals++;
-                float spacing = HandSpacingGm * GmScale;
-                Vector2 slotLocal = CardMotionMath.HoldSlotLocal(normals, spacing, HoldSlotLiftGm * GmScale, HoldSlotOffsetExtra);
-                dest = (handContent != null ? handContent.anchoredPosition : Vector2.zero) + slotLocal;
-            }
-            else
-            {
-                // Ligeramente hacia el centro del panel (misma ancla + offset corto).
-                Vector2 origin = ThrowOriginCanvas(actor);
-                dest = origin + new Vector2(actor == SeatId.Partner ? 30f : -30f, 20f);
-            }
+            int normals = 0;
+            for (int i = 0; i < seat.Hand.Count; i++)
+                if (!seat.Hand[i].InHold) normals++;
+            float spacing = HandSpacingGm * GmScale;
+            Vector2 slotLocal = CardMotionMath.HoldSlotLocal(normals, spacing, HoldSlotLiftGm * GmScale, HoldSlotOffsetExtra);
+            Vector2 dest = (handContent != null ? handContent.anchoredPosition : Vector2.zero) + slotLocal;
 
             BeginMotion();
             RefreshHand(CurrentMode());
@@ -1965,7 +1981,14 @@ namespace Malandro.Presentation
             List<Card> carton = simulation.State.GetCarton(team);
             if (carton.Count == 0)
             {
-                RefreshUI();
+                if (deferredLimpiaFx)
+                {
+                    deferredLimpiaFx = false;
+                    QueueLimpiaFx();
+                    PumpFxQueue();
+                }
+                else
+                    RefreshUI();
                 return;
             }
 
@@ -2114,9 +2137,9 @@ namespace Malandro.Presentation
                         else if (!playedLimpiaFx && ev.Message != null
                                  && ev.Message.IndexOf("limpia", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            QueueLimpiaFx();
+                            // Limpia después del vuelo (mesa vacía), no en la cola pre-captura.
+                            deferredLimpiaFx = true;
                             playedLimpiaFx = true;
-                            queuedFx = true;
                         }
                         break;
                     case "DealOccurred":
