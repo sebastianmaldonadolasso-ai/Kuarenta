@@ -215,9 +215,11 @@ namespace Malandro.Presentation
             CacheLayoutFromSettings();
             art = Resources.Load<CardArtLibrary>("Malandro/CardArtLibrary");
             presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
-            uiFont = presentation != null && presentation.HudFont != null
-                ? presentation.HudFont
-                : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            uiFont = presentation != null ? presentation.HudFont : null;
+            if (uiFont == null)
+                uiFont = Resources.Load<Font>("Malandro/Bangers-Custom");
+            if (uiFont == null)
+                Debug.LogError("MalandroMatchView: falta Bangers-Custom (HudFont / Resources/Malandro).");
             simulation = new MatchSimulation();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;

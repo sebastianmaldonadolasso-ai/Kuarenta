@@ -92,9 +92,11 @@ namespace Malandro.Presentation
                 EnsureGraphicReady(limpiaLabel);
             }
 
-            // font solo si el label editable no trae una (no mueve transforms).
-            if (bannerLabel != null && bannerLabel.font == null && font != null) bannerLabel.font = font;
-            if (limpiaLabel != null && limpiaLabel.font == null && font != null) limpiaLabel.font = font;
+            // Fuente: solo la del prefab/Inspector (Bangers). No asignar Arial/LegacyRuntime aquí.
+            if (bannerLabel != null && bannerLabel.font == null)
+                Debug.LogError("MatchFxOverlay: Banner Label sin fuente. Asigna Bangers-Custom en el prefab.");
+            if (limpiaLabel != null && limpiaLabel.font == null)
+                Debug.LogError("MatchFxOverlay: Limpia Label sin fuente. Asigna Bangers-Custom en el prefab.");
 
             HideAll();
         }
