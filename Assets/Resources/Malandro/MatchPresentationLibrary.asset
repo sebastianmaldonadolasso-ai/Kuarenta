@@ -52,6 +52,15 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 436e5a93d921fcf4494f2a06c3f1cb66, type: 3}
   HoldPreviewFront: {fileID: 21300000, guid: d745cf5fd2a26b14d93dc0e43ad3ac8f, type: 3}
   HoldPreviewFrontUnavailable: {fileID: 21300000, guid: a117914b14fd5a446954810295cb05b0, type: 3}
+  HoldSelectedFrames:
+  - {fileID: 21300000, guid: 446a480a427d4bbcacd31916d76e30cc, type: 3}
+  - {fileID: 21300000, guid: ce28a59f1c2141d78886d500a221f16c, type: 3}
+  - {fileID: 21300000, guid: b8e9f92c8fc142df87499fb556469f6d, type: 3}
+  - {fileID: 21300000, guid: 3baae488e9a34fd7b5682629c727915f, type: 3}
+  - {fileID: 21300000, guid: fac412226de54258acfebb9c3279ba8c, type: 3}
+  - {fileID: 21300000, guid: 765e8c85adb2479ca76749c8e1859d18, type: 3}
+  - {fileID: 21300000, guid: 29b48fd03d054cb98d91772cd8ac8b94, type: 3}
+  - {fileID: 21300000, guid: 614ae0967bfc4a6d86f4c5c952a05050, type: 3}
   HudFont: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
   Player:
     Panel: {fileID: 21300000, guid: 310e8525d90671b43a4cd8a5ba009f29, type: 3}

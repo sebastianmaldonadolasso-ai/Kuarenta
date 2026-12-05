@@ -49,6 +49,9 @@ namespace Malandro.Presentation
         public Sprite HoldPreviewFront;
         public Sprite HoldPreviewFrontUnavailable;
 
+        [Header("Hold selected (spr_card_hold_cartaelegida)")]
+        public Sprite[] HoldSelectedFrames;
+
         [Header("Fonts")]
         public Font HudFont;
 

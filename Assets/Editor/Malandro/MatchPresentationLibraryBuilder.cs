@@ -53,6 +53,7 @@ namespace Malandro.Editor
             library.HoldPreviewFrames = LoadSpritesInFolder("Assets/Art/UI/Hud/HoldPreview/Frames");
             library.HoldPreviewFront = LoadSprite("Assets/Art/UI/Hud/HoldPreview/hold_front.png");
             library.HoldPreviewFrontUnavailable = LoadSprite("Assets/Art/UI/Hud/HoldPreview/hold_front_unavailable.png");
+            library.HoldSelectedFrames = LoadSpritesInFolder("Assets/Art/UI/Hud/HoldSelected/Frames");
 
             ConfigureFont("Assets/Art/Fonts/Bangers-Custom.ttf");
             library.HudFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Bangers-Custom.ttf");
