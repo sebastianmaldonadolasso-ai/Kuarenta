@@ -11,13 +11,19 @@ using UnityEngine.UI;
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Presentación del combate (Fases A–C). Lee MatchState; envía comandos.
-    /// Input: clic / hold-to-choose / hold derecho / Escape. Fase C: arena, paneles, cursor, SFX, VFX.
+    /// Presentación del combate (Fases A–C). HUD alineado a captura GM 16:9:
+    /// fondo+mesa full-bleed (rejilla decorativa en el sprite), mesa jugable 3×3,
+    /// puntajes sprite, compañero izq + 2 rivales der, mano abanico abajo.
     /// </summary>
     public sealed class MalandroMatchView : MonoBehaviour
     {
+        // GM Partida 3840×2160 → canvas 1920×1080 (escala 0.5).
+        private const float GmScale = 0.5f;
+        private const float MesaYNorm = 0.37f;
+        private const float HandYNorm = 0.85f;
+        private const float MesaSpacingGm = 500f;
+
         private static readonly Color Felt = Hex("#0C342D");
-        private static readonly Color Panel = Hex("#17473D");
         private static readonly Color PanelDark = Hex("#102F29");
         private static readonly Color Gold = Hex("#D8B56D");
         private static readonly Color Ivory = Hex("#F4ECD8");
@@ -45,8 +51,7 @@ namespace Malandro.Presentation
         private int chooseIndex;
         private List<CaptureOption> pressOptions = new List<CaptureOption>();
 
-        private Text roundLabel, turnLabel, feedbackLabel, hpUsLabel, hpThemLabel, cartonUsLabel, cartonThemLabel, tableCountLabel, historyLabel, modeLabel, historyToggleLabel;
-        private Image hpUsFill, hpThemFill;
+        private Text feedbackLabel, hpUsLabel, hpThemLabel, historyLabel, historyToggleLabel;
         private Image arenaFloor;
         private Image arenaTable;
         private RectTransform tableGrid, handContent, cursorRect;
@@ -58,9 +63,6 @@ namespace Malandro.Presentation
 
         private sealed class SeatWidgets
         {
-            public Text Count;
-            public Text Hold;
-            public RectTransform Backs;
             public Image Portrait;
             public SeatId Seat;
         }
@@ -269,7 +271,7 @@ namespace Malandro.Presentation
             {
                 cursorImage.sprite = sprite;
                 cursorImage.color = Color.white;
-                cursorRect.sizeDelta = new Vector2(48, 48);
+                cursorRect.sizeDelta = new Vector2(64, 64);
             }
             else
             {
@@ -290,7 +292,8 @@ namespace Malandro.Presentation
         private Guid? HitTestHandCard(Vector2 screen)
         {
             if (handContent == null) return null;
-            for (int i = 0; i < handContent.childCount; i++)
+            // Recorrer de derecha a izquierda (carta superior del abanico primero).
+            for (int i = handContent.childCount - 1; i >= 0; i--)
             {
                 RectTransform child = handContent.GetChild(i) as RectTransform;
                 if (child == null) continue;
@@ -312,35 +315,30 @@ namespace Malandro.Presentation
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             RectTransform root = canvasObject.GetComponent<RectTransform>();
-            Image background = root.gameObject.AddComponent<Image>();
-            background.color = Felt;
-            background.raycastTarget = false;
+
             BuildArena(root);
+            BuildScoreHud(root, TeamId.Us);
+            BuildScoreHud(root, TeamId.Them);
 
-            CreatePanel(root, "Top accent", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(1920, 8), Gold);
-            CreatePanel(root, "Bottom accent", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(1920, 6), Gold);
-            AddText(root, "Title", I18nStub.T("match.title"), 30, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(440, 46), FontStyle.Bold);
-            AddText(root, "Subtitle", I18nStub.T("match.subtitle"), 15, Ivory, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -82), new Vector2(440, 28), FontStyle.Bold);
-            BuildHpPanel(root, TeamId.Us);
-            BuildHpPanel(root, TeamId.Them);
-            roundLabel = AddText(root, "Round", "", 18, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -118), new Vector2(420, 38), FontStyle.Bold);
-            modeLabel = AddText(root, "Mode", "", 13, Muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -148), new Vector2(420, 24), FontStyle.Normal);
+            // GM default_table @ 0.5: partner_panel (-223,661), rivals (3280,661) stacked.
+            BuildSeatPortrait(root, SeatId.Partner, new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(-20, -320), new Vector2(300, 450));
+            BuildSeatPortrait(root, SeatId.RivalA, new Vector2(1, 1), new Vector2(1, 1),
+                new Vector2(20, -300), new Vector2(260, 230));
+            BuildSeatPortrait(root, SeatId.RivalB, new Vector2(1, 1), new Vector2(1, 1),
+                new Vector2(20, -520), new Vector2(260, 230));
 
-            // GM default_table: compañero izquierda; CPU1 arriba-derecha y CPU2 abajo-derecha; jugador = mano abajo/centro.
-            BuildSeatPanel(root, SeatId.Partner, new Vector2(0, 0.55f), new Vector2(0, 0.5f), new Vector2(18, 20), new Vector2(240, 300));
-            BuildSeatPanel(root, SeatId.RivalA, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-18, -170), new Vector2(240, 250));
-            BuildSeatPanel(root, SeatId.RivalB, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-18, 320), new Vector2(240, 250));
+            BuildPowerupSlots(root);
+            BuildPlayableTable(root);
 
-            RectTransform board = CreatePanel(root, "Table", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 48), new Vector2(560, 500), new Color(0.06f, 0.14f, 0.12f, 0.55f));
-            AddText(board, "Table title", I18nStub.T("match.table"), 16, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(200, 28), FontStyle.Bold);
-            tableCountLabel = AddText(board, "Table count", "", 13, Muted, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-25, -8), new Vector2(160, 26), FontStyle.Normal);
-            BuildTableGrid(board);
-
-            // GM debug/historial: esquina izquierda, solo si mostrar_debug / ShowMatchHistory.
-            RectTransform historyPanel = CreatePanel(root, "History", new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(270, 40), new Vector2(300, 420), Panel);
+            // Historial oculto por defecto (GM mostrar_debug).
+            RectTransform historyPanel = CreatePanel(root, "History", new Vector2(0, 0.5f), new Vector2(0, 0.5f),
+                new Vector2(0, 0.5f), new Vector2(310, 0), new Vector2(280, 360), new Color(0.04f, 0.08f, 0.07f, 0.88f));
             historyPanelRoot = historyPanel.gameObject;
-            AddText(historyPanel, "History title", I18nStub.T("match.history"), 14, Gold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(200, 24), FontStyle.Bold);
-            historyLabel = AddText(historyPanel, "History body", "", 12, Ivory, TextAnchor.UpperLeft, new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Normal);
+            AddText(historyPanel, "History title", I18nStub.T("match.history"), 14, Gold, TextAnchor.MiddleLeft,
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(200, 24), FontStyle.Bold);
+            historyLabel = AddText(historyPanel, "History body", "", 12, Ivory, TextAnchor.UpperLeft,
+                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Normal);
             historyLabel.rectTransform.offsetMin = new Vector2(14, 12);
             historyLabel.rectTransform.offsetMax = new Vector2(-14, -40);
             historyLabel.alignment = TextAnchor.UpperLeft;
@@ -348,18 +346,14 @@ namespace Malandro.Presentation
             historyLabel.verticalOverflow = VerticalWrapMode.Truncate;
             historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
 
-            RectTransform handPanel = CreatePanel(root, "Your hand", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(1100, 280), Panel);
-            AddText(handPanel, "Your hand title", I18nStub.T("match.your_hand"), 16, Gold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -18), new Vector2(240, 30), FontStyle.Bold);
-            turnLabel = AddText(handPanel, "Turn label", "", 14, Ivory, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-28, -18), new Vector2(550, 30), FontStyle.Normal);
-            handContent = CreateRect(handPanel, "Hand cards", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(980, 142));
-            HorizontalLayoutGroup handLayout = handContent.gameObject.AddComponent<HorizontalLayoutGroup>();
-            handLayout.spacing = 18;
-            handLayout.childAlignment = TextAnchor.MiddleCenter;
-            handLayout.childControlWidth = handLayout.childControlHeight = false;
-            handLayout.childForceExpandWidth = handLayout.childForceExpandHeight = false;
+            // Mano: abanico centrado, solapa el borde inferior del tablero (GM cy = 0.85).
+            float handYFromCenter = 540f - (1080f * HandYNorm);
+            handContent = CreateRect(root, "Hand cards", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0, handYFromCenter), new Vector2(900, 200));
 
-            feedbackLabel = AddText(handPanel, "Feedback", feedback, 14, Ivory, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 64), new Vector2(1000, 40), FontStyle.Normal);
-            CreateTextButton(handPanel, "Restart button", I18nStub.T("match.new_game"), Red, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(200, 42), OnRestartPressed);
+            feedbackLabel = AddText(root, "Feedback", feedback, 14, Ivory, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(900, 32), FontStyle.Normal);
+            feedbackLabel.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.85f);
 
             pauseOverlay = new GameObject("Pause overlay", typeof(RectTransform), typeof(Image));
             pauseOverlay.transform.SetParent(root, false);
@@ -367,24 +361,32 @@ namespace Malandro.Presentation
             Image dim = pauseOverlay.GetComponent<Image>();
             dim.color = new Color(0.015f, 0.035f, 0.03f, 0.82f);
             dim.raycastTarget = true;
-            RectTransform pauseModal = CreatePanel(pauseOverlay.transform, "Pause modal", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 320), PanelDark);
-            AddText(pauseModal, "Pause title", I18nStub.T("match.pause"), 28, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(400, 40), FontStyle.Bold);
-            AddText(pauseModal, "Pause hint", "Escape para continuar", 14, Ivory, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(400, 28), FontStyle.Normal);
+            RectTransform pauseModal = CreatePanel(pauseOverlay.transform, "Pause modal", new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 360), PanelDark);
+            AddText(pauseModal, "Pause title", I18nStub.T("match.pause"), 28, Gold, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(400, 40), FontStyle.Bold);
+            AddText(pauseModal, "Pause hint", "Escape para continuar", 14, Ivory, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(400, 28), FontStyle.Normal);
             historyToggleLabel = CreateTextButton(pauseModal, "History toggle", HistoryToggleCaption(), Gold,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 18), new Vector2(320, 48), OnHistoryTogglePressed).GetComponentInChildren<Text>();
-            CreateTextButton(pauseModal, "Resume", I18nStub.T("match.resume"), new Color(0.36f, 0.64f, 0.44f), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(220, 48), () =>
-            {
-                paused = false;
-                feedback = I18nStub.T("match.feedback.select");
-                RefreshUI();
-            });
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(320, 48),
+                OnHistoryTogglePressed).GetComponentInChildren<Text>();
+            CreateTextButton(pauseModal, "Restart", I18nStub.T("match.new_game"), Red,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(220, 48), OnRestartPressed);
+            CreateTextButton(pauseModal, "Resume", I18nStub.T("match.resume"), new Color(0.36f, 0.64f, 0.44f),
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(220, 48), () =>
+                {
+                    paused = false;
+                    feedback = I18nStub.T("match.feedback.select");
+                    RefreshUI();
+                });
             pauseOverlay.SetActive(false);
 
             fx = gameObject.GetComponent<MatchFxOverlay>();
             if (fx == null) fx = gameObject.AddComponent<MatchFxOverlay>();
             fx.Build(root, uiFont);
 
-            cursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(48, 48));
+            cursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(64, 64));
             cursorImage = cursorRect.gameObject.AddComponent<Image>();
             cursorImage.color = Color.white;
             cursorImage.preserveAspect = true;
@@ -406,7 +408,10 @@ namespace Malandro.Presentation
                     tableIndex = aiRandom.Next(presentation.TableOverlays.Length);
             }
 
-            RectTransform floorRect = CreateRect(root, "Arena Floor", new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            // GM obj_bk_mesa: floor + table stretched to full room. La rejilla 7×5 y
+            // las zonas azul/naranja de esquina van pintadas en bg_table_* (no son slots).
+            RectTransform floorRect = CreateRect(root, "Arena Floor", new Vector2(0, 0), new Vector2(1, 1),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             Stretch(floorRect);
             arenaFloor = floorRect.gameObject.AddComponent<Image>();
             arenaFloor.raycastTarget = false;
@@ -416,108 +421,160 @@ namespace Malandro.Presentation
             else
                 arenaFloor.color = Felt;
 
-            RectTransform tableRect = CreateRect(root, "Arena Table", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(1400, 820));
+            RectTransform tableRect = CreateRect(root, "Arena Table", new Vector2(0, 0), new Vector2(1, 1),
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Stretch(tableRect);
             arenaTable = tableRect.gameObject.AddComponent<Image>();
             arenaTable.raycastTarget = false;
-            arenaTable.preserveAspect = true;
+            arenaTable.preserveAspect = false;
             if (presentation != null && presentation.TableOverlays != null && presentation.TableOverlays.Length > 0)
                 arenaTable.sprite = presentation.TableOverlays[tableIndex];
             else
                 arenaTable.color = new Color(0.1f, 0.22f, 0.18f, 0.35f);
         }
 
-        private void BuildTableGrid(RectTransform board)
-        {
-            tableGrid = CreateRect(board, "Table grid", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -12), new Vector2(420, 420));
-            GridLayoutGroup grid = tableGrid.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(120, 120);
-            grid.spacing = new Vector2(12, 12);
-            grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
-            grid.startAxis = GridLayoutGroup.Axis.Horizontal;
-            grid.childAlignment = TextAnchor.MiddleCenter;
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 3;
-
-            for (int i = 0; i < CaptureRules.TableSlotCount; i++)
-            {
-                RectTransform slot = CreateRect(tableGrid, "Slot " + i, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120, 120));
-                Image slotBg = slot.gameObject.AddComponent<Image>();
-                slotBg.color = new Color(0.04f, 0.12f, 0.10f, 0.65f);
-                slotBg.raycastTarget = false;
-                tableSlots[i] = slot;
-            }
-        }
-
-        private void BuildHpPanel(RectTransform root, TeamId team)
+        private void BuildScoreHud(RectTransform root, TeamId team)
         {
             bool us = team == TeamId.Us;
             Vector2 anchor = us ? new Vector2(0, 1) : new Vector2(1, 1);
-            // GM: bg_puntaje player top-left / cpu top-right (Create_0 puntaje_panel_*).
-            Vector2 position = us ? new Vector2(24, -110) : new Vector2(-24, -110);
-            RectTransform panel = CreatePanel(root, us ? "Us HP" : "Them HP", anchor, anchor, anchor, position, new Vector2(340, 100), Panel);
-            Vector2 sideAnchor = us ? new Vector2(0, 0.5f) : new Vector2(1, 0.5f);
-            CreatePanel(panel, "Team accent", sideAnchor, sideAnchor, new Vector2(us ? 0 : 1, 0.5f), Vector2.zero, new Vector2(5, 106), Gold);
-            AddText(panel, "Team name", us ? I18nStub.T("match.team.us") : I18nStub.T("match.team.them"), 15, Gold, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -12), new Vector2(180, 24), FontStyle.Bold);
-            Text hp = AddText(panel, "HP number", "", 25, Ivory, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -10), new Vector2(180, 30), FontStyle.Bold);
-            Text carton = AddText(panel, "Carton", "", 13, Muted, TextAnchor.MiddleLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -39), new Vector2(250, 22), FontStyle.Normal);
-            RectTransform bar = CreateRect(panel, "HP bar", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 13), new Vector2(-40, 12));
-            Image back = bar.gameObject.AddComponent<Image>();
-            back.color = new Color(0.04f, 0.13f, 0.11f, 1);
-            RectTransform fill = CreateRect(bar, "Fill", new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
-            Image fillImage = fill.gameObject.AddComponent<Image>();
-            fillImage.color = us ? new Color(0.42f, 0.74f, 0.49f) : new Color(0.78f, 0.34f, 0.30f);
-            fillImage.type = Image.Type.Filled;
-            fillImage.fillMethod = Image.FillMethod.Horizontal;
-            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            if (us) { hpUsLabel = hp; cartonUsLabel = carton; hpUsFill = fillImage; }
-            else { hpThemLabel = hp; cartonThemLabel = carton; hpThemFill = fillImage; }
+            // GM: puntaje_panel_nosotros (0,0); cpu = room_width - sprite_w.
+            Vector2 panelPos = us ? new Vector2(0, 0) : new Vector2(0, 0);
+            Vector2 panelSize = new Vector2(300, 351);
+
+            RectTransform panel = CreateRect(root, us ? "Score Us" : "Score Them", anchor, anchor, anchor, panelPos, panelSize);
+            Image bg = panel.gameObject.AddComponent<Image>();
+            bg.raycastTarget = false;
+            bg.preserveAspect = true;
+            Sprite bgSprite = presentation == null ? null : (us ? presentation.ScorePlayerBg : presentation.ScoreCpuBg);
+            if (bgSprite != null) bg.sprite = bgSprite;
+            else bg.color = new Color(0.12f, 0.1f, 0.08f, 0.85f);
+
+            Sprite squareSprite = presentation == null ? null : (us ? presentation.ScorePlayerSquare : presentation.ScoreCpuSquare);
+            Vector2 squareSize = new Vector2(200, 197);
+            // GM: square centered on panel with ±20 x bias.
+            float squareBiasX = us ? -10f : 10f;
+            RectTransform square = CreateRect(panel, "Score square", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(squareBiasX, 0), squareSize);
+            Image squareImg = square.gameObject.AddComponent<Image>();
+            squareImg.raycastTarget = false;
+            squareImg.preserveAspect = true;
+            if (squareSprite != null) squareImg.sprite = squareSprite;
+            else squareImg.color = us ? new Color(0.25f, 0.45f, 0.85f) : new Color(0.9f, 0.45f, 0.15f);
+
+            Sprite layerSprite = presentation == null ? null : (us ? presentation.ScorePlayerLayer : presentation.ScoreCpuLayer);
+            if (layerSprite != null)
+            {
+                RectTransform layer = CreateRect(panel, "Score layer", new Vector2(0, 0), new Vector2(1, 1),
+                    new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                Stretch(layer);
+                Image layerImg = layer.gameObject.AddComponent<Image>();
+                layerImg.sprite = layerSprite;
+                layerImg.raycastTarget = false;
+                layerImg.preserveAspect = true;
+            }
+
+            Text hp = AddText(square, "HP number", "40", 72, Color.black, TextAnchor.MiddleCenter,
+                new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero, FontStyle.Bold);
+            hp.resizeTextForBestFit = true;
+            hp.resizeTextMinSize = 28;
+            hp.resizeTextMaxSize = 78;
+            if (us) hpUsLabel = hp;
+            else hpThemLabel = hp;
         }
 
-        private void BuildSeatPanel(RectTransform root, SeatId id, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        private void BuildPlayableTable(RectTransform root)
         {
-            SeatState seat = simulation.State.GetSeat(id);
-            RectTransform panel = CreatePanel(root, "Seat " + seat.DisplayName, anchor, anchor, pivot, position, size, Panel);
-            Color accent = seat.Team == TeamId.Us ? Gold : Red;
-            CreatePanel(panel, "Seat accent", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 4), accent);
-            AddText(panel, "Seat name", seat.DisplayName.ToUpperInvariant(), 14, Ivory, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(size.x - 24, 22), FontStyle.Bold);
+            // Mesa jugable = 3×3 lógica (Create_0 spacing 500 alrededor de mesa_x/y).
+            // La rejilla dibujada (≈7×5) y esquinas azul/naranja viven en bg_table_*.
+            float mesaYFromCenter = 540f - (1080f * MesaYNorm);
+            float spacing = MesaSpacingGm * GmScale;
+            float gridSize = spacing * 2f + 140f;
 
-            RectTransform portraitRect = CreateRect(panel, "Portrait", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(size.x - 40, size.y - 100));
-            Image portrait = portraitRect.gameObject.AddComponent<Image>();
+            tableGrid = CreateRect(root, "Playable 3x3", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), new Vector2(0, mesaYFromCenter), new Vector2(gridSize, gridSize));
+
+            for (int fila = -1; fila <= 1; fila++)
+            {
+                for (int col = -1; col <= 1; col++)
+                {
+                    int index = (fila + 1) * 3 + (col + 1);
+                    float x = col * spacing;
+                    float y = -fila * spacing; // GM y↓; Unity UI y↑
+                    RectTransform slot = CreateRect(tableGrid, "Slot " + index,
+                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        new Vector2(x, y), new Vector2(140, 140));
+                    // Sin fondo verde: la casilla dibujada está en el sprite de mesa.
+                    tableSlots[index] = slot;
+                }
+            }
+        }
+
+        private void BuildSeatPortrait(RectTransform root, SeatId id, Vector2 anchor, Vector2 pivot,
+            Vector2 position, Vector2 size)
+        {
+            RectTransform panel = CreateRect(root, "Seat " + id, anchor, anchor, pivot, position, size);
+            Image portrait = panel.gameObject.AddComponent<Image>();
             portrait.preserveAspect = true;
             portrait.raycastTarget = false;
             CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(id) : null;
             if (artSet != null && artSet.Panel != null) portrait.sprite = artSet.Panel;
             else portrait.color = Ivory;
+            seats[(int)id] = new SeatWidgets { Portrait = portrait, Seat = id };
+        }
 
-            Text count = AddText(panel, "Seat count", "", 12, Muted, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(size.x - 24, 20), FontStyle.Normal);
-            Text hold = AddText(panel, "Seat hold", "", 11, Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(size.x - 20, 18), FontStyle.Bold);
-            RectTransform backs = CreateRect(panel, "Card backs", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(size.x - 24, 28));
-            HorizontalLayoutGroup layout = backs.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 5;
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.childControlWidth = layout.childControlHeight = false;
-            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-            seats[(int)id] = new SeatWidgets { Count = count, Hold = hold, Backs = backs, Portrait = portrait, Seat = id };
+        private void BuildPowerupSlots(RectTransform root)
+        {
+            // GM: powerup_slot_x=42, w=255, gap=22 → ×0.5; bajo el compañero a la izquierda.
+            float slotW = 128f;
+            float slotH = 124f;
+            float gap = 11f;
+            float startX = 21f;
+            float y = 180f;
+
+            for (int i = 0; i < 2; i++)
+            {
+                float x = startX + i * (slotW + gap);
+                RectTransform slot = CreateRect(root, "Powerup " + i, new Vector2(0, 0), new Vector2(0, 0),
+                    new Vector2(0, 0), new Vector2(x, y), new Vector2(slotW, slotH));
+                Image bg = slot.gameObject.AddComponent<Image>();
+                bg.raycastTarget = false;
+                bg.preserveAspect = true;
+                if (presentation != null && presentation.PowerupSlotBg != null)
+                    bg.sprite = presentation.PowerupSlotBg;
+                else
+                    bg.color = new Color(0.08f, 0.1f, 0.12f, 0.9f);
+
+                if (i == 0 && presentation != null && presentation.PowerupItemSample != null)
+                {
+                    RectTransform icon = CreateRect(slot, "Item", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88, 88));
+                    Image iconImg = icon.gameObject.AddComponent<Image>();
+                    iconImg.sprite = presentation.PowerupItemSample;
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                }
+
+                if (presentation != null && presentation.PowerupSlotFrame != null)
+                {
+                    RectTransform frame = CreateRect(slot, "Frame", new Vector2(0, 0), new Vector2(1, 1),
+                        new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                    Stretch(frame);
+                    Image frameImg = frame.gameObject.AddComponent<Image>();
+                    frameImg.sprite = presentation.PowerupSlotFrame;
+                    frameImg.preserveAspect = true;
+                    frameImg.raycastTarget = false;
+                }
+            }
         }
 
         private void RefreshUI()
         {
             if (simulation == null || hpUsLabel == null) return;
             MatchState state = simulation.State;
-            MatchInputMode mode = CurrentMode();
 
-            hpUsLabel.text = state.GetHp(TeamId.Us) + " / " + state.MaxHp;
-            hpThemLabel.text = state.GetHp(TeamId.Them) + " / " + state.MaxHp;
-            cartonUsLabel.text = I18nStub.Tf("match.carton", state.GetCarton(TeamId.Us).Count);
-            cartonThemLabel.text = I18nStub.Tf("match.carton", state.GetCarton(TeamId.Them).Count);
-            hpUsFill.fillAmount = (float)state.GetHp(TeamId.Us) / state.MaxHp;
-            hpThemFill.fillAmount = (float)state.GetHp(TeamId.Them) / state.MaxHp;
-            roundLabel.text = I18nStub.Tf("match.round", state.RoundNumber, state.HandIndex + 1);
-            string current = state.MatchOver ? "PARTIDA TERMINADA" : state.GetSeat(state.CurrentSeat).DisplayName.ToUpperInvariant();
-            turnLabel.text = "MAZO " + state.Deck.Count + "   ·   " + I18nStub.Tf("match.turn", current);
-            modeLabel.text = mode.ToString();
-            feedbackLabel.text = feedback;
-            tableCountLabel.text = state.Table.Count + (state.Table.Count == 1 ? " carta" : " cartas");
+            hpUsLabel.text = state.GetHp(TeamId.Us).ToString();
+            hpThemLabel.text = state.GetHp(TeamId.Them).ToString();
+            if (feedbackLabel != null) feedbackLabel.text = feedback;
             if (pauseOverlay != null) pauseOverlay.SetActive(paused);
             if (historyPanelRoot != null)
                 historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
@@ -527,7 +584,7 @@ namespace Malandro.Presentation
             RefreshHistory();
             RefreshSeats();
             RefreshTable();
-            RefreshHand(mode);
+            RefreshHand(CurrentMode());
         }
 
         private void OnHistoryTogglePressed()
@@ -566,34 +623,11 @@ namespace Malandro.Presentation
             {
                 SeatState seat = state.Seats[i];
                 SeatWidgets widget = seats[i];
-                if (widget == null) continue;
-                widget.Count.text = seat.Hand.Count + (seat.Hand.Count == 1 ? " carta" : " cartas");
-                widget.Hold.text = state.CurrentSeat == seat.Id
-                    ? "JUGANDO"
-                    : (seat.Hold.Card != null
-                        ? (seat.Hold.Card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"))
-                        : "");
-
-                if (widget.Portrait != null && presentation != null)
-                {
-                    CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
-                    if (artSet != null)
-                    {
-                        bool hold = seat.Hold.Card != null;
-                        widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
-                    }
-                }
-
-                ClearChildren(widget.Backs);
-                for (int j = 0; j < Mathf.Min(seat.Hand.Count, 6); j++)
-                {
-                    RectTransform rect = CreateRect(widget.Backs, "Back " + j, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(28, 28));
-                    Image image = rect.gameObject.AddComponent<Image>();
-                    image.sprite = art != null ? art.CardBack : null;
-                    image.preserveAspect = true;
-                    image.raycastTarget = false;
-                    if (image.sprite == null) image.color = Gold;
-                }
+                if (widget == null || widget.Portrait == null || presentation == null) continue;
+                CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
+                if (artSet == null) continue;
+                bool hold = seat.Hold.Card != null;
+                widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
             }
         }
 
@@ -602,6 +636,7 @@ namespace Malandro.Presentation
             for (int i = 0; i < tableSlots.Length; i++)
             {
                 RectTransform slot = tableSlots[i];
+                if (slot == null) continue;
                 for (int c = slot.childCount - 1; c >= 0; c--)
                     Destroy(slot.GetChild(c).gameObject);
             }
@@ -621,7 +656,10 @@ namespace Malandro.Presentation
                 int slotIndex = card.GridIndex.HasValue ? card.GridIndex.Value : (i % CaptureRules.TableSlotCount);
                 if (slotIndex < 0 || slotIndex >= tableSlots.Length) slotIndex = i % CaptureRules.TableSlotCount;
                 RectTransform slot = tableSlots[slotIndex];
-                RectTransform rect = CreateRect(slot, "Table card " + card.ShortName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 100));
+                if (slot == null) continue;
+                RectTransform rect = CreateRect(slot, "Table card " + card.ShortName,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(120, 120));
                 Image image = rect.gameObject.AddComponent<Image>();
                 image.sprite = art != null ? art.GetFace(card) : null;
                 image.preserveAspect = true;
@@ -642,20 +680,31 @@ namespace Malandro.Presentation
             MatchState state = simulation.State;
             SeatState player = state.GetSeat(SeatId.Player);
             bool interactive = InputGate.AllowsCardPlay(mode);
-            float yOffset = interactive ? 0f : -18f;
+            int count = player.Hand.Count;
+            if (count == 0) return;
 
-            for (int i = 0; i < player.Hand.Count; i++)
+            // Abanico: solape + leve arco (GM spacing ~ mano_spacing + abs(offset)*20).
+            float cardSize = 130f;
+            float spacing = 78f;
+            float startX = -((count - 1) * spacing) * 0.5f;
+
+            for (int i = 0; i < count; i++)
             {
                 Card card = player.Hand[i];
                 bool charging = pressCardId.HasValue && pressCardId.Value == card.Id;
-                GameObject go = new GameObject("Card " + card.ShortName, typeof(RectTransform), typeof(Image), typeof(LayoutElement), typeof(CardHandTag));
+                float offset = i - (count - 1) * 0.5f;
+                float x = startX + i * spacing;
+                float y = Mathf.Abs(offset) * 10f + (charging ? 22f : 0f) + (interactive ? 0f : -12f);
+                float angle = offset * -6f;
+
+                GameObject go = new GameObject("Card " + card.ShortName, typeof(RectTransform), typeof(Image), typeof(CardHandTag));
                 go.transform.SetParent(handContent, false);
                 RectTransform rect = go.GetComponent<RectTransform>();
-                rect.sizeDelta = new Vector2(118, 118);
-                rect.anchoredPosition = new Vector2(0, yOffset + (charging ? 16f : 0f));
-                LayoutElement element = go.GetComponent<LayoutElement>();
-                element.preferredWidth = 118;
-                element.preferredHeight = 118;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.sizeDelta = new Vector2(cardSize, cardSize);
+                rect.anchoredPosition = new Vector2(x, y);
+                rect.localRotation = Quaternion.Euler(0, 0, angle);
+
                 Image image = go.GetComponent<Image>();
                 image.sprite = art != null ? art.GetFace(card) : null;
                 image.preserveAspect = true;
@@ -674,8 +723,12 @@ namespace Malandro.Presentation
 
                 if (card.InHold)
                 {
-                    CreatePanel(rect, "Hold stripe", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 30), new Color(0.04f, 0.12f, 0.10f, 0.9f));
-                    Text badge = AddText(rect, "Hold badge", card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"), 10, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 10), new Vector2(100, 20), FontStyle.Bold);
+                    CreatePanel(rect, "Hold stripe", new Vector2(0, 0), new Vector2(1, 0),
+                        new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 28), new Color(0.04f, 0.12f, 0.10f, 0.9f));
+                    Text badge = AddText(rect, "Hold badge",
+                        card.HoldReady ? I18nStub.T("match.hold_ready") : I18nStub.T("match.hold"),
+                        10, Gold, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, 0),
+                        new Vector2(0, 10), new Vector2(100, 20), FontStyle.Bold);
                     badge.raycastTarget = false;
                 }
             }
