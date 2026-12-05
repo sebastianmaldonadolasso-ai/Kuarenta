@@ -339,7 +339,8 @@ namespace Malandro.Presentation
 
             fx = gameObject.GetComponent<MatchFxOverlay>();
             if (fx == null) fx = gameObject.AddComponent<MatchFxOverlay>();
-            fx.Build(canvasRoot, uiFont);
+            fx.Build(canvasRoot, uiFont, layout);
+            fx.ApplySettings(layout);
 
             float cardSize = CardSpriteGm * GmScale;
             RectTransform flightRoot = ui.FlightLayerRoot != null ? ui.FlightLayerRoot : canvasRoot;
@@ -2026,13 +2027,14 @@ namespace Malandro.Presentation
         private void QueueKnockdownFx(SeatId seat, bool fromHold)
         {
             if (presentation == null || fx == null) return;
-            Sprite portrait = presentation.GetBannerPortrait(seat);
-            string title = fromHold ? "¡SUPERCAÍDA!" : "¡CAÍDA!";
+            // Retrato = personaje que hizo la jugada (character_id GM / asiento).
+            string characterId = presentation.GetCharacterId(seat);
+            Sprite portrait = presentation.ResolveKnockdownBanner(characterId, seat);
             pendingFx.Enqueue(() =>
             {
                 resolving = true;
-                if (sfx != null) sfx.PlayBanner();
-                fx.PlayKnockdown(presentation, fromHold, portrait, title, OnFxFinished);
+                // SFX de banner lo dispara el overlay al iniciar la fase Banner (solo HOLD).
+                fx.PlayKnockdown(presentation, fromHold, portrait, OnFxFinished);
             });
         }
 
