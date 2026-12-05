@@ -31,9 +31,10 @@ MonoBehaviour:
   TablePlaceMode: 0
   TableJitterEnabled: 1
   TableJitterOffsetGm: 8
-  TablePlaceAngleDeg: 12.5
+  TablePlaceAngleDeg: 8
   TablePlaceMarginGm: 24
-  TablePlaceAttempts: 10
+  TablePlaceAttempts: 48
+  TableMaxOverlapFraction: 0.3
   TableJitterSeed: 0
   HoldPreviewSpeed: 0.9
   HoldPreviewLoopStart: 6

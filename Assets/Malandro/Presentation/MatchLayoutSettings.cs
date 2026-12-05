@@ -39,12 +39,15 @@ namespace Malandro.Presentation
         public bool TableJitterEnabled = true;
         [Tooltip("Solo modo SlotWithJitter (GM ±8 room px → ×GmScale en vista).")]
         public float TableJitterOffsetGm = 8f;
-        [Tooltip("Ángulo máximo al azar (±). Recomendado 10–15°.")]
-        public float TablePlaceAngleDeg = 12.5f;
+        [Tooltip("Ángulo máximo al azar (±). Un poco más bajo reduce apilados ilegibles.")]
+        public float TablePlaceAngleDeg = 8f;
         [Tooltip("Margen extra (GM) más allá de la media-carta para no salir del recuadro.")]
         public float TablePlaceMarginGm = 24f;
-        [Tooltip("Candidatos al elegir posición libre (elige el más separado del resto).")]
-        public int TablePlaceAttempts = 10;
+        [Tooltip("Candidatos FreeInBox (estratificado + random). Más = mejor reparto.")]
+        public int TablePlaceAttempts = 48;
+        [Tooltip("Máx. fracción de área cubierta por otras cartas (0.30 ≈ ≥70% visible).")]
+        [Range(0f, 0.9f)]
+        public float TableMaxOverlapFraction = 0.30f;
         [Tooltip("0 = no determinista. ≠0 fija la semilla al cargar (tests / replay).")]
         public int TableJitterSeed = 0;
 

@@ -130,5 +130,63 @@ namespace Malandro.Tests
         {
             Assert.That((int)TableCardPlaceMode.FreeInBox, Is.EqualTo(0));
         }
+
+        [Test]
+        public void AxisAlignedOverlap_FullStack_IsOne()
+        {
+            float f = TableCardJitterRng.AxisAlignedOverlapFraction(0f, 0f, 0f, 0f, 100f);
+            Assert.That(f, Is.EqualTo(1f).Within(0.001f));
+        }
+
+        [Test]
+        public void AxisAlignedOverlap_FarApart_IsZero()
+        {
+            float f = TableCardJitterRng.AxisAlignedOverlapFraction(0f, 0f, 500f, 0f, 100f);
+            Assert.That(f, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void FreeInBox_EightCards_RespectMaxOverlapWhenSpaceAllows()
+        {
+            // Caja grande: 8 cartas de 80px con límite 0.30 deben caber sin cubrir >30%.
+            float cardSize = 80f;
+            float halfW = 320f;
+            float halfH = 320f;
+            float maxOverlap = 0.30f;
+            TableCardJitterRng rng = new TableCardJitterRng(20261205);
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>();
+            for (int i = 0; i < 8; i++)
+            {
+                TableCardVisualPose p = rng.ChooseFreeInBox(
+                    halfW, halfH, 8f, 64, occupied, i + 1, true, cardSize, maxOverlap);
+                Assert.That(TableCardJitterRng.IsInsideBox(p.LocalX, p.LocalY, halfW, halfH));
+                occupied.Add(p);
+            }
+
+            Assert.That(
+                TableCardJitterRng.AllCardsRespectOverlapLimit(occupied, cardSize, maxOverlap),
+                Is.True,
+                "Con espacio suficiente ninguna carta debe quedar cubierta >30%");
+        }
+
+        [Test]
+        public void FreeInBox_WhenCrowded_PicksLeastOverlap()
+        {
+            // Caja minúscula: no hay espacio sin solapar; el algoritmo debe elegir el menor solape.
+            float cardSize = 100f;
+            TableCardJitterRng rng = new TableCardJitterRng(11);
+            List<TableCardVisualPose> occupied = new List<TableCardVisualPose>
+            {
+                new TableCardVisualPose { LocalX = 0f, LocalY = 0f, AngleDeg = 0f, ArrivalOrder = 1 }
+            };
+            TableCardVisualPose next = rng.ChooseFreeInBox(
+                40f, 40f, 5f, 40, occupied, 2, true, cardSize, 0.30f);
+            float covered = TableCardJitterRng.CoveredFractionByOccupied(
+                next.LocalX, next.LocalY, cardSize, occupied);
+            // En caja 80×80 con cartas 100px el solape es inevitable, pero no debe ser peor que apilar en (0,0).
+            float stacked = TableCardJitterRng.AxisAlignedOverlapFraction(0f, 0f, 0f, 0f, cardSize);
+            Assert.That(covered, Is.LessThanOrEqualTo(stacked + 0.001f));
+            Assert.That(covered, Is.GreaterThan(0f));
+        }
     }
 }
