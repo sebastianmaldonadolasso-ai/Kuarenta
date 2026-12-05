@@ -16,6 +16,7 @@ MonoBehaviour:
   CursorLeftClick: {fileID: 21300000, guid: 1343200a869998f4faed172abff13dd8, type: 3}
   CursorLeftHold: {fileID: 21300000, guid: 6dc7d4a77e117904da7cbe605f32ad1c, type: 3}
   CursorRightClick: {fileID: 21300000, guid: 6fe2b5209707132439908e55741cb675, type: 3}
+  CursorMiddleClick: {fileID: 21300000, guid: e50ffe3e91773d04c9ee9473ba0e0c4e, type: 3}
   FloorBackgrounds:
   - {fileID: 21300000, guid: 2d71d61de81cc27448b09e4589113b68, type: 3}
   - {fileID: 21300000, guid: d65335292992d964d877c83867e574b1, type: 3}

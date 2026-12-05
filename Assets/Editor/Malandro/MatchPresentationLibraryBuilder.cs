@@ -28,6 +28,7 @@ namespace Malandro.Editor
             library.CursorLeftClick = LoadSprite("Assets/Art/UI/Cursor/left_click.png");
             library.CursorLeftHold = LoadSprite("Assets/Art/UI/Cursor/left_hold.png");
             library.CursorRightClick = LoadSprite("Assets/Art/UI/Cursor/right_click.png");
+            library.CursorMiddleClick = LoadSprite("Assets/Art/UI/Cursor/middle_click.png");
 
             library.FloorBackgrounds = LoadSpritesInFolder("Assets/Art/Backgrounds/Partida/Floor");
             library.TableOverlays = LoadSpritesInFolder("Assets/Art/Backgrounds/Partida/Table");

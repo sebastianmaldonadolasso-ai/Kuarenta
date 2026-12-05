@@ -19,6 +19,7 @@ namespace Malandro.Presentation
         public Sprite CursorLeftClick;
         public Sprite CursorLeftHold;
         public Sprite CursorRightClick;
+        public Sprite CursorMiddleClick;
 
         [Header("Arena")]
         public Sprite[] FloorBackgrounds;
