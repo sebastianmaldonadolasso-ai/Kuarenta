@@ -19,6 +19,9 @@ namespace Malandro.Core
         public const float DefaultFrameWidthCanvas = 268f;
         public const float DefaultFrameHeightCanvas = 266f;
 
+        /// <summary>El contador numérico sobre el montón no se muestra (Randi).</summary>
+        public const bool DefaultShowCountLabel = false;
+
         /// <summary>
         /// Offset canvas del dorso <paramref name="indexFromBottom"/> (0 = fondo).
         /// Nosotros: izquierda-arriba (−x, +y). Rivales: derecha-arriba (+x, +y).

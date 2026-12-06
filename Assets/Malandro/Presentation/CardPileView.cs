@@ -10,9 +10,6 @@ namespace Malandro.Presentation
     /// </summary>
     public sealed class CardPileView : MonoBehaviour
     {
-        /// <summary>Contrato: el número sobre el montón no se muestra.</summary>
-        public const bool DefaultShowCountLabel = false;
-
         public RectTransform Root;
         public Image Frame;
         public RectTransform LandingAnchor;
@@ -21,7 +18,7 @@ namespace Malandro.Presentation
         public Text CountLabel;
 
         [Tooltip("Si false (default), el Count no se muestra ni se actualiza en pantalla.")]
-        public bool ShowCountLabel = DefaultShowCountLabel;
+        public bool ShowCountLabel = CardPileMath.DefaultShowCountLabel;
 
         [Tooltip("Si true, offsets de apilado van a la izquierda (nosotros).")]
         public bool UsTeam = true;
