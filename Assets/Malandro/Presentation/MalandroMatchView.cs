@@ -93,7 +93,11 @@ namespace Malandro.Presentation
 
         private MatchSimulation simulation;
         private CardArtLibrary art;
+        private DeckArtCatalog deckArt;
         private MatchPresentationLibrary presentation;
+        private CardPileView pileUs;
+        private CardPileView pileThem;
+        private Sprite activeCardBack;
         private MatchSfxPlayer sfx;
         private MatchFxOverlay fx;
         private Font uiFont;
@@ -223,7 +227,9 @@ namespace Malandro.Presentation
             SettingsStore.Load();
             CacheLayoutFromSettings();
             art = Resources.Load<CardArtLibrary>("Malandro/CardArtLibrary");
+            deckArt = Resources.Load<DeckArtCatalog>("Malandro/DeckArtCatalog");
             presentation = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
+            activeCardBack = ResolveActiveCardBack();
             uiFont = presentation != null ? presentation.HudFont : null;
             if (uiFont == null)
                 uiFont = Resources.Load<Font>("Malandro/Bangers-Custom");
@@ -375,6 +381,8 @@ namespace Malandro.Presentation
             hpThemLabel = ui.HpThemLabel;
             cartonUsAnchor = ui.CartonUsAnchor;
             cartonThemAnchor = ui.CartonThemAnchor;
+            pileUs = ui.PileUs;
+            pileThem = ui.PileThem;
             tableGrid = ui.TableGrid;
             tableSlots = ui.TableSlots;
             handContent = ui.HandContent;
@@ -449,6 +457,8 @@ namespace Malandro.Presentation
             float cardSize = CardSpriteGm * GmScale;
             RectTransform flightRoot = ui.FlightLayerRoot != null ? ui.FlightLayerRoot : canvasRoot;
             flightLayer = new CardFlightLayer(flightRoot, cardSize, HandShadowOffset, reuseParentAsRoot: ui.FlightLayerRoot != null);
+            flightLayer.SetDefaultBack(activeCardBack);
+            ConfigurePiles();
             if (pauseOverlay != null) pauseOverlay.SetActive(false);
             if (historyPanelRoot != null)
                 historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
@@ -1117,8 +1127,40 @@ namespace Malandro.Presentation
 
             RefreshHistory();
             RefreshSeats();
+            RefreshPiles();
             RefreshTable();
             RefreshHand(CurrentMode());
+        }
+
+        private Sprite ResolveActiveCardBack()
+        {
+            string deckId = art != null ? art.DeckId : "aurora";
+            if (deckArt != null)
+            {
+                Sprite fromCatalog = deckArt.ResolveBack(deckArt.ActiveDeckId, null);
+                if (fromCatalog != null) return fromCatalog;
+                fromCatalog = deckArt.ResolveBack(deckId, null);
+                if (fromCatalog != null) return fromCatalog;
+            }
+            return art != null ? art.GetBack() : null;
+        }
+
+        private void ConfigurePiles()
+        {
+            Sprite back = activeCardBack;
+            Sprite frameUs = presentation != null ? presentation.CartonPlayer : null;
+            Sprite frameThem = presentation != null ? presentation.CartonCpu : null;
+            if (pileUs != null) pileUs.Configure(layout, back, frameUs, true);
+            if (pileThem != null) pileThem.Configure(layout, back, frameThem, false);
+        }
+
+        private void RefreshPiles()
+        {
+            if (simulation == null) return;
+            int us = simulation.State.GetCarton(TeamId.Us).Count;
+            int them = simulation.State.GetCarton(TeamId.Them).Count;
+            if (pileUs != null) pileUs.SetCount(us);
+            if (pileThem != null) pileThem.SetCount(them);
         }
 
         private void OnHistoryTogglePressed()
@@ -1875,9 +1917,34 @@ namespace Malandro.Presentation
 
         private Vector2 CartonCanvas(TeamId team)
         {
+            CardPileView pile = team == TeamId.Us ? pileUs : pileThem;
+            if (pile != null)
+            {
+                RectTransform land = pile.LandingAnchor != null ? pile.LandingAnchor
+                    : (pile.StackRoot != null ? pile.StackRoot : pile.Root);
+                if (land != null) return AnchoredInRoot(land);
+            }
             RectTransform anchor = team == TeamId.Us ? cartonUsAnchor : cartonThemAnchor;
             if (anchor != null) return AnchoredInRoot(anchor);
-            return team == TeamId.Us ? new Vector2(-700f, 350f) : new Vector2(700f, 350f);
+            float xNorm = layout != null
+                ? (team == TeamId.Us ? layout.PileUsXNorm : layout.PileThemXNorm)
+                : (team == TeamId.Us ? 0.241f : 0.760f);
+            float yNorm = layout != null
+                ? (team == TeamId.Us ? layout.PileUsYNorm : layout.PileThemYNorm)
+                : 0.154f;
+            float cx, cy;
+            CardPileMath.CanvasCenterFromGmNorm(xNorm, yNorm, out cx, out cy);
+            return new Vector2(cx, cy);
+        }
+
+        private Vector2 PileStackOffset(TeamId team, int indexFromBottom)
+        {
+            float gm = layout != null ? layout.GmScale : GmScale;
+            float stepX = (layout != null ? layout.PileStepXGm : CardPileMath.DefaultStepXGm) * gm;
+            float stepY = (layout != null ? layout.PileStepYGm : CardPileMath.DefaultStepYGm) * gm;
+            float ox, oy;
+            CardPileMath.StackOffsetCanvas(team == TeamId.Us, indexFromBottom, stepX, stepY, out ox, out oy);
+            return new Vector2(ox, oy);
         }
 
         private bool TryBeginCardMotion(Dictionary<Guid, CardPose> before, List<MatchEvent> events, SeatId actor)
@@ -2316,28 +2383,36 @@ namespace Malandro.Presentation
             flyPackToCarton = () =>
             {
                 // Sin SFX aquí: solo en llegadas a paradas de mesa.
+                // Vuelo al montón del equipo con giro cara→dorso (GM capture_flip).
                 int pending = pack.Count;
                 if (pending == 0)
                 {
                     hiddenFromHand.Clear();
                     hiddenFromTable.Clear();
                     if (flightLayer != null) flightLayer.DestroyAll();
+                    RefreshPiles();
                     FinishMotion();
                     return;
                 }
+
+                float flipDur = layout != null ? layout.CaptureFlipDurationSec : CardFlipMath.DefaultDurationSec;
+                int baseCount = Math.Max(0, simulation.State.GetCarton(team).Count - pack.Count);
                 for (int i = 0; i < pack.Count; i++)
                 {
                     CardFlightLayer.Flight f = pack[i];
                     f.FollowLead = false;
                     f.Lead = null;
                     int idx = i;
-                    flightLayer.Retarget(f, cartonDest + new Vector2(idx * 6f, -idx * 4f), () =>
+                    flightLayer.BeginFlipToBack(f, flipDur, activeCardBack);
+                    Vector2 dest = cartonDest + PileStackOffset(team, baseCount + idx);
+                    flightLayer.Retarget(f, dest, () =>
                     {
                         pending--;
                         if (pending > 0) return;
                         hiddenFromHand.Clear();
                         hiddenFromTable.Clear();
                         flightLayer.DestroyAll();
+                        RefreshPiles();
                         FinishMotion();
                     });
                 }

@@ -20,8 +20,13 @@ namespace Malandro.Presentation
         [Header("Scores")]
         public Text HpUsLabel;
         public Text HpThemLabel;
+        [Tooltip("Legacy: ancla bajo Score. Preferir Pile Us/Them.")]
         public RectTransform CartonUsAnchor;
         public RectTransform CartonThemAnchor;
+
+        [Header("Montones de cartas recolectadas (editables)")]
+        public CardPileView PileUs;
+        public CardPileView PileThem;
 
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
         public Image PartnerPortrait;

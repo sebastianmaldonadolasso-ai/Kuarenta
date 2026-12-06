@@ -146,6 +146,34 @@ namespace Malandro.Presentation
         [Tooltip("Si resolving/pausa de presentación supera este tiempo, se libera con warning (0 = off).")]
         public float ResolvingWatchdogSeconds = 20f;
 
+        [Header("Montones / cartón (GM obj_bk_mesa carton)")]
+        [Tooltip("Norma X del montón nosotros (GM carton_nosotros_x / room_width = 0.241).")]
+        public float PileUsXNorm = 0.241f;
+        [Tooltip("Norma Y del montón nosotros (GM 0.154).")]
+        public float PileUsYNorm = 0.154f;
+        [Tooltip("Norma X del montón rivales (GM 0.760).")]
+        public float PileThemXNorm = 0.760f;
+        [Tooltip("Norma Y del montón rivales (GM 0.154).")]
+        public float PileThemYNorm = 0.154f;
+        [Tooltip("Offset apilado X en px GM (0.8). ×GmScale en canvas.")]
+        public float PileStepXGm = 0.8f;
+        [Tooltip("Offset apilado Y en px GM (1.0).")]
+        public float PileStepYGm = 1.0f;
+        [Tooltip("Escala base del dorso en montón (GM 0.9).")]
+        public float PileScaleBase = 0.9f;
+        [Tooltip("Incremento de escala por carta bajo el tope (GM 0.01).")]
+        public float PileScaleStep = 0.01f;
+        [Tooltip("Ángulo mínimo |°| de cartas bajo el tope (GM 2).")]
+        public float PileAngleMinDeg = 2f;
+        [Tooltip("Ángulo máximo |°| (GM 7).")]
+        public float PileAngleMaxDeg = 7f;
+        [Tooltip("Duración giro cara→dorso en vuelo al montón (GM 22/60 s).")]
+        public float CaptureFlipDurationSec = 22f / 60f;
+        [Tooltip("Squash mínimo del giro (GM 0.07).")]
+        public float CaptureFlipMinSquash = 0.07f;
+        [Tooltip("Tamaño del marco/montón en canvas (ancho×alto).")]
+        public Vector2 PileFrameSize = new Vector2(160f, 200f);
+
         [Header("Retratos / tint de turno")]
         [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]
         public float PortraitDimFactor = 0.5f;

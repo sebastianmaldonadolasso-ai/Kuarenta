@@ -1,18 +1,20 @@
 using System;
 using System.Collections.Generic;
+using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Capa UI de cartas en vuelo (mano→mesa, hold, captura→cartón).
+    /// Capa UI de cartas en vuelo (mano→mesa, hold, captura→montón con giro 3D).
     /// </summary>
     public sealed class CardFlightLayer
     {
         public sealed class Flight
         {
             public RectTransform Rect;
+            public TwoFaceCardVisual TwoFace;
             public Image Face;
             public Image Shadow;
             public Vector2 Pos;
@@ -28,16 +30,18 @@ namespace Malandro.Presentation
             public bool FollowLead;
             public Flight Lead;
             public Vector2 FollowOffset;
+            public bool FlipActive;
+            public float FlipT;
+            public float FlipDurationSec = CardFlipMath.DefaultDurationSec;
+            public float UniformScale = 1f;
         }
 
         private readonly RectTransform root;
         private readonly List<Flight> flights = new List<Flight>();
         private readonly Vector2 shadowOffset;
         private readonly float cardSize;
+        private Sprite defaultBack;
 
-        /// <param name="reuseParentAsRoot">
-        /// Debe ser true con el <c>Card flights</c> del prefab. Ya no se crea el contenedor en Play.
-        /// </param>
         public CardFlightLayer(RectTransform parent, float cardSize, Vector2 shadowOffset, bool reuseParentAsRoot = false)
         {
             this.cardSize = cardSize;
@@ -55,7 +59,6 @@ namespace Malandro.Presentation
                 return;
             }
 
-            // Migración: si el padre aún no es el contenedor, busca hijo serializado (no lo crea).
             Transform existing = parent.Find("Card flights");
             if (existing != null)
             {
@@ -70,6 +73,11 @@ namespace Malandro.Presentation
         public RectTransform Root { get { return root; } }
         public bool Busy { get { return flights.Count > 0; } }
         public int ActiveCount { get { return flights.Count; } }
+
+        public void SetDefaultBack(Sprite back)
+        {
+            defaultBack = back;
+        }
 
         public void Clear()
         {
@@ -130,6 +138,22 @@ namespace Malandro.Presentation
             flight.OnArrive = onArrive;
         }
 
+        /// <summary>Inicia giro cara→dorso durante el vuelo (paridad GM capture_flip).</summary>
+        public void BeginFlipToBack(Flight flight, float durationSec, Sprite backOverride = null)
+        {
+            if (flight == null) return;
+            flight.FlipActive = true;
+            flight.FlipT = 0f;
+            flight.FlipDurationSec = durationSec > 0f ? durationSec : CardFlipMath.DefaultDurationSec;
+            Sprite back = backOverride != null ? backOverride : defaultBack;
+            if (flight.TwoFace != null)
+            {
+                Sprite front = flight.Face != null ? flight.Face.sprite : null;
+                flight.TwoFace.SetSprites(front, back);
+                flight.TwoFace.SetFlipT(0f);
+            }
+        }
+
         private Flight CreateFlight(Sprite sprite, Vector2 canvasPos, float angle, float startScale = 1f)
         {
             GameObject go = new GameObject("Flight", typeof(RectTransform));
@@ -143,40 +167,21 @@ namespace Malandro.Presentation
             float s = startScale <= 0f ? 1f : startScale;
             rect.localScale = new Vector3(s, s, 1f);
 
-            GameObject shadowGo = new GameObject("Shadow", typeof(RectTransform), typeof(Image));
-            shadowGo.transform.SetParent(rect, false);
-            RectTransform shadowRect = shadowGo.GetComponent<RectTransform>();
-            shadowRect.anchorMin = shadowRect.anchorMax = new Vector2(0.5f, 0.5f);
-            shadowRect.pivot = new Vector2(0.5f, 0.5f);
-            shadowRect.sizeDelta = new Vector2(cardSize, cardSize);
-            shadowRect.anchoredPosition = shadowOffset;
-            Image shadowImg = shadowGo.GetComponent<Image>();
-            shadowImg.sprite = sprite;
-            shadowImg.color = Color.black;
-            shadowImg.preserveAspect = true;
-            shadowImg.raycastTarget = false;
-
-            GameObject faceGo = new GameObject("Face", typeof(RectTransform), typeof(Image));
-            faceGo.transform.SetParent(rect, false);
-            RectTransform faceRect = faceGo.GetComponent<RectTransform>();
-            faceRect.anchorMin = Vector2.zero;
-            faceRect.anchorMax = Vector2.one;
-            faceRect.offsetMin = Vector2.zero;
-            faceRect.offsetMax = Vector2.zero;
-            Image face = faceGo.GetComponent<Image>();
-            face.sprite = sprite;
-            face.preserveAspect = true;
-            face.raycastTarget = false;
+            TwoFaceCardVisual twoFace = TwoFaceCardVisual.EnsureOn(rect, cardSize, shadowOffset);
+            twoFace.SetSprites(sprite, defaultBack);
+            twoFace.SetFlipT(0f);
 
             return new Flight
             {
                 Rect = rect,
-                Face = face,
-                Shadow = shadowImg,
+                TwoFace = twoFace,
+                Face = twoFace.Front,
+                Shadow = twoFace.Shadow,
                 Pos = canvasPos,
                 Angle = angle,
                 Scale = s,
-                TargetScale = 1f
+                TargetScale = 1f,
+                UniformScale = s
             };
         }
 
@@ -197,12 +202,26 @@ namespace Malandro.Presentation
                     f.Arrived = false;
                 }
 
+                if (f.FlipActive && f.FlipT < 1f)
+                {
+                    f.FlipT = CardFlipMath.Advance(f.FlipT, f.FlipDurationSec, deltaTime);
+                    if (f.TwoFace != null)
+                    {
+                        f.TwoFace.MinSquash = CardFlipMath.DefaultMinSquash;
+                        // UniformScale en FlipRoot vía Apply tras fijar scale Y=1
+                        if (f.TwoFace.FlipRoot != null)
+                            f.TwoFace.FlipRoot.localScale = Vector3.one;
+                        f.TwoFace.SetFlipT(f.FlipT);
+                    }
+                }
+
                 if (!f.Arrived)
                 {
                     f.Pos = CardMotionMath.StepToward(f.Pos, f.Target, f.Lerp, deltaTime);
                     f.Angle = CardMotionMath.StepAngle(f.Angle, f.TargetAngle, CardMotionMath.AngleLerpPerFrame, deltaTime);
                     float scaleT = CardMotionMath.FrameLerp(CardMotionMath.AngleLerpPerFrame, deltaTime);
                     f.Scale = Mathf.Lerp(f.Scale, f.TargetScale, scaleT);
+                    f.UniformScale = f.Scale;
                     f.Rect.anchoredPosition = f.Pos;
                     f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
                     f.Rect.localScale = new Vector3(f.Scale, f.Scale, 1f);
@@ -212,10 +231,16 @@ namespace Malandro.Presentation
                         f.Pos = f.Target;
                         f.Angle = f.TargetAngle;
                         f.Scale = f.TargetScale;
+                        f.UniformScale = f.Scale;
                         f.Rect.anchoredPosition = f.Pos;
                         f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
                         f.Rect.localScale = new Vector3(f.Scale, f.Scale, 1f);
                         f.Arrived = true;
+                        if (f.FlipActive && f.TwoFace != null)
+                        {
+                            f.FlipT = 1f;
+                            f.TwoFace.SetFlipT(1f);
+                        }
                         Action cb = f.OnArrive;
                         f.OnArrive = null;
                         if (cb != null) cb();

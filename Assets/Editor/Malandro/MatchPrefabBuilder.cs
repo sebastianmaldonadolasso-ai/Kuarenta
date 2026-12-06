@@ -99,6 +99,30 @@ namespace Malandro.Editor
                 "OK");
         }
 
+        [MenuItem("Malandro/Ensure Card Piles Editable")]
+        public static void EnsureCardPilesEditableMenu()
+        {
+            EnsureCardPilesEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Pile Us / Pile Them creados o cableados en MatchCanvas.\nAjusta posición/marco/stack en Inspector.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureCardPilesEditableBatch</summary>
+        public static void EnsureCardPilesEditableBatch()
+        {
+            try
+            {
+                EnsureCardPilesEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
         [MenuItem("Malandro/Validate Match FX Refs")]
         public static void ValidateMatchFxRefsMenu()
         {
@@ -706,6 +730,7 @@ namespace Malandro.Editor
 
             BuildScore(root, refs, true, font, presentation);
             BuildScore(root, refs, false, font, presentation);
+            BuildOrRefreshPiles(root, refs, presentation, s);
 
             BuildSeatFull(root, refs, SeatId.Partner, presentation);
             BuildSeatFull(root, refs, SeatId.RivalA, presentation);
@@ -903,6 +928,173 @@ namespace Malandro.Editor
                 new Vector2(0f, -40f), new Vector2(40f, 40f));
             if (us) refs.CartonUsAnchor = carton;
             else refs.CartonThemAnchor = carton;
+        }
+
+        public static void EnsureCardPilesEditable()
+        {
+            EnsureDeckArtCatalog();
+            MatchLayoutSettings layout = LoadLayout();
+            MatchPresentationLibrary presentation = AssetDatabase.LoadAssetAtPath<MatchPresentationLibrary>(
+                "Assets/Resources/Malandro/MatchPresentationLibrary.asset");
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                BuildAll();
+                return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null && refs.CanvasRoot != null
+                    ? refs.CanvasRoot
+                    : rootGo.GetComponent<RectTransform>();
+                BuildOrRefreshPiles(root, refs, presentation, layout);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private static MatchLayoutSettings LoadLayout()
+        {
+            MatchLayoutSettings layout = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath);
+            if (layout == null)
+                layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            return layout;
+        }
+
+        private const string DeckArtCatalogPath = "Assets/Resources/Malandro/DeckArtCatalog.asset";
+
+        private static void EnsureDeckArtCatalog()
+        {
+            DeckArtCatalog catalog = AssetDatabase.LoadAssetAtPath<DeckArtCatalog>(DeckArtCatalogPath);
+            CardArtLibrary faces = AssetDatabase.LoadAssetAtPath<CardArtLibrary>(
+                "Assets/Resources/Malandro/CardArtLibrary.asset");
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<DeckArtCatalog>();
+                AssetDatabase.CreateAsset(catalog, DeckArtCatalogPath);
+            }
+
+            catalog.ActiveDeckId = "aurora";
+            catalog.Decks = new[]
+            {
+                new DeckArtEntry
+                {
+                    DeckId = "aurora",
+                    CardBack = faces != null ? faces.CardBack : null,
+                    Faces = faces
+                },
+                new DeckArtEntry
+                {
+                    DeckId = "starter",
+                    CardBack = faces != null ? faces.CardBack : null,
+                    Faces = faces
+                }
+            };
+            if (faces != null && string.IsNullOrEmpty(faces.DeckId))
+                faces.DeckId = "aurora";
+            EditorUtility.SetDirty(catalog);
+            if (faces != null) EditorUtility.SetDirty(faces);
+        }
+
+        private static void BuildOrRefreshPiles(
+            RectTransform root,
+            MatchUiRefs refs,
+            MatchPresentationLibrary presentation,
+            MatchLayoutSettings layout)
+        {
+            if (root == null || refs == null) return;
+            refs.PileUs = EnsureOnePile(root, "Pile Us", true, presentation, layout);
+            refs.PileThem = EnsureOnePile(root, "Pile Them", false, presentation, layout);
+            EditorUtility.SetDirty(refs);
+        }
+
+        private static CardPileView EnsureOnePile(
+            RectTransform root,
+            string name,
+            bool us,
+            MatchPresentationLibrary presentation,
+            MatchLayoutSettings layout)
+        {
+            Transform existing = root.Find(name);
+            RectTransform pileRt;
+            if (existing == null)
+            {
+                float xNorm = layout != null ? (us ? layout.PileUsXNorm : layout.PileThemXNorm) : (us ? 0.241f : 0.760f);
+                float yNorm = layout != null ? (us ? layout.PileUsYNorm : layout.PileThemYNorm) : 0.154f;
+                float cx, cy;
+                CardPileMath.CanvasCenterFromGmNorm(xNorm, yNorm, out cx, out cy);
+                Vector2 size = layout != null ? layout.PileFrameSize : new Vector2(160f, 200f);
+                pileRt = CreateRect(root, name,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(cx, cy), size);
+            }
+            else pileRt = existing as RectTransform;
+
+            CardPileView view = pileRt.GetComponent<CardPileView>();
+            if (view == null) view = pileRt.gameObject.AddComponent<CardPileView>();
+            view.Root = pileRt;
+            view.UsTeam = us;
+
+            Image frame = pileRt.GetComponent<Image>();
+            if (frame == null) frame = pileRt.gameObject.AddComponent<Image>();
+            frame.raycastTarget = false;
+            frame.preserveAspect = true;
+            Sprite frameSp = presentation == null ? null : (us ? presentation.CartonPlayer : presentation.CartonCpu);
+            if (frameSp != null) frame.sprite = frameSp;
+            else frame.color = us
+                ? new Color(0.25f, 0.45f, 0.85f, 0.5f)
+                : new Color(0.9f, 0.45f, 0.15f, 0.5f);
+            view.Frame = frame;
+
+            Transform landT = pileRt.Find("Landing Anchor");
+            RectTransform land;
+            if (landT == null)
+            {
+                land = CreateRect(pileRt, "Landing Anchor",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(40f, 40f));
+            }
+            else land = landT as RectTransform;
+            view.LandingAnchor = land;
+
+            Transform stackT = pileRt.Find("Stack Root");
+            RectTransform stack;
+            if (stackT == null)
+            {
+                stack = CreateRect(pileRt, "Stack Root",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(40f, 40f));
+            }
+            else stack = stackT as RectTransform;
+            view.StackRoot = stack;
+
+            Font bangers = AssetDatabase.LoadAssetAtPath<Font>(CombatUiFontRules.BangersAssetPath);
+            Transform countT = pileRt.Find("Count");
+            Text count;
+            if (countT == null)
+            {
+                count = AddText(pileRt, "Count", "0", 36, Color.white, TextAnchor.LowerCenter, bangers,
+                    new Vector2(0f, 0f), new Vector2(1f, 0.25f), Vector2.zero, Vector2.zero);
+            }
+            else
+            {
+                count = countT.GetComponent<Text>();
+                if (count != null && bangers != null) count.font = bangers;
+            }
+            view.CountLabel = count;
+
+            EditorUtility.SetDirty(view);
+            return view;
         }
 
         private static void BuildSeatFull(RectTransform root, MatchUiRefs refs, SeatId seat, MatchPresentationLibrary presentation)
