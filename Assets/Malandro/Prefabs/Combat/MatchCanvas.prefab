@@ -3722,9 +3722,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001001002}
-  - {fileID: 7101001001001001003}
-  - {fileID: 7101001001001001004}
+  - component: {fileID: 7101001001001001002}
+  - component: {fileID: 7101001001001001003}
+  - component: {fileID: 7101001001001001004}
   m_Layer: 0
   m_Name: Seat Partner Back
   m_TagString: Untagged
@@ -3797,9 +3797,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001001012}
-  - {fileID: 7101001001001001013}
-  - {fileID: 7101001001001001014}
+  - component: {fileID: 7101001001001001012}
+  - component: {fileID: 7101001001001001013}
+  - component: {fileID: 7101001001001001014}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -3872,9 +3872,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001001022}
-  - {fileID: 7101001001001001023}
-  - {fileID: 7101001001001001024}
+  - component: {fileID: 7101001001001001022}
+  - component: {fileID: 7101001001001001023}
+  - component: {fileID: 7101001001001001024}
   m_Layer: 0
   m_Name: Arrow
   m_TagString: Untagged
@@ -3947,9 +3947,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001001032}
-  - {fileID: 7101001001001001033}
-  - {fileID: 7101001001001001034}
+  - component: {fileID: 7101001001001001032}
+  - component: {fileID: 7101001001001001033}
+  - component: {fileID: 7101001001001001034}
   m_Layer: 0
   m_Name: Think
   m_TagString: Untagged
@@ -4022,9 +4022,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001002002}
-  - {fileID: 7101001001001002003}
-  - {fileID: 7101001001001002004}
+  - component: {fileID: 7101001001001002002}
+  - component: {fileID: 7101001001001002003}
+  - component: {fileID: 7101001001001002004}
   m_Layer: 0
   m_Name: Seat RivalA Back
   m_TagString: Untagged
@@ -4097,9 +4097,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001002012}
-  - {fileID: 7101001001001002013}
-  - {fileID: 7101001001001002014}
+  - component: {fileID: 7101001001001002012}
+  - component: {fileID: 7101001001001002013}
+  - component: {fileID: 7101001001001002014}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -4172,9 +4172,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001002022}
-  - {fileID: 7101001001001002023}
-  - {fileID: 7101001001001002024}
+  - component: {fileID: 7101001001001002022}
+  - component: {fileID: 7101001001001002023}
+  - component: {fileID: 7101001001001002024}
   m_Layer: 0
   m_Name: Arrow
   m_TagString: Untagged
@@ -4247,9 +4247,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001002032}
-  - {fileID: 7101001001001002033}
-  - {fileID: 7101001001001002034}
+  - component: {fileID: 7101001001001002032}
+  - component: {fileID: 7101001001001002033}
+  - component: {fileID: 7101001001001002034}
   m_Layer: 0
   m_Name: Think
   m_TagString: Untagged
@@ -4322,9 +4322,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001003002}
-  - {fileID: 7101001001001003003}
-  - {fileID: 7101001001001003004}
+  - component: {fileID: 7101001001001003002}
+  - component: {fileID: 7101001001001003003}
+  - component: {fileID: 7101001001001003004}
   m_Layer: 0
   m_Name: Seat RivalB Back
   m_TagString: Untagged
@@ -4397,9 +4397,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001003012}
-  - {fileID: 7101001001001003013}
-  - {fileID: 7101001001001003014}
+  - component: {fileID: 7101001001001003012}
+  - component: {fileID: 7101001001001003013}
+  - component: {fileID: 7101001001001003014}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -4472,9 +4472,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001003022}
-  - {fileID: 7101001001001003023}
-  - {fileID: 7101001001001003024}
+  - component: {fileID: 7101001001001003022}
+  - component: {fileID: 7101001001001003023}
+  - component: {fileID: 7101001001001003024}
   m_Layer: 0
   m_Name: Arrow
   m_TagString: Untagged
@@ -4547,9 +4547,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7101001001001003032}
-  - {fileID: 7101001001001003033}
-  - {fileID: 7101001001001003034}
+  - component: {fileID: 7101001001001003032}
+  - component: {fileID: 7101001001001003033}
+  - component: {fileID: 7101001001001003034}
   m_Layer: 0
   m_Name: Think
   m_TagString: Untagged
@@ -4622,8 +4622,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004002}
-  - {fileID: 7201001001001004003}
+  - component: {fileID: 7201001001001004002}
+  - component: {fileID: 7201001001001004003}
   m_Layer: 0
   m_Name: FX Overlay
   m_TagString: Untagged
@@ -4676,9 +4676,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004012}
-  - {fileID: 7201001001001004013}
-  - {fileID: 7201001001001004014}
+  - component: {fileID: 7201001001001004012}
+  - component: {fileID: 7201001001001004013}
+  - component: {fileID: 7201001001001004014}
   m_Layer: 0
   m_Name: Banner BG
   m_TagString: Untagged
@@ -4751,9 +4751,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004022}
-  - {fileID: 7201001001001004023}
-  - {fileID: 7201001001001004024}
+  - component: {fileID: 7201001001001004022}
+  - component: {fileID: 7201001001001004023}
+  - component: {fileID: 7201001001001004024}
   m_Layer: 0
   m_Name: Banner Portrait
   m_TagString: Untagged
@@ -4826,9 +4826,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004032}
-  - {fileID: 7201001001001004033}
-  - {fileID: 7201001001001004034}
+  - component: {fileID: 7201001001001004032}
+  - component: {fileID: 7201001001001004033}
+  - component: {fileID: 7201001001001004034}
   m_Layer: 0
   m_Name: Banner Frame
   m_TagString: Untagged
@@ -4901,9 +4901,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004042}
-  - {fileID: 7201001001001004043}
-  - {fileID: 7201001001001004044}
+  - component: {fileID: 7201001001001004042}
+  - component: {fileID: 7201001001001004043}
+  - component: {fileID: 7201001001001004044}
   m_Layer: 0
   m_Name: VFX Caida
   m_TagString: Untagged
@@ -4976,7 +4976,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004052}
+  - component: {fileID: 7201001001001004052}
   m_Layer: 0
   m_Name: Limpia Root
   m_TagString: Untagged
@@ -5012,9 +5012,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004062}
-  - {fileID: 7201001001001004063}
-  - {fileID: 7201001001001004064}
+  - component: {fileID: 7201001001001004062}
+  - component: {fileID: 7201001001001004063}
+  - component: {fileID: 7201001001001004064}
   m_Layer: 0
   m_Name: Limpia Label
   m_TagString: Untagged
@@ -5091,9 +5091,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - {fileID: 7201001001001004072}
-  - {fileID: 7201001001001004073}
-  - {fileID: 7201001001001004074}
+  - component: {fileID: 7201001001001004072}
+  - component: {fileID: 7201001001001004073}
+  - component: {fileID: 7201001001001004074}
   m_Layer: 0
   m_Name: Banner Label
   m_TagString: Untagged

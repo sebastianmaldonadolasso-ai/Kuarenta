@@ -50,7 +50,10 @@ namespace Malandro.Core
         {
             if (string.IsNullOrEmpty(name)) return false;
             // Cartas desde prefab + hijos visuales de la carta.
-            if (name.StartsWith("Card ") || name.StartsWith("Hold ") || name.StartsWith("Table card "))
+            // "Card flights" es contenedor HUD serializado, no carta runtime.
+            if (name.StartsWith("Table card ") || name.StartsWith("Hold "))
+                return true;
+            if (name.StartsWith("Card ") && name != "Card flights")
                 return true;
             if (name == "Flight" || name == "Face" || name == "Shadow" || name == "HoldGlow" || name == "HoldFront")
                 return true;
