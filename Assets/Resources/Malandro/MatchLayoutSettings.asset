@@ -95,6 +95,7 @@ MonoBehaviour:
   PostSuperCaptureTurnPauseSeconds: 0.8333333
   PostLimpiaTurnPauseSeconds: 0.8333333
   CaptureStopPauseSec: 0.13333334
+  CaptureKnockdownUseStopPause: 0
   CaptureImpactPauseSec: 0.33333334
   CaptureImpactSpinSeconds: 0.33333334
   ResolvingWatchdogSeconds: 20

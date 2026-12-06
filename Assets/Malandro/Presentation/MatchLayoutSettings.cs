@@ -154,8 +154,10 @@ namespace Malandro.Presentation
         public float PostSuperCaptureTurnPauseSeconds = 50f / 60f;
         [Tooltip("Pausa tras limpia (GM turn_delay ≈ 50/60).")]
         public float PostLimpiaTurnPauseSeconds = 50f / 60f;
-        [Tooltip("Pausa en cada parada de arrastre/cadena (GM ritmo recolección).")]
+        [Tooltip("Pausa en cada parada de arrastre/cadena (captura normal / escalera).")]
         public float CaptureStopPauseSec = 8f / 60f;
+        [Tooltip("Si false (GM caída): cadena post-hold solo por arrive, sin CaptureStopPauseSec.")]
+        public bool CaptureKnockdownUseStopPause = false;
         [Tooltip("Legacy: pausa corta si no hay hold de caída (captura normal sin knockdown).")]
         public float CaptureImpactPauseSec = 20f / 60f;
         [Tooltip("Spin carta jugada al impacto (GM 20 f).")]

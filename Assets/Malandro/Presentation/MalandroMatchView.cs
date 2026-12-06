@@ -68,6 +68,7 @@ namespace Malandro.Presentation
         private float PostLimpiaTurnPauseSeconds = TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
         private float HoldAfterImpactSeconds = TurnPaceMath.DefaultHoldAfterImpactSec;
         private float CaptureStopPauseSec = TurnPaceMath.DefaultCaptureStopPauseSec;
+        private bool CaptureKnockdownUseStopPause = false;
         private float CaptureImpactPauseSec = TurnPaceMath.DefaultCaptureImpactPauseSec;
         private float CaptureImpactSpinSeconds = CaptureImpactSpinMath.DurationSec();
         private float DealStaggerDelaySec = TurnPaceMath.DefaultDealStaggerSec;
@@ -365,6 +366,7 @@ namespace Malandro.Presentation
             CaptureStopPauseSec = layout.CaptureStopPauseSec > 0f
                 ? layout.CaptureStopPauseSec
                 : TurnPaceMath.DefaultCaptureStopPauseSec;
+            CaptureKnockdownUseStopPause = layout.CaptureKnockdownUseStopPause;
             CaptureImpactPauseSec = layout.CaptureImpactPauseSec > 0f
                 ? layout.CaptureImpactPauseSec
                 : TurnPaceMath.DefaultCaptureImpactPauseSec;
@@ -2607,14 +2609,30 @@ namespace Malandro.Presentation
                 if (sfx != null) sfx.PlayCapture();
             };
 
+            // Caída GM: followers encadenados solo por arrive (sin pause 8 f).
+            System.Action<System.Action> afterStopPause = then =>
+            {
+                bool knockdownChain = skipLeadTravelToFirstStop && !CaptureKnockdownUseStopPause;
+                float pause = knockdownChain ? 0f : CaptureStopPauseSec;
+                if (pause <= 0.0001f)
+                {
+                    if (then != null) then();
+                    return;
+                }
+                DelayMotion(pause, then);
+            };
+
             System.Action<int> goToStop = null;
             goToStop = stopIndex =>
             {
                 if (stopIndex >= stops.Count)
                 {
-                    // Captura normal: pausa corta. Caída ya hizo hold 60 f antes.
-                    float pause = skipLeadTravelToFirstStop ? CaptureStopPauseSec : CaptureImpactPauseSec;
-                    DelayMotion(pause, flyPackToCarton);
+                    // Captura normal: impacto 20 f. Caída: hold ya hecho; pause opcional.
+                    float pause = skipLeadTravelToFirstStop
+                        ? (CaptureKnockdownUseStopPause ? CaptureStopPauseSec : 0f)
+                        : CaptureImpactPauseSec;
+                    if (pause <= 0.0001f) flyPackToCarton();
+                    else DelayMotion(pause, flyPackToCarton);
                     return;
                 }
 
@@ -2629,7 +2647,7 @@ namespace Malandro.Presentation
                     pack.Add(flightLayer.SpawnFollower(stop.Sprite, stop.CanvasPos, stop.Angle, lead, off));
                     if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(arrivedStop, stops.Count))
                         PlayCollectSfxAtStop();
-                    DelayMotion(CaptureStopPauseSec, () => goToStop(stopIndex + 1));
+                    afterStopPause(() => goToStop(stopIndex + 1));
                 });
             };
 
@@ -2637,7 +2655,7 @@ namespace Malandro.Presentation
             {
                 if (stops.Count <= 1)
                 {
-                    DelayMotion(CaptureStopPauseSec, flyPackToCarton);
+                    afterStopPause(flyPackToCarton);
                     return;
                 }
                 goToStop(1);
@@ -2694,7 +2712,7 @@ namespace Malandro.Presentation
                     flightLayer.BeginImpactSpin(lead, spinDur, GmScale, afterImpactHold);
                 }
                 else
-                    DelayMotion(CaptureStopPauseSec, () => goToStop(1));
+                    afterStopPause(() => goToStop(1));
             }, leadStartScale, 1f);
         }
 
