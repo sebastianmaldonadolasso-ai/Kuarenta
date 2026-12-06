@@ -66,6 +66,7 @@ namespace Malandro.Presentation
         private float PostCaptureTurnPauseSeconds = TurnPaceMath.DefaultPostCaptureTurnPauseSec;
         private float PostSuperCaptureTurnPauseSeconds = TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec;
         private float PostLimpiaTurnPauseSeconds = TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
+        private float AiHandoffDelaySeconds;
         private float HoldAfterImpactSeconds = TurnPaceMath.DefaultHoldAfterImpactSec;
         private float CaptureStopPauseSec = TurnPaceMath.DefaultCaptureStopPauseSec;
         private bool CaptureKnockdownUseStopPause = false;
@@ -145,6 +146,8 @@ namespace Malandro.Presentation
         private bool pendingKnockdownTableShake;
         private bool pendingKnockdownTableShakeSuper;
         private float turnPauseTimer;
+        /// <summary>Asiento que acaba de jugar; el HUD se congela aquí durante turnPause (paridad GM turn_delay).</summary>
+        private SeatId lastPlaySeat = SeatId.Player;
         private float resolvingWatchdogSec = PresentationResolveGate.DefaultWatchdogSec;
         private float resolvingElapsedSec;
         private string resolvingStuckLabel = "idle";
@@ -357,6 +360,7 @@ namespace Malandro.Presentation
             PostLimpiaTurnPauseSeconds = layout.PostLimpiaTurnPauseSeconds > 0f
                 ? layout.PostLimpiaTurnPauseSeconds
                 : TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
+            AiHandoffDelaySeconds = layout.AiHandoffDelaySeconds;
             HoldAfterImpactSeconds = layout.HoldAfterImpactSeconds > 0f
                 ? layout.HoldAfterImpactSeconds
                 : TurnPaceMath.DefaultHoldAfterImpactSec;
@@ -1304,14 +1308,20 @@ namespace Malandro.Presentation
                     }
                 }
 
-                bool isCurrent = awaiting && state.CurrentSeat == seat.Id;
+                // GM: durante turn_delay el turno visual aún no avanza (siguienteTurno al llegar a 0).
+                SeatId hudSeat = TurnPaceMath.HudTurnSeat(
+                    TurnPaceMath.InterTurnPauseActive(turnPauseTimer),
+                    lastPlaySeat,
+                    state.CurrentSeat);
+                bool isCurrent = awaiting && hudSeat == seat.Id;
+                bool simIsCurrent = awaiting && state.CurrentSeat == seat.Id;
                 // Luz de turno = tint del retrato (nunca apagar Frame/Light/GameObject del marco).
                 bool portraitLit = SeatTurnPresentationMath.PortraitFullyLit(
                     SeatPortraitTintMath.IsPortraitActiveTurn(awaiting, isCurrent),
                     LightOnlyWhenCurrentTurn);
                 seatPortraitTarget[i] = SeatPortraitTintMath.TargetMultiplier(portraitLit, PortraitDimFactor);
 
-                // Marco y overlay Light siempre visibles si tienen sprite; flecha solo al actuar.
+                // Marco y overlay Light siempre visibles si tienen sprite; flecha solo cuando puede actuar de verdad.
                 if (widget.Frame != null)
                     widget.Frame.enabled = SeatTurnPresentationMath.OverlayImageEnabled(widget.Frame.sprite != null);
 
@@ -1319,18 +1329,20 @@ namespace Malandro.Presentation
                     widget.Light.enabled = SeatTurnPresentationMath.OverlayImageEnabled(widget.Light.sprite != null);
 
                 if (widget.Arrow != null)
-                    widget.Arrow.enabled = canAct && isCurrent && widget.Arrow.sprite != null;
+                    widget.Arrow.enabled = canAct && simIsCurrent && widget.Arrow.sprite != null;
 
                 if (widget.ThinkBubble != null)
                 {
                     bool motionBlocked = motionRunning
                         || deferredCaptureMotion != null
-                        || pendingFx.Count > 0;
-                    bool aiDecide = ThinkDuringAiDecide && aiTimer > 0f;
+                        || pendingFx.Count > 0
+                        || turnPauseTimer > 0f;
+                    // Pensar solo tras handoff (GM ia_turno_pensar), no durante turn_delay.
+                    bool aiDecide = ThinkDuringAiDecide && aiTimer > 0f && turnPauseTimer <= 0f;
                     bool thinking = SeatTurnPresentationMath.ThinkBubbleVisible(
                         seat.Controller == ControllerKind.Ai,
-                        isCurrent,
-                        turnPauseTimer > 0f,
+                        simIsCurrent,
+                        false,
                         aiDecide,
                         motionBlocked);
                     widget.ThinkBubble.enabled = thinking && widget.ThinkBubble.sprite != null;
@@ -1919,6 +1931,7 @@ namespace Malandro.Presentation
             tableShakeTimer = 0f;
             tableShakeIntensity = 0f;
             turnPauseTimer = 0f;
+            lastPlaySeat = SeatId.Player;
             lastPlayHadKnockdownFx = false;
             lastPlayHadSuperKnockdownFx = false;
             lastPlayHadLimpiaFx = false;
@@ -1932,6 +1945,7 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
             simulation.StartNewMatch();
+            lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
             handFingerprint = "";
             handVisuals.Clear();
@@ -1944,6 +1958,7 @@ namespace Malandro.Presentation
         {
             if (command == null || simulation == null) return;
             SeatId actor = InferCommandSeat(command);
+            lastPlaySeat = actor;
             Dictionary<Guid, CardPose> before = SnapshotCardPoses();
             // Congela HP visual al valor pre-Apply; el commit es al llegar al montón / fin limpia.
             lockedHpUs = simulation.State.GetHp(TeamId.Us);
@@ -2309,6 +2324,11 @@ namespace Malandro.Presentation
             turnPauseTimer -= Time.deltaTime;
             if (turnPauseTimer > 0f) return;
             turnPauseTimer = 0f;
+            // GM siguienteTurno: el HUD pasa al CurrentSeat simulado; IA recibe delay de pensar.
+            if (simulation != null)
+                lastPlaySeat = simulation.State.CurrentSeat;
+            aiTimer = TurnPaceMath.ResolveAiHandoffDelaySec(
+                SettingsStore.CpuTurnDelaySeconds, AiHandoffDelaySeconds);
             SetResolving(false, "turn-pause-done");
             RefreshUI();
             RefreshSeats();

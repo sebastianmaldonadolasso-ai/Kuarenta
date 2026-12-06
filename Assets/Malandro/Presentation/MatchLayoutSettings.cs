@@ -139,9 +139,9 @@ namespace Malandro.Presentation
         [Tooltip("Cuándo suena el SFX de caída dentro del VFX (0=inicio, 1=fin). Default 0.4 ≈ impacto.")]
         public float CaidaImpactSfxNorm = 0.4f;
 
-        [Header("Ritmo / pausas entre jugadas (−60% vs defaults previos; editables)")]
-        [Tooltip("Pausa tras jugadas normales (sin captura/FX) antes del siguiente jugador (default 0.8 s).")]
-        public float TurnPauseSeconds = 0.8f;
+        [Header("Ritmo / pausas entre jugadas (editables; GM cpu_turn_delay)")]
+        [Tooltip("Pausa tras CUALQUIER jugada (con o sin captura) antes de pasar el HUD/turno al siguiente. GM turn_delay = cpu_turn_delay default 50/60 s. Durante esta pausa el asiento activo del HUD permanece en quien jugó (como GM antes de siguienteTurno).")]
+        public float TurnPauseSeconds = 50f / 60f;
         [Tooltip("Legacy: extra pequeño tras caída (preferir PostCaptureTurnPauseSeconds).")]
         public float TurnPauseExtraKnockdownSec = 0.14f;
         [Tooltip("Legacy: extra pequeño tras limpia (preferir PostLimpiaTurnPauseSeconds).")]
@@ -154,6 +154,8 @@ namespace Malandro.Presentation
         public float PostSuperCaptureTurnPauseSeconds = 50f / 60f;
         [Tooltip("Pausa tras limpia (GM turn_delay ≈ 50/60).")]
         public float PostLimpiaTurnPauseSeconds = 50f / 60f;
+        [Tooltip("Tras acabar la pausa entre turnos, delay extra antes de que la IA juegue (GM ia_turno_pensar / cpu delay). 0 = usar SettingsStore.CpuTurnDelaySeconds.")]
+        public float AiHandoffDelaySeconds = 0f;
         [Tooltip("Pausa en cada parada de arrastre/cadena (captura normal / escalera).")]
         public float CaptureStopPauseSec = 8f / 60f;
         [Tooltip("Si false (GM caída): cadena post-hold solo por arrive, sin CaptureStopPauseSec.")]

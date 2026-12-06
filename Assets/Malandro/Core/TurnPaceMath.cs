@@ -6,7 +6,8 @@ namespace Malandro.Core
     public static class TurnPaceMath
     {
         public const float PaceScale = 0.4f;
-        public const float DefaultTurnPauseSec = 0.8f; // was 2.0
+        /// <summary>GM turn_delay / cpu_turn_delay default 50 @ 60 — también para jugadas sin captura.</summary>
+        public const float DefaultTurnPauseSec = 50f / 60f;
         public const float DefaultExtraAfterKnockdownSec = 0.14f; // was 0.35
         public const float DefaultExtraAfterLimpiaSec = 0.2f; // was 0.5
         /// <summary>GM hold lectura tras impacto (obj_vfx_caida hold_timer=60).</summary>
@@ -22,6 +23,10 @@ namespace Malandro.Core
         public const float DefaultDealStaggerSec = 1.1f * PaceScale;
         /// <summary>GM default cpu_turn_delay 50 @ 60 fps.</summary>
         public const float GmDefaultCpuDelaySec = 50f / 60f;
+        /// <summary>GM ia_turno_pensar_min = room_speed*0.1 @60.</summary>
+        public const float DefaultAiThinkMinSec = 6f / 60f;
+        /// <summary>GM ia_turno_pensar_max = room_speed @60.</summary>
+        public const float DefaultAiThinkMaxSec = 60f / 60f;
 
         public static float ScalePace(float seconds)
         {
@@ -76,6 +81,32 @@ namespace Malandro.Core
         public static bool BlocksNextPlay(bool resolvingMotionOrFx, float turnPauseRemaining)
         {
             return resolvingMotionOrFx || turnPauseRemaining > 0f;
+        }
+
+        /// <summary>
+        /// GM: durante turn_delay el <c>turno</c> aún no avanza (siguienteTurno al llegar a 0).
+        /// Unity ya avanzó CurrentSeat en Apply → el HUD debe congelar el asiento del actor
+        /// mientras dura la pausa, y solo entonces mostrar el CurrentSeat simulado.
+        /// </summary>
+        public static SeatId HudTurnSeat(bool interTurnPauseActive, SeatId lastActorSeat, SeatId simCurrentSeat)
+        {
+            return interTurnPauseActive ? lastActorSeat : simCurrentSeat;
+        }
+
+        public static bool InterTurnPauseActive(float turnPauseRemaining)
+        {
+            return turnPauseRemaining > 0f;
+        }
+
+        /// <summary>
+        /// Delay de “pensar” al entregar el turno a la IA (tras acabar turn_delay).
+        /// Si overrideSec &gt; 0 lo usa; si no, cpuDelaySec; si no, default GM min.
+        /// </summary>
+        public static float ResolveAiHandoffDelaySec(float cpuDelaySec, float overrideSec)
+        {
+            if (overrideSec > 0f) return overrideSec;
+            if (cpuDelaySec > 0f) return cpuDelaySec;
+            return DefaultAiThinkMinSec;
         }
     }
 }

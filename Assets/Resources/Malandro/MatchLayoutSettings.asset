@@ -87,13 +87,14 @@ MonoBehaviour:
   FxBeforeCaptureMotion: 1
   CaidaVfxOffsetCanvas: {x: 0, y: 0}
   CaidaImpactSfxNorm: 0.4
-  TurnPauseSeconds: 0.8
+  TurnPauseSeconds: 0.8333333
   TurnPauseExtraKnockdownSec: 0.14
   TurnPauseExtraLimpiaSec: 0.2
   HoldAfterImpactSeconds: 1
   PostCaptureTurnPauseSeconds: 0.8333333
   PostSuperCaptureTurnPauseSeconds: 0.8333333
   PostLimpiaTurnPauseSeconds: 0.8333333
+  AiHandoffDelaySeconds: 0
   CaptureStopPauseSec: 0.13333334
   CaptureKnockdownUseStopPause: 0
   CaptureImpactPauseSec: 0.33333334
