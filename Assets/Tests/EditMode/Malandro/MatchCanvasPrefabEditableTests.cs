@@ -49,5 +49,55 @@ namespace Malandro.Tests
             StringAssert.Contains("RivalALight:", yaml);
             StringAssert.Contains("RivalBLight:", yaml);
         }
+
+        [Test]
+        public void MatchCanvasPrefab_SeatFramesAndLightsStayActiveOpaque()
+        {
+            // Tras Ensure Damage Feedback: marcos (Back) y Light no deben quedar off / alpha 0.
+            string[] names =
+            {
+                "Seat Partner Back", "Seat RivalA Back", "Seat RivalB Back"
+            };
+            string[] lines = File.ReadAllLines(PrefabPath);
+            for (int n = 0; n < names.Length; n++)
+            {
+                string name = names[n];
+                int nameLine = -1;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i] == "  m_Name: " + name)
+                    {
+                        nameLine = i;
+                        break;
+                    }
+                }
+                Assert.That(nameLine, Is.GreaterThanOrEqualTo(0), "Falta " + name);
+                string active = null;
+                for (int k = nameLine; k < System.Math.Min(lines.Length, nameLine + 6); k++)
+                {
+                    if (lines[k].StartsWith("  m_IsActive: "))
+                    {
+                        active = lines[k].Substring("  m_IsActive: ".Length).Trim();
+                        break;
+                    }
+                }
+                Assert.That(active, Is.EqualTo("1"), name + " debe estar activo en prefab");
+            }
+
+            // Cada Light hijo de asiento: GameObject activo (m_IsActive 1 justo tras m_Name: Light).
+            int lightActiveOk = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i] != "  m_Name: Light") continue;
+                for (int k = i; k < System.Math.Min(lines.Length, i + 6); k++)
+                {
+                    if (!lines[k].StartsWith("  m_IsActive: ")) continue;
+                    if (lines[k].Trim() == "m_IsActive: 1") lightActiveOk++;
+                    break;
+                }
+            }
+            Assert.That(lightActiveOk, Is.GreaterThanOrEqualTo(3),
+                "Se esperan ≥3 Light de asiento activos (Partner/RivalA/RivalB)");
+        }
     }
 }

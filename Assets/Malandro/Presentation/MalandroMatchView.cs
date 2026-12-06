@@ -1305,19 +1305,18 @@ namespace Malandro.Presentation
                 }
 
                 bool isCurrent = awaiting && state.CurrentSeat == seat.Id;
-                bool portraitActive = SeatPortraitTintMath.IsPortraitActiveTurn(awaiting, isCurrent);
-                seatPortraitTarget[i] = SeatPortraitTintMath.TargetMultiplier(portraitActive, PortraitDimFactor);
+                // Luz de turno = tint del retrato (nunca apagar Frame/Light/GameObject del marco).
+                bool portraitLit = SeatTurnPresentationMath.PortraitFullyLit(
+                    SeatPortraitTintMath.IsPortraitActiveTurn(awaiting, isCurrent),
+                    LightOnlyWhenCurrentTurn);
+                seatPortraitTarget[i] = SeatPortraitTintMath.TargetMultiplier(portraitLit, PortraitDimFactor);
 
-                // Marco color siempre visible; flecha solo cuando puede actuar.
+                // Marco y overlay Light siempre visibles si tienen sprite; flecha solo al actuar.
                 if (widget.Frame != null)
-                    widget.Frame.enabled = widget.Frame.sprite != null;
+                    widget.Frame.enabled = SeatTurnPresentationMath.OverlayImageEnabled(widget.Frame.sprite != null);
 
                 if (widget.Light != null)
-                {
-                    bool hasLight = widget.Light.sprite != null;
-                    widget.Light.enabled = SeatTurnPresentationMath.LightEnabledForTurn(
-                        hasLight, isCurrent, LightOnlyWhenCurrentTurn);
-                }
+                    widget.Light.enabled = SeatTurnPresentationMath.OverlayImageEnabled(widget.Light.sprite != null);
 
                 if (widget.Arrow != null)
                     widget.Arrow.enabled = canAct && isCurrent && widget.Arrow.sprite != null;

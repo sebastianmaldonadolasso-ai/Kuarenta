@@ -54,11 +54,30 @@ namespace Malandro.Core
             return v;
         }
 
-        public static bool LightEnabledForTurn(bool hasSprite, bool isCurrentTurn, bool lightOnlyWhenCurrent)
+        /// <summary>
+        /// Frame/Light overlay Images: visible siempre que haya sprite.
+        /// El turno NO debe apagar el marco; la “luz” de turno es tint del retrato.
+        /// </summary>
+        public static bool OverlayImageEnabled(bool hasSprite) => hasSprite;
+
+        /// <summary>
+        /// Retrato a brillo completo (“luz ON”). Si lightOnlyWhenCurrent, solo el asiento actual;
+        /// si el flag es false, todos quedan iluminados.
+        /// </summary>
+        public static bool PortraitFullyLit(bool isCurrentTurn, bool lightOnlyWhenCurrent)
         {
-            if (!hasSprite) return false;
             if (!lightOnlyWhenCurrent) return true;
             return isCurrentTurn;
+        }
+
+        /// <summary>
+        /// Compat: overlays ya no dependen del turno — solo de tener sprite.
+        /// </summary>
+        public static bool LightEnabledForTurn(bool hasSprite, bool isCurrentTurn, bool lightOnlyWhenCurrent)
+        {
+            _ = isCurrentTurn;
+            _ = lightOnlyWhenCurrent;
+            return OverlayImageEnabled(hasSprite);
         }
 
         public static bool ThinkBubbleVisible(

@@ -208,7 +208,7 @@ namespace Malandro.Presentation
         public float PartnerTurnOffsetX = 70f;
         [Tooltip("Offset X Rival hacia mesa (GM −120/2).")]
         public float RivalTurnOffsetX = -60f;
-        [Tooltip("Luz/ojos solo en el asiento cuyo turno es activo.")]
+        [Tooltip("Si true, oscurece (tint) el retrato fuera de turno. Frame/Light del casillero siguen siempre visibles.")]
         public bool LightOnlyWhenCurrentTurn = true;
         [Tooltip("Mostrar think bubble también durante aiTimer (decidir jugada).")]
         public bool ThinkDuringAiDecide = true;

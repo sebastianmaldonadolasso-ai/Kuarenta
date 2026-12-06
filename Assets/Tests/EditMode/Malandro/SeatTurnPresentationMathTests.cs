@@ -38,11 +38,23 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void Light_OnlyWhenCurrentIfFlag()
+        public void OverlayImage_AlwaysEnabledWhenSpritePresent()
         {
+            Assert.That(SeatTurnPresentationMath.OverlayImageEnabled(true), Is.True);
+            Assert.That(SeatTurnPresentationMath.OverlayImageEnabled(false), Is.False);
+            // Turno / flag no deben apagar el marco (regresión bloque B).
+            Assert.That(SeatTurnPresentationMath.LightEnabledForTurn(true, false, true), Is.True);
             Assert.That(SeatTurnPresentationMath.LightEnabledForTurn(true, true, true), Is.True);
-            Assert.That(SeatTurnPresentationMath.LightEnabledForTurn(true, false, true), Is.False);
-            Assert.That(SeatTurnPresentationMath.LightEnabledForTurn(true, false, false), Is.True);
+            Assert.That(SeatTurnPresentationMath.LightEnabledForTurn(false, true, true), Is.False);
+        }
+
+        [Test]
+        public void PortraitFullyLit_RespectsLightOnlyFlag()
+        {
+            Assert.That(SeatTurnPresentationMath.PortraitFullyLit(true, true), Is.True);
+            Assert.That(SeatTurnPresentationMath.PortraitFullyLit(false, true), Is.False);
+            Assert.That(SeatTurnPresentationMath.PortraitFullyLit(false, false), Is.True);
+            Assert.That(SeatTurnPresentationMath.PortraitFullyLit(true, false), Is.True);
         }
 
         [Test]
