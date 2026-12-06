@@ -133,16 +133,20 @@ namespace Malandro.Presentation
         public float TurnPauseExtraKnockdownSec = 0.14f;
         [Tooltip("Legacy: extra pequeño tras limpia (preferir PostLimpiaTurnPauseSeconds).")]
         public float TurnPauseExtraLimpiaSec = 0.2f;
-        [Tooltip("Pausa DESPUÉS de VFX+recolección+cartón (caída). Cuenta desde el fin real de la secuencia.")]
-        public float PostCaptureTurnPauseSeconds = 1.6f;
-        [Tooltip("Pausa tras secuencia de super caída (ligeramente mayor).")]
-        public float PostSuperCaptureTurnPauseSeconds = 1.9f;
-        [Tooltip("Pausa tras limpia (mesa vacía + FX limpia).")]
-        public float PostLimpiaTurnPauseSeconds = 1.8f;
-        [Tooltip("Pausa en cada parada de recolección (antes 8/60, ahora ×0.4).")]
-        public float CaptureStopPauseSec = (8f / 60f) * 0.4f;
-        [Tooltip("Pausa tras recoger todo, antes de volar al cartón (antes 20/60, ahora ×0.4).")]
-        public float CaptureImpactPauseSec = (20f / 60f) * 0.4f;
+        [Tooltip("GM hold_timer: cartas quietas tras impacto/recolección antes de volar al montón (60/60).")]
+        public float HoldAfterImpactSeconds = 60f / 60f;
+        [Tooltip("Pausa DESPUÉS de secuencia (GM turn_delay ≈ 50/60).")]
+        public float PostCaptureTurnPauseSeconds = 50f / 60f;
+        [Tooltip("Pausa tras super caída (GM turn_delay ≈ 50/60).")]
+        public float PostSuperCaptureTurnPauseSeconds = 50f / 60f;
+        [Tooltip("Pausa tras limpia (GM turn_delay ≈ 50/60).")]
+        public float PostLimpiaTurnPauseSeconds = 50f / 60f;
+        [Tooltip("Pausa en cada parada de arrastre/cadena (GM ritmo recolección).")]
+        public float CaptureStopPauseSec = 8f / 60f;
+        [Tooltip("Legacy: pausa corta si no hay hold de caída (captura normal sin knockdown).")]
+        public float CaptureImpactPauseSec = 20f / 60f;
+        [Tooltip("Spin carta jugada al impacto (GM 20 f).")]
+        public float CaptureImpactSpinSeconds = 20f / 60f;
         [Tooltip("Si resolving/pausa de presentación supera este tiempo, se libera con warning (0 = off).")]
         public float ResolvingWatchdogSeconds = 20f;
 

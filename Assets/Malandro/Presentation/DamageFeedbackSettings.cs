@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Ajustes editables de badge −N, callout HIT y shake/CA de pantalla (paridad GM).
+    /// Ajustes editables de badge −N, callout HIT, delta montón +N y shake/CA CRT (paridad GM).
     /// Asset: Resources/Malandro/DamageFeedbackSettings.
     /// </summary>
     [CreateAssetMenu(fileName = "DamageFeedbackSettings", menuName = "Malandro/Damage Feedback Settings")]
@@ -32,11 +32,29 @@ namespace Malandro.Presentation
         public float CalloutSublabelFontSize = 36f;
         public float CalloutBreakdownFontSize = 22f;
 
-        [Header("Screen shake + chromatic")]
+        [Header("Cartón +N (delta montón)")]
+        public float CartonDeltaDurationSec = 32f / 60f;
+        public float CartonDeltaFadeSec = 10f / 60f;
+        public float CartonDeltaSpeedYCanvas = 6f;
+        public float CartonDeltaSlowdown = 0.9f;
+        public float CartonDeltaFontSize = 36f;
+
+        [Header("Screen shake + CRT chromatic")]
         public bool ScreenShakeEnabled = true;
         public float ScreenShakeIntensityCanvas = 10f;
         public float ScreenShakeDurationSec = 10f / 60f;
-        public float ChromaticMaxIntensity = 0.35f;
+        [Tooltip("Intensidad máx. del RGB-split CRT (0–1).")]
+        public float ChromaticMaxIntensity = 0.55f;
+        [Tooltip("Duración CA si se usa timer propio; por defecto acoplada al shake.")]
+        public float ChromaticDurationSec = 10f / 60f;
+        [Tooltip("Separación RGB en UV (shader _SplitAmount).")]
+        public float ChromaticSplitAmount = 0.012f;
+        [Tooltip("Amplitud wobble CRT.")]
+        public float ChromaticWobbleAmp = 0.004f;
+        [Tooltip("Velocidad wobble CRT.")]
+        public float ChromaticWobbleSpeed = 12f;
+        [Tooltip("Si true, nunca se muestra flash blanco en el overlay CA.")]
+        public bool ChromaticSuppressWhiteFlash = true;
         [Tooltip("También sacudir Score Us/Them (GM puntaje_shake).")]
         public bool ScorePanelShakeEnabled = true;
         public float ScoreShakeIntensityCanvas = 4f;

@@ -83,11 +83,13 @@ MonoBehaviour:
   TurnPauseSeconds: 0.8
   TurnPauseExtraKnockdownSec: 0.14
   TurnPauseExtraLimpiaSec: 0.2
-  PostCaptureTurnPauseSeconds: 1.6
-  PostSuperCaptureTurnPauseSeconds: 1.9
-  PostLimpiaTurnPauseSeconds: 1.8
-  CaptureStopPauseSec: 0.053333336
-  CaptureImpactPauseSec: 0.13333334
+  HoldAfterImpactSeconds: 1
+  PostCaptureTurnPauseSeconds: 0.8333333
+  PostSuperCaptureTurnPauseSeconds: 0.8333333
+  PostLimpiaTurnPauseSeconds: 0.8333333
+  CaptureStopPauseSec: 0.13333334
+  CaptureImpactPauseSec: 0.33333334
+  CaptureImpactSpinSeconds: 0.33333334
   ResolvingWatchdogSeconds: 20
   PileUsXNorm: 0.241
   PileUsYNorm: 0.154

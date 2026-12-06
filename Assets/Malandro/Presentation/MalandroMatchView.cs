@@ -66,8 +66,10 @@ namespace Malandro.Presentation
         private float PostCaptureTurnPauseSeconds = TurnPaceMath.DefaultPostCaptureTurnPauseSec;
         private float PostSuperCaptureTurnPauseSeconds = TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec;
         private float PostLimpiaTurnPauseSeconds = TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
+        private float HoldAfterImpactSeconds = TurnPaceMath.DefaultHoldAfterImpactSec;
         private float CaptureStopPauseSec = TurnPaceMath.DefaultCaptureStopPauseSec;
         private float CaptureImpactPauseSec = TurnPaceMath.DefaultCaptureImpactPauseSec;
+        private float CaptureImpactSpinSeconds = CaptureImpactSpinMath.DurationSec();
         private float DealStaggerDelaySec = TurnPaceMath.DefaultDealStaggerSec;
         private float PortraitDimFactor = SeatPortraitTintMath.DefaultDimFactor;
         private float PortraitTintSeconds = SeatPortraitTintMath.DefaultTintSeconds;
@@ -145,6 +147,9 @@ namespace Malandro.Presentation
         private PendingDamageFx? pendingKnockdownDamageFx;
         private PendingDamageFx? pendingLimpiaDamageFx;
         private readonly List<PendingDamageFx> pendingImmediateDamageFx = new List<PendingDamageFx>();
+        private bool hpDisplayLocked;
+        private int lockedHpUs;
+        private int lockedHpThem;
 
         private bool paused;
         private bool resolving;
@@ -327,6 +332,9 @@ namespace Malandro.Presentation
             PostLimpiaTurnPauseSeconds = layout.PostLimpiaTurnPauseSeconds > 0f
                 ? layout.PostLimpiaTurnPauseSeconds
                 : TurnPaceMath.DefaultPostLimpiaTurnPauseSec;
+            HoldAfterImpactSeconds = layout.HoldAfterImpactSeconds > 0f
+                ? layout.HoldAfterImpactSeconds
+                : TurnPaceMath.DefaultHoldAfterImpactSec;
             resolvingWatchdogSec = layout.ResolvingWatchdogSeconds > 0f
                 ? layout.ResolvingWatchdogSeconds
                 : PresentationResolveGate.DefaultWatchdogSec;
@@ -336,6 +344,9 @@ namespace Malandro.Presentation
             CaptureImpactPauseSec = layout.CaptureImpactPauseSec > 0f
                 ? layout.CaptureImpactPauseSec
                 : TurnPaceMath.DefaultCaptureImpactPauseSec;
+            CaptureImpactSpinSeconds = layout.CaptureImpactSpinSeconds > 0f
+                ? layout.CaptureImpactSpinSeconds
+                : CaptureImpactSpinMath.DurationSec();
             DealStaggerDelaySec = layout.DealStaggerDelaySec > 0f
                 ? layout.DealStaggerDelaySec
                 : TurnPaceMath.DefaultDealStaggerSec;
@@ -1131,8 +1142,10 @@ namespace Malandro.Presentation
             if (simulation == null || hpUsLabel == null) return;
             MatchState state = simulation.State;
 
-            hpUsLabel.text = state.GetHp(TeamId.Us).ToString();
-            hpThemLabel.text = state.GetHp(TeamId.Them).ToString();
+            hpUsLabel.text = HpVisualCommitMath.ResolveDisplay(
+                hpDisplayLocked, lockedHpUs, state.GetHp(TeamId.Us)).ToString();
+            hpThemLabel.text = HpVisualCommitMath.ResolveDisplay(
+                hpDisplayLocked, lockedHpThem, state.GetHp(TeamId.Them)).ToString();
             if (feedbackLabel != null) feedbackLabel.text = feedback;
             if (pauseOverlay != null) pauseOverlay.SetActive(paused);
             if (historyPanelRoot != null)
@@ -1817,6 +1830,10 @@ namespace Malandro.Presentation
             lastPlayHadLimpiaFx = false;
             deferredLimpiaFx = false;
             deferredCaptureMotion = null;
+            pendingKnockdownDamageFx = null;
+            pendingLimpiaDamageFx = null;
+            pendingImmediateDamageFx.Clear();
+            UnlockHpDisplay();
             if (flightLayer != null) flightLayer.DestroyAll();
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
@@ -1834,8 +1851,13 @@ namespace Malandro.Presentation
             if (command == null || simulation == null) return;
             SeatId actor = InferCommandSeat(command);
             Dictionary<Guid, CardPose> before = SnapshotCardPoses();
+            // Congela HP visual al valor pre-Apply; el commit es al llegar al montón / fin limpia.
+            lockedHpUs = simulation.State.GetHp(TeamId.Us);
+            lockedHpThem = simulation.State.GetHp(TeamId.Them);
             List<MatchEvent> events = simulation.Apply(command);
             ReadEvents(events, deferFx: true);
+            hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
+                pendingKnockdownDamageFx.HasValue, pendingLimpiaDamageFx.HasValue);
             if (!TryBeginCardMotion(before, events, actor))
             {
                 RefreshUI();
@@ -2119,16 +2141,11 @@ namespace Malandro.Presentation
         {
             // Si quedó feedback diferido sin FX (edge), soltarlo al entrar en pausa.
             if (pendingKnockdownDamageFx.HasValue)
-            {
-                PlayDamageFeedback(pendingKnockdownDamageFx.Value);
-                pendingKnockdownDamageFx = null;
-            }
+                CommitKnockdownVisualDamage(refreshHp: false);
             if (pendingLimpiaDamageFx.HasValue)
-            {
-                PlayDamageFeedback(pendingLimpiaDamageFx.Value);
-                pendingLimpiaDamageFx = null;
-            }
+                CommitLimpiaVisualDamage(refreshHp: false);
             FlushImmediateDamageFeedback();
+            UnlockHpDisplay();
 
             // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
             turnPauseTimer = TurnPaceMath.ResolveAfterSequencePause(
@@ -2150,6 +2167,46 @@ namespace Malandro.Presentation
                 return;
             }
             SetResolving(true, "turn-pause");
+        }
+
+        private void UnlockHpDisplay()
+        {
+            hpDisplayLocked = false;
+            if (simulation == null) return;
+            lockedHpUs = simulation.State.GetHp(TeamId.Us);
+            lockedHpThem = simulation.State.GetHp(TeamId.Them);
+        }
+
+        private void CommitKnockdownVisualDamage(bool refreshHp = true)
+        {
+            if (!pendingKnockdownDamageFx.HasValue) return;
+            PendingDamageFx item = pendingKnockdownDamageFx.Value;
+            pendingKnockdownDamageFx = null;
+            if (hpDisplayLocked)
+            {
+                if (item.TargetUs)
+                    lockedHpUs = HpVisualCommitMath.AfterDamage(lockedHpUs, item.Amount);
+                else
+                    lockedHpThem = HpVisualCommitMath.AfterDamage(lockedHpThem, item.Amount);
+            }
+            PlayDamageFeedback(item);
+            if (refreshHp) RefreshUI();
+        }
+
+        private void CommitLimpiaVisualDamage(bool refreshHp = true)
+        {
+            if (!pendingLimpiaDamageFx.HasValue) return;
+            PendingDamageFx item = pendingLimpiaDamageFx.Value;
+            pendingLimpiaDamageFx = null;
+            if (hpDisplayLocked)
+            {
+                if (item.TargetUs)
+                    lockedHpUs = HpVisualCommitMath.AfterDamage(lockedHpUs, item.Amount);
+                else
+                    lockedHpThem = HpVisualCommitMath.AfterDamage(lockedHpThem, item.Amount);
+            }
+            PlayDamageFeedback(item);
+            if (refreshHp) RefreshUI();
         }
 
         private void TickTurnPause()
@@ -2205,6 +2262,7 @@ namespace Malandro.Presentation
             turnPauseTimer = 0f;
             if (flightLayer != null) flightLayer.DestroyAll();
             if (fx != null) fx.ForceStop();
+            UnlockHpDisplay();
             SetResolving(false, "watchdog-release:" + stuck);
             RefreshUI();
             RefreshSeats();
@@ -2425,6 +2483,7 @@ namespace Malandro.Presentation
 
                 float flipDur = layout != null ? layout.CaptureFlipDurationSec : CardFlipMath.DefaultDurationSec;
                 int baseCount = Math.Max(0, simulation.State.GetCarton(team).Count - pack.Count);
+                int packCount = pack.Count;
                 for (int i = 0; i < pack.Count; i++)
                 {
                     CardFlightLayer.Flight f = pack[i];
@@ -2437,6 +2496,10 @@ namespace Malandro.Presentation
                     {
                         pending--;
                         if (pending > 0) return;
+                        // GM: daño / badge / HIT / +N al llegar al montón.
+                        CommitKnockdownVisualDamage();
+                        if (damageFeedback != null)
+                            damageFeedback.PlayCartonDelta(team == TeamId.Us, packCount);
                         hiddenFromHand.Clear();
                         hiddenFromTable.Clear();
                         flightLayer.DestroyAll();
@@ -2456,7 +2519,9 @@ namespace Malandro.Presentation
             {
                 if (stopIndex >= stops.Count)
                 {
-                    DelayMotion(CaptureImpactPauseSec, flyPackToCarton);
+                    // Captura normal: pausa corta. Caída ya hizo hold 60 f antes.
+                    float pause = skipLeadTravelToFirstStop ? CaptureStopPauseSec : CaptureImpactPauseSec;
+                    DelayMotion(pause, flyPackToCarton);
                     return;
                 }
 
@@ -2475,6 +2540,25 @@ namespace Malandro.Presentation
                 });
             };
 
+            System.Action beginChainOrFly = () =>
+            {
+                if (stops.Count <= 1)
+                {
+                    DelayMotion(CaptureStopPauseSec, flyPackToCarton);
+                    return;
+                }
+                goToStop(1);
+            };
+
+            System.Action afterImpactHold = () =>
+            {
+                float spin = CaptureImpactSpinSeconds > 0f ? CaptureImpactSpinSeconds : CaptureImpactSpinMath.DurationSec();
+                float hold = HoldAfterImpactSeconds > 0f ? HoldAfterImpactSeconds : TurnPaceMath.DefaultHoldAfterImpactSec;
+                float rest = hold - spin;
+                if (rest < 0f) rest = 0f;
+                DelayMotion(rest, beginChainOrFly);
+            };
+
             // Caída/supercaída: la carta jugada no viaja; aparece ya en el objetivo (impacto).
             Vector2 leadStart = skipLeadTravelToFirstStop && stops.Count > 0
                 ? firstStop
@@ -2487,7 +2571,15 @@ namespace Malandro.Presentation
                 pack.Add(lead);
                 if (stops.Count == 0)
                 {
-                    DelayMotion(CaptureImpactPauseSec, flyPackToCarton);
+                    if (skipLeadTravelToFirstStop)
+                    {
+                        float spinDur = CaptureImpactSpinSeconds > 0f
+                            ? CaptureImpactSpinSeconds
+                            : CaptureImpactSpinMath.DurationSec();
+                        flightLayer.BeginImpactSpin(lead, spinDur, GmScale, afterImpactHold);
+                    }
+                    else
+                        DelayMotion(CaptureImpactPauseSec, flyPackToCarton);
                     return;
                 }
 
@@ -2499,7 +2591,17 @@ namespace Malandro.Presentation
                 pack.Add(flightLayer.SpawnFollower(first.Sprite, first.CanvasPos, first.Angle, lead, off0));
                 if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(0, stops.Count))
                     PlayCollectSfxAtStop();
-                DelayMotion(CaptureStopPauseSec, () => goToStop(1));
+
+                if (skipLeadTravelToFirstStop)
+                {
+                    // Spin de la JUGADA + hold lectura 60 f, luego arrastre/vuelo.
+                    float spinDur = CaptureImpactSpinSeconds > 0f
+                        ? CaptureImpactSpinSeconds
+                        : CaptureImpactSpinMath.DurationSec();
+                    flightLayer.BeginImpactSpin(lead, spinDur, GmScale, afterImpactHold);
+                }
+                else
+                    DelayMotion(CaptureStopPauseSec, () => goToStop(1));
             }, leadStartScale, 1f);
         }
 
@@ -2702,8 +2804,8 @@ namespace Malandro.Presentation
                 SetResolving(true, "fx-knockdown");
                 System.Action onImpact = () =>
                 {
+                    // Solo mesa shake al impacto. Daño UI / HP visual al llegar al montón.
                     if (shake) TriggerTableShake(shakeSuper);
-                    FlushPendingKnockdownDamageFeedback();
                 };
                 // Posición: carta objetivo (+ offset editable). SFX de caída en el impacto del VFX.
                 fx.PlayKnockdown(
@@ -2724,8 +2826,12 @@ namespace Malandro.Presentation
             pendingFx.Enqueue(() =>
             {
                 SetResolving(true, "fx-limpia");
-                FlushPendingLimpiaDamageFeedback();
-                fx.PlayLimpia(presentation, OnFxFinished);
+                // GM: VFX limpia 90 f → luego −2 + HIT LIMPIA (merge si callout fresco).
+                fx.PlayLimpia(presentation, () =>
+                {
+                    CommitLimpiaVisualDamage();
+                    OnFxFinished();
+                });
             });
         }
 
@@ -2777,21 +2883,13 @@ namespace Malandro.Presentation
 
         private void FlushPendingKnockdownDamageFeedback()
         {
-            if (pendingKnockdownDamageFx.HasValue)
-            {
-                PlayDamageFeedback(pendingKnockdownDamageFx.Value);
-                pendingKnockdownDamageFx = null;
-            }
+            CommitKnockdownVisualDamage();
             FlushImmediateDamageFeedback();
         }
 
         private void FlushPendingLimpiaDamageFeedback()
         {
-            if (pendingLimpiaDamageFx.HasValue)
-            {
-                PlayDamageFeedback(pendingLimpiaDamageFx.Value);
-                pendingLimpiaDamageFx = null;
-            }
+            CommitLimpiaVisualDamage();
             FlushImmediateDamageFeedback();
         }
 

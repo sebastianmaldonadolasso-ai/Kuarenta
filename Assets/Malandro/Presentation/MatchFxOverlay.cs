@@ -290,9 +290,16 @@ namespace Malandro.Presentation
         {
             if (group.gameObject != null && !group.gameObject.activeSelf)
                 group.gameObject.SetActive(true);
-            group.alpha = 1f;
+            // Sin flash blanco: banner/BG ocultos antes de mostrar el grupo.
             HideBanner();
             SetGraphicShown(vfxImage, false);
+            if (bannerBg != null)
+            {
+                Color c = bannerBg.color;
+                c.a = 0f;
+                bannerBg.color = c;
+            }
+            group.alpha = 1f;
 
             if (lib.SfxLimpia != null) AudioSource.PlayClipAtPoint(lib.SfxLimpia, Vector3.zero);
 

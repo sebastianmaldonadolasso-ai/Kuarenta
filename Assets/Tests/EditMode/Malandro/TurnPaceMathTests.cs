@@ -92,11 +92,26 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void PostSequenceDefaults_MatchChosenBreathingRoom()
+        public void PostSequenceDefaults_MatchGmTurnDelayFiftyFrames()
         {
-            Assert.That(TurnPaceMath.DefaultPostCaptureTurnPauseSec, Is.EqualTo(1.6f));
-            Assert.That(TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec, Is.EqualTo(1.9f));
-            Assert.That(TurnPaceMath.DefaultPostLimpiaTurnPauseSec, Is.EqualTo(1.8f));
+            Assert.That(TurnPaceMath.DefaultHoldAfterImpactSec, Is.EqualTo(60f / 60f).Within(0.0001f));
+            Assert.That(TurnPaceMath.DefaultPostCaptureTurnPauseSec, Is.EqualTo(50f / 60f).Within(0.0001f));
+            Assert.That(TurnPaceMath.DefaultPostSuperCaptureTurnPauseSec, Is.EqualTo(50f / 60f).Within(0.0001f));
+            Assert.That(TurnPaceMath.DefaultPostLimpiaTurnPauseSec, Is.EqualTo(50f / 60f).Within(0.0001f));
+        }
+
+        [Test]
+        public void ResolveAfterSequencePause_GmFiftyFramesDefaults()
+        {
+            float pause = TurnPaceMath.ResolveAfterSequencePause(
+                hadKnockdown: true,
+                hadSuperKnockdown: false,
+                hadLimpia: false,
+                normalTurnPauseSec: 0.8f,
+                postCaptureSec: 0f,
+                postSuperSec: 0f,
+                postLimpiaSec: 0f);
+            Assert.That(pause, Is.EqualTo(50f / 60f).Within(0.0001f));
         }
     }
 }

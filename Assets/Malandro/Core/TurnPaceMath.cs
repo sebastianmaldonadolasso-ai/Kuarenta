@@ -1,7 +1,7 @@
 namespace Malandro.Core
 {
     /// <summary>
-    /// Pausas entre jugadas (capa de vista). Defaults = ritmos previos × 0.4 (−60%).
+    /// Pausas entre jugadas (capa de vista). Post* ≈ GM turn_delay 50 f; hold impacto 60 f.
     /// </summary>
     public static class TurnPaceMath
     {
@@ -9,12 +9,14 @@ namespace Malandro.Core
         public const float DefaultTurnPauseSec = 0.8f; // was 2.0
         public const float DefaultExtraAfterKnockdownSec = 0.14f; // was 0.35
         public const float DefaultExtraAfterLimpiaSec = 0.2f; // was 0.5
-        /// <summary>Pausa tras VFX+recolección+cartón (caída normal).</summary>
-        public const float DefaultPostCaptureTurnPauseSec = 1.6f;
-        /// <summary>Pausa tras secuencia de super caída.</summary>
-        public const float DefaultPostSuperCaptureTurnPauseSec = 1.9f;
-        /// <summary>Pausa tras limpia (tras vaciar mesa + FX).</summary>
-        public const float DefaultPostLimpiaTurnPauseSec = 1.8f;
+        /// <summary>GM hold lectura tras impacto (obj_vfx_caida hold_timer=60).</summary>
+        public const float DefaultHoldAfterImpactSec = 60f / 60f;
+        /// <summary>GM turn_delay tras animando=false (cpu_turn_delay default 50 @ 60).</summary>
+        public const float DefaultPostCaptureTurnPauseSec = 50f / 60f;
+        /// <summary>Misma base GM; super ya tuvo banner 80 f de lectura.</summary>
+        public const float DefaultPostSuperCaptureTurnPauseSec = 50f / 60f;
+        /// <summary>Tras limpia (VFX 90 f ya dio lectura); espera turno ~50 f.</summary>
+        public const float DefaultPostLimpiaTurnPauseSec = 50f / 60f;
         public const float DefaultCaptureStopPauseSec = (8f / 60f) * PaceScale;
         public const float DefaultCaptureImpactPauseSec = (20f / 60f) * PaceScale;
         public const float DefaultDealStaggerSec = 1.1f * PaceScale;

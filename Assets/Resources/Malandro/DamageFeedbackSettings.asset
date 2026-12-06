@@ -30,10 +30,20 @@ MonoBehaviour:
   CalloutHitFontSize: 28
   CalloutSublabelFontSize: 36
   CalloutBreakdownFontSize: 22
+  CartonDeltaDurationSec: 0.53333336
+  CartonDeltaFadeSec: 0.16666667
+  CartonDeltaSpeedYCanvas: 6
+  CartonDeltaSlowdown: 0.9
+  CartonDeltaFontSize: 36
   ScreenShakeEnabled: 1
   ScreenShakeIntensityCanvas: 10
   ScreenShakeDurationSec: 0.16666667
-  ChromaticMaxIntensity: 0.35
+  ChromaticMaxIntensity: 0.55
+  ChromaticDurationSec: 0.16666667
+  ChromaticSplitAmount: 0.012
+  ChromaticWobbleAmp: 0.004
+  ChromaticWobbleSpeed: 12
+  ChromaticSuppressWhiteFlash: 1
   ScorePanelShakeEnabled: 1
   ScoreShakeIntensityCanvas: 4
   ScoreShakeDurationSec: 0.16666667

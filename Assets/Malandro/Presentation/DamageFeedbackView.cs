@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Badge −N, callout HIT y shake/CA de pantalla. Solo usa nodos serializados en el prefab.
+    /// Badge −N, callout HIT, delta montón +N y shake/CA CRT de pantalla. Solo nodos serializados.
     /// </summary>
     public sealed class DamageFeedbackView : MonoBehaviour
     {
@@ -36,6 +36,12 @@ namespace Malandro.Presentation
         public Text HitThemLabel;
         public Text HitThemSublabel;
         public Text HitThemBreakdown;
+
+        [Header("Cartón +N")]
+        public RectTransform CartonDeltaUsRoot;
+        public Text CartonDeltaUsLabel;
+        public RectTransform CartonDeltaThemRoot;
+        public Text CartonDeltaThemLabel;
 
         [Header("Screen FX")]
         public RectTransform ScreenShakeTarget;
@@ -67,10 +73,21 @@ namespace Malandro.Presentation
             public string Breakdown;
         }
 
+        private struct CartonDeltaState
+        {
+            public bool Active;
+            public float Timer;
+            public float Y;
+            public float SpeedY;
+            public float BaseY;
+        }
+
         private BadgeState badgeUs;
         private BadgeState badgeThem;
         private CalloutState calloutUs;
         private CalloutState calloutThem;
+        private CartonDeltaState cartonUs;
+        private CartonDeltaState cartonThem;
         private float screenShakeTimer;
         private float screenShakeDuration;
         private float screenShakeIntensity;
@@ -83,6 +100,9 @@ namespace Malandro.Presentation
         private bool scoreUsBaseCached;
         private bool scoreThemBaseCached;
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int SplitId = Shader.PropertyToID("_SplitAmount");
+        private static readonly int WobbleAmpId = Shader.PropertyToID("_WobbleAmp");
+        private static readonly int WobbleSpeedId = Shader.PropertyToID("_WobbleSpeed");
 
         public void PlayDamage(bool targetUs, int amount, string sublabelKind, string breakdown = null)
         {
@@ -101,6 +121,34 @@ namespace Malandro.Presentation
             TriggerScoreShake(targetUs);
         }
 
+        public void PlayCartonDelta(bool usTeam, int cardsAdded)
+        {
+            if (cardsAdded <= 0) return;
+            RectTransform root = usTeam ? CartonDeltaUsRoot : CartonDeltaThemRoot;
+            Text label = usTeam ? CartonDeltaUsLabel : CartonDeltaThemLabel;
+            if (root == null || label == null) return;
+
+            DamageFeedbackSettings s = Settings;
+            float dur = s != null ? s.CartonDeltaDurationSec : DamageFeedbackMath.CartonDeltaDurationSec;
+            float speed = s != null ? s.CartonDeltaSpeedYCanvas : DamageFeedbackMath.CartonDeltaSpeedYGm * 0.5f;
+
+            CartonDeltaState st = usTeam ? cartonUs : cartonThem;
+            if (!st.Active)
+                st.BaseY = root.anchoredPosition.y;
+
+            st.Active = true;
+            st.Timer = dur;
+            st.Y = st.BaseY;
+            st.SpeedY = speed;
+            root.gameObject.SetActive(true);
+            label.text = DamageFeedbackMath.FormatDeltaText(cardsAdded, true);
+            SetTextAlpha(label, 1f);
+            root.anchoredPosition = new Vector2(root.anchoredPosition.x, st.Y);
+
+            if (usTeam) cartonUs = st;
+            else cartonThem = st;
+        }
+
         public void Tick(float dt)
         {
             if (dt <= 0f) return;
@@ -110,11 +158,15 @@ namespace Malandro.Presentation
             float slowCallout = s != null ? s.CalloutSlowdown : DamageFeedbackMath.CalloutSlowdown;
             float fadeCallout = s != null ? s.CalloutFadeSec : DamageFeedbackMath.CalloutFadeSec;
             float lerpCallout = s != null ? s.CalloutScaleLerp : DamageFeedbackMath.CalloutScaleLerp;
+            float slowCarton = s != null ? s.CartonDeltaSlowdown : DamageFeedbackMath.CartonDeltaSlowdown;
+            float fadeCarton = s != null ? s.CartonDeltaFadeSec : DamageFeedbackMath.CartonDeltaFadeSec;
 
             TickBadge(ref badgeUs, BadgeUsRoot, BadgeUsImage, BadgeUsLabel, slowBadge, fadeBadge, dt);
             TickBadge(ref badgeThem, BadgeThemRoot, BadgeThemImage, BadgeThemLabel, slowBadge, fadeBadge, dt);
             TickCallout(ref calloutUs, HitUsRoot, HitUsNumber, HitUsLabel, HitUsSublabel, HitUsBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCallout(ref calloutThem, HitThemRoot, HitThemNumber, HitThemLabel, HitThemSublabel, HitThemBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
+            TickCartonDelta(ref cartonUs, CartonDeltaUsRoot, CartonDeltaUsLabel, slowCarton, fadeCarton, dt);
+            TickCartonDelta(ref cartonThem, CartonDeltaThemRoot, CartonDeltaThemLabel, slowCarton, fadeCarton, dt);
             TickScreenShake(dt);
             TickScoreShake(dt);
         }
@@ -133,10 +185,8 @@ namespace Malandro.Presentation
                 st.BaseY = root.anchoredPosition.y;
             }
 
-            // Merge cercano: sumar cantidad en el mismo badge si aún está fresco.
             if (st.Active && st.Timer >= duration - DamageFeedbackMath.CalloutMergeWindowSec)
             {
-                // Relee el número actual del label si es "-N".
                 int prev = 0;
                 string t = label.text;
                 if (!string.IsNullOrEmpty(t) && t.Length > 1 && t[0] == '-')
@@ -282,6 +332,28 @@ namespace Malandro.Presentation
             }
         }
 
+        private void TickCartonDelta(
+            ref CartonDeltaState st,
+            RectTransform root,
+            Text label,
+            float slowdown,
+            float fadeSec,
+            float dt)
+        {
+            if (!st.Active || root == null) return;
+            st.Timer -= dt;
+            DamageFeedbackMath.StepFloatMotion(ref st.Y, ref st.SpeedY, slowdown, dt);
+            float alpha = DamageFeedbackMath.AlphaForTimer(st.Timer, fadeSec);
+            root.anchoredPosition = new Vector2(root.anchoredPosition.x, st.Y);
+            SetTextAlpha(label, alpha);
+            if (st.Timer <= 0f)
+            {
+                st.Active = false;
+                root.gameObject.SetActive(false);
+                root.anchoredPosition = new Vector2(root.anchoredPosition.x, st.BaseY);
+            }
+        }
+
         private static void ApplyCalloutVisual(
             RectTransform root,
             Text number,
@@ -310,8 +382,11 @@ namespace Malandro.Presentation
                 screenBaseCached = true;
             }
             screenShakeDuration = s != null ? s.ScreenShakeDurationSec : ScreenDamageFxMath.DefaultShakeDurationSec;
+            if (s != null && s.ChromaticDurationSec > screenShakeDuration)
+                screenShakeDuration = s.ChromaticDurationSec;
             screenShakeIntensity = s != null ? s.ScreenShakeIntensityCanvas : ScreenDamageFxMath.DefaultShakeIntensityCanvas;
             screenShakeTimer = Mathf.Max(screenShakeTimer, screenShakeDuration);
+            ApplyChromaticShaderParams();
         }
 
         private void TriggerScoreShake(bool targetUs)
@@ -343,9 +418,19 @@ namespace Malandro.Presentation
 
         private void TickScreenShake(float dt)
         {
-            if (ScreenShakeTarget == null) return;
+            if (ScreenShakeTarget == null)
+            {
+                if (screenShakeTimer > 0f)
+                {
+                    screenShakeTimer -= dt;
+                    float maxCa = Settings != null ? Settings.ChromaticMaxIntensity : ScreenDamageFxMath.DefaultMaxChromatic;
+                    float ca = ScreenDamageFxMath.ChromaticIntensity(Mathf.Max(0f, screenShakeTimer), screenShakeDuration, maxCa);
+                    SetChromatic(ca);
+                }
+                return;
+            }
             DamageFeedbackSettings s = Settings;
-            float maxCa = s != null ? s.ChromaticMaxIntensity : ScreenDamageFxMath.DefaultMaxChromatic;
+            float maxChromatic = s != null ? s.ChromaticMaxIntensity : ScreenDamageFxMath.DefaultMaxChromatic;
 
             if (screenShakeTimer > 0f)
             {
@@ -354,7 +439,7 @@ namespace Malandro.Presentation
                 float ox = ScreenDamageFxMath.AxisOffset(force, Random.Range(-1f, 1f));
                 float oy = ScreenDamageFxMath.AxisOffset(force, Random.Range(-1f, 1f));
                 ScreenShakeTarget.anchoredPosition = screenBase + new Vector2(ox, oy);
-                float ca = ScreenDamageFxMath.ChromaticIntensity(Mathf.Max(0f, screenShakeTimer), screenShakeDuration, maxCa);
+                float ca = ScreenDamageFxMath.ChromaticIntensity(Mathf.Max(0f, screenShakeTimer), screenShakeDuration, maxChromatic);
                 SetChromatic(ca);
             }
             else if (screenBaseCached)
@@ -391,10 +476,34 @@ namespace Malandro.Presentation
             }
         }
 
+        private void ApplyChromaticShaderParams()
+        {
+            Material mat = ChromaticMaterial;
+            if (mat == null && ChromaticOverlay != null) mat = ChromaticOverlay.material;
+            if (mat == null) return;
+            DamageFeedbackSettings s = Settings;
+            if (s == null) return;
+            if (mat.HasProperty(SplitId)) mat.SetFloat(SplitId, s.ChromaticSplitAmount);
+            if (mat.HasProperty(WobbleAmpId)) mat.SetFloat(WobbleAmpId, s.ChromaticWobbleAmp);
+            if (mat.HasProperty(WobbleSpeedId)) mat.SetFloat(WobbleSpeedId, s.ChromaticWobbleSpeed);
+        }
+
         private void SetChromatic(float intensity)
         {
             if (ChromaticOverlay != null)
             {
+                // Sin flash blanco: el Image siempre alpha 0; el shader pinta el fringe.
+                bool suppressWhite = Settings == null || Settings.ChromaticSuppressWhiteFlash;
+                if (suppressWhite)
+                {
+                    Color c = ChromaticOverlay.color;
+                    c.r = 1f;
+                    c.g = 1f;
+                    c.b = 1f;
+                    c.a = 0f;
+                    ChromaticOverlay.color = c;
+                }
+
                 bool on = intensity > 0.001f;
                 if (ChromaticOverlay.gameObject.activeSelf != on)
                     ChromaticOverlay.gameObject.SetActive(on);

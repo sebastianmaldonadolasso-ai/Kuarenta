@@ -9,7 +9,7 @@ namespace Malandro.Core
         /// <summary>Fuerza de shake de UI en px canvas (GM score force 8 @ half ≈ 4; ampliamos un poco para “toda la pantalla”).</summary>
         public const float DefaultShakeIntensityCanvas = 10f;
         public const float DefaultShakeDurationSec = 10f / 60f;
-        public const float DefaultMaxChromatic = 0.35f;
+        public const float DefaultMaxChromatic = 0.55f;
 
         public static float ShakeForce(float intensity, float timerSec, float durationSec)
         {

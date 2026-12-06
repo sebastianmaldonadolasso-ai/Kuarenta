@@ -27,6 +27,12 @@ namespace Malandro.Core
         public const int ScoreShakeDurationFrames = 10;
         public const float ScoreShakeForceGm = 8f;
 
+        // Cartón +N (GM delta montón)
+        public const int CartonDeltaDurationFrames = 32;
+        public const int CartonDeltaFadeFrames = 10;
+        public const float CartonDeltaSpeedYGm = 12f;
+        public const float CartonDeltaSlowdown = 0.9f;
+
         // Portrait/hand CA in GM: u_aberration = shake_t * 0.0075
         public const float ChromaticPerShakeT = 0.0075f;
 
@@ -36,6 +42,8 @@ namespace Malandro.Core
         public static float CalloutFadeSec { get { return HitCalloutRules.FramesToSec(CalloutFadeFrames); } }
         public static float CalloutMergeWindowSec { get { return HitCalloutRules.FramesToSec(CalloutMergeWindowFrames); } }
         public static float ScoreShakeDurationSec { get { return HitCalloutRules.FramesToSec(ScoreShakeDurationFrames); } }
+        public static float CartonDeltaDurationSec { get { return HitCalloutRules.FramesToSec(CartonDeltaDurationFrames); } }
+        public static float CartonDeltaFadeSec { get { return HitCalloutRules.FramesToSec(CartonDeltaFadeFrames); } }
 
         public static float AlphaForTimer(float timerSec, float fadeSec)
         {

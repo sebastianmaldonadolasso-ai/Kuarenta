@@ -34,6 +34,15 @@ namespace Malandro.Presentation
             public float FlipT;
             public float FlipDurationSec = CardFlipMath.DefaultDurationSec;
             public float UniformScale = 1f;
+
+            // Spin impacto (carta jugada / GM obj_cartaquecae).
+            public bool ImpactSpinActive;
+            public float ImpactSpinTimer;
+            public float ImpactSpinDuration = CaptureImpactSpinMath.DurationSec();
+            public float ImpactSpinBaseAngle;
+            public Vector2 ImpactSpinBasePos;
+            public float ImpactSpinGmScale = 0.5f;
+            public Action OnImpactSpinDone;
         }
 
         private readonly RectTransform root;
@@ -154,6 +163,22 @@ namespace Malandro.Presentation
             }
         }
 
+        /// <summary>Spin de impacto en la carta jugada (GM +20°/f × 20 f + rebote + squash).</summary>
+        public void BeginImpactSpin(Flight flight, float durationSec, float gmScale, Action onDone = null)
+        {
+            if (flight == null || flight.Rect == null) return;
+            flight.ImpactSpinActive = true;
+            flight.ImpactSpinDuration = durationSec > 0.0001f ? durationSec : CaptureImpactSpinMath.DurationSec();
+            flight.ImpactSpinTimer = flight.ImpactSpinDuration;
+            flight.ImpactSpinBaseAngle = flight.Angle;
+            flight.ImpactSpinBasePos = flight.Pos;
+            flight.ImpactSpinGmScale = gmScale > 0f ? gmScale : 0.5f;
+            flight.OnImpactSpinDone = onDone;
+            // Congela retarget hasta fin de spin.
+            flight.Arrived = true;
+            flight.Target = flight.Pos;
+        }
+
         private Flight CreateFlight(Sprite sprite, Vector2 canvasPos, float angle, float startScale = 1f)
         {
             GameObject go = new GameObject("Flight", typeof(RectTransform));
@@ -196,6 +221,12 @@ namespace Malandro.Presentation
                     continue;
                 }
 
+                if (f.ImpactSpinActive)
+                {
+                    TickImpactSpin(f, deltaTime);
+                    continue;
+                }
+
                 if (f.FollowLead && f.Lead != null)
                 {
                     f.Target = f.Lead.Pos + f.FollowOffset;
@@ -208,7 +239,6 @@ namespace Malandro.Presentation
                     if (f.TwoFace != null)
                     {
                         f.TwoFace.MinSquash = CardFlipMath.DefaultMinSquash;
-                        // UniformScale en FlipRoot vía Apply tras fijar scale Y=1
                         if (f.TwoFace.FlipRoot != null)
                             f.TwoFace.FlipRoot.localScale = Vector3.one;
                         f.TwoFace.SetFlipT(f.FlipT);
@@ -247,6 +277,40 @@ namespace Malandro.Presentation
                     }
                 }
             }
+        }
+
+        private static void TickImpactSpin(Flight f, float deltaTime)
+        {
+            f.ImpactSpinTimer -= deltaTime;
+            float t01 = CaptureImpactSpinMath.ProgressFromTimer(f.ImpactSpinTimer, f.ImpactSpinDuration);
+            float angle = f.ImpactSpinBaseAngle + CaptureImpactSpinMath.AngleDeltaDegreesFromProgress(t01);
+            float yOff = CaptureImpactSpinMath.HeightOffsetCanvas(t01, f.ImpactSpinGmScale);
+            float sx, sy;
+            CaptureImpactSpinMath.Scales(t01, out sx, out sy);
+
+            f.Angle = angle;
+            f.Pos = f.ImpactSpinBasePos + new Vector2(0f, yOff);
+            f.Scale = (sx + sy) * 0.5f;
+            f.UniformScale = f.Scale;
+            f.Rect.anchoredPosition = f.Pos;
+            f.Rect.localRotation = Quaternion.Euler(0, 0, angle);
+            f.Rect.localScale = new Vector3(sx, sy, 1f);
+
+            if (f.ImpactSpinTimer > 0f) return;
+
+            f.ImpactSpinActive = false;
+            f.ImpactSpinTimer = 0f;
+            f.Angle = f.ImpactSpinBaseAngle + CaptureImpactSpinMath.AngleDeltaDegrees(CaptureImpactSpinMath.DurationFrames);
+            f.Pos = f.ImpactSpinBasePos;
+            f.Scale = CaptureImpactSpinMath.BaseScale;
+            f.TargetScale = CaptureImpactSpinMath.BaseScale;
+            f.UniformScale = f.Scale;
+            f.Rect.anchoredPosition = f.Pos;
+            f.Rect.localRotation = Quaternion.Euler(0, 0, f.Angle);
+            f.Rect.localScale = new Vector3(f.Scale, f.Scale, 1f);
+            Action done = f.OnImpactSpinDone;
+            f.OnImpactSpinDone = null;
+            if (done != null) done();
         }
 
         public void DestroyFlight(Flight flight)

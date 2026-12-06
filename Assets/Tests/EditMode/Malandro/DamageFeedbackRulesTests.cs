@@ -69,10 +69,10 @@ namespace Malandro.Tests
         [Test]
         public void ScreenChromatic_PeaksAtStartOfShake()
         {
-            float peak = ScreenDamageFxMath.ChromaticIntensity(0.2f, 0.2f, 0.35f);
-            float mid = ScreenDamageFxMath.ChromaticIntensity(0.1f, 0.2f, 0.35f);
-            Assert.That(peak, Is.EqualTo(0.35f).Within(0.001f));
-            Assert.That(mid, Is.EqualTo(0.175f).Within(0.001f));
+            float peak = ScreenDamageFxMath.ChromaticIntensity(0.2f, 0.2f, 0.55f);
+            float mid = ScreenDamageFxMath.ChromaticIntensity(0.1f, 0.2f, 0.55f);
+            Assert.That(peak, Is.EqualTo(0.55f).Within(0.001f));
+            Assert.That(mid, Is.EqualTo(0.275f).Within(0.001f));
         }
 
         [Test]
@@ -88,6 +88,14 @@ namespace Malandro.Tests
             Assert.That(DamageFeedbackMath.DeltaDurationSec, Is.EqualTo(42f / 60f).Within(0.0001f));
             Assert.That(DamageFeedbackMath.CalloutDurationSec, Is.EqualTo(34f / 60f).Within(0.0001f));
             Assert.That(DamageFeedbackMath.ScoreShakeDurationSec, Is.EqualTo(10f / 60f).Within(0.0001f));
+            Assert.That(DamageFeedbackMath.CartonDeltaDurationSec, Is.EqualTo(32f / 60f).Within(0.0001f));
+        }
+
+        [Test]
+        public void FormatDelta_SupportsHealPlusN()
+        {
+            Assert.That(DamageFeedbackMath.FormatDeltaText(3, true), Is.EqualTo("+3"));
+            Assert.That(DamageFeedbackMath.FormatDeltaText(2, false), Is.EqualTo("-2"));
         }
     }
 }

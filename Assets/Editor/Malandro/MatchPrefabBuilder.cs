@@ -1079,6 +1079,21 @@ namespace Malandro.Editor
             RectTransform hitThem = EnsureHitCallout(root, "Hit Callout Them", false, font, settings);
             Image chroma = EnsureChromaticOverlay(root, chromaMat);
 
+            RectTransform pileUs = refs.PileUs != null ? refs.PileUs.Root : null;
+            if (pileUs == null)
+            {
+                Transform t = root.Find("Pile Us");
+                if (t != null) pileUs = t as RectTransform;
+            }
+            RectTransform pileThem = refs.PileThem != null ? refs.PileThem.Root : null;
+            if (pileThem == null)
+            {
+                Transform t = root.Find("Pile Them");
+                if (t != null) pileThem = t as RectTransform;
+            }
+            RectTransform cartonDeltaUs = EnsureCartonDelta(pileUs != null ? pileUs : root, "Carton Delta Us", font, settings);
+            RectTransform cartonDeltaThem = EnsureCartonDelta(pileThem != null ? pileThem : root, "Carton Delta Them", font, settings);
+
             DamageFeedbackView view = root.GetComponent<DamageFeedbackView>();
             if (view == null) view = root.gameObject.AddComponent<DamageFeedbackView>();
             view.Settings = settings;
@@ -1090,6 +1105,10 @@ namespace Malandro.Editor
             view.BadgeThemLabel = badgeThem != null ? badgeThem.GetComponentInChildren<Text>(true) : null;
             WireHitCallout(view, hitUs, true);
             WireHitCallout(view, hitThem, false);
+            view.CartonDeltaUsRoot = cartonDeltaUs;
+            view.CartonDeltaUsLabel = cartonDeltaUs != null ? cartonDeltaUs.GetComponentInChildren<Text>(true) : null;
+            view.CartonDeltaThemRoot = cartonDeltaThem;
+            view.CartonDeltaThemLabel = cartonDeltaThem != null ? cartonDeltaThem.GetComponentInChildren<Text>(true) : null;
             view.ScreenShakeTarget = root;
             view.ChromaticOverlay = chroma;
             view.ChromaticMaterial = chromaMat;
@@ -1214,6 +1233,33 @@ namespace Malandro.Editor
             }
         }
 
+        private static RectTransform EnsureCartonDelta(
+            RectTransform parent,
+            string name,
+            Font font,
+            DamageFeedbackSettings settings)
+        {
+            if (parent == null) return null;
+            Transform existing = parent.Find(name);
+            RectTransform rt;
+            if (existing == null)
+            {
+                rt = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(120f, 48f));
+                Text label = rt.gameObject.AddComponent<Text>();
+                label.font = font;
+                label.alignment = TextAnchor.MiddleCenter;
+                label.fontSize = settings != null ? Mathf.RoundToInt(settings.CartonDeltaFontSize) : 36;
+                label.color = new Color(0.95f, 0.9f, 0.55f, 1f);
+                label.raycastTarget = false;
+                label.text = "+0";
+                rt.gameObject.SetActive(false);
+            }
+            else
+                rt = existing as RectTransform;
+            return rt;
+        }
+
         private static Image EnsureChromaticOverlay(RectTransform root, Material mat)
         {
             Transform existing = root.Find("Chromatic Overlay");
@@ -1223,15 +1269,23 @@ namespace Malandro.Editor
                 rt = CreateFull(root, "Chromatic Overlay");
                 Image img = rt.gameObject.AddComponent<Image>();
                 img.raycastTarget = false;
-                img.color = new Color(1f, 1f, 1f, 1f);
+                // Alpha 0: evita flash blanco; el shader CRT pinta el fringe.
+                img.color = new Color(1f, 1f, 1f, 0f);
                 if (mat != null) img.material = mat;
                 rt.SetAsLastSibling();
                 rt.gameObject.SetActive(false);
                 return img;
             }
             Image existingImg = existing.GetComponent<Image>();
-            if (existingImg != null && mat != null && existingImg.material == null)
-                existingImg.material = mat;
+            if (existingImg != null)
+            {
+                if (mat != null && existingImg.material == null)
+                    existingImg.material = mat;
+                // Neutraliza flash blanco si el prefab tenía Image blanco opaco.
+                Color c = existingImg.color;
+                c.a = 0f;
+                existingImg.color = c;
+            }
             return existingImg;
         }
 
