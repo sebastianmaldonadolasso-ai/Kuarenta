@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4f5a6b7c8d94a12e3f4a5b6c7d8e9f0, type: 3}
+  m_Name: DamageFeedbackSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.DamageFeedbackSettings
+  DeltaDurationSec: 0.7
+  DeltaFadeSec: 0.16666667
+  DeltaSpeedYCanvas: -9
+  DeltaSlowdown: 0.88
+  DeltaOffsetXCanvas: 97.5
+  BadgeSize: {x: 120, y: 56}
+  CalloutDurationSec: 0.56666666
+  CalloutFadeSec: 0.16666667
+  CalloutMergeWindowSec: 0.1
+  CalloutSpeedYCanvas: -2.5
+  CalloutSlowdown: 0.9
+  CalloutScalePop: 0.32
+  CalloutScaleLerp: 0.18
+  CalloutYNorm: 0.39
+  CalloutNumberFontSize: 96
+  CalloutHitFontSize: 28
+  CalloutSublabelFontSize: 36
+  CalloutBreakdownFontSize: 22
+  ScreenShakeEnabled: 1
+  ScreenShakeIntensityCanvas: 10
+  ScreenShakeDurationSec: 0.16666667
+  ChromaticMaxIntensity: 0.35
+  ScorePanelShakeEnabled: 1
+  ScoreShakeIntensityCanvas: 4
+  ScoreShakeDurationSec: 0.16666667

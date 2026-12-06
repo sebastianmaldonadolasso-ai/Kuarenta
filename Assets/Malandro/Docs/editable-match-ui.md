@@ -19,6 +19,7 @@
 | **Build Editable Match Prefabs** | Si el prefab **ya existe**: crea nodos **faltantes** solamente; **no mueve** Powerups, Piles, asientos ni scores. **No reinstancia** la escena. |
 | **Ensure Seat Chrome Editable** | Crea Back/Light/Arrow/Think si faltan. **No** llama Reset layout. **No** mueve existentes. |
 | **Ensure Card Piles Editable** | Crea `Pile Us` / `Pile Them` si faltan; **no** mueve existentes. |
+| **Ensure Damage Feedback Editable** | Crea badge −N, Hit Callout Us/Them y Chromatic Overlay si faltan; **no** mueve scores existentes. Ajustes en `DamageFeedbackSettings`. |
 | **Reset layout to GM defaults** | **Destructivo y explícito** (diálogo): reescribe asientos/puntajes en el **prefab** a coords GM. No mueve Powerups/Piles. **No** reinstancia la escena. |
 | **Create Playable Match Scene** | Setup inicial; no uses para retocar layout. |
 

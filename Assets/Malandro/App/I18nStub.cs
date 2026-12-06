@@ -36,6 +36,13 @@ namespace Malandro.App
             { "match.turn", "TURNO: {0}" },
             { "match.victory", "¡Victoria!" },
             { "match.defeat", "Derrota." },
+            { "hit.label", "HIT" },
+            { "hit.sublabel.caida", "CAÍDA" },
+            { "hit.sublabel.caidaHold", "SUPER CAÍDA" },
+            { "hit.sublabel.limpia", "LIMPIA" },
+            { "hit.sublabel.carton", "CARTÓN" },
+            { "hit.sublabel.caidaYlimpia", "CAÍDA Y LIMPIA" },
+            { "hit.sublabel.caidaHoldYlimpia", "SUPER CAÍDA Y LIMPIA" },
         };
 
         public static string Language

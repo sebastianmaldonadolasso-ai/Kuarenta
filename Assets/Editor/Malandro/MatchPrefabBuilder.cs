@@ -123,6 +123,31 @@ namespace Malandro.Editor
             }
         }
 
+        [MenuItem("Malandro/Ensure Damage Feedback Editable")]
+        public static void EnsureDamageFeedbackEditableMenu()
+        {
+            EnsureDamageFeedbackEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Damage Badge / Hit Callout / Chromatic Overlay creados o cableados.\n"
+                + "NO se movieron scores ni nodos existentes.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureDamageFeedbackEditableBatch</summary>
+        public static void EnsureDamageFeedbackEditableBatch()
+        {
+            try
+            {
+                EnsureDamageFeedbackEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
         [MenuItem("Malandro/Validate Match FX Refs")]
         public static void ValidateMatchFxRefsMenu()
         {
@@ -731,6 +756,7 @@ namespace Malandro.Editor
             BuildScore(root, refs, true, font, presentation);
             BuildScore(root, refs, false, font, presentation);
             BuildOrRefreshPiles(root, refs, presentation, s);
+            BuildOrRefreshDamageFeedback(root, refs);
 
             BuildSeatFull(root, refs, SeatId.Partner, presentation);
             BuildSeatFull(root, refs, SeatId.RivalA, presentation);
@@ -961,6 +987,252 @@ namespace Malandro.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+        }
+
+        public static void EnsureDamageFeedbackEditable()
+        {
+            EnsureDamageFeedbackSettingsAsset();
+            EnsureChromaticMaterial();
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                BuildAll(forceFullCanvasRegen: false);
+                canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+                if (canvasPrefab == null) return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null && refs.CanvasRoot != null
+                    ? refs.CanvasRoot
+                    : rootGo.GetComponent<RectTransform>();
+                BuildOrRefreshDamageFeedback(root, refs);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private const string DamageFeedbackSettingsPath = "Assets/Resources/Malandro/DamageFeedbackSettings.asset";
+        private const string ChromaticMaterialPath = "Assets/Malandro/Materials/UIChromaticAberration.mat";
+        private const string BadgeSpritePath = "Assets/Art/UI/Hud/Score/puntaje_resta_bk.png";
+
+        private static void EnsureDamageFeedbackSettingsAsset()
+        {
+            DamageFeedbackSettings settings = AssetDatabase.LoadAssetAtPath<DamageFeedbackSettings>(DamageFeedbackSettingsPath);
+            if (settings != null) return;
+            settings = ScriptableObject.CreateInstance<DamageFeedbackSettings>();
+            AssetDatabase.CreateAsset(settings, DamageFeedbackSettingsPath);
+        }
+
+        private static void EnsureChromaticMaterial()
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(ChromaticMaterialPath) != null) return;
+            Shader shader = Shader.Find("Malandro/UIChromaticAberration");
+            if (shader == null)
+            {
+                Debug.LogWarning("MatchPrefabBuilder: shader Malandro/UIChromaticAberration aún no importado.");
+                return;
+            }
+            string folder = "Assets/Malandro/Materials";
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets/Malandro", "Materials");
+            Material mat = new Material(shader);
+            mat.name = "UIChromaticAberration";
+            AssetDatabase.CreateAsset(mat, ChromaticMaterialPath);
+        }
+
+        private static void BuildOrRefreshDamageFeedback(RectTransform root, MatchUiRefs refs)
+        {
+            if (root == null || refs == null) return;
+            EnsureDamageFeedbackSettingsAsset();
+            EnsureChromaticMaterial();
+            Font font = AssetDatabase.LoadAssetAtPath<Font>(CombatUiFontRules.BangersAssetPath);
+            DamageFeedbackSettings settings = AssetDatabase.LoadAssetAtPath<DamageFeedbackSettings>(DamageFeedbackSettingsPath);
+            Material chromaMat = AssetDatabase.LoadAssetAtPath<Material>(ChromaticMaterialPath);
+            Sprite badgeSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BadgeSpritePath);
+
+            RectTransform scoreUs = refs.HpUsLabel != null ? refs.HpUsLabel.transform.parent as RectTransform : null;
+            if (scoreUs == null)
+            {
+                Transform t = root.Find("Score Us");
+                if (t != null) scoreUs = t as RectTransform;
+            }
+            RectTransform scoreThem = refs.HpThemLabel != null ? refs.HpThemLabel.transform.parent as RectTransform : null;
+            if (scoreThem == null)
+            {
+                Transform t = root.Find("Score Them");
+                if (t != null) scoreThem = t as RectTransform;
+            }
+
+            RectTransform badgeUs = EnsureDamageBadge(scoreUs != null ? scoreUs : root, "Damage Badge Us", true, font, badgeSprite, settings);
+            RectTransform badgeThem = EnsureDamageBadge(scoreThem != null ? scoreThem : root, "Damage Badge Them", false, font, badgeSprite, settings);
+            RectTransform hitUs = EnsureHitCallout(root, "Hit Callout Us", true, font, settings);
+            RectTransform hitThem = EnsureHitCallout(root, "Hit Callout Them", false, font, settings);
+            Image chroma = EnsureChromaticOverlay(root, chromaMat);
+
+            DamageFeedbackView view = root.GetComponent<DamageFeedbackView>();
+            if (view == null) view = root.gameObject.AddComponent<DamageFeedbackView>();
+            view.Settings = settings;
+            view.BadgeUsRoot = badgeUs;
+            view.BadgeUsImage = badgeUs != null ? badgeUs.GetComponent<Image>() : null;
+            view.BadgeUsLabel = badgeUs != null ? badgeUs.GetComponentInChildren<Text>(true) : null;
+            view.BadgeThemRoot = badgeThem;
+            view.BadgeThemImage = badgeThem != null ? badgeThem.GetComponent<Image>() : null;
+            view.BadgeThemLabel = badgeThem != null ? badgeThem.GetComponentInChildren<Text>(true) : null;
+            WireHitCallout(view, hitUs, true);
+            WireHitCallout(view, hitThem, false);
+            view.ScreenShakeTarget = root;
+            view.ChromaticOverlay = chroma;
+            view.ChromaticMaterial = chromaMat;
+            view.ScoreUsShakeTarget = scoreUs;
+            view.ScoreThemShakeTarget = scoreThem;
+
+            refs.DamageFeedback = view;
+            refs.DamageBadgeUs = badgeUs;
+            refs.DamageBadgeThem = badgeThem;
+            refs.HitCalloutUs = hitUs;
+            refs.HitCalloutThem = hitThem;
+            refs.ChromaticOverlay = chroma;
+            EditorUtility.SetDirty(view);
+            EditorUtility.SetDirty(refs);
+        }
+
+        private static RectTransform EnsureDamageBadge(
+            RectTransform parent,
+            string name,
+            bool us,
+            Font font,
+            Sprite sprite,
+            DamageFeedbackSettings settings)
+        {
+            if (parent == null) return null;
+            Transform existing = parent.Find(name);
+            RectTransform rt;
+            Vector2 size = settings != null ? settings.BadgeSize : new Vector2(120f, 56f);
+            float ox = settings != null ? settings.DeltaOffsetXCanvas : 97.5f;
+            if (!us) ox = -ox;
+            if (existing == null)
+            {
+                rt = CreateRect(parent, name,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(ox, 0f), size);
+                Image img = rt.gameObject.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                if (sprite != null) img.sprite = sprite;
+                else img.color = new Color(0.75f, 0.15f, 0.15f, 1f);
+                Text label = AddText(rt, "Label", "-2", 28, Color.white, TextAnchor.MiddleCenter, font,
+                    Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 10;
+                label.resizeTextMaxSize = 36;
+                rt.gameObject.SetActive(false);
+            }
+            else
+            {
+                rt = existing as RectTransform;
+                // No mover si ya existe (posiciones de Randi / diseñador).
+            }
+            return rt;
+        }
+
+        private static RectTransform EnsureHitCallout(
+            RectTransform root,
+            string name,
+            bool us,
+            Font font,
+            DamageFeedbackSettings settings)
+        {
+            Transform existing = root.Find(name);
+            RectTransform rt;
+            float yNorm = settings != null ? settings.CalloutYNorm : 0.39f;
+            float y = (yNorm - 0.5f) * 1080f;
+            float x = us ? -420f : 420f;
+            if (existing == null)
+            {
+                rt = CreateRect(root, name,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(x, y), new Vector2(360f, 280f));
+                int numSize = settings != null ? Mathf.RoundToInt(settings.CalloutNumberFontSize) : 96;
+                int hitSize = settings != null ? Mathf.RoundToInt(settings.CalloutHitFontSize) : 28;
+                int subSize = settings != null ? Mathf.RoundToInt(settings.CalloutSublabelFontSize) : 36;
+                int bdSize = settings != null ? Mathf.RoundToInt(settings.CalloutBreakdownFontSize) : 22;
+                Text number = AddText(rt, "Number", "2", numSize, Color.white, TextAnchor.MiddleCenter, font,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(200f, 120f));
+                number.resizeTextForBestFit = true;
+                number.resizeTextMaxSize = numSize;
+                Text hit = AddText(rt, "Hit Label", "HIT", hitSize, Color.white, TextAnchor.MiddleLeft, font,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(110f, 70f), new Vector2(160f, 40f));
+                Text sub = AddText(rt, "Sublabel", "CAÍDA", subSize, Color.white, TextAnchor.MiddleCenter, font,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(320f, 48f));
+                Text bd = AddText(rt, "Breakdown", "", bdSize, Color.white, TextAnchor.MiddleCenter, font,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(320f, 36f));
+                bd.gameObject.SetActive(false);
+                // Sombra vía Outline no; GM usa offset negro — Color shadow with duplicate would be heavy; white Bangers is OK.
+                rt.gameObject.SetActive(false);
+            }
+            else rt = existing as RectTransform;
+            return rt;
+        }
+
+        private static void WireHitCallout(DamageFeedbackView view, RectTransform root, bool us)
+        {
+            if (view == null || root == null) return;
+            Text number = null, hit = null, sub = null, bd = null;
+            Transform n = root.Find("Number");
+            Transform h = root.Find("Hit Label");
+            Transform s = root.Find("Sublabel");
+            Transform b = root.Find("Breakdown");
+            if (n != null) number = n.GetComponent<Text>();
+            if (h != null) hit = h.GetComponent<Text>();
+            if (s != null) sub = s.GetComponent<Text>();
+            if (b != null) bd = b.GetComponent<Text>();
+            if (us)
+            {
+                view.HitUsRoot = root;
+                view.HitUsNumber = number;
+                view.HitUsLabel = hit;
+                view.HitUsSublabel = sub;
+                view.HitUsBreakdown = bd;
+            }
+            else
+            {
+                view.HitThemRoot = root;
+                view.HitThemNumber = number;
+                view.HitThemLabel = hit;
+                view.HitThemSublabel = sub;
+                view.HitThemBreakdown = bd;
+            }
+        }
+
+        private static Image EnsureChromaticOverlay(RectTransform root, Material mat)
+        {
+            Transform existing = root.Find("Chromatic Overlay");
+            RectTransform rt;
+            if (existing == null)
+            {
+                rt = CreateFull(root, "Chromatic Overlay");
+                Image img = rt.gameObject.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.color = new Color(1f, 1f, 1f, 1f);
+                if (mat != null) img.material = mat;
+                rt.SetAsLastSibling();
+                rt.gameObject.SetActive(false);
+                return img;
+            }
+            Image existingImg = existing.GetComponent<Image>();
+            if (existingImg != null && mat != null && existingImg.material == null)
+                existingImg.material = mat;
+            return existingImg;
         }
 
         private static MatchLayoutSettings LoadLayout()

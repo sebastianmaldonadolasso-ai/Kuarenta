@@ -34,7 +34,12 @@ namespace Malandro.Core
             "Banner Frame",
             "Banner Label",
             "VFX Caida",
-            "Limpia Root"
+            "Limpia Root",
+            "Damage Badge Us",
+            "Damage Badge Them",
+            "Hit Callout Us",
+            "Hit Callout Them",
+            "Chromatic Overlay"
         };
 
         public static readonly string[] RequiredSeatChildNames =

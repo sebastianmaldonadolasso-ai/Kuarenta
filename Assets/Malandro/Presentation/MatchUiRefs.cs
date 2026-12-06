@@ -85,5 +85,13 @@ namespace Malandro.Presentation
         public Image FxCaidaImage;
         public RectTransform FxLimpiaRoot;
         public Text FxLimpiaLabel;
+
+        [Header("Damage feedback (badge −N, HIT callout, screen FX)")]
+        public DamageFeedbackView DamageFeedback;
+        public RectTransform DamageBadgeUs;
+        public RectTransform DamageBadgeThem;
+        public RectTransform HitCalloutUs;
+        public RectTransform HitCalloutThem;
+        public Image ChromaticOverlay;
     }
 }

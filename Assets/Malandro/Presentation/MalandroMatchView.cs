@@ -134,6 +134,17 @@ namespace Malandro.Presentation
         private Vector2 arenaTableBasePos;
         private Vector2 tableGridBasePos;
         private bool tableShakeBasesCached;
+        private DamageFeedbackView damageFeedback;
+        private struct PendingDamageFx
+        {
+            public bool TargetUs;
+            public int Amount;
+            public string Kind;
+            public string Breakdown;
+        }
+        private PendingDamageFx? pendingKnockdownDamageFx;
+        private PendingDamageFx? pendingLimpiaDamageFx;
+        private readonly List<PendingDamageFx> pendingImmediateDamageFx = new List<PendingDamageFx>();
 
         private bool paused;
         private bool resolving;
@@ -405,6 +416,9 @@ namespace Malandro.Presentation
             throwOriginPartner = ui.ThrowOriginPartner;
             throwOriginRivalA = ui.ThrowOriginRivalA;
             throwOriginRivalB = ui.ThrowOriginRivalB;
+            damageFeedback = ui.DamageFeedback;
+            if (damageFeedback == null) damageFeedback = ui.GetComponent<DamageFeedbackView>();
+            if (damageFeedback == null) damageFeedback = GetComponentInChildren<DamageFeedbackView>(true);
             if (throwOriginPlayer != null) throwOriginPlayer.gameObject.SetActive(false);
             if (throwOriginPartner != null) throwOriginPartner.gameObject.SetActive(false);
             if (throwOriginRivalA != null) throwOriginRivalA.gameObject.SetActive(false);
@@ -491,6 +505,7 @@ namespace Malandro.Presentation
             TickMotionDelay();
             if (flightLayer != null) flightLayer.Tick(Time.deltaTime);
             TickTableShake();
+            if (damageFeedback != null) damageFeedback.Tick(Time.deltaTime);
             TickTurnPause();
             TickResolvingWatchdog();
             TickPortraitTints();
@@ -2102,6 +2117,19 @@ namespace Malandro.Presentation
 
         private void BeginTurnPause()
         {
+            // Si quedó feedback diferido sin FX (edge), soltarlo al entrar en pausa.
+            if (pendingKnockdownDamageFx.HasValue)
+            {
+                PlayDamageFeedback(pendingKnockdownDamageFx.Value);
+                pendingKnockdownDamageFx = null;
+            }
+            if (pendingLimpiaDamageFx.HasValue)
+            {
+                PlayDamageFeedback(pendingLimpiaDamageFx.Value);
+                pendingLimpiaDamageFx = null;
+            }
+            FlushImmediateDamageFeedback();
+
             // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
             turnPauseTimer = TurnPaceMath.ResolveAfterSequencePause(
                 lastPlayHadKnockdownFx,
@@ -2602,6 +2630,7 @@ namespace Malandro.Presentation
                         // Shake al impacto del VFX (no al encolar), sincronizado con SFX de caída.
                         bool shakeNow = TableShakeMath.ShouldShakeForPlayerDamage(ev.Message);
                         bool shakeSuper = TableShakeMath.IsSuperCaidaDamage(ev.Message);
+                        EnqueueDamageFeedbackFromEvent(ev.Message, deferFx);
                         if (!playedKnockdownFx && ev.Message != null
                             && ev.Message.IndexOf("supercaída", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
@@ -2671,9 +2700,11 @@ namespace Malandro.Presentation
             pendingFx.Enqueue(() =>
             {
                 SetResolving(true, "fx-knockdown");
-                System.Action onImpact = null;
-                if (shake)
-                    onImpact = () => TriggerTableShake(shakeSuper);
+                System.Action onImpact = () =>
+                {
+                    if (shake) TriggerTableShake(shakeSuper);
+                    FlushPendingKnockdownDamageFeedback();
+                };
                 // Posición: carta objetivo (+ offset editable). SFX de caída en el impacto del VFX.
                 fx.PlayKnockdown(
                     presentation,
@@ -2693,8 +2724,88 @@ namespace Malandro.Presentation
             pendingFx.Enqueue(() =>
             {
                 SetResolving(true, "fx-limpia");
+                FlushPendingLimpiaDamageFeedback();
                 fx.PlayLimpia(presentation, OnFxFinished);
             });
+        }
+
+        private void EnqueueDamageFeedbackFromEvent(string message, bool deferFx)
+        {
+            bool targetUs;
+            int amount;
+            string reason;
+            if (!HitCalloutRules.TryParseDamageDealt(message, out targetUs, out amount, out reason))
+                return;
+
+            string kind = HitCalloutRules.KindFromDamageReason(reason);
+            string breakdown = string.Empty;
+            int chainBonus = 0;
+            int chainIdx = reason.IndexOf("(+", System.StringComparison.Ordinal);
+            if (chainIdx >= 0)
+            {
+                int numStart = chainIdx + 2;
+                int numEnd = numStart;
+                while (numEnd < reason.Length && char.IsDigit(reason[numEnd])) numEnd++;
+                if (numEnd > numStart)
+                    int.TryParse(reason.Substring(numStart, numEnd - numStart), out chainBonus);
+            }
+            if (chainBonus > 0 && (kind == HitCalloutRules.KindCaida || kind == HitCalloutRules.KindCaidaHold))
+            {
+                int baseDmg = kind == HitCalloutRules.KindCaidaHold
+                    ? CaptureRules.SuperKnockdownDamage
+                    : CaptureRules.KnockdownDamage;
+                breakdown = HitCalloutRules.FormatCaidaBreakdown(baseDmg, 0, chainBonus);
+            }
+
+            PendingDamageFx fxItem = new PendingDamageFx
+            {
+                TargetUs = targetUs,
+                Amount = amount,
+                Kind = kind,
+                Breakdown = breakdown
+            };
+
+            if (kind == HitCalloutRules.KindCaida || kind == HitCalloutRules.KindCaidaHold)
+                pendingKnockdownDamageFx = fxItem;
+            else if (kind == HitCalloutRules.KindLimpia)
+                pendingLimpiaDamageFx = fxItem;
+            else if (!deferFx)
+                PlayDamageFeedback(fxItem);
+            else
+                pendingImmediateDamageFx.Add(fxItem);
+        }
+
+        private void FlushPendingKnockdownDamageFeedback()
+        {
+            if (pendingKnockdownDamageFx.HasValue)
+            {
+                PlayDamageFeedback(pendingKnockdownDamageFx.Value);
+                pendingKnockdownDamageFx = null;
+            }
+            FlushImmediateDamageFeedback();
+        }
+
+        private void FlushPendingLimpiaDamageFeedback()
+        {
+            if (pendingLimpiaDamageFx.HasValue)
+            {
+                PlayDamageFeedback(pendingLimpiaDamageFx.Value);
+                pendingLimpiaDamageFx = null;
+            }
+            FlushImmediateDamageFeedback();
+        }
+
+        private void FlushImmediateDamageFeedback()
+        {
+            for (int i = 0; i < pendingImmediateDamageFx.Count; i++)
+                PlayDamageFeedback(pendingImmediateDamageFx[i]);
+            pendingImmediateDamageFx.Clear();
+        }
+
+        private void PlayDamageFeedback(PendingDamageFx item)
+        {
+            if (damageFeedback == null) return;
+            damageFeedback.PlayDamage(item.TargetUs, item.Amount, item.Kind, item.Breakdown);
         }
 
         private void PumpFxQueue()
