@@ -1921,7 +1921,7 @@ namespace Malandro.Presentation
                     return true;
                 }
 
-                QueueCaptureMotion(before, team, actor, skipLeadTravel: false);
+                QueueCaptureMotion(before, team, actor, skipLeadTravelToFirstStop: false);
                 return true;
             }
             if (deal)
