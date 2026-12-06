@@ -58,6 +58,13 @@ MonoBehaviour:
   CaptureImpactDelaySec: 0.13333334
   CaptureArriveOffsetGm: {x: -14, y: -12}
   DealStaggerDelaySec: 0.44
+  DealSequential: 1
+  DealOriginXCanvas: 1150
+  DealOriginYOffsetCanvas: -18
+  DealStackStepXCanvas: 2
+  DealStackStepYCanvas: 1
+  DealPreDelaySec: 0.5
+  DealUnlockOnArrive: 1
   FlightStartScale: 0.9
   FlightStartAngleDeg: 10
   ThrowFallbackPlayer: {x: 0, y: -324}

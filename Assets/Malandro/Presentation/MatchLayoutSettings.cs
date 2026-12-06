@@ -79,7 +79,20 @@ namespace Malandro.Presentation
         public float CaptureStopDelaySec = (8f / 60f) * 0.4f;
         public float CaptureImpactDelaySec = (20f / 60f) * 0.4f;
         public Vector2 CaptureArriveOffsetGm = new Vector2(-14f, -12f);
+        [Tooltip("Legacy: stagger paralelo. Con DealSequential el unlock es por arrive.")]
         public float DealStaggerDelaySec = 1.1f * 0.4f;
+        [Tooltip("Cola 1-a-1 como GM (carta i vuela tras arrive de i-1).")]
+        public bool DealSequential = true;
+        [Tooltip("Origen X canvas derecha off-screen (GM ≈ 1150 desde centro).")]
+        public float DealOriginXCanvas = 1150f;
+        [Tooltip("Offset Y respecto BaseY (GM deck_y = cy-36 → −18).")]
+        public float DealOriginYOffsetCanvas = -18f;
+        public float DealStackStepXCanvas = 2f;
+        public float DealStackStepYCanvas = 1f;
+        [Tooltip("Pausa antes del reparto (GM 30 f).")]
+        public float DealPreDelaySec = 30f / 60f;
+        [Tooltip("Unlock al arrive de la última carta.")]
+        public bool DealUnlockOnArrive = true;
 
         [Header("Origen de lanzamiento (GM obj_cartamesa / obtenerOrigenFallback)")]
         [Tooltip("Escala inicial del vuelo (GM image_xscale 0.9 → 1 al llegar).")]

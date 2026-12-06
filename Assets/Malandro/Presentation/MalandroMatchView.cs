@@ -71,6 +71,17 @@ namespace Malandro.Presentation
         private float CaptureImpactPauseSec = TurnPaceMath.DefaultCaptureImpactPauseSec;
         private float CaptureImpactSpinSeconds = CaptureImpactSpinMath.DurationSec();
         private float DealStaggerDelaySec = TurnPaceMath.DefaultDealStaggerSec;
+        private bool DealSequential = true;
+        private float DealOriginXCanvas = HandDealMath.DefaultOriginXCanvas;
+        private float DealOriginYOffsetCanvas = HandDealMath.DefaultOriginYOffsetCanvas;
+        private float DealStackStepXCanvas = HandDealMath.DefaultStackStepX;
+        private float DealStackStepYCanvas = HandDealMath.DefaultStackStepY;
+        private float DealPreDelaySec = HandDealMath.DefaultPreDelaySec;
+        private bool DealUnlockOnArrive = true;
+        private float DealMoveLerpPerFrame = HandDealMath.DefaultMoveLerp;
+        private bool dealMotionActive;
+        private float dealPreDelayLeft;
+        private int dealLastCompleted = -1;
         private float PortraitDimFactor = SeatPortraitTintMath.DefaultDimFactor;
         private float PortraitTintSeconds = SeatPortraitTintMath.DefaultTintSeconds;
         private bool SeatTurnSlideEnabled = true;
@@ -227,6 +238,9 @@ namespace Malandro.Presentation
             public bool Charging;
             public bool Interactive;
             public bool InHold;
+            public bool DealReleased;
+            public bool DealArrived;
+            public int DealQueueIndex;
             public bool HoldReady;
             public bool PreviewActive;
             public float PreviewFrame;
@@ -360,6 +374,16 @@ namespace Malandro.Presentation
             DealStaggerDelaySec = layout.DealStaggerDelaySec > 0f
                 ? layout.DealStaggerDelaySec
                 : TurnPaceMath.DefaultDealStaggerSec;
+            DealSequential = layout.DealSequential;
+            DealOriginXCanvas = layout.DealOriginXCanvas;
+            DealOriginYOffsetCanvas = layout.DealOriginYOffsetCanvas;
+            DealStackStepXCanvas = layout.DealStackStepXCanvas;
+            DealStackStepYCanvas = layout.DealStackStepYCanvas;
+            DealPreDelaySec = layout.DealPreDelaySec >= 0f ? layout.DealPreDelaySec : HandDealMath.DefaultPreDelaySec;
+            DealUnlockOnArrive = layout.DealUnlockOnArrive;
+            DealMoveLerpPerFrame = layout.DealMoveLerpPerFrame > 0f
+                ? layout.DealMoveLerpPerFrame
+                : HandDealMath.DefaultMoveLerp;
             PortraitDimFactor = layout.PortraitDimFactor > 0f
                 ? layout.PortraitDimFactor
                 : SeatPortraitTintMath.DefaultDimFactor;
@@ -539,6 +563,7 @@ namespace Malandro.Presentation
             TickResolvingWatchdog();
             TickPortraitTints();
             TickSeatSlides();
+            TickDealMotion();
             UpdateCursor();
             TickHandHover();
             HandleKeyboard();
@@ -833,6 +858,11 @@ namespace Malandro.Presentation
             {
                 HandCardVisual visual = handVisuals[i];
                 if (visual.Rect == null) continue;
+                // Durante reparto secuencial, TickDealMotion mueve las cartas liberadas.
+                if (dealMotionActive && visual.DealReleased && !visual.DealArrived)
+                    continue;
+                if (dealMotionActive && !visual.DealReleased)
+                    continue;
 
                 bool wantHover = visual.Interactive && hovered.HasValue && hovered.Value == visual.CardId;
                 if (wantHover) visual.HoverBuffer = HoverBufferMax;
@@ -2750,16 +2780,99 @@ namespace Malandro.Presentation
             BeginMotion();
             handFingerprint = "";
             RefreshUI();
-            // Cartas ya creadas: empujar DisplayX desde fuera (derecha) y dejar que el lerp las traiga.
-            float startX = 1100f;
+            dealLastCompleted = -1;
+            dealPreDelayLeft = DealPreDelaySec > 0f ? DealPreDelaySec : 0f;
+            float originX = DealOriginXCanvas;
+            float yOff = DealOriginYOffsetCanvas;
+            float stepX = DealStackStepXCanvas;
+            float stepY = DealStackStepYCanvas;
+
             for (int i = 0; i < handVisuals.Count; i++)
             {
                 HandCardVisual v = handVisuals[i];
-                v.DisplayX = startX + i * 24f;
-                v.DisplayY = v.BaseY;
+                v.DealQueueIndex = i;
+                v.DealReleased = false;
+                v.DealArrived = false;
+                float ox, oy;
+                HandDealMath.StackOffset(i, stepX, stepY, out ox, out oy);
+                v.DisplayX = originX + ox;
+                v.DisplayY = v.BaseY + yOff + oy;
                 if (v.Rect != null) v.Rect.anchoredPosition = new Vector2(v.DisplayX, v.DisplayY);
             }
-            DelayMotion(DealStaggerDelaySec, FinishMotion);
+
+            if (!DealSequential)
+            {
+                // Legacy: todas vuelan a la vez; unlock por timer.
+                for (int i = 0; i < handVisuals.Count; i++)
+                    handVisuals[i].DealReleased = true;
+                dealMotionActive = true;
+                if (!DealUnlockOnArrive)
+                    DelayMotion(DealStaggerDelaySec, () =>
+                    {
+                        dealMotionActive = false;
+                        FinishMotion();
+                    });
+                return;
+            }
+
+            dealMotionActive = true;
+            // Primera carta se libera tras DealPreDelay (TickDealMotion).
+            if (dealPreDelayLeft <= 0f)
+                ReleaseNextDealCard();
+        }
+
+        private void ReleaseNextDealCard()
+        {
+            int next = dealLastCompleted + 1;
+            if (next < 0 || next >= handVisuals.Count) return;
+            if (!HandDealMath.ShouldReleaseNext(dealLastCompleted, next)) return;
+            HandCardVisual v = handVisuals[next];
+            if (v.DealReleased) return;
+            v.DealReleased = true;
+            v.DealArrived = false;
+        }
+
+        private void TickDealMotion()
+        {
+            if (!dealMotionActive) return;
+            if (dealPreDelayLeft > 0f)
+            {
+                dealPreDelayLeft -= Time.deltaTime;
+                if (dealPreDelayLeft > 0f) return;
+                dealPreDelayLeft = 0f;
+                if (DealSequential) ReleaseNextDealCard();
+            }
+
+            float lerp = DealMoveLerpPerFrame > 0f ? DealMoveLerpPerFrame : HandDealMath.DefaultMoveLerp;
+            float t = 1f - Mathf.Pow(1f - lerp, Time.deltaTime * 60f);
+            float arrive = CardMotionMath.ArriveHandPx > 0f ? CardMotionMath.ArriveHandPx : HandDealMath.DefaultArrivePx;
+
+            for (int i = 0; i < handVisuals.Count; i++)
+            {
+                HandCardVisual v = handVisuals[i];
+                if (!v.DealReleased || v.DealArrived || v.Rect == null) continue;
+                v.DisplayX = Mathf.Lerp(v.DisplayX, v.BaseX, t);
+                v.DisplayY = Mathf.Lerp(v.DisplayY, v.BaseY, t);
+                v.Rect.anchoredPosition = new Vector2(v.DisplayX, v.DisplayY);
+                float ang = CardMotionMath.StepAngle(
+                    v.Rect.localEulerAngles.z, v.InHold ? 0f : v.Angle, CardMotionMath.AngleLerpPerFrame, Time.deltaTime);
+                v.Rect.localRotation = Quaternion.Euler(0f, 0f, ang);
+
+                if (HandDealMath.Arrived(v.DisplayX, v.DisplayY, v.BaseX, v.BaseY, arrive))
+                {
+                    v.DisplayX = v.BaseX;
+                    v.DisplayY = v.BaseY;
+                    v.Rect.anchoredPosition = new Vector2(v.DisplayX, v.DisplayY);
+                    v.DealArrived = true;
+                    dealLastCompleted = Mathf.Max(dealLastCompleted, v.DealQueueIndex);
+                    if (DealSequential) ReleaseNextDealCard();
+                }
+            }
+
+            if (!DealUnlockOnArrive) return;
+            if (!HandDealMath.AllComplete(dealLastCompleted, handVisuals.Count)) return;
+            dealMotionActive = false;
+            FinishMotion();
         }
 
         private void ReadEvents(List<MatchEvent> result, bool deferFx = false)
