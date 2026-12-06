@@ -78,6 +78,8 @@ MonoBehaviour:
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
   FxBeforeCaptureMotion: 1
+  CaidaVfxOffsetCanvas: {x: 0, y: 0}
+  CaidaImpactSfxNorm: 0.4
   TurnPauseSeconds: 0.8
   TurnPauseExtraKnockdownSec: 0.14
   TurnPauseExtraLimpiaSec: 0.2

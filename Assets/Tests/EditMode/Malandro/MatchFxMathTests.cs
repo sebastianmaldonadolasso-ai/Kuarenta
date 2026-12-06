@@ -134,6 +134,40 @@ namespace Malandro.Tests
             Assert.That(MatchFxMath.TitleLimpia, Is.EqualTo("LIMPIA"));
         }
 
+        [Test]
+        public void KnockdownSkipsLeadTravel_OnlyWhenHadKnockdownFx()
+        {
+            Assert.That(MatchFxMath.KnockdownSkipsLeadTravelToFirstStop(true), Is.True);
+            Assert.That(MatchFxMath.KnockdownSkipsLeadTravelToFirstStop(false), Is.False);
+        }
+
+        [Test]
+        public void ImpactVfxCanvasPos_AddsEditableOffset()
+        {
+            float x, y;
+            MatchFxMath.ImpactVfxCanvasPos(100f, -200f, 12f, -8f, out x, out y);
+            Assert.That(x, Is.EqualTo(112f).Within(0.0001f));
+            Assert.That(y, Is.EqualTo(-208f).Within(0.0001f));
+        }
+
+        [Test]
+        public void ImpactSfxDelay_AtFortyPercentOfAnimation()
+        {
+            float frame = MatchFxMath.FrameDurationSec(30f);
+            float delay = MatchFxMath.ImpactSfxDelaySec(10, frame, 0.4f);
+            Assert.That(delay, Is.EqualTo(10f * frame * 0.4f).Within(0.0001f));
+            Assert.That(MatchFxMath.DefaultCaidaImpactSfxNorm, Is.EqualTo(0.4f).Within(0.0001f));
+        }
+
+        [Test]
+        public void CaptureFlowOrder_IsFxThenLeadThenCarton()
+        {
+            IReadOnlyList<MatchCaptureFlowStep> flow = MatchFxMath.CaptureFlowOrder();
+            Assert.That(flow[0], Is.EqualTo(MatchCaptureFlowStep.Fx));
+            Assert.That(flow[1], Is.EqualTo(MatchCaptureFlowStep.LeadCard));
+            Assert.That(flow[2], Is.EqualTo(MatchCaptureFlowStep.PackToCarton));
+        }
+
         private static bool ContainsPhase(IReadOnlyList<MatchFxPhase> seq, MatchFxPhase phase)
         {
             for (int i = 0; i < seq.Count; i++)

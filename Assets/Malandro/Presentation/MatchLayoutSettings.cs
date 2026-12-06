@@ -121,6 +121,10 @@ namespace Malandro.Presentation
         public bool FxRespectGmSequenceOrder = true;
         [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
         public bool FxBeforeCaptureMotion = true;
+        [Tooltip("Offset canvas del VFX de caída respecto al centro de la carta objetivo.")]
+        public Vector2 CaidaVfxOffsetCanvas = Vector2.zero;
+        [Tooltip("Cuándo suena el SFX de caída dentro del VFX (0=inicio, 1=fin). Default 0.4 ≈ impacto.")]
+        public float CaidaImpactSfxNorm = 0.4f;
 
         [Header("Ritmo / pausas entre jugadas (−60% vs defaults previos; editables)")]
         [Tooltip("Pausa tras jugadas normales (sin captura/FX) antes del siguiente jugador (default 0.8 s).")]

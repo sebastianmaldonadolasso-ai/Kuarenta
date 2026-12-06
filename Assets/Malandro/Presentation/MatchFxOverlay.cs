@@ -154,6 +154,24 @@ namespace Malandro.Presentation
             Sprite portrait,
             System.Action onDone)
         {
+            PlayKnockdown(lib, fromHold, portrait, Vector2.zero, Vector2.zero,
+                MatchFxMath.DefaultCaidaImpactSfxNorm, null, onDone);
+        }
+
+        /// <param name="impactCanvasPos">Centro de la carta objetivo (espacio canvas / vuelos).</param>
+        /// <param name="vfxOffset">Offset editable desde MatchLayoutSettings.</param>
+        /// <param name="impactSfxNorm">0–1 dentro del VFX para el SFX de impacto.</param>
+        /// <param name="onImpact">p.ej. shake de mesa al impacto.</param>
+        public void PlayKnockdown(
+            MatchPresentationLibrary lib,
+            bool fromHold,
+            Sprite portrait,
+            Vector2 impactCanvasPos,
+            Vector2 vfxOffset,
+            float impactSfxNorm,
+            System.Action onImpact,
+            System.Action onDone)
+        {
             MatchFxKind kind = MatchFxMath.KindFromHold(fromHold);
             Sprite[] frames = fromHold ? lib.VfxSuperCaida : lib.VfxCaida;
             AudioClip impactSfx = fromHold ? lib.SfxSuperCaida : lib.SfxCaida;
@@ -169,7 +187,8 @@ namespace Malandro.Presentation
                 return;
             }
             playing = StartCoroutine(PlayKnockdownRoutine(
-                lib, kind, frames, showBanner, portrait, title, bannerSfx, impactSfx, onDone));
+                lib, kind, frames, showBanner, portrait, title, bannerSfx, impactSfx,
+                impactCanvasPos, vfxOffset, impactSfxNorm, onImpact, onDone));
         }
 
         public void PlayLimpia(MatchPresentationLibrary lib, System.Action onDone)
@@ -205,6 +224,10 @@ namespace Malandro.Presentation
             string title,
             AudioClip bannerSfx,
             AudioClip impactSfx,
+            Vector2 impactCanvasPos,
+            Vector2 vfxOffset,
+            float impactSfxNorm,
+            System.Action onImpact,
             System.Action onDone)
         {
             if (group == null)
@@ -240,8 +263,8 @@ namespace Malandro.Presentation
                 }
                 else if (phase == MatchFxPhase.ImpactVfx)
                 {
-                    if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
-                    yield return PlayFrames(frames, FrameDuration());
+                    PlaceCaidaVfxAtImpact(impactCanvasPos, vfxOffset);
+                    yield return PlayFrames(frames, FrameDuration(), impactSfx, impactSfxNorm, onImpact);
                 }
             }
 
@@ -249,6 +272,18 @@ namespace Malandro.Presentation
             group.alpha = 0f;
             playing = null;
             if (onDone != null) onDone();
+        }
+
+        private void PlaceCaidaVfxAtImpact(Vector2 impactCanvasPos, Vector2 vfxOffset)
+        {
+            if (vfxImage == null) return;
+            RectTransform rt = vfxImage.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            float x, y;
+            MatchFxMath.ImpactVfxCanvasPos(impactCanvasPos.x, impactCanvasPos.y, vfxOffset.x, vfxOffset.y, out x, out y);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = CaidaSize();
         }
 
         private IEnumerator PlayLimpiaRoutine(MatchPresentationLibrary lib, System.Action onDone)
@@ -300,25 +335,54 @@ namespace Malandro.Presentation
 
         private IEnumerator PlayFrames(Sprite[] frames, float frameTime)
         {
+            yield return PlayFrames(frames, frameTime, null, 0f, null);
+        }
+
+        private IEnumerator PlayFrames(
+            Sprite[] frames,
+            float frameTime,
+            AudioClip impactSfx,
+            float impactSfxNorm,
+            System.Action onImpact)
+        {
             if (vfxImage == null)
             {
+                if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
+                if (onImpact != null) onImpact();
                 yield return new WaitForSeconds(0.45f);
                 yield break;
             }
 
             if (frames == null || frames.Length == 0)
             {
+                if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
+                if (onImpact != null) onImpact();
                 yield return new WaitForSeconds(0.45f);
                 yield break;
             }
 
             SetGraphicShown(vfxImage, true);
             vfxImage.rectTransform.sizeDelta = CaidaSize();
+            float sfxAt = MatchFxMath.ImpactSfxDelaySec(frames.Length, frameTime, impactSfxNorm);
+            float elapsed = 0f;
+            bool impactFired = false;
             for (int i = 0; i < frames.Length; i++)
             {
-                if (frames[i] == null) continue;
-                vfxImage.sprite = frames[i];
+                if (frames[i] != null) vfxImage.sprite = frames[i];
+                if (!impactFired && elapsed + 0.0001f >= sfxAt)
+                {
+                    if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
+                    if (onImpact != null) onImpact();
+                    impactFired = true;
+                }
                 yield return new WaitForSeconds(frameTime);
+                elapsed += frameTime;
+            }
+
+            if (!impactFired)
+            {
+                if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
+                if (onImpact != null) onImpact();
             }
 
             SetGraphicShown(vfxImage, false);

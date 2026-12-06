@@ -126,6 +126,37 @@ namespace Malandro.Core
         }
 
         /// <summary>
+        /// En caída/supercaída la carta jugada no viaja: aparece en el objetivo al impacto.
+        /// </summary>
+        public static bool KnockdownSkipsLeadTravelToFirstStop(bool hadKnockdownFx)
+        {
+            return hadKnockdownFx;
+        }
+
+        /// <summary>Posición canvas del VFX = carta objetivo + offset editable.</summary>
+        public static void ImpactVfxCanvasPos(float targetX, float targetY, float offsetX, float offsetY,
+            out float x, out float y)
+        {
+            x = targetX + offsetX;
+            y = targetY + offsetY;
+        }
+
+        /// <summary>
+        /// Momento del SFX de impacto dentro de la animación (0 = inicio, 1 = fin). Default ~0.4.
+        /// </summary>
+        public const float DefaultCaidaImpactSfxNorm = 0.4f;
+
+        public static float ImpactSfxDelaySec(int frameCount, float frameDurationSec, float impactNorm)
+        {
+            float n = impactNorm;
+            if (n < 0f) n = 0f;
+            if (n > 1f) n = 1f;
+            int frames = frameCount > 0 ? frameCount : 1;
+            float dur = frameDurationSec > 0f ? frameDurationSec : FrameDurationSec(DefaultCaidaFrameFps);
+            return frames * dur * n;
+        }
+
+        /// <summary>
         /// Flujo limpia (sin caída): lead → paquete (mesa vacía) → FX limpia.
         /// </summary>
         public static IReadOnlyList<MatchCaptureFlowStep> LimpiaFlowOrder()

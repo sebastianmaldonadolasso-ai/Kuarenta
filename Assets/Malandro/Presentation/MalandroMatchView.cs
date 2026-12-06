@@ -115,6 +115,11 @@ namespace Malandro.Presentation
         private bool lastPlayHadKnockdownFx;
         private bool lastPlayHadSuperKnockdownFx;
         private bool lastPlayHadLimpiaFx;
+        private Vector2 pendingKnockdownImpactPos;
+        private Vector2 caidaVfxOffsetCanvas;
+        private float caidaImpactSfxNorm = MatchFxMath.DefaultCaidaImpactSfxNorm;
+        private bool pendingKnockdownTableShake;
+        private bool pendingKnockdownTableShakeSuper;
         private float turnPauseTimer;
         private float resolvingWatchdogSec = PresentationResolveGate.DefaultWatchdogSec;
         private float resolvingElapsedSec;
@@ -284,6 +289,10 @@ namespace Malandro.Presentation
             ThrowFallbackRivalA = layout.ThrowFallbackRivalA;
             ThrowFallbackRivalB = layout.ThrowFallbackRivalB;
             FxBeforeCaptureMotion = layout.FxBeforeCaptureMotion;
+            caidaVfxOffsetCanvas = layout.CaidaVfxOffsetCanvas;
+            caidaImpactSfxNorm = layout.CaidaImpactSfxNorm >= 0f
+                ? layout.CaidaImpactSfxNorm
+                : MatchFxMath.DefaultCaidaImpactSfxNorm;
             TableShakeEnabled = layout.TableShakeEnabled;
             TableShakeIntensityGm = layout.TableShakeIntensityGm;
             TableShakeDurationSec = layout.TableShakeDurationSec;
@@ -1903,14 +1912,16 @@ namespace Malandro.Presentation
                 // Caída/supercaída: FX primero. Limpia sola: cartas primero (deferredLimpiaFx al final).
                 bool waitKnockdownFx = FxBeforeCaptureMotion
                     && MatchFxMath.CaptureWaitsForKnockdownFx(pendingFx.Count > 0);
+                bool skipLeadTravel = MatchFxMath.KnockdownSkipsLeadTravelToFirstStop(waitKnockdownFx);
                 if (waitKnockdownFx)
                 {
-                    deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor);
+                    pendingKnockdownImpactPos = ResolvePrimaryCaptureTargetCanvas(before, team, actor);
+                    deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor, skipLeadTravel);
                     PumpFxQueue();
                     return true;
                 }
 
-                QueueCaptureMotion(before, team, actor);
+                QueueCaptureMotion(before, team, actor, skipLeadTravel: false);
                 return true;
             }
             if (deal)
@@ -2244,7 +2255,8 @@ namespace Malandro.Presentation
             return null;
         }
 
-        private void QueueCaptureMotion(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
+        private void QueueCaptureMotion(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor,
+            bool skipLeadTravelToFirstStop = false)
         {
             // Lead = carta jugada; stops = cartas de mesa en orden de recolección (objetivo → arrastre).
             List<Card> carton = simulation.State.GetCarton(team);
@@ -2272,59 +2284,13 @@ namespace Malandro.Presentation
                 return;
             }
 
-            List<CardPose> takenUnordered = new List<CardPose>();
-            CardPose leadPose = null;
-            Card leadCard = null;
-
-            for (int i = 0; i < carton.Count; i++)
+            CardPose leadPose;
+            List<CardPose> stops;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops);
+            if (!skipLeadTravelToFirstStop && leadPose.Sprite == null && art != null)
             {
-                Card c = carton[i];
-                CardPose pose;
-                if (!before.TryGetValue(c.Id, out pose)) continue;
-                if (pose.GridIndex.HasValue)
-                {
-                    if (pose.Rank == 0) pose.Rank = c.Rank;
-                    takenUnordered.Add(pose);
-                }
-                else
-                {
-                    leadPose = pose;
-                    leadCard = c;
-                    if (leadPose.Rank == 0) leadPose.Rank = c.Rank;
-                }
-            }
-
-            // Si no hay lead en before (IA), sale del ancla del asiento (GM obtenerOrigenFallback).
-            if (leadPose == null)
-            {
-                leadCard = carton[carton.Count - 1];
-                leadPose = new CardPose
-                {
-                    Id = leadCard.Id,
-                    CanvasPos = ThrowOriginCanvas(actor),
-                    Angle = RandomFlightStartAngle(),
-                    Sprite = art != null ? art.GetFace(leadCard) : null,
-                    Rank = leadCard.Rank
-                };
-            }
-
-            List<Guid> takenIds = new List<Guid>(takenUnordered.Count);
-            List<int> takenRanks = new List<int>(takenUnordered.Count);
-            Dictionary<Guid, CardPose> takenById = new Dictionary<Guid, CardPose>();
-            for (int i = 0; i < takenUnordered.Count; i++)
-            {
-                CardPose p = takenUnordered[i];
-                takenIds.Add(p.Id);
-                takenRanks.Add(p.Rank);
-                takenById[p.Id] = p;
-            }
-            List<Guid> orderedIds = CaptureCollectMath.OrderCollectCardIds(leadPose.Rank, takenIds, takenRanks);
-            List<CardPose> stops = new List<CardPose>(orderedIds.Count);
-            for (int i = 0; i < orderedIds.Count; i++)
-            {
-                CardPose stop;
-                if (takenById.TryGetValue(orderedIds[i], out stop))
-                    stops.Add(stop);
+                // Ángulo de salida solo si hay vuelo (no caída).
+                leadPose.Angle = RandomFlightStartAngle();
             }
 
             Vector2 arriveOff = new Vector2(
@@ -2406,7 +2372,14 @@ namespace Malandro.Presentation
                 });
             };
 
-            lead = flightLayer.SpawnLead(leadPose.Sprite, leadPose.CanvasPos, leadPose.Angle, firstStop, () =>
+            // Caída/supercaída: la carta jugada no viaja; aparece ya en el objetivo (impacto).
+            Vector2 leadStart = skipLeadTravelToFirstStop && stops.Count > 0
+                ? firstStop
+                : leadPose.CanvasPos;
+            float leadStartAngle = skipLeadTravelToFirstStop ? 0f : leadPose.Angle;
+            float leadStartScale = skipLeadTravelToFirstStop ? 1f : FlightStartScale;
+
+            lead = flightLayer.SpawnLead(leadPose.Sprite, leadStart, leadStartAngle, firstStop, () =>
             {
                 pack.Add(lead);
                 if (stops.Count == 0)
@@ -2424,7 +2397,84 @@ namespace Malandro.Presentation
                 if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(0, stops.Count))
                     PlayCollectSfxAtStop();
                 DelayMotion(CaptureStopPauseSec, () => goToStop(1));
-            }, FlightStartScale, 1f);
+            }, leadStartScale, 1f);
+        }
+
+        /// <summary>Centro canvas de la primera carta de mesa a recoger (objetivo de la caída).</summary>
+        private Vector2 ResolvePrimaryCaptureTargetCanvas(
+            Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
+        {
+            List<CardPose> stops;
+            CardPose leadPose;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops);
+            if (stops != null && stops.Count > 0)
+                return stops[0].CanvasPos;
+            return leadPose.CanvasPos;
+        }
+
+        private void BuildCaptureStops(
+            Dictionary<Guid, CardPose> before,
+            TeamId team,
+            SeatId actor,
+            out CardPose leadPose,
+            out List<CardPose> stops)
+        {
+            leadPose = null;
+            stops = new List<CardPose>();
+            if (simulation == null || before == null) return;
+
+            List<Card> carton = simulation.State.GetCarton(team);
+            List<CardPose> takenUnordered = new List<CardPose>();
+            Card leadCard = null;
+
+            for (int i = 0; i < carton.Count; i++)
+            {
+                Card c = carton[i];
+                CardPose pose;
+                if (!before.TryGetValue(c.Id, out pose)) continue;
+                if (pose.GridIndex.HasValue)
+                {
+                    if (pose.Rank == 0) pose.Rank = c.Rank;
+                    takenUnordered.Add(pose);
+                }
+                else
+                {
+                    leadPose = pose;
+                    leadCard = c;
+                    if (leadPose.Rank == 0) leadPose.Rank = c.Rank;
+                }
+            }
+
+            if (leadPose == null)
+            {
+                leadCard = carton.Count > 0 ? carton[carton.Count - 1] : null;
+                leadPose = new CardPose
+                {
+                    Id = leadCard != null ? leadCard.Id : Guid.Empty,
+                    CanvasPos = ThrowOriginCanvas(actor),
+                    Angle = 0f,
+                    Sprite = leadCard != null && art != null ? art.GetFace(leadCard) : null,
+                    Rank = leadCard != null ? leadCard.Rank : 0
+                };
+            }
+
+            List<Guid> takenIds = new List<Guid>(takenUnordered.Count);
+            List<int> takenRanks = new List<int>(takenUnordered.Count);
+            Dictionary<Guid, CardPose> takenById = new Dictionary<Guid, CardPose>();
+            for (int i = 0; i < takenUnordered.Count; i++)
+            {
+                CardPose p = takenUnordered[i];
+                takenIds.Add(p.Id);
+                takenRanks.Add(p.Rank);
+                takenById[p.Id] = p;
+            }
+            List<Guid> orderedIds = CaptureCollectMath.OrderCollectCardIds(leadPose.Rank, takenIds, takenRanks);
+            for (int i = 0; i < orderedIds.Count; i++)
+            {
+                CardPose stop;
+                if (takenById.TryGetValue(orderedIds[i], out stop))
+                    stops.Add(stop);
+            }
         }
 
         private void QueueDealMotion()
@@ -2474,11 +2524,14 @@ namespace Malandro.Presentation
                         break;
                     case "DamageDealt":
                         if (sfx != null) sfx.PlayDamage();
-                        if (TableShakeMath.ShouldShakeForPlayerDamage(ev.Message))
-                            TriggerTableShake(TableShakeMath.IsSuperCaidaDamage(ev.Message));
+                        // Shake al impacto del VFX (no al encolar), sincronizado con SFX de caída.
+                        bool shakeNow = TableShakeMath.ShouldShakeForPlayerDamage(ev.Message);
+                        bool shakeSuper = TableShakeMath.IsSuperCaidaDamage(ev.Message);
                         if (!playedKnockdownFx && ev.Message != null
                             && ev.Message.IndexOf("supercaída", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
+                            pendingKnockdownTableShake = shakeNow;
+                            pendingKnockdownTableShakeSuper = shakeSuper;
                             QueueKnockdownFx(bannerSeat, true);
                             playedKnockdownFx = true;
                             lastPlayHadKnockdownFx = true;
@@ -2488,12 +2541,16 @@ namespace Malandro.Presentation
                         else if (!playedKnockdownFx && ev.Message != null
                                  && ev.Message.IndexOf("caída", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
+                            pendingKnockdownTableShake = shakeNow;
+                            pendingKnockdownTableShakeSuper = shakeSuper;
                             QueueKnockdownFx(bannerSeat, false);
                             playedKnockdownFx = true;
                             lastPlayHadKnockdownFx = true;
                             lastPlayHadSuperKnockdownFx = false;
                             queuedFx = true;
                         }
+                        else if (shakeNow)
+                            TriggerTableShake(shakeSuper);
                         else if (!playedLimpiaFx && ev.Message != null
                                  && ev.Message.IndexOf("limpia", System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
@@ -2532,11 +2589,26 @@ namespace Malandro.Presentation
             // Retrato = personaje que hizo la jugada (character_id GM / asiento).
             string characterId = presentation.GetCharacterId(seat);
             Sprite portrait = presentation.ResolveKnockdownBanner(characterId, seat);
+            bool shake = pendingKnockdownTableShake;
+            bool shakeSuper = pendingKnockdownTableShakeSuper;
+            pendingKnockdownTableShake = false;
+            pendingKnockdownTableShakeSuper = false;
             pendingFx.Enqueue(() =>
             {
                 SetResolving(true, "fx-knockdown");
-                // SFX de banner lo dispara el overlay al iniciar la fase Banner (solo HOLD).
-                fx.PlayKnockdown(presentation, fromHold, portrait, OnFxFinished);
+                System.Action onImpact = null;
+                if (shake)
+                    onImpact = () => TriggerTableShake(shakeSuper);
+                // Posición: carta objetivo (+ offset editable). SFX de caída en el impacto del VFX.
+                fx.PlayKnockdown(
+                    presentation,
+                    fromHold,
+                    portrait,
+                    pendingKnockdownImpactPos,
+                    caidaVfxOffsetCanvas,
+                    caidaImpactSfxNorm,
+                    onImpact,
+                    OnFxFinished);
             });
         }
 
