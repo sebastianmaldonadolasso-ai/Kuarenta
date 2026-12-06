@@ -73,6 +73,12 @@ namespace Malandro.Presentation
         private float DealStaggerDelaySec = TurnPaceMath.DefaultDealStaggerSec;
         private float PortraitDimFactor = SeatPortraitTintMath.DefaultDimFactor;
         private float PortraitTintSeconds = SeatPortraitTintMath.DefaultTintSeconds;
+        private bool SeatTurnSlideEnabled = true;
+        private float SeatTurnMoveLerp = SeatTurnPresentationMath.DefaultMoveLerp;
+        private float PartnerTurnOffsetX = SeatTurnPresentationMath.DefaultPartnerOffsetX;
+        private float RivalTurnOffsetX = SeatTurnPresentationMath.DefaultRivalOffsetX;
+        private bool LightOnlyWhenCurrentTurn = true;
+        private bool ThinkDuringAiDecide = true;
         private readonly float[] seatPortraitMul = new float[4];
         private readonly float[] seatPortraitTarget = new float[4];
         private float HoldPreviewSpeed = 0.9f;
@@ -200,6 +206,10 @@ namespace Malandro.Presentation
             public Image Light;
             public Image ThinkBubble;
             public SeatId Seat;
+            public RectTransform Root;
+            public Vector2 RestAnchoredPos;
+            public bool RestCached;
+            public bool TurnActive;
         }
 
         private sealed class HandCardVisual
@@ -356,6 +366,14 @@ namespace Malandro.Presentation
             PortraitTintSeconds = layout.PortraitTintSeconds > 0f
                 ? layout.PortraitTintSeconds
                 : SeatPortraitTintMath.DefaultTintSeconds;
+            SeatTurnSlideEnabled = layout.SeatTurnSlideEnabled;
+            SeatTurnMoveLerp = layout.SeatTurnMoveLerp > 0f
+                ? layout.SeatTurnMoveLerp
+                : SeatTurnPresentationMath.DefaultMoveLerp;
+            PartnerTurnOffsetX = layout.PartnerTurnOffsetX;
+            RivalTurnOffsetX = layout.RivalTurnOffsetX;
+            LightOnlyWhenCurrentTurn = layout.LightOnlyWhenCurrentTurn;
+            ThinkDuringAiDecide = layout.ThinkDuringAiDecide;
             for (int i = 0; i < seatPortraitMul.Length; i++)
             {
                 seatPortraitMul[i] = PortraitDimFactor;
@@ -520,6 +538,7 @@ namespace Malandro.Presentation
             TickTurnPause();
             TickResolvingWatchdog();
             TickPortraitTints();
+            TickSeatSlides();
             UpdateCursor();
             TickHandHover();
             HandleKeyboard();
@@ -528,17 +547,27 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
-        /// Solo enlaza nodos ya presentes en el prefab/escena. No crea ni mueve transforms.
+        /// Solo enlaza nodos ya presentes en el prefab/escena. No crea ni mueve transforms de reposo.
         /// </summary>
         private static SeatWidgets BindSeatWidgets(
             SeatId seat, Image portrait, Image frame, Image arrow, Image think, Image light)
         {
+            RectTransform root = null;
+            if (portrait != null)
+            {
+                // Casillero = padre del portrait si existe; si no, el propio portrait.
+                Transform p = portrait.transform.parent;
+                root = p != null ? p as RectTransform : portrait.rectTransform;
+            }
             return new SeatWidgets
             {
                 Seat = seat,
                 Portrait = portrait,
                 Frame = frame,
                 Arrow = arrow,
+                Root = root,
+                RestCached = false,
+                TurnActive = false,
                 ThinkBubble = think,
                 Light = light
             };
@@ -1252,21 +1281,55 @@ namespace Malandro.Presentation
                     widget.Frame.enabled = widget.Frame.sprite != null;
 
                 if (widget.Light != null)
-                    widget.Light.enabled = widget.Light.sprite != null;
+                {
+                    bool hasLight = widget.Light.sprite != null;
+                    widget.Light.enabled = SeatTurnPresentationMath.LightEnabledForTurn(
+                        hasLight, isCurrent, LightOnlyWhenCurrentTurn);
+                }
 
                 if (widget.Arrow != null)
                     widget.Arrow.enabled = canAct && isCurrent && widget.Arrow.sprite != null;
 
                 if (widget.ThinkBubble != null)
                 {
-                    bool thinking = seat.Controller == ControllerKind.Ai
-                        && isCurrent
-                        && turnPauseTimer > 0f
-                        && !motionRunning
-                        && deferredCaptureMotion == null
-                        && pendingFx.Count == 0;
+                    bool motionBlocked = motionRunning
+                        || deferredCaptureMotion != null
+                        || pendingFx.Count > 0;
+                    bool aiDecide = ThinkDuringAiDecide && aiTimer > 0f;
+                    bool thinking = SeatTurnPresentationMath.ThinkBubbleVisible(
+                        seat.Controller == ControllerKind.Ai,
+                        isCurrent,
+                        turnPauseTimer > 0f,
+                        aiDecide,
+                        motionBlocked);
                     widget.ThinkBubble.enabled = thinking && widget.ThinkBubble.sprite != null;
                 }
+
+                widget.TurnActive = isCurrent;
+                if (widget.Root != null && !widget.RestCached)
+                {
+                    widget.RestAnchoredPos = widget.Root.anchoredPosition;
+                    widget.RestCached = true;
+                }
+            }
+        }
+
+        private void TickSeatSlides()
+        {
+            if (!SeatTurnSlideEnabled || seats == null) return;
+            float dt = Time.deltaTime;
+            for (int i = 0; i < seats.Length; i++)
+            {
+                SeatWidgets w = seats[i];
+                if (w == null || w.Root == null || !w.RestCached) continue;
+                float ox = SeatTurnPresentationMath.OffsetXForSeat(w.Seat, PartnerTurnOffsetX, RivalTurnOffsetX);
+                float tx, ty;
+                SeatTurnPresentationMath.TargetPosition(
+                    w.RestAnchoredPos.x, w.RestAnchoredPos.y, w.TurnActive, ox, out tx, out ty);
+                Vector2 cur = w.Root.anchoredPosition;
+                float nx = SeatTurnPresentationMath.StepToward(cur.x, tx, SeatTurnMoveLerp, dt);
+                float ny = SeatTurnPresentationMath.StepToward(cur.y, ty, SeatTurnMoveLerp, dt);
+                w.Root.anchoredPosition = new Vector2(nx, ny);
             }
         }
 

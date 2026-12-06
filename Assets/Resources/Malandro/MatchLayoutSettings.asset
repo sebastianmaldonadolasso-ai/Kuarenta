@@ -106,6 +106,12 @@ MonoBehaviour:
   PileFrameSize: {x: 268, y: 266}
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
+  SeatTurnSlideEnabled: 1
+  SeatTurnMoveLerp: 0.12
+  PartnerTurnOffsetX: 70
+  RivalTurnOffsetX: -60
+  LightOnlyWhenCurrentTurn: 1
+  ThinkDuringAiDecide: 1
   TableShakeEnabled: 1
   TableShakeIntensityGm: 14
   TableShakeDurationSec: 0.3

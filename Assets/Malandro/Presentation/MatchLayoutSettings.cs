@@ -184,6 +184,20 @@ namespace Malandro.Presentation
         [Tooltip("Segundos de transición suave al iluminar/oscurecer el retrato.")]
         public float PortraitTintSeconds = 0.12f;
 
+        [Header("Seat slide / turno (GM panel offset)")]
+        [Tooltip("Desplaza el casillero hacia la mesa en el turno activo (sin reescribir reposo del prefab).")]
+        public bool SeatTurnSlideEnabled = true;
+        [Tooltip("GM move_lerp 0.12 por frame.")]
+        public float SeatTurnMoveLerp = 0.12f;
+        [Tooltip("Offset X Partner hacia mesa (GM +140/2).")]
+        public float PartnerTurnOffsetX = 70f;
+        [Tooltip("Offset X Rival hacia mesa (GM −120/2).")]
+        public float RivalTurnOffsetX = -60f;
+        [Tooltip("Luz/ojos solo en el asiento cuyo turno es activo.")]
+        public bool LightOnlyWhenCurrentTurn = true;
+        [Tooltip("Mostrar think bubble también durante aiTimer (decidir jugada).")]
+        public bool ThinkDuringAiDecide = true;
+
         [Header("Shake de mesa (GM obj_bk_mesa, al recibir caída)")]
         public bool TableShakeEnabled = true;
         [Tooltip("Amplitud caída normal en px GM (14). ×GmScale en canvas.")]
