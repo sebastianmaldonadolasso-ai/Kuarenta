@@ -131,6 +131,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3fbe4355123621e4db935ef5af8b9739, type: 3}
   - {fileID: 21300000, guid: ff5ee839f58e6b84b85323b5e4a0a1ca, type: 3}
   - {fileID: 21300000, guid: ecb0d6a0dcb7eac47bd530e15af5d0f1, type: 3}
+  VfxHitspark:
+  - {fileID: 21300000, guid: a6ca4fd2ee82403b94f6db1c1c948891, type: 3}
+  - {fileID: 21300000, guid: 0f924b96b98843b88d1b00ed0cae3c6c, type: 3}
+  - {fileID: 21300000, guid: 35010da3b15e4a1cb5ea860b6eb703fd, type: 3}
+  - {fileID: 21300000, guid: 21e0b3ddea1c4cc0a774ac23cb9d4342, type: 3}
+  - {fileID: 21300000, guid: 873219459e674d9c8e27b1af723dd2de, type: 3}
+  - {fileID: 21300000, guid: 44b2436b1a794d6e89ca52e1cde9b070, type: 3}
   BannerBg: {fileID: 21300000, guid: 628346ae7d662f24aaaed4328be90e39, type: 3}
   BannerFrame: {fileID: 21300000, guid: cda49c4d9d64c4546848054b328c6a1a, type: 3}
   BannerPlayer: {fileID: 21300000, guid: 2a96fcf46f8644744830744a1a3cd58d, type: 3}
