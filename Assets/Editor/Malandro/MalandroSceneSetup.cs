@@ -53,9 +53,10 @@ namespace Malandro.Editor
             AssetDatabase.Refresh();
             Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
             EditorUtility.DisplayDialog("Malandro",
-                "Escena jugable lista con prefabs editables.\n" +
-                "Abre MalandroMatch, edita Hierarchy/Inspector, o vuelve a correr\n" +
-                "Malandro > Build Editable Match Prefabs para regenerar.",
+                "Escena jugable lista.\n\n" +
+                "Edita SIEMPRE MatchCanvas.prefab (Ctrl+S) o Apply Overrides desde la escena.\n" +
+                "Build Editable Match Prefabs ya NO regenera posiciones de Powerups/Piles/asientos existentes.\n" +
+                "Ver Assets/Malandro/Docs/editable-match-ui.md.",
                 "Entendido");
         }
 
