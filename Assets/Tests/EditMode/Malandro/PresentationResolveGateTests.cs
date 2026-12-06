@@ -12,6 +12,20 @@ namespace Malandro.Tests
                 PresentationResolveGate.DecideAfterMotion(true, false);
             Assert.That(next, Is.EqualTo(PresentationResolveGate.AfterMotion.PumpDeferredLimpiaFx));
             Assert.That(PresentationResolveGate.MustClearResolvingBeforeFxPump(next), Is.True);
+            Assert.That(PresentationResolveGate.ShouldRefreshHpHudAfterMotion(next), Is.True);
+        }
+
+        [Test]
+        public void AfterMotion_AlwaysRefreshesHpHud_IncludingTurnPause()
+        {
+            Assert.That(
+                PresentationResolveGate.ShouldRefreshHpHudAfterMotion(
+                    PresentationResolveGate.AfterMotion.BeginTurnPause),
+                Is.True);
+            Assert.That(
+                PresentationResolveGate.ShouldRefreshHpHudAfterMotion(
+                    PresentationResolveGate.AfterMotion.PumpPendingFx),
+                Is.True);
         }
 
         [Test]

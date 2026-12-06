@@ -32,6 +32,18 @@ namespace Malandro.Core
                    || next == AfterMotion.PumpPendingFx;
         }
 
+        /// <summary>
+        /// Paridad con <c>MalandroMatchView.FinishMotion</c>: tras motion, el HUD de vida (40)
+        /// se refresca en limpia diferida, FX pendiente o al entrar en pausa de turno.
+        /// El daño de limpia ya está en el estado; este flag marca cuándo pintar los labels.
+        /// </summary>
+        public static bool ShouldRefreshHpHudAfterMotion(AfterMotion next)
+        {
+            return next == AfterMotion.PumpDeferredLimpiaFx
+                   || next == AfterMotion.PumpPendingFx
+                   || next == AfterMotion.BeginTurnPause;
+        }
+
         public static AfterMotion DecideAfterEmptyCaptureStart(bool deferredLimpiaFx, bool hasPendingFx)
         {
             return DecideAfterMotion(deferredLimpiaFx, hasPendingFx);

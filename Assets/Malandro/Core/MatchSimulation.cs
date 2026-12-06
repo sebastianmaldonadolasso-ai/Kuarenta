@@ -201,9 +201,14 @@ namespace Malandro.Core
             State.LastUncapturedTeam = null;
             bool sweep = State.Table.Count == 0;
             if (option.IsKnockdown)
-                ApplyDamage(other, played.PlayedFromHold ? 4 : 2, played.PlayedFromHold ? "supercaída" : "caída");
+            {
+                int knockdownDamage = played.PlayedFromHold
+                    ? CaptureRules.SuperKnockdownDamage
+                    : CaptureRules.KnockdownDamage;
+                ApplyDamage(other, knockdownDamage, played.PlayedFromHold ? "supercaída" : "caída");
+            }
             if (sweep)
-                ApplyDamage(other, 2, "limpia");
+                ApplyDamage(other, CaptureRules.LimpiaDamage, "limpia");
 
             for (int i = 0; i < taken.Count; i++)
             {

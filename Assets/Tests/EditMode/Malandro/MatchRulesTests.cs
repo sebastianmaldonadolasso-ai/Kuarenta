@@ -62,6 +62,75 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Limpia_ByEqualCapture_DealsTwoToRival_AndKeepsOwnHp()
+        {
+            // Limpia por cartón (igual/suma sin caída): mesa vacía → −2 al rival, HUD 40 propio intacto.
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.Table.Add(new Card(Suit.S, 6));
+            Card played = Give(sim, SeatId.Player, Suit.H, 6);
+            List<MatchEvent> events = sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            Assert.AreEqual(0, sim.State.Table.Count);
+            Assert.AreEqual(40 - CaptureRules.LimpiaDamage, sim.State.GetHp(TeamId.Them));
+            Assert.AreEqual(40, sim.State.GetHp(TeamId.Us));
+            Assert.That(HasEvent(events, "DamageDealt", "limpia"), Is.True);
+            Assert.That(HasEvent(events, "HpChanged", "Rivales"), Is.True);
+        }
+
+        [Test]
+        public void Limpia_ByKnockdown_StacksWithCaidaDamage()
+        {
+            // Limpia por caída: caída 2 + limpia 2 = −4 al rival (paridad GM limpia_danio + caida_danio).
+            MatchSimulation sim = FreshPlaySeat();
+            Card last = new Card(Suit.D, 5);
+            sim.State.Table.Add(last);
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Them;
+
+            Card played = Give(sim, SeatId.Player, Suit.C, 5);
+            List<MatchEvent> events = sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            Assert.AreEqual(0, sim.State.Table.Count);
+            Assert.AreEqual(
+                40 - CaptureRules.KnockdownDamage - CaptureRules.LimpiaDamage,
+                sim.State.GetHp(TeamId.Them));
+            Assert.AreEqual(40, sim.State.GetHp(TeamId.Us));
+            Assert.That(HasEvent(events, "DamageDealt", "caída"), Is.True);
+            Assert.That(HasEvent(events, "DamageDealt", "limpia"), Is.True);
+        }
+
+        [Test]
+        public void Limpia_Damage_FloorsAtZero_AndEndsMatch()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.Hp[(int)TeamId.Them] = 1;
+            sim.State.Table.Add(new Card(Suit.S, 2));
+            Card played = Give(sim, SeatId.Player, Suit.H, 2);
+            List<MatchEvent> events = sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            Assert.AreEqual(0, sim.State.GetHp(TeamId.Them));
+            Assert.IsTrue(sim.State.MatchOver);
+            Assert.AreEqual(MatchResult.Victory, sim.State.Result);
+            Assert.That(HasEvent(events, "DamageDealt", "limpia"), Is.True);
+            // Solo aplica 1 aunque LimpiaDamage sea 2 (no baja de 0).
+            Assert.That(
+                events.Exists(e => e.Kind == "DamageDealt" && e.Message != null
+                    && e.Message.IndexOf("pierde 1", System.StringComparison.Ordinal) >= 0),
+                Is.True);
+        }
+
+        [Test]
+        public void Limpia_HudRefreshGate_FiresWithDeferredLimpiaTiming()
+        {
+            // Contrato de presentación existente: tras motion con limpia diferida, hay que refrescar HP.
+            PresentationResolveGate.AfterMotion next = PresentationResolveGate.DecideAfterMotion(
+                deferredLimpiaFx: true, hasPendingFx: false);
+            Assert.AreEqual(PresentationResolveGate.AfterMotion.PumpDeferredLimpiaFx, next);
+            Assert.That(PresentationResolveGate.ShouldRefreshHpHudAfterMotion(next), Is.True);
+            Assert.That(PresentationResolveGate.MustClearResolvingBeforeFxPump(next), Is.True);
+        }
+
+        [Test]
         public void Knockdown_DealsTwoDamage()
         {
             MatchSimulation sim = FreshPlaySeat();
@@ -263,6 +332,19 @@ namespace Malandro.Tests
             Card card = new Card(suit, rank);
             sim.State.GetSeat(seatId).Hand.Add(card);
             return card;
+        }
+
+        private static bool HasEvent(List<MatchEvent> events, string kind, string messageFragment)
+        {
+            if (events == null) return false;
+            for (int i = 0; i < events.Count; i++)
+            {
+                MatchEvent ev = events[i];
+                if (ev.Kind != kind || ev.Message == null) continue;
+                if (ev.Message.IndexOf(messageFragment, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+            return false;
         }
     }
 }

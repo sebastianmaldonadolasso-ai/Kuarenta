@@ -13,6 +13,15 @@ namespace Malandro.Core
         public static readonly int[] Sequence = { 1, 2, 3, 4, 5, 6, 7, 11, 12, 13 };
         public const int TableSlotCount = 9;
 
+        /// <summary>Daño de limpia (mesa vacía tras captura). Paridad GM: limpia_danio = 2.</summary>
+        public const int LimpiaDamage = 2;
+
+        /// <summary>Daño de caída normal (sin hold). Paridad GM: danio_caida = 2.</summary>
+        public const int KnockdownDamage = 2;
+
+        /// <summary>Daño de supercaída (carta jugada desde hold). Paridad GM: danio_caida = 4.</summary>
+        public const int SuperKnockdownDamage = 4;
+
         public static List<CaptureOption> GetCaptureOptions(
             Card card,
             IList<Card> table,
