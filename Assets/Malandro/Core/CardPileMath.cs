@@ -15,6 +15,10 @@ namespace Malandro.Core
         public const float DefaultAngleMinDeg = 2f;
         public const float DefaultAngleMaxDeg = 7f;
 
+        /// <summary>GM <c>bg_carton_*</c> 535×533 en room; canvas half-res ≈ 267.5×266.5.</summary>
+        public const float DefaultFrameWidthCanvas = 268f;
+        public const float DefaultFrameHeightCanvas = 266f;
+
         /// <summary>
         /// Offset canvas del dorso <paramref name="indexFromBottom"/> (0 = fondo).
         /// Nosotros: izquierda-arriba (−x, +y). Rivales: derecha-arriba (+x, +y).

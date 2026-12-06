@@ -101,7 +101,7 @@ MonoBehaviour:
   PileAngleMaxDeg: 7
   CaptureFlipDurationSec: 0.36666667
   CaptureFlipMinSquash: 0.07
-  PileFrameSize: {x: 160, y: 200}
+  PileFrameSize: {x: 268, y: 266}
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
   TableShakeEnabled: 1

@@ -171,8 +171,8 @@ namespace Malandro.Presentation
         public float CaptureFlipDurationSec = 22f / 60f;
         [Tooltip("Squash mínimo del giro (GM 0.07).")]
         public float CaptureFlipMinSquash = 0.07f;
-        [Tooltip("Tamaño del marco/montón en canvas (ancho×alto).")]
-        public Vector2 PileFrameSize = new Vector2(160f, 200f);
+        [Tooltip("Tamaño del marco/montón en canvas. GM bg_carton 535×533 @ half ≈ 268×266; debe envolver la carta (CardSize≈225).")]
+        public Vector2 PileFrameSize = new Vector2(268f, 266f);
 
         [Header("Retratos / tint de turno")]
         [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]

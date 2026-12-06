@@ -33,8 +33,8 @@ No hay `InitializeOnLoad` / postprocessors que muevan UI al abrir o compilar.
 | Puntaje rivales | `Score Them` → `Score square` → `HP number` | |
 | Cartón (ancla legacy) | `Carton anchor` dentro de cada Score | |
 | **Casillas de ítems (azul)** | **`Powerup 0`**, **`Powerup 1`** | Junto al compañero; **no** son hijos de Seat Partner |
-| **Montón nosotros** | **`Pile Us`** (Frame + Landing Anchor + Stack Root + Count) | Dorsos apilados |
-| **Montón rivales** | **`Pile Them`** | Idem |
+| **Montón nosotros** | **`Pile Us`** (Frame + Landing Anchor + Stack Root; Count oculto) | Marco ≈ **268×266** (GM half). Ajusta `RectTransform.sizeDelta` en el prefab |
+| **Montón rivales** | **`Pile Them`** | Idem. `MatchLayoutSettings.PileFrameSize` = default para builders |
 | Compañero (retrato) | `Seat Partner` | |
 | Compañero brick | `Seat Partner Back` | |
 | Compañero **marco color** | `Seat Partner` → `Light` | `ch_friend_l` azul |

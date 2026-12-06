@@ -1033,7 +1033,8 @@ namespace Malandro.Editor
                 float yNorm = layout != null ? (us ? layout.PileUsYNorm : layout.PileThemYNorm) : 0.154f;
                 float cx, cy;
                 CardPileMath.CanvasCenterFromGmNorm(xNorm, yNorm, out cx, out cy);
-                Vector2 size = layout != null ? layout.PileFrameSize : new Vector2(160f, 200f);
+                Vector2 size = layout != null ? layout.PileFrameSize
+                    : new Vector2(CardPileMath.DefaultFrameWidthCanvas, CardPileMath.DefaultFrameHeightCanvas);
                 pileRt = CreateRect(root, name,
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                     new Vector2(cx, cy), size);
@@ -1044,6 +1045,7 @@ namespace Malandro.Editor
             if (view == null) view = pileRt.gameObject.AddComponent<CardPileView>();
             view.Root = pileRt;
             view.UsTeam = us;
+            view.ShowCountLabel = false;
 
             Image frame = pileRt.GetComponent<Image>();
             if (frame == null) frame = pileRt.gameObject.AddComponent<Image>();
@@ -1092,6 +1094,8 @@ namespace Malandro.Editor
                 if (count != null && bangers != null) count.font = bangers;
             }
             view.CountLabel = count;
+            if (count != null)
+                count.gameObject.SetActive(false);
 
             EditorUtility.SetDirty(view);
             return view;
@@ -1279,7 +1283,8 @@ namespace Malandro.Editor
 
             RectTransform pileRt = CreateRect(root, name,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                defaultCanvasPos, new Vector2(160f, 200f));
+                defaultCanvasPos,
+                new Vector2(CardPileMath.DefaultFrameWidthCanvas, CardPileMath.DefaultFrameHeightCanvas));
             Image frame = pileRt.gameObject.AddComponent<Image>();
             frame.raycastTarget = false;
             frame.color = name.Contains("Us")

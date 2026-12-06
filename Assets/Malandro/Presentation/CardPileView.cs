@@ -10,11 +10,18 @@ namespace Malandro.Presentation
     /// </summary>
     public sealed class CardPileView : MonoBehaviour
     {
+        /// <summary>Contrato: el número sobre el montón no se muestra.</summary>
+        public const bool DefaultShowCountLabel = false;
+
         public RectTransform Root;
         public Image Frame;
         public RectTransform LandingAnchor;
         public RectTransform StackRoot;
+        [Tooltip("Legacy: contador de cartas. Debe permanecer oculto (Randi).")]
         public Text CountLabel;
+
+        [Tooltip("Si false (default), el Count no se muestra ni se actualiza en pantalla.")]
+        public bool ShowCountLabel = DefaultShowCountLabel;
 
         [Tooltip("Si true, offsets de apilado van a la izquierda (nosotros).")]
         public bool UsTeam = true;
@@ -34,6 +41,7 @@ namespace Malandro.Presentation
             UsTeam = usTeam;
             if (Root == null) Root = transform as RectTransform;
             if (Frame != null && frameSprite != null) Frame.sprite = frameSprite;
+            ApplyCountVisibility();
             ApplyFrameAlpha();
         }
 
@@ -83,14 +91,28 @@ namespace Malandro.Presentation
             int n = count < 0 ? 0 : count;
             if (n == displayedCount && StackRoot != null && StackRoot.childCount == n)
             {
-                if (CountLabel != null) CountLabel.text = n.ToString();
+                ApplyCountVisibility();
                 ApplyFrameAlpha();
                 return;
             }
             displayedCount = n;
             RebuildStack();
-            if (CountLabel != null) CountLabel.text = n.ToString();
+            ApplyCountVisibility();
             ApplyFrameAlpha();
+        }
+
+        private void ApplyCountVisibility()
+        {
+            if (CountLabel == null) return;
+            if (ShowCountLabel)
+            {
+                CountLabel.gameObject.SetActive(true);
+                CountLabel.text = displayedCount.ToString();
+            }
+            else
+            {
+                CountLabel.gameObject.SetActive(false);
+            }
         }
 
         public void Clear()

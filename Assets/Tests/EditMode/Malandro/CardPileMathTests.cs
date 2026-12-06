@@ -44,5 +44,15 @@ namespace Malandro.Tests
             Assert.That(x, Is.EqualTo(0.241f * 1920f - 960f).Within(0.1f));
             Assert.That(y, Is.EqualTo(540f - 0.154f * 1080f).Within(0.1f));
         }
+
+        [Test]
+        public void DefaultFrameSize_MatchesGmHalfCartonSprite()
+        {
+            // GM bg_carton 535×533 → canvas ×0.5 ≈ 267.5×266.5
+            Assert.That(CardPileMath.DefaultFrameWidthCanvas, Is.EqualTo(268f).Within(1f));
+            Assert.That(CardPileMath.DefaultFrameHeightCanvas, Is.EqualTo(266f).Within(1f));
+            Assert.That(CardPileMath.DefaultFrameWidthCanvas, Is.GreaterThan(225f),
+                "El marco debe ser más ancho que CardSize típico (450×0.5).");
+        }
     }
 }
