@@ -205,7 +205,13 @@ namespace Malandro.Core
                 int knockdownDamage = played.PlayedFromHold
                     ? CaptureRules.SuperKnockdownDamage
                     : CaptureRules.KnockdownDamage;
-                ApplyDamage(other, knockdownDamage, played.PlayedFromHold ? "supercaída" : "caída");
+                // Aurora/starter: +N por carta de arrastre (no la de la caída). Paridad GM ejecutarOpcion.
+                int chainBonus = DeckRules.KnockdownChainBonus(State.ActiveDeckId, chain.Count);
+                knockdownDamage += chainBonus;
+                string reason = played.PlayedFromHold ? "supercaída" : "caída";
+                if (chainBonus > 0)
+                    reason += " (+" + chainBonus + " cadena)";
+                ApplyDamage(other, knockdownDamage, reason);
             }
             if (sweep)
                 ApplyDamage(other, CaptureRules.LimpiaDamage, "limpia");

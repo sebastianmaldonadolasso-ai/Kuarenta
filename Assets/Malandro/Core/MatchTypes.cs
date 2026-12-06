@@ -109,6 +109,12 @@ namespace Malandro.Core
         public Card PendingPlayedCard;
         public List<CaptureOption> PendingOptions = new List<CaptureOption>();
 
+        /// <summary>
+        /// Mazo activo del jugador (GM run deck). Default Aurora/<c>starter</c>.
+        /// Acepta alias de arte <c>aurora</c>.
+        /// </summary>
+        public string ActiveDeckId = DeckRules.StarterDeckId;
+
         public int GetHp(TeamId team) { return Hp[(int)team]; }
         public List<Card> GetCarton(TeamId team) { return Carton[(int)team]; }
         public SeatState GetSeat(SeatId seat) { return Seats[(int)seat]; }

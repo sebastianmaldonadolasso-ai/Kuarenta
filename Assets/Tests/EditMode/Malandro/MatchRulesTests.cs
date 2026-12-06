@@ -131,6 +131,137 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Aurora_KnockdownChain_AddsOnePerArrastreCard_NotTheCaidaCard()
+        {
+            // Caída de 5 + arrastre 6,7 → bono +2 (solo cadena). Sin limpia (queda un 13).
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.ActiveDeckId = DeckRules.AuroraDeckId;
+            Card last = new Card(Suit.D, 5);
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.H, 6));
+            sim.State.Table.Add(new Card(Suit.S, 7));
+            sim.State.Table.Add(new Card(Suit.C, 13));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Them;
+
+            Card played = Give(sim, SeatId.Player, Suit.C, 5);
+            List<MatchEvent> events = sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            int expected = 40 - CaptureRules.KnockdownDamage - 2; // base 2 + 2 arrastre
+            Assert.AreEqual(expected, sim.State.GetHp(TeamId.Them));
+            Assert.AreEqual(1, sim.State.Table.Count);
+            Assert.That(HasEvent(events, "DamageDealt", "cadena"), Is.True);
+        }
+
+        [Test]
+        public void Aurora_KnockdownWithoutChain_NoExtraDamage()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.ActiveDeckId = DeckRules.StarterDeckId;
+            Card last = new Card(Suit.D, 5);
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.S, 13));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Them;
+
+            Card played = Give(sim, SeatId.Player, Suit.C, 5);
+            sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            Assert.AreEqual(40 - CaptureRules.KnockdownDamage, sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void Aurora_SuperKnockdownChain_StacksBaseFourPlusArrastre()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.ActiveDeckId = DeckRules.StarterDeckId;
+            Card holdCard = Give(sim, SeatId.Player, Suit.H, 4);
+            Card other = Give(sim, SeatId.Player, Suit.S, 2);
+            Give(sim, SeatId.Player, Suit.D, 3);
+            sim.Apply(new PlaceHoldCommand(SeatId.Player, holdCard.Id));
+            sim.Apply(new PlayCardCommand(SeatId.Player, other.Id));
+            sim.State.CurrentSeat = SeatId.Player;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+
+            Card last = new Card(Suit.C, 4);
+            sim.State.Table.Clear();
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.H, 5));
+            sim.State.Table.Add(new Card(Suit.S, 13));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Them;
+            sim.State.Hp[(int)TeamId.Them] = 40;
+
+            sim.Apply(new PlayCardCommand(SeatId.Player, holdCard.Id));
+            // Super 4 + 1 arrastre (5); sin limpia.
+            Assert.AreEqual(40 - CaptureRules.SuperKnockdownDamage - 1, sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void Aurora_ChainWithoutKnockdown_DoesNotGrantBonus()
+        {
+            // Igual + cadena sin caída: solo limpia si barre, sin bono Aurora.
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.ActiveDeckId = DeckRules.StarterDeckId;
+            sim.State.Table.Add(new Card(Suit.S, 5));
+            sim.State.Table.Add(new Card(Suit.H, 6));
+            sim.State.Table.Add(new Card(Suit.D, 7));
+            Card played = Give(sim, SeatId.Player, Suit.C, 5);
+            sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            Assert.AreEqual(0, sim.State.Table.Count);
+            Assert.AreEqual(40 - CaptureRules.LimpiaDamage, sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void Aurora_KnockdownChain_PlusLimpia_StacksSeparately()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.ActiveDeckId = DeckRules.AuroraDeckId;
+            Card last = new Card(Suit.D, 5);
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.H, 6));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Them;
+
+            Card played = Give(sim, SeatId.Player, Suit.C, 5);
+            sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            // Caída 2 + arrastre 1 + limpia 2 = 5.
+            Assert.AreEqual(
+                40 - CaptureRules.KnockdownDamage - 1 - CaptureRules.LimpiaDamage,
+                sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void NonAuroraDeck_KnockdownChain_NoBonus()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            sim.State.ActiveDeckId = DeckRules.GalloDeckId;
+            Card last = new Card(Suit.D, 5);
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.H, 6));
+            sim.State.Table.Add(new Card(Suit.S, 13));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Them;
+
+            Card played = Give(sim, SeatId.Player, Suit.C, 5);
+            sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+
+            Assert.AreEqual(40 - CaptureRules.KnockdownDamage, sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void DeckRules_AuroraAlias_MatchesStarterAmount()
+        {
+            Assert.AreEqual(1, DeckRules.GetRuleAmount(DeckRules.StarterDeckId, DeckRules.EffectKnockdownExtraCards));
+            Assert.AreEqual(1, DeckRules.GetRuleAmount(DeckRules.AuroraDeckId, DeckRules.EffectKnockdownExtraCards));
+            Assert.AreEqual(0, DeckRules.GetRuleAmount(DeckRules.GalloDeckId, DeckRules.EffectKnockdownExtraCards));
+            Assert.AreEqual(3, DeckRules.KnockdownChainBonus(DeckRules.AuroraDeckId, 3));
+            Assert.AreEqual(0, DeckRules.KnockdownChainBonus(DeckRules.AuroraDeckId, 0));
+        }
+
+        [Test]
         public void Knockdown_DealsTwoDamage()
         {
             MatchSimulation sim = FreshPlaySeat();
