@@ -89,6 +89,19 @@ MonoBehaviour:
   CaptureStopPauseSec: 0.053333336
   CaptureImpactPauseSec: 0.13333334
   ResolvingWatchdogSeconds: 20
+  PileUsXNorm: 0.241
+  PileUsYNorm: 0.154
+  PileThemXNorm: 0.76
+  PileThemYNorm: 0.154
+  PileStepXGm: 0.8
+  PileStepYGm: 1
+  PileScaleBase: 0.9
+  PileScaleStep: 0.01
+  PileAngleMinDeg: 2
+  PileAngleMaxDeg: 7
+  CaptureFlipDurationSec: 0.36666667
+  CaptureFlipMinSquash: 0.07
+  PileFrameSize: {x: 160, y: 200}
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
   TableShakeEnabled: 1

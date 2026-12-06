@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df689c9e7ec7eff4d891a87fcbda0696, type: 3}
   m_Name: CardArtLibrary
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.CardArtLibrary
+  DeckId: aurora
   CardBack: {fileID: 1809363707948818839, guid: 8f3104b0d6fc0fc41b1157b991a5505d, type: 3}
   Cards:
   - Suit: 0

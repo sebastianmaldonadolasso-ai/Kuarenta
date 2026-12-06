@@ -12,6 +12,8 @@ namespace Malandro.Tests
             CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Seat Partner Back");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Seat RivalA Back");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Score Us");
+            CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Pile Us");
+            CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Pile Them");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Light");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Arrow");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Think");
@@ -22,7 +24,7 @@ namespace Malandro.Tests
         {
             List<string> present = new List<string>
             {
-                "MatchCanvas", "Arena Floor", "Arena Table", "Score Us", "Score Them",
+                "MatchCanvas", "Arena Floor", "Arena Table", "Score Us", "Score Them", "Pile Us", "Pile Them",
                 "Seat Partner", "Seat RivalA", "Seat RivalB",
                 "Playable 3x3", "Hand cards", "Hold Slot Marker", "Cursor", "Card flights", "FX Overlay",
                 "Banner BG", "Banner Portrait", "Banner Frame", "Banner Label", "VFX Caida", "Limpia Root"
@@ -39,6 +41,9 @@ namespace Malandro.Tests
             Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Card 5♥"), Is.True);
             Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Table card 3♦"), Is.True);
             Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Flight"), Is.True);
+            Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Pile card 0"), Is.True);
+            Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("FlipRoot"), Is.True);
+            Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Back"), Is.True);
             Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Limpia Particle 0"), Is.True);
             Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Seat Partner Back"), Is.False);
             Assert.That(EditableMatchUiRules.IsAllowedRuntimeVisualName("Light"), Is.False);

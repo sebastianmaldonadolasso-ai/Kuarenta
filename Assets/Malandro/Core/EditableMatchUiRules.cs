@@ -15,6 +15,8 @@ namespace Malandro.Core
             "Arena Table",
             "Score Us",
             "Score Them",
+            "Pile Us",
+            "Pile Them",
             "Seat Partner",
             "Seat Partner Back",
             "Seat RivalA",
@@ -55,7 +57,10 @@ namespace Malandro.Core
                 return true;
             if (name.StartsWith("Card ") && name != "Card flights")
                 return true;
-            if (name == "Flight" || name == "Face" || name == "Shadow" || name == "HoldGlow" || name == "HoldFront")
+            if (name.StartsWith("Pile card"))
+                return true;
+            if (name == "Flight" || name == "Face" || name == "Back" || name == "FlipRoot"
+                || name == "Shadow" || name == "HoldGlow" || name == "HoldFront")
                 return true;
             // Input (no es HUD de combate).
             if (name == "EventSystem")

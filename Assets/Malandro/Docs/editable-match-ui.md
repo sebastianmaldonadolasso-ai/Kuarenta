@@ -37,6 +37,8 @@ Unity.exe -batchmode -projectPath <Kuarenta> -executeMethod Malandro.Editor.Matc
 | Throw origins | `Throw Origin*` bajo asientos / mano | |
 | Vuelos de cartas | `Card flights` | Contenedor; vuelos individuales sí se crean en Play |
 | FX / banners | `FX Overlay` → `Banner BG/Portrait/Frame/Label`, `VFX Caida`, `Limpia Root` | |
+| Montón nosotros | `Pile Us` (Frame + Landing Anchor + Stack Root + Count) | Dorsos apilados; menú **Ensure Card Piles Editable** |
+| Montón rivales | `Pile Them` | Idem |
 | Cursor | `Cursor` | |
 | Timing / hover | `MatchLayoutSettings` asset | No mueve asientos en Play |
 
