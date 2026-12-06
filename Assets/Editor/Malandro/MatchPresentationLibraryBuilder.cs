@@ -95,6 +95,7 @@ namespace Malandro.Editor
             library.VfxCaida = LoadSpritesInFolder("Assets/Art/VFX/Caida");
             library.VfxSuperCaida = LoadSpritesInFolder("Assets/Art/VFX/SuperCaida");
             library.VfxLimpia = LoadSpritesInFolder("Assets/Art/VFX/Limpia");
+            library.VfxHitspark = LoadSpritesInFolder("Assets/Art/VFX/Hitspark");
 
             library.SfxCardPlay = LoadClip("Assets/Audio/SFX/card_play.wav");
             library.SfxCardHover = LoadClip("Assets/Audio/SFX/card_hover.wav");

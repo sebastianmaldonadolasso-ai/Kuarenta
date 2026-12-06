@@ -1114,6 +1114,19 @@ namespace Malandro.Editor
             view.ChromaticMaterial = chromaMat;
             view.ScoreUsShakeTarget = scoreUs;
             view.ScoreThemShakeTarget = scoreThem;
+            if (scoreUs != null)
+            {
+                view.ScoreUsTintTarget = scoreUs.GetComponent<Graphic>();
+                view.HitsparkUs = EnsureHitspark(scoreUs, "Score Hitspark Us");
+            }
+            if (scoreThem != null)
+            {
+                view.ScoreThemTintTarget = scoreThem.GetComponent<Graphic>();
+                view.HitsparkThem = EnsureHitspark(scoreThem, "Score Hitspark Them");
+            }
+            Sprite[] hits = LoadHitsparkSprites();
+            if (hits != null && hits.Length > 0)
+                view.HitsparkFrames = hits;
 
             refs.DamageFeedback = view;
             refs.DamageBadgeUs = badgeUs;
@@ -1136,7 +1149,8 @@ namespace Malandro.Editor
             if (parent == null) return null;
             Transform existing = parent.Find(name);
             RectTransform rt;
-            Vector2 size = settings != null ? settings.BadgeSize : new Vector2(120f, 56f);
+            Vector2 size = settings != null ? settings.BadgeSize : new Vector2(
+                DamageFeedbackMath.BadgeWidthCanvas(), DamageFeedbackMath.BadgeHeightCanvas());
             float ox = settings != null ? settings.DeltaOffsetXCanvas : 97.5f;
             if (!us) ox = -ox;
             if (existing == null)
@@ -1159,7 +1173,12 @@ namespace Malandro.Editor
             else
             {
                 rt = existing as RectTransform;
-                // No mover si ya existe (posiciones de Randi / diseñador).
+                // No mover ancla; solo sizeDelta si settings lo pide (paridad sprite GM).
+                if (rt != null && settings != null && settings.ApplyBadgeSizeOnPlay && size.x > 0f && size.y > 0f)
+                    rt.sizeDelta = size;
+                Image img = rt != null ? rt.GetComponent<Image>() : null;
+                if (img != null && sprite != null && img.sprite == null)
+                    img.sprite = sprite;
             }
             return rt;
         }
@@ -1258,6 +1277,40 @@ namespace Malandro.Editor
             else
                 rt = existing as RectTransform;
             return rt;
+        }
+
+        private static Image EnsureHitspark(RectTransform parent, string name)
+        {
+            if (parent == null) return null;
+            Transform existing = parent.Find(name);
+            RectTransform rt;
+            if (existing == null)
+            {
+                rt = CreateRect(parent, name,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(128f, 128f));
+                Image img = rt.gameObject.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                rt.gameObject.SetActive(false);
+                return img;
+            }
+            return existing.GetComponent<Image>();
+        }
+
+        private static Sprite[] LoadHitsparkSprites()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/Art/VFX/Hitspark" });
+            if (guids == null || guids.Length == 0) return null;
+            System.Array.Sort(guids);
+            List<Sprite> list = new List<Sprite>(guids.Length);
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (s != null) list.Add(s);
+            }
+            return list.Count > 0 ? list.ToArray() : null;
         }
 
         private static Image EnsureChromaticOverlay(RectTransform root, Material mat)

@@ -17,7 +17,8 @@ MonoBehaviour:
   DeltaSpeedYCanvas: -9
   DeltaSlowdown: 0.88
   DeltaOffsetXCanvas: 97.5
-  BadgeSize: {x: 120, y: 56}
+  BadgeSize: {x: 105.5, y: 104}
+  ApplyBadgeSizeOnPlay: 1
   CalloutDurationSec: 0.56666666
   CalloutFadeSec: 0.16666667
   CalloutMergeWindowSec: 0.1
@@ -47,3 +48,13 @@ MonoBehaviour:
   ScorePanelShakeEnabled: 1
   ScoreShakeIntensityCanvas: 4
   ScoreShakeDurationSec: 0.16666667
+  PortraitShakeEnabled: 1
+  PortraitShakeIntensityCanvas: 4
+  HandShakeOnDamageUs: 1
+  HandShakeIntensityCanvas: 4
+  ScoreHitTintEnabled: 1
+  ScoreHitTintMix: 0.4
+  ScoreHitTintColor: {r: 1, g: 0.627451, b: 0.627451, a: 1}
+  HitsparkEnabled: 1
+  HitsparkFrameSpeed: 0.25
+  HitsparkScale: 0.5

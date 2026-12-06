@@ -2903,7 +2903,57 @@ namespace Malandro.Presentation
         private void PlayDamageFeedback(PendingDamageFx item)
         {
             if (damageFeedback == null) return;
+            WireDamageShakeTargets();
             damageFeedback.PlayDamage(item.TargetUs, item.Amount, item.Kind, item.Breakdown);
+        }
+
+        private void WireDamageShakeTargets()
+        {
+            if (damageFeedback == null) return;
+
+            // Retratos del equipo (jugador no tiene panel): Us = Partner; Them = RivalA+RivalB.
+            List<RectTransform> us = new List<RectTransform>(2);
+            List<RectTransform> them = new List<RectTransform>(4);
+            if (seats != null)
+            {
+                for (int i = 0; i < seats.Length; i++)
+                {
+                    SeatWidgets w = seats[i];
+                    if (w == null || w.Portrait == null) continue;
+                    RectTransform rt = w.Portrait.rectTransform;
+                    SeatId id = (SeatId)i;
+                    if (id == SeatId.Partner) us.Add(rt);
+                    else if (id == SeatId.RivalA || id == SeatId.RivalB) them.Add(rt);
+                    // También el root del panel si el Portrait es hijo (sacude el casillero).
+                    if (w.Portrait.transform.parent is RectTransform parentRt)
+                    {
+                        if (id == SeatId.Partner && !us.Contains(parentRt)) us.Add(parentRt);
+                        if ((id == SeatId.RivalA || id == SeatId.RivalB) && !them.Contains(parentRt))
+                            them.Add(parentRt);
+                    }
+                }
+            }
+            damageFeedback.UsPortraitShakeTargets = us.ToArray();
+            damageFeedback.ThemPortraitShakeTargets = them.ToArray();
+
+            if (handVisuals != null && handVisuals.Count > 0)
+            {
+                List<RectTransform> hands = new List<RectTransform>(handVisuals.Count);
+                for (int i = 0; i < handVisuals.Count; i++)
+                {
+                    if (handVisuals[i] != null && handVisuals[i].Rect != null)
+                        hands.Add(handVisuals[i].Rect);
+                }
+                damageFeedback.SetHandShakeTargets(hands.ToArray());
+            }
+            else
+                damageFeedback.SetHandShakeTargets(null);
+
+            if (damageFeedback.HitsparkFrames == null || damageFeedback.HitsparkFrames.Length == 0)
+            {
+                if (presentation != null && presentation.VfxHitspark != null && presentation.VfxHitspark.Length > 0)
+                    damageFeedback.HitsparkFrames = presentation.VfxHitspark;
+            }
         }
 
         private void PumpFxQueue()

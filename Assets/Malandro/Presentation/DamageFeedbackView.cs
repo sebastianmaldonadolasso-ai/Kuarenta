@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Malandro.App;
 using Malandro.Core;
 using UnityEngine;
@@ -6,7 +7,8 @@ using UnityEngine.UI;
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Badge −N, callout HIT, delta montón +N y shake/CA CRT de pantalla. Solo nodos serializados.
+    /// Badge −N, callout HIT, delta montón +N, shake score/retratos/mano, tint rosa y hitspark.
+    /// Solo nodos serializados; no mueve anclas de diseño (solo sizeDelta del badge si settings lo pide).
     /// </summary>
     public sealed class DamageFeedbackView : MonoBehaviour
     {
@@ -49,6 +51,15 @@ namespace Malandro.Presentation
         public Material ChromaticMaterial;
         public RectTransform ScoreUsShakeTarget;
         public RectTransform ScoreThemShakeTarget;
+        public Graphic ScoreUsTintTarget;
+        public Graphic ScoreThemTintTarget;
+        public Image HitsparkUs;
+        public Image HitsparkThem;
+        public Sprite[] HitsparkFrames;
+
+        [Header("Extra shake (retratos / paneles equipo)")]
+        public RectTransform[] UsPortraitShakeTargets;
+        public RectTransform[] ThemPortraitShakeTargets;
 
         private struct BadgeState
         {
@@ -82,6 +93,14 @@ namespace Malandro.Presentation
             public float BaseY;
         }
 
+        private struct ShakeSlot
+        {
+            public RectTransform Target;
+            public Vector2 Base;
+            public bool BaseCached;
+            public float Timer;
+        }
+
         private BadgeState badgeUs;
         private BadgeState badgeThem;
         private CalloutState calloutUs;
@@ -99,10 +118,27 @@ namespace Malandro.Presentation
         private Vector2 scoreThemBase;
         private bool scoreUsBaseCached;
         private bool scoreThemBaseCached;
+        private Color scoreUsTintBase = Color.white;
+        private Color scoreThemTintBase = Color.white;
+        private bool scoreUsTintCached;
+        private bool scoreThemTintCached;
+        private float scoreUsTintTimer;
+        private float scoreThemTintTimer;
+        private float hitsparkUsFrame = -1f;
+        private float hitsparkThemFrame = -1f;
+        private readonly List<ShakeSlot> extraSlots = new List<ShakeSlot>(16);
+        private readonly List<ShakeSlot> handSlots = new List<ShakeSlot>(8);
+        private RectTransform[] handShakeTargets;
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         private static readonly int SplitId = Shader.PropertyToID("_SplitAmount");
         private static readonly int WobbleAmpId = Shader.PropertyToID("_WobbleAmp");
         private static readonly int WobbleSpeedId = Shader.PropertyToID("_WobbleSpeed");
+
+        /// <summary>Cartas de mano actuales (Us). Se reasignan en cada daño; no serializar.</summary>
+        public void SetHandShakeTargets(RectTransform[] targets)
+        {
+            handShakeTargets = targets;
+        }
 
         public void PlayDamage(bool targetUs, int amount, string sublabelKind, string breakdown = null)
         {
@@ -119,6 +155,10 @@ namespace Malandro.Presentation
             PlayOrMergeCallout(targetUs, amount, sublabelKind, breakdown, calloutDur, mergeWin, speedCallout, pop);
             TriggerScreenShake();
             TriggerScoreShake(targetUs);
+            TriggerPortraitShake(targetUs);
+            if (targetUs) TriggerHandShake();
+            TriggerScoreTint(targetUs);
+            PlayHitspark(targetUs);
         }
 
         public void PlayCartonDelta(bool usTeam, int cardsAdded)
@@ -169,6 +209,12 @@ namespace Malandro.Presentation
             TickCartonDelta(ref cartonThem, CartonDeltaThemRoot, CartonDeltaThemLabel, slowCarton, fadeCarton, dt);
             TickScreenShake(dt);
             TickScoreShake(dt);
+            TickExtraSlots(extraSlots, s != null ? s.PortraitShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm * 0.5f,
+                s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec, dt);
+            TickExtraSlots(handSlots, s != null ? s.HandShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm * 0.5f,
+                s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec, dt);
+            TickScoreTint(dt);
+            TickHitspark(dt);
         }
 
         private void PlayBadge(bool targetUs, int amount, float duration, float speedY)
@@ -178,6 +224,8 @@ namespace Malandro.Presentation
             Text label = targetUs ? BadgeUsLabel : BadgeThemLabel;
             if (root == null || label == null) return;
 
+            ApplyBadgeSizeIfNeeded(root);
+
             BadgeState st = targetUs ? badgeUs : badgeThem;
             if (!st.Active)
             {
@@ -185,7 +233,8 @@ namespace Malandro.Presentation
                 st.BaseY = root.anchoredPosition.y;
             }
 
-            if (st.Active && st.Timer >= duration - DamageFeedbackMath.CalloutMergeWindowSec)
+            float mergeWin = Settings != null ? Settings.CalloutMergeWindowSec : DamageFeedbackMath.CalloutMergeWindowSec;
+            if (st.Active && st.Timer >= duration - mergeWin)
             {
                 int prev = 0;
                 string t = label.text;
@@ -205,6 +254,16 @@ namespace Malandro.Presentation
 
             if (targetUs) badgeUs = st;
             else badgeThem = st;
+        }
+
+        private void ApplyBadgeSizeIfNeeded(RectTransform root)
+        {
+            if (root == null || Settings == null || !Settings.ApplyBadgeSizeOnPlay) return;
+            Vector2 size = Settings.BadgeSize;
+            if (size.x <= 0f || size.y <= 0f) return;
+            // Solo sizeDelta: no tocar anchoredPosition (ancla de Randi).
+            if (root.sizeDelta != size)
+                root.sizeDelta = size;
         }
 
         private void PlayOrMergeCallout(
@@ -416,6 +475,104 @@ namespace Malandro.Presentation
             }
         }
 
+        private void TriggerPortraitShake(bool targetUs)
+        {
+            DamageFeedbackSettings s = Settings;
+            if (s != null && !s.PortraitShakeEnabled) return;
+            float dur = s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec;
+            RectTransform[] arr = targetUs ? UsPortraitShakeTargets : ThemPortraitShakeTargets;
+            ArmExtraSlots(extraSlots, arr, dur);
+        }
+
+        private void TriggerHandShake()
+        {
+            DamageFeedbackSettings s = Settings;
+            if (s != null && !s.HandShakeOnDamageUs) return;
+            float dur = s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec;
+            ArmExtraSlots(handSlots, handShakeTargets, dur);
+        }
+
+        private static void ArmExtraSlots(List<ShakeSlot> slots, RectTransform[] targets, float duration)
+        {
+            if (targets == null || targets.Length == 0) return;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                RectTransform rt = targets[i];
+                if (rt == null) continue;
+                int found = -1;
+                for (int s = 0; s < slots.Count; s++)
+                {
+                    if (slots[s].Target == rt) { found = s; break; }
+                }
+                ShakeSlot slot;
+                if (found >= 0) slot = slots[found];
+                else
+                {
+                    slot = new ShakeSlot { Target = rt };
+                    found = -1;
+                }
+                if (!slot.BaseCached)
+                {
+                    slot.Base = rt.anchoredPosition;
+                    slot.BaseCached = true;
+                }
+                slot.Timer = Mathf.Max(slot.Timer, duration);
+                if (found >= 0) slots[found] = slot;
+                else slots.Add(slot);
+            }
+        }
+
+        private void TriggerScoreTint(bool targetUs)
+        {
+            DamageFeedbackSettings s = Settings;
+            if (s != null && !s.ScoreHitTintEnabled) return;
+            float dur = s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec;
+            Graphic g = targetUs ? ScoreUsTintTarget : ScoreThemTintTarget;
+            if (g == null)
+            {
+                RectTransform score = targetUs ? ScoreUsShakeTarget : ScoreThemShakeTarget;
+                if (score != null) g = score.GetComponent<Graphic>();
+            }
+            if (g == null) return;
+            if (targetUs)
+            {
+                if (!scoreUsTintCached)
+                {
+                    scoreUsTintBase = g.color;
+                    scoreUsTintCached = true;
+                }
+                ScoreUsTintTarget = g;
+                scoreUsTintTimer = Mathf.Max(scoreUsTintTimer, dur);
+            }
+            else
+            {
+                if (!scoreThemTintCached)
+                {
+                    scoreThemTintBase = g.color;
+                    scoreThemTintCached = true;
+                }
+                ScoreThemTintTarget = g;
+                scoreThemTintTimer = Mathf.Max(scoreThemTintTimer, dur);
+            }
+        }
+
+        private void PlayHitspark(bool targetUs)
+        {
+            DamageFeedbackSettings s = Settings;
+            if (s != null && !s.HitsparkEnabled) return;
+            Image img = targetUs ? HitsparkUs : HitsparkThem;
+            if (img == null) return;
+            Sprite[] frames = HitsparkFrames;
+            if (frames == null || frames.Length == 0) return;
+            img.gameObject.SetActive(true);
+            img.enabled = true;
+            img.sprite = frames[0];
+            float scale = s != null ? s.HitsparkScale : 0.5f;
+            img.rectTransform.localScale = new Vector3(scale, scale, 1f);
+            if (targetUs) hitsparkUsFrame = 0f;
+            else hitsparkThemFrame = 0f;
+        }
+
         private void TickScreenShake(float dt)
         {
             if (ScreenShakeTarget == null)
@@ -476,6 +633,94 @@ namespace Malandro.Presentation
             }
         }
 
+        private static void TickExtraSlots(List<ShakeSlot> slots, float intensity, float duration, float dt)
+        {
+            for (int i = slots.Count - 1; i >= 0; i--)
+            {
+                ShakeSlot slot = slots[i];
+                if (slot.Target == null || slot.Timer <= 0f)
+                {
+                    if (slot.Target != null && slot.BaseCached)
+                        slot.Target.anchoredPosition = slot.Base;
+                    slots.RemoveAt(i);
+                    continue;
+                }
+                slot.Timer -= dt;
+                float force = ScreenDamageFxMath.ShakeForce(intensity, Mathf.Max(0f, slot.Timer), duration);
+                slot.Target.anchoredPosition = slot.Base + new Vector2(
+                    ScreenDamageFxMath.AxisOffset(force, Random.Range(-1f, 1f)),
+                    ScreenDamageFxMath.AxisOffset(force, Random.Range(-1f, 1f)));
+                if (slot.Timer <= 0f)
+                {
+                    slot.Target.anchoredPosition = slot.Base;
+                    slots.RemoveAt(i);
+                }
+                else slots[i] = slot;
+            }
+        }
+
+        private void TickScoreTint(float dt)
+        {
+            DamageFeedbackSettings s = Settings;
+            float mixMax = s != null ? s.ScoreHitTintMix : DamageFeedbackMath.ScoreHitTintMix;
+            float dur = s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec;
+
+            if (scoreUsTintTimer > 0f) scoreUsTintTimer -= dt;
+            if (scoreThemTintTimer > 0f) scoreThemTintTimer -= dt;
+
+            if (ScoreUsTintTarget != null && scoreUsTintTimer > 0f)
+            {
+                float r, g, b;
+                DamageFeedbackMath.ScoreHitTintRgb(scoreUsTintTimer, dur, mixMax, out r, out g, out b);
+                Color baseC = scoreUsTintCached ? scoreUsTintBase : Color.white;
+                ScoreUsTintTarget.color = new Color(baseC.r * r, baseC.g * g, baseC.b * b, baseC.a);
+            }
+            else if (ScoreUsTintTarget != null && scoreUsTintCached)
+                ScoreUsTintTarget.color = scoreUsTintBase;
+
+            if (ScoreThemTintTarget != null && scoreThemTintTimer > 0f)
+            {
+                float r, g, b;
+                DamageFeedbackMath.ScoreHitTintRgb(scoreThemTintTimer, dur, mixMax, out r, out g, out b);
+                Color baseC = scoreThemTintCached ? scoreThemTintBase : Color.white;
+                ScoreThemTintTarget.color = new Color(baseC.r * r, baseC.g * g, baseC.b * b, baseC.a);
+            }
+            else if (ScoreThemTintTarget != null && scoreThemTintCached)
+                ScoreThemTintTarget.color = scoreThemTintBase;
+        }
+
+        private void TickHitspark(float dt)
+        {
+            DamageFeedbackSettings s = Settings;
+            float speed = s != null ? s.HitsparkFrameSpeed : DamageFeedbackMath.HitsparkFrameSpeedPerSec;
+            // GM suma speed por step @60 → por segundo = speed * 60 si speed era 15/60.
+            // Settings.HitsparkFrameSpeed ya es 15/60 (avance de índice por frame a 60fps) → *60 = índices/seg.
+            float framesPerSec = speed <= 1f ? speed * 60f : speed;
+            TickHitsparkSide(ref hitsparkUsFrame, HitsparkUs, framesPerSec, dt);
+            TickHitsparkSide(ref hitsparkThemFrame, HitsparkThem, framesPerSec, dt);
+        }
+
+        private void TickHitsparkSide(ref float frame, Image img, float framesPerSec, float dt)
+        {
+            if (frame < 0f || img == null) return;
+            Sprite[] frames = HitsparkFrames;
+            if (frames == null || frames.Length == 0)
+            {
+                frame = -1f;
+                img.gameObject.SetActive(false);
+                return;
+            }
+            frame += framesPerSec * dt;
+            int idx = Mathf.FloorToInt(frame);
+            if (idx >= frames.Length)
+            {
+                frame = -1f;
+                img.gameObject.SetActive(false);
+                return;
+            }
+            if (frames[idx] != null) img.sprite = frames[idx];
+        }
+
         private void ApplyChromaticShaderParams()
         {
             Material mat = ChromaticMaterial;
@@ -492,7 +737,6 @@ namespace Malandro.Presentation
         {
             if (ChromaticOverlay != null)
             {
-                // Sin flash blanco: el Image siempre alpha 0; el shader pinta el fringe.
                 bool suppressWhite = Settings == null || Settings.ChromaticSuppressWhiteFlash;
                 if (suppressWhite)
                 {

@@ -83,6 +83,8 @@ namespace Malandro.Presentation
         public Sprite[] VfxCaida;
         public Sprite[] VfxSuperCaida;
         public Sprite[] VfxLimpia;
+        [Tooltip("Hitspark del panel de puntaje (GM vfx_hitspark).")]
+        public Sprite[] VfxHitspark;
 
         [Header("Banners")]
         public Sprite BannerBg;

@@ -97,5 +97,24 @@ namespace Malandro.Tests
             Assert.That(DamageFeedbackMath.FormatDeltaText(3, true), Is.EqualTo("+3"));
             Assert.That(DamageFeedbackMath.FormatDeltaText(2, false), Is.EqualTo("-2"));
         }
+
+        [Test]
+        public void BadgeSize_MatchesGmSpriteHalfScale()
+        {
+            Assert.That(DamageFeedbackMath.BadgeWidthCanvas(0.5f), Is.EqualTo(105.5f).Within(0.01f));
+            Assert.That(DamageFeedbackMath.BadgeHeightCanvas(0.5f), Is.EqualTo(104f).Within(0.01f));
+        }
+
+        [Test]
+        public void ScoreHitTint_PeaksAtStartOfShake()
+        {
+            float r, g, b;
+            DamageFeedbackMath.ScoreHitTintRgb(0.1667f, 0.1667f, 0.4f, out r, out g, out b);
+            Assert.That(r, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(g, Is.EqualTo(1f + (160f / 255f - 1f) * 0.4f).Within(0.01f));
+            DamageFeedbackMath.ScoreHitTintRgb(0f, 0.1667f, 0.4f, out r, out g, out b);
+            Assert.That(r, Is.EqualTo(1f).Within(0.001f));
+            Assert.That(g, Is.EqualTo(1f).Within(0.001f));
+        }
     }
 }
