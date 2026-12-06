@@ -37,16 +37,55 @@ namespace Malandro.Editor
         [MenuItem("Malandro/Build Editable Match Prefabs")]
         public static void BuildAllMenu()
         {
-            BuildAll();
-            EditorUtility.DisplayDialog("Malandro", "Prefabs + escena MalandroMatch cableados.\nEdita Hierarchy/Inspector y guarda la escena.", "OK");
+            bool canvasExists = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath) != null;
+            if (canvasExists)
+            {
+                if (!EditorUtility.DisplayDialog(
+                        "Malandro — Build (preserva layout)",
+                        "MatchCanvas.prefab ya existe.\n\n"
+                        + "Se cablearán refs y se crearán SOLO nodos faltantes.\n"
+                        + "NO se moverán Powerup 0/1, Pile Us/Them, asientos ni scores existentes.\n"
+                        + "La escena NO se reinstancia.\n\n"
+                        + "¿Continuar?",
+                        "Build (preservar)",
+                        "Cancelar"))
+                    return;
+
+                BuildAll(forceFullCanvasRegen: false);
+                EditorUtility.DisplayDialog("Malandro",
+                    "Build terminado preservando posiciones del diseñador.\n"
+                    + "Origen de verdad: MatchCanvas.prefab (Ctrl+S / Apply Overrides).",
+                    "OK");
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog(
+                    "Malandro — Build inicial",
+                    "No hay MatchCanvas.prefab. Se creará desde cero e instanciará en la escena una vez.\n¿Continuar?",
+                    "Crear",
+                    "Cancelar"))
+                return;
+
+            BuildAll(forceFullCanvasRegen: true);
+            EditorUtility.DisplayDialog("Malandro", "Prefabs creados y escena cableada.", "OK");
         }
 
         [MenuItem("Malandro/Reset layout to GM defaults")]
         public static void ResetLayoutToGmDefaultsMenu()
         {
+            if (!EditorUtility.DisplayDialog(
+                    "Malandro — reset DESTRUCTIVO de layout",
+                    "Reescribe posiciones/tamaños de asientos y puntajes en MatchCanvas.prefab a coords GM.\n"
+                    + "NO mueve Powerup 0/1 ni Pile Us/Them.\n"
+                    + "NO reinstancia la escena.\n\n"
+                    + "¿Continuar?",
+                    "Aplicar GM",
+                    "Cancelar"))
+                return;
+
             ResetLayoutToGmDefaults();
             EditorUtility.DisplayDialog("Malandro",
-                "Layout GM aplicado a MatchCanvas (asientos, backs, puntajes).\nGuarda el prefab/escena. Play no vuelve a moverlos.",
+                "Layout GM aplicado SOLO al prefab (asientos/puntajes).\nPlay no mueve HUD.",
                 "OK");
         }
 
@@ -55,7 +94,8 @@ namespace Malandro.Editor
         {
             EnsureSeatChromeEditable();
             EditorUtility.DisplayDialog("Malandro",
-                "Back/Light/Arrow/Think creados o cableados en MatchCanvas.\nAjusta a mano en Inspector; Play no los recrea.",
+                "Back/Light/Arrow/Think creados o cableados si faltaban.\n"
+                + "NO se resetean ni mueven posiciones existentes.",
                 "OK");
         }
 
@@ -187,24 +227,24 @@ namespace Malandro.Editor
                 PrefabUtility.UnloadPrefabContents(root);
             }
 
-            WireScene(
-                AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath),
-                AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath),
-                AssetDatabase.LoadAssetAtPath<GameObject>(HandCardPrefabPath),
-                AssetDatabase.LoadAssetAtPath<GameObject>(TableCardPrefabPath));
+            // No reinstanciar escena (MatchUiPersistenceRules.ResetLayoutMayReinstantiateScene = false).
             AssetDatabase.SaveAssets();
-            Debug.Log("MatchPrefabBuilder: Reset layout to GM defaults.");
+            Debug.Log("MatchPrefabBuilder: Reset layout to GM defaults (prefab only; scene preserved).");
         }
 
         /// <summary>
-        /// Solo editor: asegura Back/Light/Arrow/Think como objetos del prefab (no runtime).
+        /// Solo editor: asegura Back/Light/Arrow/Think si faltan.
+        /// No reposiciona nodos existentes ni llama ResetLayout.
         /// </summary>
         public static void EnsureSeatChromeEditable()
         {
+            if (MatchUiPersistenceRules.EnsureSeatChromeMayCallResetLayout())
+                Debug.LogError("MatchUiPersistenceRules violation: Ensure no debe resetear layout.");
+
             GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
             if (canvasPrefab == null)
             {
-                BuildAll();
+                Debug.LogError("Falta MatchCanvas.prefab. Usa Build Editable Match Prefabs (crear inicial).");
                 return;
             }
 
@@ -225,7 +265,8 @@ namespace Malandro.Editor
                 PrefabUtility.UnloadPrefabContents(rootGo);
             }
 
-            ResetLayoutToGmDefaults();
+            // No abrir/guardar escena: preserva overrides del diseñador en MalandroMatch.unity.
+            AssetDatabase.SaveAssets();
         }
 
         private static void UpgradeOneSeat(RectTransform root, MatchUiRefs refs, SeatId seat, MatchPresentationLibrary presentation)
@@ -420,6 +461,16 @@ namespace Malandro.Editor
 
         public static void BuildAll()
         {
+            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath) != null;
+            BuildAll(forceFullCanvasRegen: !exists);
+        }
+
+        /// <param name="forceFullCanvasRegen">
+        /// true solo cuando no hay prefab (o confirmación destructiva futura).
+        /// false = no regenera MatchCanvas; solo asegura nodos faltantes y cablea sin destruir escena.
+        /// </param>
+        public static void BuildAll(bool forceFullCanvasRegen)
+        {
             Directory.CreateDirectory(CombatFolder.Replace("Assets/", Application.dataPath + "/"));
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "Resources/Malandro"));
 
@@ -429,26 +480,67 @@ namespace Malandro.Editor
             if (presentation == null)
                 presentation = MatchPresentationLibraryBuilder.Build();
 
-            GameObject handCard = BuildHandCardPrefab(settings, font);
-            PrefabUtility.SaveAsPrefabAsset(handCard, HandCardPrefabPath);
-            Object.DestroyImmediate(handCard);
+            if (!File.Exists(HandCardPrefabPath.Replace("Assets/", Application.dataPath + "/"))
+                || AssetDatabase.LoadAssetAtPath<GameObject>(HandCardPrefabPath) == null)
+            {
+                GameObject handCard = BuildHandCardPrefab(settings, font);
+                PrefabUtility.SaveAsPrefabAsset(handCard, HandCardPrefabPath);
+                Object.DestroyImmediate(handCard);
+            }
 
-            GameObject tableCard = BuildTableCardPrefab(settings);
-            PrefabUtility.SaveAsPrefabAsset(tableCard, TableCardPrefabPath);
-            Object.DestroyImmediate(tableCard);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(TableCardPrefabPath) == null)
+            {
+                GameObject tableCard = BuildTableCardPrefab(settings);
+                PrefabUtility.SaveAsPrefabAsset(tableCard, TableCardPrefabPath);
+                Object.DestroyImmediate(tableCard);
+            }
 
-            GameObject canvas = BuildMatchCanvas(settings, font, presentation);
-            PrefabUtility.SaveAsPrefabAsset(canvas, CanvasPrefabPath);
-            Object.DestroyImmediate(canvas);
-
-            WireScene(settings,
-                AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath),
-                AssetDatabase.LoadAssetAtPath<GameObject>(HandCardPrefabPath),
-                AssetDatabase.LoadAssetAtPath<GameObject>(TableCardPrefabPath));
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null || forceFullCanvasRegen)
+            {
+                GameObject canvas = BuildMatchCanvas(settings, font, presentation);
+                PrefabUtility.SaveAsPrefabAsset(canvas, CanvasPrefabPath);
+                Object.DestroyImmediate(canvas);
+                WireSceneReinstantiate(
+                    settings,
+                    AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath),
+                    AssetDatabase.LoadAssetAtPath<GameObject>(HandCardPrefabPath),
+                    AssetDatabase.LoadAssetAtPath<GameObject>(TableCardPrefabPath));
+            }
+            else
+            {
+                EnsureExistingCanvasNodesWithoutMoving(presentation);
+                // No WireScene: no destruir ni reescribir MalandroMatch.unity / overrides.
+            }
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("MatchPrefabBuilder: prefabs y escena listos.");
+            Debug.Log("MatchPrefabBuilder: BuildAll listo (forceFullCanvasRegen=" + forceFullCanvasRegen + ").");
+        }
+
+        /// <summary>
+        /// Crea Powerups / Piles solo si faltan; nunca reescribe RectTransform de nodos existentes.
+        /// </summary>
+        private static void EnsureExistingCanvasNodesWithoutMoving(MatchPresentationLibrary presentation)
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null) return;
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null && refs.CanvasRoot != null
+                    ? refs.CanvasRoot
+                    : rootGo.GetComponent<RectTransform>();
+                EnsurePowerupsExist(root, presentation);
+                EnsurePilesExist(root);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
         }
 
         /// <summary>Unity -batchmode -executeMethod Malandro.Editor.MatchPrefabBuilder.BuildAllBatch</summary>
@@ -458,7 +550,8 @@ namespace Malandro.Editor
             {
                 CardArtLibraryBuilder.Build();
                 MatchPresentationLibraryBuilder.Build();
-                BuildAll();
+                // Batch nunca fuerza regen destructiva si el prefab ya existe.
+                BuildAll(forceFullCanvasRegen: false);
                 EditorApplication.Exit(0);
             }
             catch (System.Exception ex)
@@ -925,11 +1018,27 @@ namespace Malandro.Editor
 
         private static void BuildPowerups(RectTransform root, MatchPresentationLibrary presentation)
         {
+            EnsurePowerupsExist(root, presentation);
+        }
+
+        /// <summary>Crea Powerup i solo si falta; no mueve ni reescala los existentes.</summary>
+        private static void EnsurePowerupsExist(RectTransform root, MatchPresentationLibrary presentation)
+        {
+            if (root == null) return;
             float slotW = 128f, slotH = 124f, gap = 11f, startX = 21f, y = 180f;
             for (int i = 0; i < 2; i++)
             {
+                string name = "Powerup " + i;
+                Transform existing = root.Find(name);
+                if (existing != null
+                    && MatchUiPersistenceRules.MustPreserveExistingNode(name, true)
+                    && !MatchUiPersistenceRules.BuildAllMayRewriteExistingPowerupsOrPiles(true))
+                    continue;
+
+                if (existing != null) continue;
+
                 float x = startX + i * (slotW + gap);
-                RectTransform slot = CreateRect(root, "Powerup " + i, new Vector2(0, 0), new Vector2(0, 0),
+                RectTransform slot = CreateRect(root, name, new Vector2(0, 0), new Vector2(0, 0),
                     new Vector2(0, 0), new Vector2(x, y), new Vector2(slotW, slotH));
                 Image bg = slot.gameObject.AddComponent<Image>();
                 bg.raycastTarget = false;
@@ -956,17 +1065,57 @@ namespace Malandro.Editor
             }
         }
 
-        private static void WireScene(MatchLayoutSettings settings, GameObject canvasPrefab, GameObject handCardPrefab, GameObject tableCardPrefab)
+        /// <summary>
+        /// Si Pile Us/Them ya existen, no los toca.
+        /// Si faltan, crea placeholders mínimos (la feature completa vive en la rama de montones).
+        /// </summary>
+        private static void EnsurePilesExist(RectTransform root)
         {
-            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            GameObject match = GameObject.Find("Malandro Match");
-            if (match == null)
+            if (root == null) return;
+            EnsureOnePilePlaceholder(root, "Pile Us", new Vector2(-497f, 374f));
+            EnsureOnePilePlaceholder(root, "Pile Them", new Vector2(499f, 374f));
+        }
+
+        private static void EnsureOnePilePlaceholder(RectTransform root, string name, Vector2 defaultCanvasPos)
+        {
+            Transform existing = root.Find(name);
+            if (existing != null
+                && MatchUiPersistenceRules.MustPreserveExistingNode(name, true)
+                && !MatchUiPersistenceRules.BuildAllMayRewriteExistingPowerupsOrPiles(true))
+                return;
+            if (existing != null) return;
+
+            RectTransform pileRt = CreateRect(root, name,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                defaultCanvasPos, new Vector2(160f, 200f));
+            Image frame = pileRt.gameObject.AddComponent<Image>();
+            frame.raycastTarget = false;
+            frame.color = name.Contains("Us")
+                ? new Color(0.25f, 0.45f, 0.85f, 0.5f)
+                : new Color(0.9f, 0.45f, 0.15f, 0.5f);
+            CreateRect(pileRt, "Landing Anchor",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(40f, 40f));
+            CreateRect(pileRt, "Stack Root",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(40f, 40f));
+        }
+
+        /// <summary>
+        /// Destruye hijos y reinstancia MatchCanvas. Solo creación inicial / regen explícita.
+        /// </summary>
+        private static void WireSceneReinstantiate(
+            MatchLayoutSettings settings, GameObject canvasPrefab, GameObject handCardPrefab, GameObject tableCardPrefab)
+        {
+            if (!MatchUiPersistenceRules.WireSceneMayDestroyCanvas(true))
             {
-                match = new GameObject("Malandro Match");
-                match.AddComponent<MalandroMatchView>();
+                Debug.LogError("WireSceneReinstantiate bloqueado por MatchUiPersistenceRules.");
+                return;
             }
 
-            // Remove old runtime children under match (previous code-built UI).
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            GameObject match = FindOrCreateMalandroMatch();
+
             for (int i = match.transform.childCount - 1; i >= 0; i--)
                 Object.DestroyImmediate(match.transform.GetChild(i).gameObject);
 
@@ -974,7 +1123,73 @@ namespace Malandro.Editor
             canvasInstance.name = "MatchCanvas";
             canvasInstance.transform.SetParent(match.transform, false);
 
-            MatchUiRefs refs = canvasInstance.GetComponent<MatchUiRefs>();
+            ApplyMatchViewRefs(match, canvasInstance, settings, handCardPrefab, tableCardPrefab);
+            EnsureEventSystem(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("MatchPrefabBuilder WireSceneReinstantiate: canvas recreado (solo regen explícita).");
+        }
+
+        /// <summary>Cablea refs sin destruir MatchCanvas ni perder overrides de escena.</summary>
+        private static void WireScenePreserve(
+            MatchLayoutSettings settings, GameObject canvasPrefab, GameObject handCardPrefab, GameObject tableCardPrefab)
+        {
+            string absoluteScene = Path.Combine(
+                Directory.GetParent(Application.dataPath).FullName,
+                ScenePath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(absoluteScene))
+            {
+                WireSceneReinstantiate(settings, canvasPrefab, handCardPrefab, tableCardPrefab);
+                return;
+            }
+
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            GameObject match = FindOrCreateMalandroMatch();
+            GameObject canvasInstance = FindMatchCanvasInstance(match);
+
+            if (canvasInstance == null)
+            {
+                canvasInstance = (GameObject)PrefabUtility.InstantiatePrefab(canvasPrefab, scene);
+                canvasInstance.name = "MatchCanvas";
+                canvasInstance.transform.SetParent(match.transform, false);
+                Debug.Log("MatchPrefabBuilder WireScenePreserve: se instanció MatchCanvas (faltaba).");
+            }
+
+            ApplyMatchViewRefs(match, canvasInstance, settings, handCardPrefab, tableCardPrefab);
+            EnsureEventSystem(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("MatchPrefabBuilder WireScenePreserve: instancia/overrides de escena conservados.");
+        }
+
+        private static GameObject FindOrCreateMalandroMatch()
+        {
+            GameObject match = GameObject.Find("Malandro Match");
+            if (match == null)
+            {
+                match = new GameObject("Malandro Match");
+                match.AddComponent<MalandroMatchView>();
+            }
+            return match;
+        }
+
+        private static GameObject FindMatchCanvasInstance(GameObject match)
+        {
+            if (match == null) return null;
+            Transform direct = match.transform.Find("MatchCanvas");
+            if (direct != null) return direct.gameObject;
+            MatchUiRefs refs = match.GetComponentInChildren<MatchUiRefs>(true);
+            return refs != null ? refs.gameObject : null;
+        }
+
+        private static void ApplyMatchViewRefs(
+            GameObject match,
+            GameObject canvasInstance,
+            MatchLayoutSettings settings,
+            GameObject handCardPrefab,
+            GameObject tableCardPrefab)
+        {
+            MatchUiRefs refs = canvasInstance != null ? canvasInstance.GetComponent<MatchUiRefs>() : null;
             MalandroMatchView view = match.GetComponent<MalandroMatchView>();
             if (view == null) view = match.AddComponent<MalandroMatchView>();
 
@@ -986,11 +1201,6 @@ namespace Malandro.Editor
             so.FindProperty("tableCardPrefab").objectReferenceValue = tableCardPrefab;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(view);
-            Debug.Log("MatchPrefabBuilder WireScene: hand=" + (handCardPrefab != null) + " table=" + (tableCardPrefab != null) + " ui=" + (refs != null));
-
-            EnsureEventSystem(scene);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
         }
 
         private static void EnsureEventSystem(Scene scene)
