@@ -223,7 +223,8 @@ namespace Malandro.Editor
             CartonPowerBarView existing = usTeam ? refs.CartonPowerBarUs : refs.CartonPowerBarThem;
             if (existing != null)
             {
-                EnsureCartonPowerBarFillChild(existing.transform as RectTransform, fillColor);
+                existing.FillFromRight = !usTeam;
+                EnsureCartonPowerBarFillChild(existing.transform as RectTransform, fillColor, emptyAtStart: true);
                 WireCartonPowerBarImages(existing);
                 if (existing.BackgroundImage != null) existing.BackgroundImage.color = bgColor;
                 return existing;
@@ -234,8 +235,9 @@ namespace Malandro.Editor
             {
                 CartonPowerBarView view = found.GetComponent<CartonPowerBarView>();
                 if (view == null) view = found.gameObject.AddComponent<CartonPowerBarView>();
-                // No reposicionar: solo garantizar hijo Fill y cableado.
-                EnsureCartonPowerBarFillChild(found as RectTransform, fillColor);
+                view.FillFromRight = !usTeam;
+                // No reposicionar root: solo garantizar hijo Fill vacío y cableado.
+                EnsureCartonPowerBarFillChild(found as RectTransform, fillColor, emptyAtStart: true);
                 WireCartonPowerBarImages(view);
                 if (view.BackgroundImage != null) view.BackgroundImage.color = bgColor;
                 return view;
@@ -267,16 +269,17 @@ namespace Malandro.Editor
             bg.raycastTarget = false;
             bg.color = bgColor;
 
-            Image fill = EnsureCartonPowerBarFillChild(barRt, fillColor);
+            Image fill = EnsureCartonPowerBarFillChild(barRt, fillColor, emptyAtStart: true);
 
             CartonPowerBarView created = barRt.gameObject.AddComponent<CartonPowerBarView>();
             created.BackgroundImage = bg;
             created.FillImage = fill;
+            created.FillFromRight = !usTeam;
             return created;
         }
 
-        /// <summary>Crea hijo Fill si falta; no mueve el root de la barra.</summary>
-        private static Image EnsureCartonPowerBarFillChild(RectTransform barRt, Color fillColor)
+        /// <summary>Crea hijo Fill si falta; no mueve el root de la barra. Arranca vacío (ancho 0).</summary>
+        private static Image EnsureCartonPowerBarFillChild(RectTransform barRt, Color fillColor, bool emptyAtStart)
         {
             if (barRt == null) return null;
             Transform fillT = barRt.Find("Fill");
@@ -284,9 +287,10 @@ namespace Malandro.Editor
             Image fill;
             if (fillT == null)
             {
+                // Anclas iniciales en 0 (vacío); runtime ajusta con CartonPowerBarView.Apply.
                 fillRt = CreateRect(
                     barRt, "Fill",
-                    new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
                     Vector2.zero, Vector2.zero);
                 fill = fillRt.gameObject.AddComponent<Image>();
             }
@@ -298,11 +302,18 @@ namespace Malandro.Editor
             }
 
             fill.raycastTarget = false;
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            if (fill.fillAmount <= 0f) fill.fillAmount = 0f;
+            // Sin sprite, Filled no recorta: Simple + anchors en runtime.
+            fill.type = Image.Type.Simple;
+            fill.fillAmount = 0f;
             fill.color = fillColor;
+            if (emptyAtStart && fillRt != null)
+            {
+                fillRt.anchorMin = new Vector2(0f, 0f);
+                fillRt.anchorMax = new Vector2(0f, 1f);
+                fillRt.offsetMin = Vector2.zero;
+                fillRt.offsetMax = Vector2.zero;
+                fillRt.pivot = new Vector2(0f, 0.5f);
+            }
             return fill;
         }
 

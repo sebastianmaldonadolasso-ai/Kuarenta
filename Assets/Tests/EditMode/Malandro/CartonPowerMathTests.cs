@@ -39,6 +39,30 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void FillAnchorX_LeftToRight_And_RightToLeft()
+        {
+            float minX, maxX;
+            CartonPowerMath.FillAnchorX(0f, false, out minX, out maxX);
+            Assert.That(minX, Is.EqualTo(0f));
+            Assert.That(maxX, Is.EqualTo(0f));
+
+            CartonPowerMath.FillAnchorX(0.5f, false, out minX, out maxX);
+            Assert.That(minX, Is.EqualTo(0f));
+            Assert.That(maxX, Is.EqualTo(0.5f).Within(0.0001f));
+
+            CartonPowerMath.FillAnchorX(0.5f, true, out minX, out maxX);
+            Assert.That(minX, Is.EqualTo(0.5f).Within(0.0001f));
+            Assert.That(maxX, Is.EqualTo(1f));
+
+            CartonPowerMath.FillAnchorX(0f, true, out minX, out maxX);
+            Assert.That(minX, Is.EqualTo(1f));
+            Assert.That(maxX, Is.EqualTo(1f));
+
+            Assert.That(CartonPowerMath.FillOriginHorizontal(false), Is.EqualTo(0));
+            Assert.That(CartonPowerMath.FillOriginHorizontal(true), Is.EqualTo(1));
+        }
+
+        [Test]
         public void SeatMayActivate_OnlyPlayerAndRivalA()
         {
             Assert.That(CartonPowerMath.SeatMayActivate(SeatId.Player), Is.True);

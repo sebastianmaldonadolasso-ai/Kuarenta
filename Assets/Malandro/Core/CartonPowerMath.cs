@@ -49,6 +49,31 @@ namespace Malandro.Core
             return MeetsUseThreshold(cardCount, readyThreshold);
         }
 
+        /// <summary>
+        /// Anclas X del Fill dentro del track: Us crece L→R; Them R→L.
+        /// fill01=0 → ancho 0; fill01=1 → ancho completo.
+        /// </summary>
+        public static void FillAnchorX(float fill01, bool fromRight, out float anchorMinX, out float anchorMaxX)
+        {
+            float f = fill01 < 0f ? 0f : (fill01 > 1f ? 1f : fill01);
+            if (fromRight)
+            {
+                anchorMinX = 1f - f;
+                anchorMaxX = 1f;
+            }
+            else
+            {
+                anchorMinX = 0f;
+                anchorMaxX = f;
+            }
+        }
+
+        /// <summary>0 = Left, 1 = Right (Unity Image.OriginHorizontal).</summary>
+        public static int FillOriginHorizontal(bool fromRight)
+        {
+            return fromRight ? 1 : 0;
+        }
+
         /// <summary>Daño = cartas − 14; 0 si &lt; 20. Tope efectivo 40 cartas → 26.</summary>
         public static int DamageFromCards(int cardCount)
         {

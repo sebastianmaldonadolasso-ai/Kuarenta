@@ -1314,12 +1314,14 @@ namespace Malandro.Presentation
             int them = simulation.State.GetCarton(TeamId.Them).Count;
             if (cartonPowerBarUs != null)
             {
+                cartonPowerBarUs.FillFromRight = false;
                 cartonPowerBarUs.Apply(
                     us, cartonPowerMaxCards, cartonPowerMinCardsToUse,
                     cartonPowerBarBackgroundColor, cartonPowerBarFillColor, cartonPowerBarReadyColor);
             }
             if (cartonPowerBarThem != null)
             {
+                cartonPowerBarThem.FillFromRight = true;
                 cartonPowerBarThem.Apply(
                     them, cartonPowerMaxCards, cartonPowerMinCardsToUse,
                     cartonPowerBarBackgroundColor, cartonPowerBarFillColor, cartonPowerBarReadyColor);
