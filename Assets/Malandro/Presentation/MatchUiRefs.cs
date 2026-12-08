@@ -28,6 +28,10 @@ namespace Malandro.Presentation
         public CardPileView PileUs;
         public CardPileView PileThem;
 
+        [Header("Barras de poder de cartón (bajo montón; editables)")]
+        public CartonPowerBarView CartonPowerBarUs;
+        public CartonPowerBarView CartonPowerBarThem;
+
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
         public Image PartnerPortrait;
         public Image RivalAPortrait;

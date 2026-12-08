@@ -148,6 +148,141 @@ namespace Malandro.Editor
             }
         }
 
+        [MenuItem("Malandro/Ensure Carton Power Bars Editable")]
+        public static void EnsureCartonPowerBarsEditableMenu()
+        {
+            EnsureCartonPowerBarsEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Carton Power Bar Us/Them creadas o cableadas bajo los montones.\n"
+                + "NO se movieron barras ni piles existentes.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureCartonPowerBarsEditableBatch</summary>
+        public static void EnsureCartonPowerBarsEditableBatch()
+        {
+            try
+            {
+                EnsureCartonPowerBarsEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void EnsureCartonPowerBarsEditable()
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                BuildAll(forceFullCanvasRegen: false);
+                canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+                if (canvasPrefab == null) return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null && refs.CanvasRoot != null
+                    ? refs.CanvasRoot
+                    : rootGo.GetComponent<RectTransform>();
+                MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+                refs.CartonPowerBarUs = EnsureOneCartonPowerBar(
+                    root, refs, "Carton Power Bar Us", true, layout);
+                refs.CartonPowerBarThem = EnsureOneCartonPowerBar(
+                    root, refs, "Carton Power Bar Them", false, layout);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private static CartonPowerBarView EnsureOneCartonPowerBar(
+            RectTransform root,
+            MatchUiRefs refs,
+            string name,
+            bool usTeam,
+            MatchLayoutSettings layout)
+        {
+            if (root == null) return null;
+            CartonPowerBarView existing = usTeam ? refs.CartonPowerBarUs : refs.CartonPowerBarThem;
+            if (existing != null) return existing;
+
+            Transform found = root.Find(name);
+            if (found != null)
+            {
+                CartonPowerBarView view = found.GetComponent<CartonPowerBarView>();
+                if (view == null) view = found.gameObject.AddComponent<CartonPowerBarView>();
+                WireCartonPowerBarImages(view);
+                return view;
+            }
+
+            RectTransform pileRt = null;
+            if (usTeam && refs.PileUs != null) pileRt = refs.PileUs.Root;
+            if (!usTeam && refs.PileThem != null) pileRt = refs.PileThem.Root;
+            if (pileRt == null)
+            {
+                Transform t = root.Find(usTeam ? "Pile Us" : "Pile Them");
+                if (t != null) pileRt = t as RectTransform;
+            }
+
+            Vector2 size = layout != null ? layout.CartonPowerBarSize : new Vector2(220f, 18f);
+            Vector2 offset = layout != null ? layout.CartonPowerBarOffsetUnderPile : new Vector2(0f, -20f);
+            Vector2 pos = Vector2.zero;
+            if (pileRt != null)
+            {
+                // Debajo del montón: misma X, Y = pile bottom − offset.
+                pos = pileRt.anchoredPosition + new Vector2(0f, -pileRt.sizeDelta.y * 0.5f) + offset;
+            }
+
+            RectTransform barRt = CreateRect(
+                root, name,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                pos, size);
+            Image bg = barRt.gameObject.AddComponent<Image>();
+            bg.raycastTarget = false;
+            bg.color = new Color(1f, 1f, 1f, 0.35f);
+
+            RectTransform fillRt = CreateRect(
+                barRt, "Fill",
+                new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            Image fill = fillRt.gameObject.AddComponent<Image>();
+            fill.raycastTarget = false;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 0f;
+            fill.color = Color.white;
+
+            CartonPowerBarView created = barRt.gameObject.AddComponent<CartonPowerBarView>();
+            created.BackgroundImage = bg;
+            created.FillImage = fill;
+            return created;
+        }
+
+        private static void WireCartonPowerBarImages(CartonPowerBarView view)
+        {
+            if (view == null) return;
+            if (view.FillImage == null)
+            {
+                Transform fillT = view.transform.Find("Fill");
+                if (fillT != null) view.FillImage = fillT.GetComponent<Image>();
+            }
+            if (view.BackgroundImage == null)
+                view.BackgroundImage = view.GetComponent<Image>();
+        }
+
         [MenuItem("Malandro/Validate Match FX Refs")]
         public static void ValidateMatchFxRefsMenu()
         {

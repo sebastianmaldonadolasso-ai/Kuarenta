@@ -16,6 +16,8 @@ namespace Malandro.Core
             "Powerup 1",
             "Pile Us",
             "Pile Them",
+            "Carton Power Bar Us",
+            "Carton Power Bar Them",
             "Seat Partner",
             "Seat Partner Back",
             "Seat RivalA",

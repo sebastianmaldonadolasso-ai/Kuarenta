@@ -9,7 +9,12 @@ namespace Malandro.Core
     /// </summary>
     public static class EasyAiAgent
     {
-        public static MatchCommand Decide(MatchSimulation simulation, SeatId seatId, Random random)
+        /// <param name="rivalAAutoCartonPower">Si true, Rival A usa el poder apenas pueda (≥20) antes de jugar.</param>
+        public static MatchCommand Decide(
+            MatchSimulation simulation,
+            SeatId seatId,
+            Random random,
+            bool rivalAAutoCartonPower = true)
         {
             if (simulation == null || random == null) return null;
             MatchState state = simulation.State;
@@ -18,6 +23,12 @@ namespace Malandro.Core
 
             SeatState seat = state.GetSeat(seatId);
             if (seat == null || seat.Controller != ControllerKind.Ai || seat.Hand.Count == 0) return null;
+
+            if (CartonPowerMath.AiShouldUseNow(
+                    rivalAAutoCartonPower,
+                    seatId,
+                    simulation.CanUseCartonPower(seatId)))
+                return new UseCartonPowerCommand(seatId);
 
             Card held = seat.Hold.Card;
             if (held != null && held.HoldReady)

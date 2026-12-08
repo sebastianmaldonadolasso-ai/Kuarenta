@@ -195,6 +195,22 @@ namespace Malandro.Presentation
         [Tooltip("Tamaño del marco/montón en canvas. GM bg_carton 535×533 @ half ≈ 268×266; debe envolver la carta (CardSize≈225).")]
         public Vector2 PileFrameSize = new Vector2(268f, 266f);
 
+        [Header("Poder de cartón (barra bajo montón)")]
+        [Tooltip("Cartas para 100% de barra / tope de acumulación.")]
+        public int CartonPowerMaxCards = 40;
+        [Tooltip("Mínimo de cartas para poder usar.")]
+        public int CartonPowerMinCardsToUse = 20;
+        [Tooltip("Color de barra por debajo del umbral (genérica).")]
+        public Color CartonPowerBarIdleColor = Color.white;
+        [Tooltip("Color de barra lista para usar (≥ umbral).")]
+        public Color CartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
+        [Tooltip("Tamaño default al crear la barra (Ensure); Randi puede moverla en el prefab.")]
+        public Vector2 CartonPowerBarSize = new Vector2(220f, 18f);
+        [Tooltip("Offset local bajo el montón al crear (solo Ensure si no existe).")]
+        public Vector2 CartonPowerBarOffsetUnderPile = new Vector2(0f, -20f);
+        [Tooltip("Rival A usa el poder automáticamente en su turno apenas tenga ≥ umbral.")]
+        public bool RivalAAutoUseCartonPower = true;
+
         [Header("Retratos / tint de turno")]
         [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]
         public float PortraitDimFactor = 0.5f;

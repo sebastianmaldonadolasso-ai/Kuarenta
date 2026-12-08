@@ -48,6 +48,8 @@ namespace Malandro.Tests
             StringAssert.Contains("PartnerThinkBubble:", yaml);
             StringAssert.Contains("RivalALight:", yaml);
             StringAssert.Contains("RivalBLight:", yaml);
+            StringAssert.Contains("CartonPowerBarUs:", yaml);
+            StringAssert.Contains("CartonPowerBarThem:", yaml);
         }
 
         [Test]

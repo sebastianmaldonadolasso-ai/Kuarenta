@@ -129,10 +129,13 @@ namespace Malandro.Core
             return table == null || table.Count == 0 ? 0 : (table.Count - 1) % TableSlotCount;
         }
 
+        /// <summary>
+        /// Daño del poder de cartón (cartas − 14, umbral 20, tope 40).
+        /// Ya no se usa al fin de ronda; el conteo por ronda fue retirado.
+        /// </summary>
         public static int DamageFromCarton(int count)
         {
-            if (count < 20) return 0;
-            return 6 + ((count - 20) / 2) * 2;
+            return CartonPowerMath.DamageFromCards(count);
         }
     }
 }

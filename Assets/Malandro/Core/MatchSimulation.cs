@@ -47,6 +47,7 @@ namespace Malandro.Core
             PlaceHoldCommand hold = command as PlaceHoldCommand;
             PlayCardCommand play = command as PlayCardCommand;
             ChooseCaptureCommand choose = command as ChooseCaptureCommand;
+            UseCartonPowerCommand power = command as UseCartonPowerCommand;
 
             if (hold != null)
             {
@@ -62,6 +63,11 @@ namespace Malandro.Core
             {
                 if (!ChooseCapture(choose.OptionIndex))
                     Add("IllegalCommand", "Esa opción de captura ya no está disponible.");
+            }
+            else if (power != null)
+            {
+                if (!UseCartonPower(power.Seat))
+                    Add("IllegalCommand", "No se puede usar el poder de cartón ahora.");
             }
 
             State.Version++;
@@ -82,6 +88,34 @@ namespace Malandro.Core
             if (State.MatchOver || State.Phase != MatchPhase.AwaitingPlay || State.CurrentSeat != seat) return false;
             Card card = FindCard(State.GetSeat(seat), cardId);
             return card != null && (!card.InHold || card.HoldReady);
+        }
+
+        public bool CanUseCartonPower(SeatId seat)
+        {
+            if (State == null) return false;
+            TeamId team = CartonPowerMath.TeamForSeat(seat);
+            int count = State.GetCarton(team).Count;
+            return CartonPowerMath.CanUse(State.Phase, State.MatchOver, State.CurrentSeat, seat, count);
+        }
+
+        /// <summary>
+        /// Consume todo el cartón del equipo del asiento y aplica daño al rival.
+        /// No cambia de turno ni de fase (el poder no termina el turno).
+        /// </summary>
+        public bool UseCartonPower(SeatId seat)
+        {
+            if (!CanUseCartonPower(seat)) return false;
+            TeamId team = CartonPowerMath.TeamForSeat(seat);
+            TeamId other = team == TeamId.Us ? TeamId.Them : TeamId.Us;
+            List<Card> carton = State.GetCarton(team);
+            int count = carton.Count;
+            int damage = CartonPowerMath.DamageFromCards(count);
+            carton.Clear();
+            Add("CartonPowerUsed", TeamName(team) + " usa poder de cartón (" + count + " cartas → −" + damage + ").");
+            ApplyDamage(other, damage, "poder de cartón");
+            if (State.GetHp(other) <= 0)
+                EndMatch(team == TeamId.Us ? MatchResult.Victory : MatchResult.Defeat);
+            return true;
         }
 
         public List<CaptureOption> GetCaptureOptions(Card card, TeamId team)
@@ -223,6 +257,7 @@ namespace Malandro.Core
             }
             played.GridIndex = null;
             State.GetCarton(team).Add(played);
+            TrimCartonToMax(team);
 
             string kind = option.IsKnockdown ? "Caída" : option.Kind == CaptureKind.Equal ? "Igual" : "Suma";
             string details = option.IsKnockdown ? " ¡Caída!" : "";
@@ -299,34 +334,11 @@ namespace Malandro.Core
 
         private void EndRound()
         {
-            State.Phase = MatchPhase.RoundEndCount;
+            // El daño por conteo de cartón al fin de ronda ya no existe:
+            // el cartón alimenta la barra de poder y persiste entre rondas hasta usarse.
             int cartonUs = State.GetCarton(TeamId.Us).Count;
             int cartonThem = State.GetCarton(TeamId.Them).Count;
-            int damageToThem = CaptureRules.DamageFromCarton(cartonUs);
-            int damageToUs = CaptureRules.DamageFromCarton(cartonThem);
-            Add("RoundEnded", "Fin de ronda. Cartón: nosotros " + cartonUs + ", rivales " + cartonThem + ".");
-            State.Phase = MatchPhase.RoundEndDamage;
-            ApplyDamage(TeamId.Them, damageToThem, "cartón");
-            ApplyDamage(TeamId.Us, damageToUs, "cartón");
-
-            if (State.GetHp(TeamId.Us) <= 0 && State.GetHp(TeamId.Them) <= 0)
-            {
-                EndMatch(MatchResult.Defeat);
-                return;
-            }
-            if (State.GetHp(TeamId.Them) <= 0)
-            {
-                EndMatch(MatchResult.Victory);
-                return;
-            }
-            if (State.GetHp(TeamId.Us) <= 0)
-            {
-                EndMatch(MatchResult.Defeat);
-                return;
-            }
-
-            State.GetCarton(TeamId.Us).Clear();
-            State.GetCarton(TeamId.Them).Clear();
+            Add("RoundEnded", "Fin de ronda. Cartón acumulado: nosotros " + cartonUs + ", rivales " + cartonThem + ".");
             State.Table.Clear();
             State.LastUncapturedCard = null;
             State.LastUncapturedTeam = null;
@@ -376,6 +388,13 @@ namespace Malandro.Core
                     State.Seats[seat].Hand.Add(State.Deck[0]);
                     State.Deck.RemoveAt(0);
                 }
+        }
+
+        private void TrimCartonToMax(TeamId team)
+        {
+            List<Card> carton = State.GetCarton(team);
+            while (carton.Count > CartonPowerMath.MaxCards)
+                carton.RemoveAt(0);
         }
 
         private void EndMatch(MatchResult result)

@@ -118,6 +118,13 @@ namespace Malandro.Presentation
         private MatchPresentationLibrary presentation;
         private CardPileView pileUs;
         private CardPileView pileThem;
+        private CartonPowerBarView cartonPowerBarUs;
+        private CartonPowerBarView cartonPowerBarThem;
+        private bool rivalAAutoUseCartonPower = true;
+        private Color cartonPowerBarIdleColor = Color.white;
+        private Color cartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
+        private int cartonPowerMaxCards = CartonPowerMath.MaxCards;
+        private int cartonPowerMinCardsToUse = CartonPowerMath.MinCardsToUse;
         private Sprite activeCardBack;
         private MatchSfxPlayer sfx;
         private MatchFxOverlay fx;
@@ -404,6 +411,15 @@ namespace Malandro.Presentation
             RivalTurnOffsetX = layout.RivalTurnOffsetX;
             LightOnlyWhenCurrentTurn = layout.LightOnlyWhenCurrentTurn;
             ThinkDuringAiDecide = layout.ThinkDuringAiDecide;
+            rivalAAutoUseCartonPower = layout.RivalAAutoUseCartonPower;
+            cartonPowerBarIdleColor = layout.CartonPowerBarIdleColor;
+            cartonPowerBarReadyColor = layout.CartonPowerBarReadyColor;
+            cartonPowerMaxCards = layout.CartonPowerMaxCards > 0
+                ? layout.CartonPowerMaxCards
+                : CartonPowerMath.MaxCards;
+            cartonPowerMinCardsToUse = layout.CartonPowerMinCardsToUse > 0
+                ? layout.CartonPowerMinCardsToUse
+                : CartonPowerMath.MinCardsToUse;
             for (int i = 0; i < seatPortraitMul.Length; i++)
             {
                 seatPortraitMul[i] = PortraitDimFactor;
@@ -453,6 +469,8 @@ namespace Malandro.Presentation
             cartonThemAnchor = ui.CartonThemAnchor;
             pileUs = ui.PileUs;
             pileThem = ui.PileThem;
+            cartonPowerBarUs = ui.CartonPowerBarUs;
+            cartonPowerBarThem = ui.CartonPowerBarThem;
             tableGrid = ui.TableGrid;
             tableSlots = ui.TableSlots;
             handContent = ui.HandContent;
@@ -651,6 +669,15 @@ namespace Malandro.Presentation
             MatchInputMode mode = CurrentMode();
             Vector2 screen = mouse.position.ReadValue();
 
+            // Poder de cartón: botón medio, solo jugador humano, no termina el turno.
+            if (mouse.middleButton.wasPressedThisFrame
+                && InputGate.AllowsCardPlay(mode)
+                && simulation.CanUseCartonPower(SeatId.Player))
+            {
+                ApplyCartonPower(SeatId.Player);
+                return;
+            }
+
             if (mouse.rightButton.wasPressedThisFrame)
             {
                 if (pressCardId.HasValue)
@@ -739,15 +766,36 @@ namespace Malandro.Presentation
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
 
-            MatchCommand command = EasyAiAgent.Decide(simulation, current.Id, aiRandom);
+            MatchCommand command = EasyAiAgent.Decide(
+                simulation, current.Id, aiRandom, rivalAAutoUseCartonPower);
             if (command != null)
             {
-                ApplyCommandWithMotion(command);
-                // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
-                aiTimer = 0f;
+                UseCartonPowerCommand power = command as UseCartonPowerCommand;
+                if (power != null)
+                {
+                    // Poder primero; luego la IA decide la carta en el siguiente tick (mismo turno).
+                    ApplyCartonPower(power.Seat);
+                    aiTimer = 0.05f;
+                }
+                else
+                {
+                    ApplyCommandWithMotion(command);
+                    // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
+                    aiTimer = 0f;
+                }
             }
             else
                 aiTimer = Mathf.Max(0.35f, SettingsStore.CpuTurnDelaySeconds);
+        }
+
+        /// <summary>Poder de cartón: daño inmediato (badge −N), sin pausa de turno ni motion.</summary>
+        private void ApplyCartonPower(SeatId seat)
+        {
+            if (simulation == null) return;
+            List<MatchEvent> events = simulation.Apply(new UseCartonPowerCommand(seat));
+            ReadEvents(events, deferFx: false);
+            FlushImmediateDamageFeedback();
+            RefreshUI();
         }
 
         private void UpdateCursor()
@@ -1221,6 +1269,7 @@ namespace Malandro.Presentation
             RefreshHistory();
             RefreshSeats();
             RefreshPiles();
+            RefreshCartonPowerBars();
             RefreshTable();
             RefreshHand(CurrentMode());
         }
@@ -1254,6 +1303,25 @@ namespace Malandro.Presentation
             int them = simulation.State.GetCarton(TeamId.Them).Count;
             if (pileUs != null) pileUs.SetCount(us);
             if (pileThem != null) pileThem.SetCount(them);
+        }
+
+        private void RefreshCartonPowerBars()
+        {
+            if (simulation == null) return;
+            int us = simulation.State.GetCarton(TeamId.Us).Count;
+            int them = simulation.State.GetCarton(TeamId.Them).Count;
+            if (cartonPowerBarUs != null)
+            {
+                cartonPowerBarUs.Apply(
+                    us, cartonPowerMaxCards, cartonPowerMinCardsToUse,
+                    cartonPowerBarIdleColor, cartonPowerBarReadyColor);
+            }
+            if (cartonPowerBarThem != null)
+            {
+                cartonPowerBarThem.Apply(
+                    them, cartonPowerMaxCards, cartonPowerMinCardsToUse,
+                    cartonPowerBarIdleColor, cartonPowerBarReadyColor);
+            }
         }
 
         private void OnHistoryTogglePressed()
