@@ -200,9 +200,11 @@ namespace Malandro.Presentation
         public int CartonPowerMaxCards = 40;
         [Tooltip("Mínimo de cartas para poder usar.")]
         public int CartonPowerMinCardsToUse = 20;
-        [Tooltip("Color de barra por debajo del umbral (genérica).")]
-        public Color CartonPowerBarIdleColor = Color.white;
-        [Tooltip("Color de barra lista para usar (≥ umbral).")]
+        [Tooltip("Color del fondo/contenedor blanco (fijo; no cambia con el cartón).")]
+        public Color CartonPowerBarBackgroundColor = Color.white;
+        [Tooltip("Color del relleno mientras carga (&lt; umbral). Celeste por defecto.")]
+        public Color CartonPowerBarFillColor = new Color(0.45f, 0.82f, 0.95f, 1f);
+        [Tooltip("Color del relleno listo para usar (≥ umbral). Rojo.")]
         public Color CartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
         [Tooltip("Tamaño default al crear la barra (Ensure); Randi puede moverla en el prefab.")]
         public Vector2 CartonPowerBarSize = new Vector2(220f, 18f);

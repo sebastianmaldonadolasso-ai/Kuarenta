@@ -115,7 +115,8 @@ MonoBehaviour:
   PileFrameSize: {x: 268, y: 266}
   CartonPowerMaxCards: 40
   CartonPowerMinCardsToUse: 20
-  CartonPowerBarIdleColor: {r: 1, g: 1, b: 1, a: 1}
+  CartonPowerBarBackgroundColor: {r: 1, g: 1, b: 1, a: 1}
+  CartonPowerBarFillColor: {r: 0.45, g: 0.82, b: 0.95, a: 1}
   CartonPowerBarReadyColor: {r: 0.85, g: 0.12, b: 0.12, a: 1}
   CartonPowerBarSize: {x: 220, y: 18}
   CartonPowerBarOffsetUnderPile: {x: 0, y: -20}

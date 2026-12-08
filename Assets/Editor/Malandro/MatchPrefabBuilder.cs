@@ -215,15 +215,29 @@ namespace Malandro.Editor
             MatchLayoutSettings layout)
         {
             if (root == null) return null;
+            Color bgColor = layout != null ? layout.CartonPowerBarBackgroundColor : Color.white;
+            Color fillColor = layout != null
+                ? layout.CartonPowerBarFillColor
+                : new Color(0.45f, 0.82f, 0.95f, 1f);
+
             CartonPowerBarView existing = usTeam ? refs.CartonPowerBarUs : refs.CartonPowerBarThem;
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                EnsureCartonPowerBarFillChild(existing.transform as RectTransform, fillColor);
+                WireCartonPowerBarImages(existing);
+                if (existing.BackgroundImage != null) existing.BackgroundImage.color = bgColor;
+                return existing;
+            }
 
             Transform found = root.Find(name);
             if (found != null)
             {
                 CartonPowerBarView view = found.GetComponent<CartonPowerBarView>();
                 if (view == null) view = found.gameObject.AddComponent<CartonPowerBarView>();
+                // No reposicionar: solo garantizar hijo Fill y cableado.
+                EnsureCartonPowerBarFillChild(found as RectTransform, fillColor);
                 WireCartonPowerBarImages(view);
+                if (view.BackgroundImage != null) view.BackgroundImage.color = bgColor;
                 return view;
             }
 
@@ -251,24 +265,45 @@ namespace Malandro.Editor
                 pos, size);
             Image bg = barRt.gameObject.AddComponent<Image>();
             bg.raycastTarget = false;
-            bg.color = new Color(1f, 1f, 1f, 0.35f);
+            bg.color = bgColor;
 
-            RectTransform fillRt = CreateRect(
-                barRt, "Fill",
-                new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero);
-            Image fill = fillRt.gameObject.AddComponent<Image>();
-            fill.raycastTarget = false;
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fill.fillAmount = 0f;
-            fill.color = Color.white;
+            Image fill = EnsureCartonPowerBarFillChild(barRt, fillColor);
 
             CartonPowerBarView created = barRt.gameObject.AddComponent<CartonPowerBarView>();
             created.BackgroundImage = bg;
             created.FillImage = fill;
             return created;
+        }
+
+        /// <summary>Crea hijo Fill si falta; no mueve el root de la barra.</summary>
+        private static Image EnsureCartonPowerBarFillChild(RectTransform barRt, Color fillColor)
+        {
+            if (barRt == null) return null;
+            Transform fillT = barRt.Find("Fill");
+            RectTransform fillRt;
+            Image fill;
+            if (fillT == null)
+            {
+                fillRt = CreateRect(
+                    barRt, "Fill",
+                    new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+                fill = fillRt.gameObject.AddComponent<Image>();
+            }
+            else
+            {
+                fillRt = fillT as RectTransform;
+                fill = fillT.GetComponent<Image>();
+                if (fill == null) fill = fillT.gameObject.AddComponent<Image>();
+            }
+
+            fill.raycastTarget = false;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            if (fill.fillAmount <= 0f) fill.fillAmount = 0f;
+            fill.color = fillColor;
+            return fill;
         }
 
         private static void WireCartonPowerBarImages(CartonPowerBarView view)

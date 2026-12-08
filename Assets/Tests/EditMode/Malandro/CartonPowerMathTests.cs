@@ -29,6 +29,16 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void FillUsesReadyColor_OnlyAtOrAboveThreshold()
+        {
+            // Fondo blanco fijo; el relleno pasa a rojo solo ≥ 20.
+            Assert.That(CartonPowerMath.FillUsesReadyColor(0, 20), Is.False);
+            Assert.That(CartonPowerMath.FillUsesReadyColor(19, 20), Is.False);
+            Assert.That(CartonPowerMath.FillUsesReadyColor(20, 20), Is.True);
+            Assert.That(CartonPowerMath.FillUsesReadyColor(40, 20), Is.True);
+        }
+
+        [Test]
         public void SeatMayActivate_OnlyPlayerAndRivalA()
         {
             Assert.That(CartonPowerMath.SeatMayActivate(SeatId.Player), Is.True);

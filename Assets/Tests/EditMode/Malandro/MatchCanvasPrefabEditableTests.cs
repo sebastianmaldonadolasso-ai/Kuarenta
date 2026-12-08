@@ -50,6 +50,24 @@ namespace Malandro.Tests
             StringAssert.Contains("RivalBLight:", yaml);
             StringAssert.Contains("CartonPowerBarUs:", yaml);
             StringAssert.Contains("CartonPowerBarThem:", yaml);
+            StringAssert.Contains("m_Name: Carton Power Bar Us", yaml);
+            StringAssert.Contains("m_Name: Carton Power Bar Them", yaml);
+            // Hijo Fill (relleno celeste/rojo) editable bajo cada barra.
+            Assert.That(CountName(yaml, "m_Name: Fill"), Is.GreaterThanOrEqualTo(2));
+        }
+
+        private static int CountName(string yaml, string token)
+        {
+            int count = 0;
+            int idx = 0;
+            while (idx >= 0 && idx < yaml.Length)
+            {
+                idx = yaml.IndexOf(token, idx, System.StringComparison.Ordinal);
+                if (idx < 0) break;
+                count++;
+                idx += token.Length;
+            }
+            return count;
         }
 
         [Test]

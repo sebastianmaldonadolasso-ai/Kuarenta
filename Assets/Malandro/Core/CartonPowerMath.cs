@@ -20,13 +20,33 @@ namespace Malandro.Core
         /// <summary>Fill 0..1 de la barra (100% = <see cref="MaxCards"/>).</summary>
         public static float Fill01(int cardCount)
         {
-            int n = ClampCardCount(cardCount);
-            return n / (float)MaxCards;
+            return Fill01(cardCount, MaxCards);
+        }
+
+        public static float Fill01(int cardCount, int maxCards)
+        {
+            int max = maxCards > 0 ? maxCards : MaxCards;
+            int n = cardCount < 0 ? 0 : (cardCount > max ? max : cardCount);
+            return n / (float)max;
         }
 
         public static bool MeetsUseThreshold(int cardCount)
         {
-            return cardCount >= MinCardsToUse;
+            return MeetsUseThreshold(cardCount, MinCardsToUse);
+        }
+
+        public static bool MeetsUseThreshold(int cardCount, int readyThreshold)
+        {
+            int ready = readyThreshold > 0 ? readyThreshold : MinCardsToUse;
+            return cardCount >= ready;
+        }
+
+        /// <summary>
+        /// El fondo blanco no cambia. El relleno usa color “cargando” (&lt; umbral) o “listo” (≥ umbral).
+        /// </summary>
+        public static bool FillUsesReadyColor(int cardCount, int readyThreshold)
+        {
+            return MeetsUseThreshold(cardCount, readyThreshold);
         }
 
         /// <summary>Daño = cartas − 14; 0 si &lt; 20. Tope efectivo 40 cartas → 26.</summary>

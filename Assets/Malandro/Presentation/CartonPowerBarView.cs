@@ -1,28 +1,33 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Malandro.Core;
 
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Barra de poder de cartón bajo el montón. Nodo editable en MatchCanvas (Image fill).
+    /// Barra de poder de cartón: fondo blanco fijo + hijo Fill (celeste → rojo al umbral).
+    /// Nodos editables en MatchCanvas (Background en root, Fill como hijo).
     /// </summary>
     public sealed class CartonPowerBarView : MonoBehaviour
     {
-        public Image FillImage;
+        [Tooltip("Contenedor blanco fijo (no cambia de color con el cartón).")]
         public Image BackgroundImage;
+        [Tooltip("Relleno horizontal: celeste mientras carga, rojo cuando está listo (≥ umbral).")]
+        public Image FillImage;
 
         public void Apply(
             int cardCount,
             int maxCards,
             int readyThreshold,
-            Color idleColor,
-            Color readyColor)
+            Color backgroundColor,
+            Color fillChargingColor,
+            Color fillReadyColor)
         {
-            int max = maxCards > 0 ? maxCards : 40;
-            int ready = readyThreshold > 0 ? readyThreshold : 20;
-            float fill = Mathf.Clamp01(cardCount / (float)max);
-            bool isReady = cardCount >= ready;
-            Color color = isReady ? readyColor : idleColor;
+            float fill = CartonPowerMath.Fill01(cardCount, maxCards);
+            bool ready = CartonPowerMath.FillUsesReadyColor(cardCount, readyThreshold);
+
+            if (BackgroundImage != null)
+                BackgroundImage.color = backgroundColor;
 
             if (FillImage != null)
             {
@@ -30,14 +35,7 @@ namespace Malandro.Presentation
                 FillImage.fillMethod = Image.FillMethod.Horizontal;
                 FillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
                 FillImage.fillAmount = fill;
-                FillImage.color = color;
-            }
-
-            if (BackgroundImage != null)
-            {
-                Color bg = color;
-                bg.a = Mathf.Clamp01(bg.a * 0.35f);
-                BackgroundImage.color = bg;
+                FillImage.color = ready ? fillReadyColor : fillChargingColor;
             }
         }
     }

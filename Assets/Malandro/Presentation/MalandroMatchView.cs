@@ -121,7 +121,8 @@ namespace Malandro.Presentation
         private CartonPowerBarView cartonPowerBarUs;
         private CartonPowerBarView cartonPowerBarThem;
         private bool rivalAAutoUseCartonPower = true;
-        private Color cartonPowerBarIdleColor = Color.white;
+        private Color cartonPowerBarBackgroundColor = Color.white;
+        private Color cartonPowerBarFillColor = new Color(0.45f, 0.82f, 0.95f, 1f);
         private Color cartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
         private int cartonPowerMaxCards = CartonPowerMath.MaxCards;
         private int cartonPowerMinCardsToUse = CartonPowerMath.MinCardsToUse;
@@ -412,7 +413,8 @@ namespace Malandro.Presentation
             LightOnlyWhenCurrentTurn = layout.LightOnlyWhenCurrentTurn;
             ThinkDuringAiDecide = layout.ThinkDuringAiDecide;
             rivalAAutoUseCartonPower = layout.RivalAAutoUseCartonPower;
-            cartonPowerBarIdleColor = layout.CartonPowerBarIdleColor;
+            cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
+            cartonPowerBarFillColor = layout.CartonPowerBarFillColor;
             cartonPowerBarReadyColor = layout.CartonPowerBarReadyColor;
             cartonPowerMaxCards = layout.CartonPowerMaxCards > 0
                 ? layout.CartonPowerMaxCards
@@ -1314,13 +1316,13 @@ namespace Malandro.Presentation
             {
                 cartonPowerBarUs.Apply(
                     us, cartonPowerMaxCards, cartonPowerMinCardsToUse,
-                    cartonPowerBarIdleColor, cartonPowerBarReadyColor);
+                    cartonPowerBarBackgroundColor, cartonPowerBarFillColor, cartonPowerBarReadyColor);
             }
             if (cartonPowerBarThem != null)
             {
                 cartonPowerBarThem.Apply(
                     them, cartonPowerMaxCards, cartonPowerMinCardsToUse,
-                    cartonPowerBarIdleColor, cartonPowerBarReadyColor);
+                    cartonPowerBarBackgroundColor, cartonPowerBarFillColor, cartonPowerBarReadyColor);
             }
         }
 
