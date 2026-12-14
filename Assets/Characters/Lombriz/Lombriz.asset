@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Lombriz
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: Lombriz
+  DisplayName: Lombriz
+  SuperCaida: 0
+  Portrait: {fileID: 21300000, guid: db302f2f1d729d44eb9ebb5193245cbd, type: 3}
+  PortraitHold: {fileID: 21300000, guid: 26506d7bb4be91e43959d791a5ec2240, type: 3}
+  PanelBack: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}
+  Frame: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}
+  FrameLight: {fileID: 21300000, guid: b9391b33618045309a8bbd487afcaecb, type: 3}
+  FrameArrow: {fileID: 21300000, guid: 043006ba13fc429d9bab1733c5134bb2, type: 3}
+  KnockdownBanner: {fileID: 21300000, guid: 1fa463235ba34c0449c754f101a3d9e1, type: 3}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

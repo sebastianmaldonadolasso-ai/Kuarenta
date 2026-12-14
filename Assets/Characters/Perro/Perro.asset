@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Perro
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: Perro
+  DisplayName: Perro
+  SuperCaida: 1
+  Portrait: {fileID: 21300000, guid: 13fd2d675a963ca4a9d42a18c01579c4, type: 3}
+  PortraitHold: {fileID: 21300000, guid: ec458dcfd8cbaf249a793ca5d9e42015, type: 3}
+  PanelBack: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}
+  Frame: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}
+  FrameLight: {fileID: 21300000, guid: b9391b33618045309a8bbd487afcaecb, type: 3}
+  FrameArrow: {fileID: 21300000, guid: 043006ba13fc429d9bab1733c5134bb2, type: 3}
+  KnockdownBanner: {fileID: 21300000, guid: ac9bd0821a889544f8d80c16243011dc, type: 3}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

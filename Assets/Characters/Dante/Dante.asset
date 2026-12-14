@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Dante
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: Dante
+  DisplayName: Dante
+  SuperCaida: 1
+  Portrait: {fileID: 21300000, guid: 310e8525d90671b43a4cd8a5ba009f29, type: 3}
+  PortraitHold: {fileID: 21300000, guid: dc56da2afef9e7343af3f5429ab02a85, type: 3}
+  PanelBack: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
+  Frame: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
+  FrameLight: {fileID: 21300000, guid: 2cead674e21047b9a5b7aeeeb6fcf121, type: 3}
+  FrameArrow: {fileID: 21300000, guid: 3a4d44aaa87f440d9dccddfa024efa03, type: 3}
+  KnockdownBanner: {fileID: 21300000, guid: 2a96fcf46f8644744830744a1a3cd58d, type: 3}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []
