@@ -19,6 +19,51 @@ namespace Malandro.Editor
         private static double cachedAt;
         private static string lastCaptureError;
         private static bool lastCaptureOk;
+        private static bool playModeHooked;
+
+        static MaskFramingPreviewDrawer()
+        {
+            EnsurePlayModeHook();
+        }
+
+        private static void EnsurePlayModeHook()
+        {
+            if (playModeHooked) return;
+            playModeHooked = true;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            AssemblyReloadEvents.beforeAssemblyReload += ReleaseCaptureCaches;
+        }
+
+        private static void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            // No dejar RT/Texture HideAndDontSave vivos al entrar/salir de Play.
+            if (state == PlayModeStateChange.ExitingEditMode
+                || state == PlayModeStateChange.EnteredEditMode
+                || state == PlayModeStateChange.ExitingPlayMode)
+            {
+                ReleaseCaptureCaches();
+            }
+        }
+
+        public static void ReleaseCaptureCaches()
+        {
+            if (cachedRt != null)
+            {
+                cachedRt.Release();
+                Object.DestroyImmediate(cachedRt);
+                cachedRt = null;
+            }
+
+            if (cachedReadback != null)
+            {
+                Object.DestroyImmediate(cachedReadback);
+                cachedReadback = null;
+            }
+
+            cachedKey = 0;
+            cachedAt = 0;
+            lastCaptureOk = false;
+        }
 
         public static string LastCaptureError
         {
@@ -104,6 +149,13 @@ namespace Malandro.Editor
 
         public static void Draw(Rect previewRect, CharacterPortraitMaskView view, Sprite art, Vector2 maskPixelSize)
         {
+            EnsurePlayModeHook();
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                GUI.Label(previewRect, "Previa pausada en Play", EditorStyles.centeredGreyMiniLabel);
+                return;
+            }
+
             if (art == null)
             {
                 GUI.Label(previewRect, "Sin arte", EditorStyles.centeredGreyMiniLabel);
