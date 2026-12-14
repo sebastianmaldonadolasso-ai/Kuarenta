@@ -52,6 +52,18 @@ namespace Malandro.Core
             return hasCharacter && seat == overrideSeat;
         }
 
+        /// <summary>
+        /// Test Seat / cast solo cambian arte de personaje (máscara / hold).
+        /// Nunca deben pisar Frame/Light/Arrow/Back del asiento: en MatchCanvas,
+        /// RivalAFrame apunta a "Seat RivalA Back" (chrome rival). Si RefreshSeats
+        /// copia CharacterDefinition.Frame (p. ej. frame_ally de Tio/Brigada),
+        /// Play reemplaza el marco/fondo naranja del rival por azul de aliado.
+        /// </summary>
+        public static bool CharacterDefinitionMayReplaceSeatChrome()
+        {
+            return false;
+        }
+
         /// <summary>Nombre del objeto de asiento en MatchCanvas (p. ej. Seat RivalA).</summary>
         public static string SeatObjectName(SeatId seat)
         {

@@ -52,5 +52,12 @@ namespace Malandro.Tests
             Assert.That(MatchCastMath.SeatObjectName(SeatId.RivalB), Is.EqualTo("Seat RivalB"));
             Assert.That(MatchCastMath.SeatObjectName(SeatId.Partner), Is.EqualTo("Seat Partner"));
         }
+
+        [Test]
+        public void CharacterDefinition_MustNotReplaceSeatChrome()
+        {
+            // Test Seat (Tio en RivalA) solo cambia arte; Scene chrome (frame_rival / Back) se conserva en Play.
+            Assert.That(MatchCastMath.CharacterDefinitionMayReplaceSeatChrome(), Is.False);
+        }
     }
 }

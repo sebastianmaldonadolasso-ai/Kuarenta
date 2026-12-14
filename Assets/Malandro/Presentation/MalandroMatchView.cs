@@ -1426,13 +1426,11 @@ namespace Malandro.Presentation
                     && widget.PortraitMask != null)
                 {
                     // Pipeline máscara + MasterArt / HoldArt (Tio_borracho y futuros).
+                    // Chrome del asiento (Frame/Back/Light/Arrow) se deja del prefab:
+                    // Test Seat solo cambia el personaje, no la identidad de equipo.
                     widget.PortraitMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
-                    if (widget.Frame != null && character.Frame != null)
-                        widget.Frame.sprite = character.Frame;
-                    if (widget.Light != null && character.FrameLight != null)
-                        widget.Light.sprite = character.FrameLight;
-                    if (widget.Arrow != null && character.FrameArrow != null)
-                        widget.Arrow.sprite = character.FrameArrow;
+                    if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
+                        ApplyCharacterSeatChrome(widget, character);
                 }
                 else if (character != null && (character.Portrait != null || character.PortraitHold != null
                     || character.HoldArt != null || character.MasterArt != null))
@@ -1443,12 +1441,8 @@ namespace Malandro.Presentation
                         widget.Portrait.sprite = portrait;
                     if (widget.PortraitMask != null)
                         widget.PortraitMask.Apply(null, false);
-                    if (widget.Frame != null && character.Frame != null)
-                        widget.Frame.sprite = character.Frame;
-                    if (widget.Light != null && character.FrameLight != null)
-                        widget.Light.sprite = character.FrameLight;
-                    if (widget.Arrow != null && character.FrameArrow != null)
-                        widget.Arrow.sprite = character.FrameArrow;
+                    if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
+                        ApplyCharacterSeatChrome(widget, character);
                 }
                 else if (presentation != null)
                 {
@@ -1510,6 +1504,22 @@ namespace Malandro.Presentation
                     widget.RestCached = true;
                 }
             }
+        }
+
+        /// <summary>
+        /// Solo si <see cref="MatchCastMath.CharacterDefinitionMayReplaceSeatChrome"/> es true.
+        /// En MatchCanvas, RivalAFrame está cableado a "Seat RivalA Back" (chrome del equipo);
+        /// pisarlo con CharacterDefinition.Frame (p. ej. frame_ally de Tio) rompe Play vs Scene.
+        /// </summary>
+        private static void ApplyCharacterSeatChrome(SeatWidgets widget, CharacterDefinition character)
+        {
+            if (widget == null || character == null) return;
+            if (widget.Frame != null && character.Frame != null)
+                widget.Frame.sprite = character.Frame;
+            if (widget.Light != null && character.FrameLight != null)
+                widget.Light.sprite = character.FrameLight;
+            if (widget.Arrow != null && character.FrameArrow != null)
+                widget.Arrow.sprite = character.FrameArrow;
         }
 
         private void TickSeatSlides()
