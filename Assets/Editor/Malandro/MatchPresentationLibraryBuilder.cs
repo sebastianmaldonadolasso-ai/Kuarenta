@@ -59,13 +59,23 @@ namespace Malandro.Editor
             library.HudFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Bangers-Custom.ttf");
             EnsureTmpFontAsset("Assets/Art/Fonts/Bangers-Custom.ttf", "Assets/Art/Fonts/BangersCustomSDF.asset");
 
-            library.BannerBg = LoadSprite("Assets/Art/VFX/Banners/banner_bg.png");
-            library.BannerFrame = LoadSprite("Assets/Art/VFX/Banners/banner_frame.png");
-            library.BannerPlayer = LoadSprite("Assets/Art/VFX/Banners/banner_player.png");
-            library.BannerPartner = LoadSprite("Assets/Art/VFX/Banners/banner_partner.png");
-            library.BannerRivalA = LoadSprite("Assets/Art/VFX/Banners/banner_rival_a.png");
-            library.BannerRivalB = LoadSprite("Assets/Art/VFX/Banners/banner_rival_b.png");
-            library.BannerGeneric = LoadSprite("Assets/Art/VFX/Banners/banner_caida_generic.png");
+            // Super caída usa Assets/Art/VFX/Banners/caida/. banner_* viejos quedan en disco sin cablear.
+            library.BannerBg = null;
+            library.BannerFrame = null;
+            library.BannerPlayer = null;
+            library.BannerPartner = null;
+            library.BannerRivalA = null;
+            library.BannerRivalB = null;
+            library.BannerGeneric = null;
+            if (library.SuperCaidaBanner == null)
+                library.SuperCaidaBanner = new MatchBannerSet();
+            library.SuperCaidaBanner.Background = LoadSprite("Assets/Art/VFX/Banners/caida/CAIDA_BG.png");
+            library.SuperCaidaBanner.Frame = LoadSprite("Assets/Art/VFX/Banners/caida/CAIDA_FRAME.png");
+            library.SuperCaidaBanner.Mask = AssetDatabase.LoadAssetAtPath<Malandro.Content.MaskDefinition>(
+                "Assets/Malandro/Content/Masks/SuperCaidaBannerMask.asset");
+            library.SuperCaidaBanner.DefaultTitle = Malandro.Core.MatchFxMath.TitleSuperCaida;
+            if (library.CaidaBanner == null)
+                library.CaidaBanner = new MatchBannerSet();
 
             library.FrameAlly = LoadSprite("Assets/Art/UI/Hud/SeatFrames/frame_ally.png");
             library.FrameRival = LoadSprite("Assets/Art/UI/Hud/SeatFrames/frame_rival.png");
@@ -77,19 +87,19 @@ namespace Malandro.Editor
 
             library.Player = LoadCharacter(
                 "Assets/Art/Characters/Player", "Jugador",
-                Malandro.Core.MatchFxMath.IdPlayerDefault, library.BannerPlayer,
+                Malandro.Core.MatchFxMath.IdPlayerDefault, null,
                 library.FrameAlly, library.ArrowAlly, library.LightAlly);
             library.Partner = LoadCharacter(
                 "Assets/Art/Characters/Partner", "Compañero",
-                Malandro.Core.MatchFxMath.IdPartnerDefault, library.BannerPartner,
+                Malandro.Core.MatchFxMath.IdPartnerDefault, null,
                 library.FrameAlly, library.ArrowAlly, library.LightAlly);
             library.RivalA = LoadCharacter(
                 "Assets/Art/Characters/RivalA", "Rival A",
-                Malandro.Core.MatchFxMath.IdRivalTopDefault, library.BannerRivalA,
+                Malandro.Core.MatchFxMath.IdRivalTopDefault, null,
                 library.FrameRival, library.ArrowRival, library.LightRival);
             library.RivalB = LoadCharacter(
                 "Assets/Art/Characters/RivalB", "Rival B",
-                Malandro.Core.MatchFxMath.IdRivalBottomDefault, library.BannerRivalB,
+                Malandro.Core.MatchFxMath.IdRivalBottomDefault, null,
                 library.FrameRival, library.ArrowRival, library.LightRival);
 
             library.VfxCaida = LoadSpritesInFolder("Assets/Art/VFX/Caida");

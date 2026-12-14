@@ -89,11 +89,15 @@ namespace Malandro.Presentation
         public RectTransform FxOverlayRoot;
         public Image FxBannerBg;
         public Image FxBannerPortrait;
+        public CharacterPortraitMaskView FxBannerPortraitMask;
         public Image FxBannerFrame;
         public Text FxBannerLabel;
         public Image FxCaidaImage;
         public RectTransform FxLimpiaRoot;
         public Text FxLimpiaLabel;
+
+        [Header("FX Debug (Editor / Development only)")]
+        public MatchFxDebugMenu FxDebugMenu;
 
         [Header("Damage feedback (badge −N, HIT callout, screen FX)")]
         public DamageFeedbackView DamageFeedback;

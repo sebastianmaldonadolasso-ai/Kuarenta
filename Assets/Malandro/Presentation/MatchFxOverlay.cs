@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,7 +9,7 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// VFX/banners de caída, super caída y limpia (paridad GM).
-    /// Tamaños relativos a canvas 1920×1080; orden editable vía <see cref="MatchLayoutSettings"/>.
+    /// Capas banner: bg → personaje enmascarado → texto → frame.
     /// </summary>
     public sealed class MatchFxOverlay : MonoBehaviour
     {
@@ -16,6 +17,7 @@ namespace Malandro.Presentation
         private Image vfxImage;
         private Image bannerBg;
         private Image bannerPortrait;
+        private CharacterPortraitMaskView bannerPortraitMask;
         private Image bannerFrame;
         private Text bannerLabel;
         private Text limpiaLabel;
@@ -72,6 +74,7 @@ namespace Malandro.Presentation
             bannerBg = ResolveImage(ui != null ? ui.FxBannerBg : null, rect, "Banner BG");
             bannerLabel = ResolveText(ui != null ? ui.FxBannerLabel : null, rect, "Banner Label");
             bannerPortrait = ResolveImage(ui != null ? ui.FxBannerPortrait : null, rect, "Banner Portrait");
+            bannerPortraitMask = ResolveBannerMask(ui, bannerPortrait);
             bannerFrame = ResolveImage(ui != null ? ui.FxBannerFrame : null, rect, "Banner Frame");
             vfxImage = ResolveImage(ui != null ? ui.FxCaidaImage : null, rect, "VFX Caida");
             if (vfxImage != null) vfxImage.preserveAspect = true;
@@ -147,9 +150,7 @@ namespace Malandro.Presentation
         public void ApplySettings(MatchLayoutSettings layout)
         {
             settings = layout;
-            // No sobrescribe sizeDelta/anchoredPosition: el tamaño vive en el prefab.
-            if (bannerLabel != null)
-                bannerLabel.fontSize = Mathf.RoundToInt(BannerFontSize());
+            // Banner Label: texto/fuente/color/tamaño viven en el Inspector (no pisar).
             if (limpiaLabel != null)
                 limpiaLabel.fontSize = Mathf.RoundToInt(LimpiaFontSize());
         }
@@ -160,14 +161,10 @@ namespace Malandro.Presentation
             Sprite portrait,
             System.Action onDone)
         {
-            PlayKnockdown(lib, fromHold, portrait, Vector2.zero, Vector2.zero,
+            PlayKnockdown(lib, fromHold, null, portrait, Vector2.zero, Vector2.zero,
                 MatchFxMath.DefaultCaidaImpactSfxNorm, null, onDone);
         }
 
-        /// <param name="impactCanvasPos">Centro de la carta objetivo (espacio canvas / vuelos).</param>
-        /// <param name="vfxOffset">Offset editable desde MatchLayoutSettings.</param>
-        /// <param name="impactSfxNorm">0–1 dentro del VFX para el SFX de impacto.</param>
-        /// <param name="onImpact">p.ej. shake de mesa al impacto.</param>
         public void PlayKnockdown(
             MatchPresentationLibrary lib,
             bool fromHold,
@@ -179,12 +176,38 @@ namespace Malandro.Presentation
             System.Action onDone,
             System.Action onFrame03 = null)
         {
+            PlayKnockdown(
+                lib, fromHold, null, portrait, impactCanvasPos, vfxOffset,
+                impactSfxNorm, onImpact, onDone, onFrame03);
+        }
+
+        /// <param name="character">Ficha con MasterArt / SuperCaidaOverride (pipeline de máscara).</param>
+        /// <param name="legacyPortrait">Fallback sprite si no hay MasterArt.</param>
+        /// <param name="impactCanvasPos">Centro de la carta objetivo (espacio canvas / vuelos).</param>
+        /// <param name="vfxOffset">Offset editable desde MatchLayoutSettings.</param>
+        /// <param name="impactSfxNorm">0–1 dentro del VFX para el SFX de impacto.</param>
+        /// <param name="onImpact">p.ej. shake de mesa al impacto.</param>
+        public void PlayKnockdown(
+            MatchPresentationLibrary lib,
+            bool fromHold,
+            CharacterDefinition character,
+            Sprite legacyPortrait,
+            Vector2 impactCanvasPos,
+            Vector2 vfxOffset,
+            float impactSfxNorm,
+            System.Action onImpact,
+            System.Action onDone,
+            System.Action onFrame03 = null)
+        {
             MatchFxKind kind = MatchFxMath.KindFromHold(fromHold);
             Sprite[] frames = fromHold ? lib.VfxSuperCaida : lib.VfxCaida;
             AudioClip impactSfx = fromHold ? lib.SfxSuperCaida : lib.SfxCaida;
             AudioClip bannerSfx = lib.SfxBanner;
-            bool showBanner = fromHold || (settings != null && settings.FxBannerOnNormalCaida);
-            string title = fromHold ? MatchFxMath.TitleSuperCaida : string.Empty;
+            bool showBanner = MatchFxMath.ShowsBanner(
+                kind, settings != null && settings.FxBannerOnNormalCaida);
+            MatchBannerSet bannerSet = lib != null ? lib.ResolveBannerSet(kind) : null;
+            string configuredTitle = bannerSet != null ? bannerSet.DefaultTitle : null;
+            string title = MatchFxMath.ResolveBannerTitle(kind, configuredTitle);
 
             ClearImpactFlash();
             if (playing != null) StopCoroutine(playing);
@@ -195,7 +218,7 @@ namespace Malandro.Presentation
                 return;
             }
             playing = StartCoroutine(PlayKnockdownRoutine(
-                lib, kind, frames, showBanner, portrait, title, bannerSfx, impactSfx,
+                lib, kind, frames, showBanner, character, legacyPortrait, title, bannerSfx, impactSfx,
                 impactCanvasPos, vfxOffset, impactSfxNorm, onImpact, onFrame03, onDone));
         }
 
@@ -229,7 +252,8 @@ namespace Malandro.Presentation
             MatchFxKind kind,
             Sprite[] frames,
             bool showBanner,
-            Sprite portrait,
+            CharacterDefinition character,
+            Sprite legacyPortrait,
             string title,
             AudioClip bannerSfx,
             AudioClip impactSfx,
@@ -266,7 +290,7 @@ namespace Malandro.Presentation
                 MatchFxPhase phase = sequence[p];
                 if (phase == MatchFxPhase.Banner && showBanner)
                 {
-                    ShowBanner(lib, portrait, title);
+                    ShowBanner(lib, kind, character, legacyPortrait, title);
                     if (bannerSfx != null) AudioSource.PlayClipAtPoint(bannerSfx, Vector3.zero);
                     yield return new WaitForSeconds(BannerDuration());
                     HideBanner();
@@ -466,48 +490,69 @@ namespace Malandro.Presentation
             bannerBg.gameObject.SetActive(impactFlashOriginalActiveSelf);
         }
 
-        private void ShowBanner(MatchPresentationLibrary lib, Sprite portrait, string title)
+        private void ShowBanner(
+            MatchPresentationLibrary lib,
+            MatchFxKind kind,
+            CharacterDefinition character,
+            Sprite legacyPortrait,
+            string title)
         {
+            Sprite bgSprite = lib != null ? lib.ResolveBannerBackground(kind) : null;
+            Sprite frameSprite = lib != null ? lib.ResolveBannerFrame(kind) : null;
+            MaskDefinition bannerMask = lib != null ? lib.ResolveBannerMask(kind) : null;
+            CharacterArtSituation situation = kind == MatchFxKind.SuperCaida
+                ? CharacterArtSituation.SuperCaida
+                : CharacterArtSituation.Caida;
+
             if (bannerBg != null)
             {
-                bannerBg.sprite = lib != null ? lib.BannerBg : null;
+                if (bgSprite != null) bannerBg.sprite = bgSprite;
                 SetGraphicShown(bannerBg, bannerBg.sprite != null);
                 bannerBg.preserveAspect = false;
             }
 
-            if (bannerPortrait != null)
+            if (bannerPortraitMask != null && CharacterArtResolve.UsesMasterArtPipeline(character))
             {
-                bannerPortrait.sprite = portrait;
-                SetGraphicShown(bannerPortrait, portrait != null);
+                if (bannerPortrait != null)
+                {
+                    // El Image del contenedor no pinta el sprite legacy full-bleed.
+                    bannerPortrait.sprite = null;
+                    SetGraphicShown(bannerPortrait, true);
+                    bannerPortrait.color = new Color(1f, 1f, 1f, 0f);
+                }
+                bannerPortraitMask.gameObject.SetActive(true);
+                bannerPortraitMask.Apply(character, false, situation, 0, bannerMask);
+            }
+            else if (bannerPortrait != null)
+            {
+                if (bannerPortraitMask != null)
+                    bannerPortraitMask.Apply(null, false, situation, 0);
+                bannerPortrait.sprite = legacyPortrait;
+                bannerPortrait.color = Color.white;
+                SetGraphicShown(bannerPortrait, legacyPortrait != null);
                 bannerPortrait.preserveAspect = false;
             }
 
             if (bannerFrame != null)
             {
-                bannerFrame.sprite = lib != null ? lib.BannerFrame : null;
+                if (frameSprite != null) bannerFrame.sprite = frameSprite;
                 SetGraphicShown(bannerFrame, bannerFrame.sprite != null);
                 bannerFrame.preserveAspect = false;
             }
 
             if (bannerLabel != null)
             {
-                bool hasTitle = !string.IsNullOrEmpty(title);
+                // Texto/fuente/color/tamaño/rect: Inspector. Solo rellenamos el string si viene título.
+                if (!string.IsNullOrEmpty(title))
+                    bannerLabel.text = title;
+                bool hasTitle = !string.IsNullOrEmpty(bannerLabel.text);
                 SetGraphicShown(bannerLabel, hasTitle);
-                bannerLabel.text = title ?? string.Empty;
-                bannerLabel.fontSize = Mathf.RoundToInt(BannerFontSize());
-                // GM: derecha, mitad vertical; margen ~6.5% del ancho.
-                RectTransform lr = bannerLabel.rectTransform;
-                float margin = MatchFxMath.BannerTextRightMargin(MatchFxMath.RefWidth);
-                lr.anchorMin = lr.anchorMax = new Vector2(1f, 0.5f);
-                lr.pivot = new Vector2(1f, 0.5f);
-                lr.anchoredPosition = new Vector2(-margin, 0f);
-                lr.sizeDelta = new Vector2(MatchFxMath.RefWidth * 0.72f, BannerFontSize() * 1.4f);
             }
 
-            // Orden de siblings: bg, label, portrait, frame (frame encima).
+            // Capas atrás→adelante: bg, personaje, texto, frame.
             if (bannerBg != null) bannerBg.transform.SetAsFirstSibling();
-            if (bannerLabel != null) bannerLabel.transform.SetSiblingIndex(1);
-            if (bannerPortrait != null) bannerPortrait.transform.SetSiblingIndex(2);
+            if (bannerPortrait != null) bannerPortrait.transform.SetSiblingIndex(1);
+            if (bannerLabel != null) bannerLabel.transform.SetSiblingIndex(2);
             if (bannerFrame != null) bannerFrame.transform.SetAsLastSibling();
         }
 
@@ -517,6 +562,26 @@ namespace Malandro.Presentation
             SetGraphicShown(bannerPortrait, false);
             SetGraphicShown(bannerFrame, false);
             SetGraphicShown(bannerLabel, false);
+            if (bannerPortraitMask != null)
+            {
+                if (bannerPortraitMask.ArtImage != null)
+                {
+                    bannerPortraitMask.ArtImage.sprite = null;
+                    bannerPortraitMask.ArtImage.enabled = false;
+                }
+                bannerPortraitMask.gameObject.SetActive(false);
+            }
+        }
+
+        private static CharacterPortraitMaskView ResolveBannerMask(MatchUiRefs ui, Image bannerPortrait)
+        {
+            if (ui != null && ui.FxBannerPortraitMask != null)
+                return ui.FxBannerPortraitMask;
+            if (bannerPortrait == null) return null;
+            CharacterPortraitMaskView onSelf = bannerPortrait.GetComponent<CharacterPortraitMaskView>();
+            if (onSelf != null) return onSelf;
+            Transform child = bannerPortrait.transform.Find("Banner Mask");
+            return child != null ? child.GetComponent<CharacterPortraitMaskView>() : null;
         }
 
         private void HideAll()

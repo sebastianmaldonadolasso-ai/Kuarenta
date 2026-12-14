@@ -3290,16 +3290,19 @@ namespace Malandro.Presentation
         private void QueueKnockdownFx(SeatId seat, bool fromHold)
         {
             if (presentation == null || fx == null) return;
-            // Retrato: ficha CharacterDefinition si hay; si no, library legacy.
+            // MasterArt / SuperCaidaOverride → máscara del banner; si no, sprite legacy.
             CharacterDefinition character = CharacterForSeat(seat);
             string characterId = character != null ? character.ResolvedId : presentation.GetCharacterId(seat);
-            Sprite portrait = null;
-            if (character != null)
+            Sprite legacyPortrait = null;
+            if (!CharacterArtResolve.UsesMasterArtPipeline(character))
             {
-                portrait = character.KnockdownBanner != null ? character.KnockdownBanner : character.Portrait;
+                if (character != null)
+                    legacyPortrait = character.KnockdownBanner != null
+                        ? character.KnockdownBanner
+                        : character.Portrait;
+                if (legacyPortrait == null)
+                    legacyPortrait = presentation.ResolveKnockdownBanner(characterId, seat);
             }
-            if (portrait == null)
-                portrait = presentation.ResolveKnockdownBanner(characterId, seat);
             bool shake = pendingKnockdownTableShake;
             bool shakeSuper = pendingKnockdownTableShakeSuper;
             pendingKnockdownTableShake = false;
@@ -3317,7 +3320,8 @@ namespace Malandro.Presentation
                 fx.PlayKnockdown(
                     presentation,
                     fromHold,
-                    portrait,
+                    character,
+                    legacyPortrait,
                     pendingKnockdownImpactPos,
                     fromHold ? superCaidaVfxOffsetCanvas : caidaVfxOffsetCanvas,
                     caidaImpactSfxNorm,

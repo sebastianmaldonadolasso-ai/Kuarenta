@@ -124,6 +124,31 @@ namespace Malandro.Editor
             }
         }
 
+        [MenuItem("Malandro/Ensure Super Caida Banner Editable")]
+        public static void EnsureSuperCaidaBannerEditableMenu()
+        {
+            EnsureSuperCaidaBannerEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Banner Super caída: caida_bg/frame, Banner Mask, texto, menú F5.\n"
+                + "Ajustá máscara/framing/texto en Inspector. No toca portraits de asiento.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureSuperCaidaBannerEditableBatch</summary>
+        public static void EnsureSuperCaidaBannerEditableBatch()
+        {
+            try
+            {
+                EnsureSuperCaidaBannerEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
         [MenuItem("Malandro/Ensure Card Piles Editable")]
         public static void EnsureCardPilesEditableMenu()
         {
@@ -485,6 +510,413 @@ namespace Malandro.Editor
             // No reinstanciar escena (MatchUiPersistenceRules.ResetLayoutMayReinstantiateScene = false).
             AssetDatabase.SaveAssets();
             Debug.Log("MatchPrefabBuilder: Reset layout to GM defaults (prefab only; scene preserved).");
+        }
+
+        private const string SuperCaidaBannerMaskPath =
+            "Assets/Malandro/Content/Masks/SuperCaidaBannerMask.asset";
+        private const string CaidaBgPath = "Assets/Art/VFX/Banners/caida/CAIDA_BG.png";
+        private const string CaidaFramePath = "Assets/Art/VFX/Banners/caida/CAIDA_FRAME.png";
+        private const string TioCharacterPath = "Assets/Characters/Tio_borracho/Tio_borracho.asset";
+
+        /// <summary>
+        /// Super caída: wire caida_bg/frame, Banner Mask + Art, texto, F5 debug.
+        /// Desengancha banner_* viejos de la library. No toca portraits de asiento.
+        /// </summary>
+        public static void EnsureSuperCaidaBannerEditable()
+        {
+            ConfigureCaidaBannerSprites();
+            MaskDefinition bannerMask = EnsureSuperCaidaBannerMaskAsset();
+            MatchPresentationLibrary library = WireSuperCaidaBannerLibrary(bannerMask);
+            EnsureTioSuperCaidaFraming(bannerMask);
+
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                Debug.LogError("Falta MatchCanvas.prefab.");
+                return;
+            }
+
+            CharacterDefinition tio = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(TioCharacterPath);
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                if (refs == null)
+                {
+                    Debug.LogError("MatchCanvas sin MatchUiRefs.");
+                    return;
+                }
+
+                if (refs.FxBannerBg != null)
+                {
+                    refs.FxBannerBg.sprite = library != null && library.SuperCaidaBanner != null
+                        ? library.SuperCaidaBanner.Background
+                        : AssetDatabase.LoadAssetAtPath<Sprite>(CaidaBgPath);
+                    refs.FxBannerBg.preserveAspect = false;
+                    refs.FxBannerBg.color = Color.white;
+                }
+
+                if (refs.FxBannerFrame != null)
+                {
+                    refs.FxBannerFrame.sprite = library != null && library.SuperCaidaBanner != null
+                        ? library.SuperCaidaBanner.Frame
+                        : AssetDatabase.LoadAssetAtPath<Sprite>(CaidaFramePath);
+                    refs.FxBannerFrame.preserveAspect = false;
+                    refs.FxBannerFrame.color = Color.white;
+                }
+
+                if (refs.FxBannerLabel != null)
+                {
+                    if (string.IsNullOrEmpty(refs.FxBannerLabel.text))
+                        refs.FxBannerLabel.text = MatchFxMath.TitleSuperCaida;
+                    // Fuente Bangers ya cableada; no pisar tamaño/color/rect.
+                }
+
+                if (refs.FxBannerPortrait != null)
+                {
+                    refs.FxBannerPortrait.sprite = null;
+                    refs.FxBannerPortrait.color = new Color(1f, 1f, 1f, 0f);
+                    refs.FxBannerPortraitMask = EnsureBannerPortraitMask(
+                        refs.FxBannerPortrait, bannerMask, tio);
+                }
+
+                refs.FxDebugMenu = EnsureFxDebugMenu(rootGo, refs, library, tio);
+                EditorUtility.SetDirty(refs);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("EnsureSuperCaidaBannerEditable: listo.");
+        }
+
+        private static void ConfigureCaidaBannerSprites()
+        {
+            string[] paths = { CaidaBgPath, CaidaFramePath };
+            for (int i = 0; i < paths.Length; i++)
+            {
+                TextureImporter importer = AssetImporter.GetAtPath(paths[i]) as TextureImporter;
+                if (importer == null) continue;
+                bool changed = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    changed = true;
+                }
+                if (importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    changed = true;
+                }
+                if (importer.mipmapEnabled)
+                {
+                    importer.mipmapEnabled = false;
+                    changed = true;
+                }
+                if (importer.maxTextureSize < 4096)
+                {
+                    importer.maxTextureSize = 4096;
+                    changed = true;
+                }
+                if (changed) importer.SaveAndReimport();
+            }
+        }
+
+        private static MaskDefinition EnsureSuperCaidaBannerMaskAsset()
+        {
+            MaskDefinition mask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(SuperCaidaBannerMaskPath);
+            if (mask == null)
+            {
+                mask = ScriptableObject.CreateInstance<MaskDefinition>();
+                mask.SourceKind = MaskSourceKind.GeneratedRoundedRect;
+                mask.GenWidth = 720f;
+                mask.GenHeight = 900f;
+                mask.GenCornerRadius = 48f;
+                mask.GenPixelsPerUnit = 1f;
+                AssetDatabase.CreateAsset(mask, SuperCaidaBannerMaskPath);
+            }
+
+            mask.RebuildGeneratedSprite(persistAsSubAsset: true);
+            EditorUtility.SetDirty(mask);
+            return mask;
+        }
+
+        private static MatchPresentationLibrary WireSuperCaidaBannerLibrary(MaskDefinition bannerMask)
+        {
+            MatchPresentationLibrary library =
+                AssetDatabase.LoadAssetAtPath<MatchPresentationLibrary>(
+                    "Assets/Resources/Malandro/MatchPresentationLibrary.asset");
+            if (library == null) return null;
+
+            Sprite bg = AssetDatabase.LoadAssetAtPath<Sprite>(CaidaBgPath);
+            Sprite frame = AssetDatabase.LoadAssetAtPath<Sprite>(CaidaFramePath);
+
+            if (library.SuperCaidaBanner == null)
+                library.SuperCaidaBanner = new MatchBannerSet();
+            library.SuperCaidaBanner.Background = bg;
+            library.SuperCaidaBanner.Frame = frame;
+            library.SuperCaidaBanner.Mask = bannerMask;
+            if (string.IsNullOrEmpty(library.SuperCaidaBanner.DefaultTitle))
+                library.SuperCaidaBanner.DefaultTitle = MatchFxMath.TitleSuperCaida;
+
+            if (library.CaidaBanner == null)
+                library.CaidaBanner = new MatchBannerSet();
+
+            // Desenganchar banner_* viejos del set activo (assets se conservan en disco).
+            library.BannerBg = null;
+            library.BannerFrame = null;
+            library.BannerPlayer = null;
+            library.BannerPartner = null;
+            library.BannerRivalA = null;
+            library.BannerRivalB = null;
+            library.BannerGeneric = null;
+            if (library.Player != null) library.Player.KnockdownBanner = null;
+            if (library.Partner != null) library.Partner.KnockdownBanner = null;
+            if (library.RivalA != null) library.RivalA.KnockdownBanner = null;
+            if (library.RivalB != null) library.RivalB.KnockdownBanner = null;
+            library.CharacterBanners = System.Array.Empty<CharacterBannerEntry>();
+
+            EditorUtility.SetDirty(library);
+            return library;
+        }
+
+        private static void EnsureTioSuperCaidaFraming(MaskDefinition bannerMask)
+        {
+            CharacterDefinition tio = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(TioCharacterPath);
+            if (tio == null || bannerMask == null) return;
+
+            // Desenganchar KnockdownBanner legacy del pipeline Super caída (Tio usa MasterArt).
+            tio.KnockdownBanner = null;
+
+            CharacterMaskFraming existing = CharacterArtResolve.FindFraming(
+                tio, bannerMask, CharacterArtSituation.SuperCaida);
+            if (existing != null)
+            {
+                EditorUtility.SetDirty(tio);
+                return;
+            }
+
+            List<CharacterMaskFraming> list = new List<CharacterMaskFraming>();
+            if (tio.MaskFramings != null)
+                list.AddRange(tio.MaskFramings);
+            list.Add(new CharacterMaskFraming
+            {
+                Mask = bannerMask,
+                Situation = CharacterArtSituation.SuperCaida,
+                Offset = Vector2.zero,
+                Zoom = 1f,
+                RotationDegrees = 0f,
+                FlipHorizontal = false,
+                FlipVertical = false
+            });
+            tio.MaskFramings = list.ToArray();
+            EditorUtility.SetDirty(tio);
+        }
+
+        private static CharacterPortraitMaskView EnsureBannerPortraitMask(
+            Image bannerPortrait,
+            MaskDefinition bannerMask,
+            CharacterDefinition previewCharacter)
+        {
+            if (bannerPortrait == null) return null;
+            RectTransform portraitRt = bannerPortrait.rectTransform;
+
+            const string maskName = "Banner Mask";
+            Transform existing = portraitRt.Find(maskName);
+            GameObject maskGo;
+            if (existing != null)
+                maskGo = existing.gameObject;
+            else
+            {
+                maskGo = new GameObject(maskName, typeof(RectTransform));
+                maskGo.transform.SetParent(portraitRt, false);
+                maskGo.transform.SetSiblingIndex(0);
+            }
+
+            RectTransform maskRt = maskGo.GetComponent<RectTransform>();
+            if (existing == null)
+            {
+                // Randi posiciona desde la escena; defaults centrados ~mitad izquierda.
+                maskRt.anchorMin = new Vector2(0.08f, 0.12f);
+                maskRt.anchorMax = new Vector2(0.48f, 0.88f);
+                maskRt.pivot = new Vector2(0.5f, 0.5f);
+                maskRt.offsetMin = Vector2.zero;
+                maskRt.offsetMax = Vector2.zero;
+            }
+
+            Image maskImage = maskGo.GetComponent<Image>();
+            if (maskImage == null) maskImage = maskGo.AddComponent<Image>();
+            maskImage.raycastTarget = false;
+            maskImage.color = Color.white;
+            maskImage.preserveAspect = false;
+            if (bannerMask != null && bannerMask.ResolvedMaskSprite != null)
+                maskImage.sprite = bannerMask.ResolvedMaskSprite;
+
+            Mask uiMask = maskGo.GetComponent<Mask>();
+            if (uiMask == null) uiMask = maskGo.AddComponent<Mask>();
+            uiMask.showMaskGraphic = false;
+
+            CharacterPortraitMaskView view = maskGo.GetComponent<CharacterPortraitMaskView>();
+            if (view == null) view = maskGo.AddComponent<CharacterPortraitMaskView>();
+            view.MaskRoot = maskRt;
+            view.MaskImage = maskImage;
+            view.UiMask = uiMask;
+            view.DefaultMask = bannerMask;
+            view.PreviewCharacter = previewCharacter;
+            view.PreviewSituation = CharacterArtSituation.SuperCaida;
+            view.CoverMask = true;
+            // No tocar el Image del Banner Portrait como "legacy seat".
+            SerializedObject so = new SerializedObject(view);
+            so.FindProperty("hideLegacyPortraitWhenActive").boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            Transform artT = maskRt.Find("Art");
+            GameObject artGo;
+            if (artT != null)
+                artGo = artT.gameObject;
+            else
+            {
+                artGo = new GameObject("Art", typeof(RectTransform));
+                artGo.transform.SetParent(maskRt, false);
+            }
+
+            RectTransform artRt = artGo.GetComponent<RectTransform>();
+            if (artT == null)
+            {
+                artRt.anchorMin = artRt.anchorMax = new Vector2(0.5f, 0.5f);
+                artRt.pivot = new Vector2(0.5f, 0.5f);
+                artRt.anchoredPosition = Vector2.zero;
+                artRt.sizeDelta = new Vector2(720f, 900f);
+                artRt.localScale = Vector3.one;
+            }
+
+            Image artImage = artGo.GetComponent<Image>();
+            if (artImage == null) artImage = artGo.AddComponent<Image>();
+            artImage.raycastTarget = false;
+            artImage.preserveAspect = true;
+            artImage.maskable = true;
+
+            view.ArtRect = artRt;
+            view.ArtImage = artImage;
+            view.RefreshPreview();
+            return view;
+        }
+
+        private static MatchFxDebugMenu EnsureFxDebugMenu(
+            GameObject canvasRoot,
+            MatchUiRefs refs,
+            MatchPresentationLibrary library,
+            CharacterDefinition previewCharacter)
+        {
+            Transform existing = canvasRoot.transform.Find("FX Debug Menu");
+            GameObject menuGo;
+            if (existing != null)
+                menuGo = existing.gameObject;
+            else
+            {
+                menuGo = new GameObject("FX Debug Menu", typeof(RectTransform));
+                menuGo.transform.SetParent(canvasRoot.transform, false);
+                menuGo.transform.SetAsLastSibling();
+            }
+
+            RectTransform menuRt = menuGo.GetComponent<RectTransform>();
+            menuRt.anchorMin = Vector2.zero;
+            menuRt.anchorMax = Vector2.one;
+            menuRt.offsetMin = Vector2.zero;
+            menuRt.offsetMax = Vector2.zero;
+
+            MatchFxDebugMenu menu = menuGo.GetComponent<MatchFxDebugMenu>();
+            if (menu == null) menu = menuGo.AddComponent<MatchFxDebugMenu>();
+            menu.Library = library;
+            menu.PreviewCharacter = previewCharacter;
+            menu.Layout = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath);
+
+            Transform panelT = menuGo.transform.Find("Panel");
+            GameObject panelGo;
+            if (panelT != null)
+                panelGo = panelT.gameObject;
+            else
+            {
+                panelGo = new GameObject("Panel", typeof(RectTransform), typeof(Image));
+                panelGo.transform.SetParent(menuGo.transform, false);
+            }
+
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            if (panelT == null)
+            {
+                panelRt.anchorMin = new Vector2(0f, 1f);
+                panelRt.anchorMax = new Vector2(0f, 1f);
+                panelRt.pivot = new Vector2(0f, 1f);
+                panelRt.anchoredPosition = new Vector2(24f, -24f);
+                panelRt.sizeDelta = new Vector2(220f, 120f);
+            }
+
+            Image panelImg = panelGo.GetComponent<Image>();
+            if (panelImg != null)
+                panelImg.color = new Color(0.05f, 0.08f, 0.1f, 0.85f);
+
+            Transform btnT = panelGo.transform.Find("Super Caida Button");
+            GameObject btnGo;
+            if (btnT != null)
+                btnGo = btnT.gameObject;
+            else
+            {
+                btnGo = new GameObject("Super Caida Button", typeof(RectTransform), typeof(Image), typeof(Button));
+                btnGo.transform.SetParent(panelGo.transform, false);
+            }
+
+            RectTransform btnRt = btnGo.GetComponent<RectTransform>();
+            if (btnT == null)
+            {
+                btnRt.anchorMin = new Vector2(0.08f, 0.2f);
+                btnRt.anchorMax = new Vector2(0.92f, 0.8f);
+                btnRt.offsetMin = Vector2.zero;
+                btnRt.offsetMax = Vector2.zero;
+            }
+
+            Image btnImg = btnGo.GetComponent<Image>();
+            if (btnImg != null)
+                btnImg.color = new Color(0.72f, 0.3f, 0.28f, 1f);
+
+            Button button = btnGo.GetComponent<Button>();
+            Transform labelT = btnGo.transform.Find("Label");
+            GameObject labelGo;
+            if (labelT != null)
+                labelGo = labelT.gameObject;
+            else
+            {
+                labelGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+                labelGo.transform.SetParent(btnGo.transform, false);
+            }
+
+            RectTransform labelRt = labelGo.GetComponent<RectTransform>();
+            labelRt.anchorMin = Vector2.zero;
+            labelRt.anchorMax = Vector2.one;
+            labelRt.offsetMin = Vector2.zero;
+            labelRt.offsetMax = Vector2.zero;
+
+            Text label = labelGo.GetComponent<Text>();
+            Font font = LoadHudFont();
+            if (label != null)
+            {
+                if (font != null) label.font = font;
+                label.text = "Super caída";
+                label.alignment = TextAnchor.MiddleCenter;
+                label.color = Color.white;
+                label.fontSize = 22;
+                label.raycastTarget = false;
+            }
+
+            menu.Panel = panelGo;
+            menu.SuperCaidaButton = button;
+            panelGo.SetActive(false);
+            // En Edit Mode el menú root queda activo; Panel off hasta F5 en Play.
+            menuGo.SetActive(true);
+            return menu;
         }
 
         /// <summary>

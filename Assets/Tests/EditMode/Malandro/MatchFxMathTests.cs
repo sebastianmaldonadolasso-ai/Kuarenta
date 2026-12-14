@@ -128,10 +128,33 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void Titles_MatchGmI18nEs()
+        public void Titles_MatchConfiguredSuperCaidaCopy()
         {
-            Assert.That(MatchFxMath.TitleSuperCaida, Is.EqualTo("¡SUPER CAÍDA!"));
+            Assert.That(MatchFxMath.TitleSuperCaida, Is.EqualTo("Super caída!"));
             Assert.That(MatchFxMath.TitleLimpia, Is.EqualTo("LIMPIA"));
+        }
+
+        [Test]
+        public void ResolveBannerTitle_ConfiguredWins_ElseConstant()
+        {
+            Assert.That(
+                MatchFxMath.ResolveBannerTitle(MatchFxKind.SuperCaida, "Hola"),
+                Is.EqualTo("Hola"));
+            Assert.That(
+                MatchFxMath.ResolveBannerTitle(MatchFxKind.SuperCaida, null),
+                Is.EqualTo("Super caída!"));
+            Assert.That(
+                MatchFxMath.ResolveBannerTitle(MatchFxKind.Caida, null),
+                Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public void ShowsBanner_OnlySuperUnlessLayoutAllowsNormal()
+        {
+            Assert.That(MatchFxMath.ShowsBanner(MatchFxKind.SuperCaida, false), Is.True);
+            Assert.That(MatchFxMath.ShowsBanner(MatchFxKind.Caida, false), Is.False);
+            Assert.That(MatchFxMath.ShowsBanner(MatchFxKind.Caida, true), Is.True);
+            Assert.That(MatchFxMath.ShowsBanner(MatchFxKind.Limpia, true), Is.False);
         }
 
         [Test]

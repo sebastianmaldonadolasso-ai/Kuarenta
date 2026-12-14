@@ -1,4 +1,5 @@
 using System;
+using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 
@@ -27,6 +28,23 @@ namespace Malandro.Presentation
     {
         public string CharacterId;
         public Sprite KnockdownBanner;
+    }
+
+    /// <summary>
+    /// Set visual de un tipo de banner (Caída vs Super caída).
+    /// Frame/bg/máscara propios; el texto vive en Banner Label del prefab (editable).
+    /// </summary>
+    [Serializable]
+    public sealed class MatchBannerSet
+    {
+        [Tooltip("Capa de fondo (detrás de todo).")]
+        public Sprite Background;
+        [Tooltip("Marco encima de todo.")]
+        public Sprite Frame;
+        [Tooltip("Máscara del personaje para este banner (framing independiente del portrait de partida).")]
+        public MaskDefinition Mask;
+        [Tooltip("Título default si se pide por código; el Text del prefab sigue siendo editable.")]
+        public string DefaultTitle = MatchFxMath.TitleSuperCaida;
     }
 
     [CreateAssetMenu(menuName = "Malandro/Match Presentation Library")]
@@ -86,8 +104,16 @@ namespace Malandro.Presentation
         [Tooltip("Hitspark del panel de puntaje (GM vfx_hitspark).")]
         public Sprite[] VfxHitspark;
 
-        [Header("Banners")]
+        [Header("Banner sets (por tipo)")]
+        [Tooltip("Super caída: caida_bg + caida_frame + máscara propia.")]
+        public MatchBannerSet SuperCaidaBanner;
+        [Tooltip("Caída normal (reservado; hoy sin banner por defecto).")]
+        public MatchBannerSet CaidaBanner;
+
+        [Header("Banners legacy (desenganchados del Super caída; no borrar assets)")]
+        [Tooltip("Legacy: preferí SuperCaidaBanner.Background.")]
         public Sprite BannerBg;
+        [Tooltip("Legacy: preferí SuperCaidaBanner.Frame.")]
         public Sprite BannerFrame;
         public Sprite BannerPlayer;
         public Sprite BannerPartner;
@@ -95,8 +121,8 @@ namespace Malandro.Presentation
         public Sprite BannerRivalB;
         public Sprite BannerGeneric;
 
-        [Header("Character ID → banner (run / battle_cast)")]
-        [Tooltip("Retratos extra por character_id (Dante, Selena, rivales de equipo, etc.).")]
+        [Header("Character ID → banner legacy (run / battle_cast)")]
+        [Tooltip("Retratos extra por character_id. Legacy si el personaje no usa MasterArt.")]
         public CharacterBannerEntry[] CharacterBanners;
         [Tooltip("Si la run elige personaje del jugador, poner su character_id aquí.")]
         public string RunPlayerCharacterId;
@@ -142,9 +168,35 @@ namespace Malandro.Presentation
             return MatchFxMath.ResolveCharacterId(null, RunPlayerCharacterId, seat);
         }
 
+        public MatchBannerSet ResolveBannerSet(MatchFxKind kind)
+        {
+            if (kind == MatchFxKind.SuperCaida)
+                return SuperCaidaBanner;
+            return CaidaBanner;
+        }
+
+        public Sprite ResolveBannerBackground(MatchFxKind kind)
+        {
+            MatchBannerSet set = ResolveBannerSet(kind);
+            if (set != null && set.Background != null) return set.Background;
+            return BannerBg;
+        }
+
+        public Sprite ResolveBannerFrame(MatchFxKind kind)
+        {
+            MatchBannerSet set = ResolveBannerSet(kind);
+            if (set != null && set.Frame != null) return set.Frame;
+            return BannerFrame;
+        }
+
+        public MaskDefinition ResolveBannerMask(MatchFxKind kind)
+        {
+            MatchBannerSet set = ResolveBannerSet(kind);
+            return set != null ? set.Mask : null;
+        }
+
         /// <summary>
-        /// Retrato del banner según character_id (GM <c>obtenerSpriteBannerCaidaPorJugador</c>),
-        /// con fallback al asiento / genérico.
+        /// Retrato legacy del banner según character_id (fallback si no hay MasterArt).
         /// </summary>
         public Sprite ResolveKnockdownBanner(string characterId, SeatId seat)
         {

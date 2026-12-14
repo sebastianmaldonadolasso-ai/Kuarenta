@@ -27,6 +27,9 @@ namespace Malandro.Presentation
         [Tooltip("Personaje cuyo MasterArt se muestra en el editor (y si el cast no asigna otro).")]
         public CharacterDefinition PreviewCharacter;
 
+        [Tooltip("Situación de preview/framing de esta vista (Portrait en asientos; SuperCaida en banner).")]
+        public CharacterArtSituation PreviewSituation = CharacterArtSituation.Portrait;
+
         [Tooltip("Si true, el arte cubre la máscara (cover) antes de aplicar offset/zoom de la ficha.")]
         public bool CoverMask = true;
 
@@ -35,6 +38,7 @@ namespace Malandro.Presentation
         private Image legacyPortrait;
         private CharacterDefinition lastApplied;
         private bool lastHold;
+        private CharacterArtSituation lastSituation = CharacterArtSituation.Portrait;
 
         public void BindLegacyPortrait(Image portrait)
         {
@@ -68,13 +72,12 @@ namespace Malandro.Presentation
         /// <summary>Edit Mode: pinta PreviewCharacter (o Hold Art si el toggle de editor está activo).</summary>
         public void RefreshPreview()
         {
-            Apply(PreviewCharacter, EditorHoldPreviewActive(PreviewCharacter), CharacterArtSituation.Portrait, 0);
+            Apply(PreviewCharacter, EditorHoldPreviewActive(PreviewCharacter), PreviewSituation, 0);
         }
 
         /// <summary>
         /// Reaplica framing/arte desde la ficha en todas las vistas abiertas (Scene / Prefab Stage).
-        /// No escribe datos en el prefab: solo reaplica Offset/Zoom leídos de la CharacterDefinition.
-        /// En Edit Mode respeta el toggle de previa Hold Art (SessionState); en Play usa lastHold del match.
+        /// Cada vista usa su PreviewSituation / lastSituation (banner ≠ portrait de partida).
         /// </summary>
         public static void EditorRefreshViewsForCharacter(CharacterDefinition character)
         {
@@ -99,7 +102,10 @@ namespace Malandro.Presentation
                 bool hold = Application.isPlaying
                     ? view.lastHold
                     : EditorHoldPreviewActive(applyChar);
-                view.Apply(applyChar, hold, CharacterArtSituation.Portrait, 0);
+                CharacterArtSituation situation = matchesApplied && view.lastApplied != null
+                    ? view.lastSituation
+                    : view.PreviewSituation;
+                view.Apply(applyChar, hold, situation, 0);
 #if UNITY_EDITOR
                 UnityEditor.EditorUtility.SetDirty(view);
 #endif
@@ -144,13 +150,19 @@ namespace Malandro.Presentation
             CharacterDefinition character,
             bool holdActive,
             CharacterArtSituation situation = CharacterArtSituation.Portrait,
-            int portraitIndex = 0)
+            int portraitIndex = 0,
+            MaskDefinition maskOverride = null)
         {
             EnsureWired();
             if (ArtImage == null) return;
 
             lastApplied = character;
             lastHold = holdActive;
+            lastSituation = situation;
+
+            MaskDefinition mask = maskOverride != null ? maskOverride : DefaultMask;
+            if (maskOverride != null)
+                DefaultMask = maskOverride;
 
             ConfigureMaskGraphic();
 
@@ -179,7 +191,6 @@ namespace Malandro.Presentation
             ArtImage.maskable = true;
             ArtImage.raycastTarget = false;
 
-            MaskDefinition mask = DefaultMask;
             CharacterMaskFraming framingEntry = CharacterArtResolve.FindFraming(character, mask, situation);
             ArtFraming framing = framingEntry != null ? framingEntry.ToFraming() : ArtFraming.Default;
             ApplyFramingToArt(art, framing);
@@ -334,7 +345,11 @@ namespace Malandro.Presentation
             {
                 lastMaskSize = size;
                 if (lastApplied != null || PreviewCharacter != null)
-                    Apply(lastApplied != null ? lastApplied : PreviewCharacter, lastHold);
+                {
+                    CharacterDefinition ch = lastApplied != null ? lastApplied : PreviewCharacter;
+                    CharacterArtSituation sit = lastApplied != null ? lastSituation : PreviewSituation;
+                    Apply(ch, lastHold, sit, 0);
+                }
             }
         }
 #endif

@@ -70,8 +70,27 @@ namespace Malandro.Core
         public const float GmLimpiaParticleScaleMax = 0.52f;
         public const float GmLimpiaSpriteSize = 800f;
 
-        public const string TitleSuperCaida = "¡SUPER CAÍDA!";
+        /// <summary>Título default del banner de Super caída (editable en Banner Label / BannerSet).</summary>
+        public const string TitleSuperCaida = "Super caída!";
         public const string TitleLimpia = "LIMPIA";
+
+        /// <summary>
+        /// Título a mostrar: el del set (Inspector) gana; si vacío, constante de Super caída.
+        /// </summary>
+        public static string ResolveBannerTitle(MatchFxKind kind, string configuredTitle)
+        {
+            if (!string.IsNullOrEmpty(configuredTitle))
+                return configuredTitle;
+            return kind == MatchFxKind.SuperCaida ? TitleSuperCaida : string.Empty;
+        }
+
+        /// <summary>Banner solo en Super caída salvo que layout pida banner en caída normal.</summary>
+        public static bool ShowsBanner(MatchFxKind kind, bool bannerOnNormalCaida)
+        {
+            if (kind == MatchFxKind.SuperCaida) return true;
+            if (kind == MatchFxKind.Caida) return bannerOnNormalCaida;
+            return false;
+        }
 
         public const string IdPlayerDefault = "player_default";
         public const string IdPartnerDefault = "partner_default";
