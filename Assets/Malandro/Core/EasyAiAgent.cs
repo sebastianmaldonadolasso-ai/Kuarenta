@@ -24,9 +24,9 @@ namespace Malandro.Core
             SeatState seat = state.GetSeat(seatId);
             if (seat == null || seat.Controller != ControllerKind.Ai || seat.Hand.Count == 0) return null;
 
+            // Flag editable: cualquier asiento AI con SuperCaída + umbral (cast default = RivalA).
             if (CartonPowerMath.AiShouldUseNow(
                     rivalAAutoCartonPower,
-                    seatId,
                     simulation.CanUseCartonPower(seatId)))
                 return new UseCartonPowerCommand(seatId);
 

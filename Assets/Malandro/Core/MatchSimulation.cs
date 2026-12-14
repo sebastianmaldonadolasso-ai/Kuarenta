@@ -23,10 +23,10 @@ namespace Malandro.Core
         public void StartNewMatch()
         {
             State = new MatchState();
-            State.Seats[0] = NewSeat(SeatId.Player, TeamId.Us, "Jugador", ControllerKind.Human);
-            State.Seats[1] = NewSeat(SeatId.RivalA, TeamId.Them, "Rival A", ControllerKind.Ai);
-            State.Seats[2] = NewSeat(SeatId.Partner, TeamId.Us, "Compañero", ControllerKind.Ai);
-            State.Seats[3] = NewSeat(SeatId.RivalB, TeamId.Them, "Rival B", ControllerKind.Ai);
+            State.Seats[0] = NewSeat(SeatId.Player, TeamId.Us, "Jugador", ControllerKind.Human, true);
+            State.Seats[1] = NewSeat(SeatId.RivalA, TeamId.Them, "Rival A", ControllerKind.Ai, true);
+            State.Seats[2] = NewSeat(SeatId.Partner, TeamId.Us, "Compañero", ControllerKind.Ai, false);
+            State.Seats[3] = NewSeat(SeatId.RivalB, TeamId.Them, "Rival B", ControllerKind.Ai, false);
             State.RoundFirstSeat = State.CurrentSeat = SeatId.Player;
             State.RoundNumber = 1;
             events.Clear();
@@ -34,9 +34,29 @@ namespace Malandro.Core
             State.Version++;
         }
 
-        private static SeatState NewSeat(SeatId id, TeamId team, string name, ControllerKind controller)
+        private static SeatState NewSeat(
+            SeatId id, TeamId team, string name, ControllerKind controller, bool superCaida)
         {
-            return new SeatState { Id = id, Team = team, DisplayName = name, Controller = controller };
+            return new SeatState
+            {
+                Id = id,
+                Team = team,
+                DisplayName = name,
+                Controller = controller,
+                SuperCaida = superCaida
+            };
+        }
+
+        /// <summary>Aplica nombre visible y SuperCaída desde fichas de equipo (presentación / config).</summary>
+        public void ApplySeatLoadout(SeatId seat, string displayName, bool superCaida)
+        {
+            if (State == null) return;
+            SeatState s = State.GetSeat(seat);
+            if (s == null) return;
+            if (!string.IsNullOrWhiteSpace(displayName))
+                s.DisplayName = displayName;
+            s.SuperCaida = superCaida;
+            State.Version++;
         }
 
         public List<MatchEvent> Apply(MatchCommand command)
@@ -93,9 +113,12 @@ namespace Malandro.Core
         public bool CanUseCartonPower(SeatId seat)
         {
             if (State == null) return false;
+            SeatState seatState = State.GetSeat(seat);
+            if (seatState == null) return false;
             TeamId team = CartonPowerMath.TeamForSeat(seat);
             int count = State.GetCarton(team).Count;
-            return CartonPowerMath.CanUse(State.Phase, State.MatchOver, State.CurrentSeat, seat, count);
+            return CartonPowerMath.CanUse(
+                State.Phase, State.MatchOver, State.CurrentSeat, seat, count, seatState.SuperCaida);
         }
 
         /// <summary>

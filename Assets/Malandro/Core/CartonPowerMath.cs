@@ -82,13 +82,16 @@ namespace Malandro.Core
             return n - DamageOffset;
         }
 
-        /// <summary>
-        /// Quién puede activar el poder: solo Player (nosotros) o RivalA (rivales).
-        /// Compañero y RivalB nunca.
-        /// </summary>
+        /// <summary>Activa poder si la ficha del asiento tiene SuperCaída.</summary>
+        public static bool SeatMayActivate(bool superCaida)
+        {
+            return superCaida;
+        }
+
+        /// <summary>Fallback del cast default (Player / RivalA). Preferir <see cref="SeatMayActivate(bool)"/>.</summary>
         public static bool SeatMayActivate(SeatId seat)
         {
-            return seat == SeatId.Player || seat == SeatId.RivalA;
+            return SeatMayActivate(MatchCastMath.DefaultSuperCaidaForSeat(seat));
         }
 
         public static TeamId TeamForSeat(SeatId seat)
@@ -108,15 +111,39 @@ namespace Malandro.Core
             bool matchOver,
             SeatId currentSeat,
             SeatId actorSeat,
-            int teamCartonCount)
+            int teamCartonCount,
+            bool superCaida)
         {
             if (matchOver || phase != MatchPhase.AwaitingPlay) return false;
             if (currentSeat != actorSeat) return false;
-            if (!SeatMayActivate(actorSeat)) return false;
+            if (!SeatMayActivate(superCaida)) return false;
             return MeetsUseThreshold(teamCartonCount);
         }
 
-        /// <summary>IA Rival A: usar apenas tenga ≥ umbral (heurística simple, flag editable).</summary>
+        /// <summary>Compat: SuperCaída según cast default del asiento.</summary>
+        public static bool CanUse(
+            MatchPhase phase,
+            bool matchOver,
+            SeatId currentSeat,
+            SeatId actorSeat,
+            int teamCartonCount)
+        {
+            return CanUse(
+                phase,
+                matchOver,
+                currentSeat,
+                actorSeat,
+                teamCartonCount,
+                MatchCastMath.DefaultSuperCaidaForSeat(actorSeat));
+        }
+
+        /// <summary>IA: usar apenas <paramref name="canUse"/> si el flag auto está on (cualquier asiento AI con SuperCaída).</summary>
+        public static bool AiShouldUseNow(bool aiAutoUseEnabled, bool canUse)
+        {
+            return aiAutoUseEnabled && canUse;
+        }
+
+        /// <summary>Compat: solo RivalA en cast default.</summary>
         public static bool AiShouldUseNow(bool aiAutoUseEnabled, SeatId seat, bool canUse)
         {
             if (!aiAutoUseEnabled) return false;

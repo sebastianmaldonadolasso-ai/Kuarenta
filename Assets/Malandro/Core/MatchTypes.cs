@@ -77,6 +77,8 @@ namespace Malandro.Core
         public TeamId Team;
         public string DisplayName;
         public ControllerKind Controller;
+        /// <summary>Si true, este asiento puede activar el poder de cartón (SuperCaída de ficha).</summary>
+        public bool SuperCaida;
         public List<Card> Hand = new List<Card>();
         public HoldState Hold = new HoldState();
     }
