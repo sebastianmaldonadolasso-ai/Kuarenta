@@ -5,7 +5,7 @@ namespace Malandro.Content
 {
     /// <summary>
     /// Ficha de personaje (ScriptableObject). Sin casilla de equipo: el equipo referencia integrantes.
-    /// ID único = nombre de la ficha (campo <see cref="Id"/>).
+    /// Arte: MasterArt + overrides por situación + encuadres por máscara.
     /// </summary>
     [CreateAssetMenu(menuName = "Malandro/Character Definition", fileName = "Character")]
     public sealed class CharacterDefinition : ScriptableObject
@@ -18,7 +18,26 @@ namespace Malandro.Content
         [Tooltip("Si está activa, este personaje puede usar el poder de cartón (SuperCaída).")]
         public bool SuperCaida;
 
-        [Header("Retrato / frames (editables)")]
+        [Header("Arte maestro (nuevo pipeline)")]
+        [Tooltip("Imagen maestra del personaje. Si está asignada, activa el pipeline de máscaras.")]
+        public Sprite MasterArt;
+        [Tooltip("Arte de HOLD (aparta carta). Si vacío y hay hold, se usa MasterArt / PortraitHold legacy.")]
+        public Sprite HoldArt;
+
+        [Header("Overrides por situación (vacío = MasterArt)")]
+        [Tooltip("Varios portraits opcionales.")]
+        public Sprite[] PortraitOverrides;
+        public Sprite CaidaOverride;
+        public Sprite SuperCaidaOverride;
+        public Sprite VictoryArtOverride;
+        public Sprite DefeatArtOverride;
+        [Tooltip("Lista abierta para situaciones futuras.")]
+        public SituationArtOverride[] SituationOverrides;
+
+        [Header("Encuadre por máscara (offset + zoom propios del personaje)")]
+        public CharacterMaskFraming[] MaskFramings;
+
+        [Header("Retrato / frames legacy (fallback si no hay MasterArt)")]
         public Sprite Portrait;
         public Sprite PortraitHold;
         public Sprite PanelBack;
@@ -55,11 +74,27 @@ namespace Malandro.Content
             }
         }
 
+        public Sprite ResolveArt(CharacterArtSituation situation, bool holdActive, int portraitIndex = 0)
+        {
+            return CharacterArtResolve.ResolveSprite(this, situation, holdActive, portraitIndex);
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
                 Id = name;
             Id = ContentIdRules.NormalizeId(Id, name);
+
+            if (MaskFramings != null)
+            {
+                for (int i = 0; i < MaskFramings.Length; i++)
+                {
+                    CharacterMaskFraming f = MaskFramings[i];
+                    if (f == null) continue;
+                    if (f.Zoom < CharacterArtMath.MinZoom) f.Zoom = CharacterArtMath.MinZoom;
+                    if (f.Zoom > CharacterArtMath.MaxZoom) f.Zoom = CharacterArtMath.MaxZoom;
+                }
+            }
         }
     }
 }
