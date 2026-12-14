@@ -39,6 +39,38 @@ namespace Malandro.Content
                     "[ContentRoster] Character Id duplicado(s): " + string.Join(", ", dupes),
                     this);
             }
+
+            WarnCharactersSharedAcrossTeams();
+        }
+
+        private void WarnCharactersSharedAcrossTeams()
+        {
+            if (Teams == null || Teams.Length < 2) return;
+
+            for (int i = 0; i < Teams.Length; i++)
+            {
+                TeamDefinition a = Teams[i];
+                if (a == null) continue;
+                WarnSlotShared(a, a.SeatA, "SeatA");
+                WarnSlotShared(a, a.SeatB, "SeatB");
+            }
+        }
+
+        private void WarnSlotShared(TeamDefinition owner, CharacterDefinition character, string slot)
+        {
+            if (character == null || Teams == null) return;
+            for (int i = 0; i < Teams.Length; i++)
+            {
+                TeamDefinition other = Teams[i];
+                if (other == null || other == owner) continue;
+                if (other.SeatA != character && other.SeatB != character) continue;
+                Debug.LogWarning(
+                    "[ContentRoster] \"" + character.ResolvedDisplayName
+                    + "\" está en " + owner.ResolvedDisplayName() + "." + slot
+                    + " y también en " + other.ResolvedDisplayName()
+                    + ". Recomendación: quítalo de uno.",
+                    owner);
+            }
         }
 #endif
     }
