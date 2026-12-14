@@ -46,8 +46,12 @@ namespace Malandro.Tests
             StringAssert.Contains("PartnerLight:", yaml);
             StringAssert.Contains("PartnerArrow:", yaml);
             StringAssert.Contains("PartnerThinkBubble:", yaml);
+            StringAssert.Contains("PartnerPortraitMask:", yaml);
+            StringAssert.Contains("RivalAPortraitMask:", yaml);
+            StringAssert.Contains("RivalBPortraitMask:", yaml);
             StringAssert.Contains("RivalALight:", yaml);
             StringAssert.Contains("RivalBLight:", yaml);
+            Assert.That(CountName(yaml, "m_Name: Portrait Mask"), Is.GreaterThanOrEqualTo(3));
             StringAssert.Contains("CartonPowerBarUs:", yaml);
             StringAssert.Contains("CartonPowerBarThem:", yaml);
             StringAssert.Contains("m_Name: Carton Power Bar Us", yaml);

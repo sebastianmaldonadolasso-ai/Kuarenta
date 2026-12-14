@@ -19,6 +19,7 @@ namespace Malandro.Tests
             CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Damage Badge Us");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Hit Callout Them");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredVisualNodeNames, "Chromatic Overlay");
+            CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Portrait Mask");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Light");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Arrow");
             CollectionAssert.Contains(EditableMatchUiRules.RequiredSeatChildNames, "Think");
