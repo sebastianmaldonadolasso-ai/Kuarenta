@@ -4,6 +4,7 @@ using Malandro.Content;
 using Malandro.Presentation;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Malandro.Editor
 {
@@ -61,10 +62,10 @@ namespace Malandro.Editor
 
         private static void RefreshAllMaskViewsMasterArt()
         {
-            // UnityEngine.Object explícito: con using System, Object es ambiguo (CS0104)
-            // y rompe TODO Assembly-CSharp-Editor → desaparece el CustomEditor.
+            // Alias Object=UnityEngine.Object: evita CS0104 (System.Object) que tumba
+            // Assembly-CSharp-Editor y hace desaparecer todos los menús Malandro.
             CharacterPortraitMaskView[] views =
-                UnityEngine.Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
+                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
             for (int i = 0; i < views.Length; i++)
             {
                 CharacterPortraitMaskView view = views[i];

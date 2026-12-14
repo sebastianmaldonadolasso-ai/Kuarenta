@@ -31,24 +31,27 @@ namespace Malandro.Presentation
 
         private void Awake()
         {
-#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
-            gameObject.SetActive(false);
-            return;
-#else
+#if !UNITY_EDITOR
+            if (!Debug.isDebugBuild)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+#endif
             if (Panel != null)
                 Panel.SetActive(false);
             WireButton();
-#endif
         }
 
         private void Update()
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if !UNITY_EDITOR
+            if (!Debug.isDebugBuild) return;
+#endif
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || Panel == null) return;
             if (keyboard.f5Key.wasPressedThisFrame)
                 Panel.SetActive(!Panel.activeSelf);
-#endif
         }
 
         private void WireButton()
@@ -63,10 +66,10 @@ namespace Malandro.Presentation
         /// <summary>Botón Super caída: reproduce banner + VFX con el personaje de preview.</summary>
         public void PlaySuperCaidaBanner()
         {
-#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
-            return;
-#else
-            MatchFxOverlay fx = Overlay != null ? Overlay : FindFirstObjectByType<MatchFxOverlay>();
+#if !UNITY_EDITOR
+            if (!Debug.isDebugBuild) return;
+#endif
+            MatchFxOverlay fx = Overlay != null ? Overlay : FindAnyObjectByType<MatchFxOverlay>();
             MatchPresentationLibrary lib = Library;
             if (lib == null)
                 lib = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
@@ -96,7 +99,6 @@ namespace Malandro.Presentation
                 impactSfxNorm: MatchFxMath.DefaultCaidaImpactSfxNorm,
                 onImpact: null,
                 onDone: null);
-#endif
         }
     }
 }

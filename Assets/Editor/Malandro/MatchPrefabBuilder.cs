@@ -124,16 +124,6 @@ namespace Malandro.Editor
             }
         }
 
-        [MenuItem("Malandro/Ensure Super Caida Banner Editable")]
-        public static void EnsureSuperCaidaBannerEditableMenu()
-        {
-            EnsureSuperCaidaBannerEditable();
-            EditorUtility.DisplayDialog("Malandro",
-                "Banner Super caída: caida_bg/frame, Banner Mask, texto, menú F5.\n"
-                + "Ajustá máscara/framing/texto en Inspector. No toca portraits de asiento.",
-                "OK");
-        }
-
         /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureSuperCaidaBannerEditableBatch</summary>
         public static void EnsureSuperCaidaBannerEditableBatch()
         {
