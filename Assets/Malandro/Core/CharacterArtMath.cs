@@ -13,16 +13,31 @@ namespace Malandro.Core
         FinPartidaDerrota = 5
     }
 
-    /// <summary>Encuadre por personaje+máscara: offset en px locales y zoom (1 = 100%).</summary>
+    /// <summary>Encuadre por personaje+máscara: offset, zoom, rotación y flips.</summary>
     public struct ArtFraming
     {
         public float OffsetX;
         public float OffsetY;
         public float Zoom;
+        /// <summary>Rotación Z en grados (sentido antihorario Unity).</summary>
+        public float RotationDegrees;
+        public bool FlipX;
+        public bool FlipY;
 
         public static ArtFraming Default
         {
-            get { return new ArtFraming { OffsetX = 0f, OffsetY = 0f, Zoom = 1f }; }
+            get
+            {
+                return new ArtFraming
+                {
+                    OffsetX = 0f,
+                    OffsetY = 0f,
+                    Zoom = 1f,
+                    RotationDegrees = 0f,
+                    FlipX = false,
+                    FlipY = false
+                };
+            }
         }
 
         public static ArtFraming ClampZoom(ArtFraming framing, float minZoom, float maxZoom)
@@ -143,8 +158,70 @@ namespace Malandro.Core
             return ArtFraming.ClampZoom(framing, MinZoom, MaxZoom);
         }
 
+        public static float NormalizeRotationDegrees(float degrees)
+        {
+            float d = degrees % 360f;
+            if (d < 0f) d += 360f;
+            // Snap near-zero noise
+            if (d > 359.5f) d = 0f;
+            return d;
+        }
+
+        public static ArtFraming WithRotationDelta(ArtFraming framing, float deltaDegrees)
+        {
+            framing.RotationDegrees = NormalizeRotationDegrees(framing.RotationDegrees + deltaDegrees);
+            return framing;
+        }
+
+        public static ArtFraming WithFlipX(ArtFraming framing)
+        {
+            framing.FlipX = !framing.FlipX;
+            return framing;
+        }
+
+        public static ArtFraming WithFlipY(ArtFraming framing)
+        {
+            framing.FlipY = !framing.FlipY;
+            return framing;
+        }
+
+        /// <summary>
+        /// Escala local X/Y a aplicar en RectTransform (zoom + flips).
+        /// </summary>
+        public static void ScaleWithFlips(float zoom, bool flipX, bool flipY, out float scaleX, out float scaleY)
+        {
+            float z = zoom <= 0.01f ? 1f : zoom;
+            scaleX = flipX ? -z : z;
+            scaleY = flipY ? -z : z;
+        }
+
+        /// <summary>
+        /// Con rotación ~90°/270°, el bounding box del arte intercambia ancho/alto.
+        /// </summary>
+        public static void EffectiveArtPixelSize(
+            float artWidth,
+            float artHeight,
+            float rotationDegrees,
+            out float effectiveWidth,
+            out float effectiveHeight)
+        {
+            float r = NormalizeRotationDegrees(rotationDegrees);
+            bool swap = (r > 45f && r < 135f) || (r > 225f && r < 315f);
+            if (swap)
+            {
+                effectiveWidth = artHeight;
+                effectiveHeight = artWidth;
+            }
+            else
+            {
+                effectiveWidth = artWidth;
+                effectiveHeight = artHeight;
+            }
+        }
+
         /// <summary>
         /// Tamaño del arte para cubrir la máscara (CSS object-fit: cover), sin zoom extra.
+        /// Respeta el aspecto del arte (nunca deforma).
         /// </summary>
         public static void CoverSize(
             float maskWidth,
@@ -180,6 +257,22 @@ namespace Malandro.Core
                 outWidth = maskWidth;
                 outHeight = maskWidth / artAspect;
             }
+        }
+
+        /// <summary>True si la proporción del rect de máscara en escena difiere de MaskDefinition.</summary>
+        public static bool MaskAspectDiffers(
+            float seatMaskWidth,
+            float seatMaskHeight,
+            float definitionWidth,
+            float definitionHeight,
+            float relativeTolerance = 0.08f)
+        {
+            if (seatMaskWidth < 1f || seatMaskHeight < 1f || definitionWidth < 1f || definitionHeight < 1f)
+                return false;
+            float a = seatMaskWidth / seatMaskHeight;
+            float b = definitionWidth / definitionHeight;
+            float diff = Math.Abs(a - b) / Math.Max(a, b);
+            return diff > relativeTolerance;
         }
     }
 }

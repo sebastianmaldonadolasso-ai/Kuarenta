@@ -24,6 +24,10 @@ namespace Malandro.Content
         public string CustomKey;
         public Vector2 Offset;
         [Min(0.1f)] public float Zoom = 1f;
+        [Tooltip("Rotación Z en grados (antihorario). Nuevos campos; 0 = compat con fichas viejas.")]
+        public float RotationDegrees;
+        public bool FlipHorizontal;
+        public bool FlipVertical;
 
         public string ResolvedKey
         {
@@ -36,13 +40,24 @@ namespace Malandro.Content
 
         public ArtFraming ToFraming()
         {
-            return new ArtFraming { OffsetX = Offset.x, OffsetY = Offset.y, Zoom = Zoom };
+            return new ArtFraming
+            {
+                OffsetX = Offset.x,
+                OffsetY = Offset.y,
+                Zoom = Zoom,
+                RotationDegrees = RotationDegrees,
+                FlipX = FlipHorizontal,
+                FlipY = FlipVertical
+            };
         }
 
         public void ApplyFraming(ArtFraming framing)
         {
             Offset = new Vector2(framing.OffsetX, framing.OffsetY);
             Zoom = framing.Zoom;
+            RotationDegrees = framing.RotationDegrees;
+            FlipHorizontal = framing.FlipX;
+            FlipVertical = framing.FlipY;
         }
     }
 

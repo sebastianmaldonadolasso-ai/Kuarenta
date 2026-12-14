@@ -231,8 +231,11 @@ namespace Malandro.Presentation
             if (maskW < 1f) maskW = 100f;
             if (maskH < 1f) maskH = 100f;
 
-            float artW = art.rect.width;
-            float artH = art.rect.height;
+            float artW;
+            float artH;
+            CharacterArtMath.EffectiveArtPixelSize(
+                art.rect.width, art.rect.height, framing.RotationDegrees, out artW, out artH);
+
             float outW;
             float outH;
             if (CoverMask)
@@ -243,13 +246,31 @@ namespace Malandro.Presentation
                 outH = maskH;
             }
 
-            float zoom = framing.Zoom <= 0.01f ? 1f : framing.Zoom;
+            float sx, sy;
+            CharacterArtMath.ScaleWithFlips(framing.Zoom, framing.FlipX, framing.FlipY, out sx, out sy);
+
             ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
             ArtRect.pivot = new Vector2(0.5f, 0.5f);
+            // sizeDelta usa el aspecto efectivo (sin deformar); Image.preserveAspect refuerza.
             ArtRect.sizeDelta = new Vector2(outW, outH);
             ArtRect.anchoredPosition = new Vector2(framing.OffsetX, framing.OffsetY);
-            ArtRect.localScale = new Vector3(zoom, zoom, 1f);
-            ArtRect.localRotation = Quaternion.identity;
+            ArtRect.localScale = new Vector3(sx, sy, 1f);
+            ArtRect.localRotation = Quaternion.Euler(0f, 0f, framing.RotationDegrees);
+
+            if (ArtImage != null)
+                ArtImage.preserveAspect = true;
+        }
+
+        /// <summary>Rect local actual de la máscara (para previas del Inspector).</summary>
+        public Vector2 CurrentMaskRectSize
+        {
+            get
+            {
+                RectTransform maskRt = MaskRoot != null ? MaskRoot : transform as RectTransform;
+                if (maskRt == null) return Vector2.zero;
+                Rect r = maskRt.rect;
+                return new Vector2(Mathf.Abs(r.width), Mathf.Abs(r.height));
+            }
         }
 
         private void ClearArt()

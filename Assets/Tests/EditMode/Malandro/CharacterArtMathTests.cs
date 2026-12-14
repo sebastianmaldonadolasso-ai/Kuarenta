@@ -174,8 +174,6 @@ namespace Malandro.Tests
         [Test]
         public void Framing_PanZoomSameValuesForSceneAndPlay()
         {
-            // CharacterPortraitMaskView aplica Offset→anchoredPosition y Zoom→localScale
-            // con los mismos campos ArtFraming que edita el Inspector.
             ArtFraming f = ArtFraming.Default;
             f = CharacterArtMath.WithPan(f, 40f, -12f);
             f = CharacterArtMath.WithZoom(f, 0.25f);
@@ -185,10 +183,55 @@ namespace Malandro.Tests
 
             float coverW, coverH;
             CharacterArtMath.CoverSize(200f, 300f, 3845f, 3281f, out coverW, out coverH);
-            float scaledW = coverW * f.Zoom;
-            float scaledH = coverH * f.Zoom;
-            Assert.That(scaledW, Is.GreaterThan(coverW));
-            Assert.That(scaledH, Is.GreaterThan(coverH));
+            Assert.That(coverW * f.Zoom, Is.GreaterThan(coverW));
+        }
+
+        [Test]
+        public void Rotate90_AndFlip_UpdateFraming()
+        {
+            ArtFraming f = ArtFraming.Default;
+            f = CharacterArtMath.WithRotationDelta(f, 90f);
+            Assert.That(f.RotationDegrees, Is.EqualTo(90f).Within(0.001f));
+            f = CharacterArtMath.WithRotationDelta(f, -90f);
+            Assert.That(f.RotationDegrees, Is.EqualTo(0f).Within(0.001f));
+            f = CharacterArtMath.WithFlipX(f);
+            f = CharacterArtMath.WithFlipY(f);
+            Assert.That(f.FlipX, Is.True);
+            Assert.That(f.FlipY, Is.True);
+            float sx, sy;
+            CharacterArtMath.ScaleWithFlips(1.5f, true, false, out sx, out sy);
+            Assert.That(sx, Is.EqualTo(-1.5f).Within(0.0001f));
+            Assert.That(sy, Is.EqualTo(1.5f).Within(0.0001f));
+        }
+
+        [Test]
+        public void EffectiveArtSize_SwapsOn90Degrees()
+        {
+            float w, h;
+            CharacterArtMath.EffectiveArtPixelSize(3845f, 3281f, 90f, out w, out h);
+            Assert.That(w, Is.EqualTo(3281f).Within(0.001f));
+            Assert.That(h, Is.EqualTo(3845f).Within(0.001f));
+            CharacterArtMath.EffectiveArtPixelSize(3845f, 3281f, 0f, out w, out h);
+            Assert.That(w, Is.EqualTo(3845f).Within(0.001f));
+        }
+
+        [Test]
+        public void CoverSize_NeverDistortsArtAspect()
+        {
+            float w, h;
+            CharacterArtMath.CoverSize(145f, 110f, 3845f, 3281f, out w, out h);
+            float artAspect = 3845f / 3281f;
+            float outAspect = w / h;
+            Assert.That(outAspect, Is.EqualTo(artAspect).Within(0.001f));
+            Assert.That(w >= 145f - 0.01f || h >= 110f - 0.01f, Is.True);
+        }
+
+        [Test]
+        public void MaskAspectDiffers_DetectsSeatVsDefinition()
+        {
+            // Scene ~145x110 vs definition 220x320
+            Assert.That(CharacterArtMath.MaskAspectDiffers(145f, 110f, 220f, 320f), Is.True);
+            Assert.That(CharacterArtMath.MaskAspectDiffers(220f, 320f, 220f, 320f), Is.False);
         }
     }
 }

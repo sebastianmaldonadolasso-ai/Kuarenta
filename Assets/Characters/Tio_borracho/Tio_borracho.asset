@@ -29,6 +29,9 @@ MonoBehaviour:
     CustomKey: 
     Offset: {x: 0, y: 0}
     Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   Portrait: {fileID: 0}
   PortraitHold: {fileID: 0}
   PanelBack: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}

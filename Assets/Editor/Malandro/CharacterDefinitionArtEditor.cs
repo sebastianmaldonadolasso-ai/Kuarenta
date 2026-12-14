@@ -9,14 +9,12 @@ using UnityEngine;
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Inspector: ficha completa + vista previa pan/zoom de MaskFramings.
-    /// Arrastrar = pan; rueda = zoom. Se guarda en MaskFramings del personaje.
-    /// Al cambiar framing, refresca Portrait Mask en Scene/Prefab Stage en vivo.
+    /// Inspector: ficha + pan/zoom/rotar/flip de MaskFramings con refresh en vivo a Scene.
     /// </summary>
     [CustomEditor(typeof(CharacterDefinition))]
     public sealed class CharacterDefinitionArtEditor : UnityEditor.Editor
     {
-        private const float PreviewSize = 220f;
+        private const float PreviewSize = 240f;
         private int framingIndex;
         private bool dragging;
         private Vector2 lastMouse;
@@ -32,11 +30,11 @@ namespace Malandro.Editor
             serializedObject.ApplyModifiedProperties();
 
             EditorGUILayout.Space(10f);
-            EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom)", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom / rotar / flip)", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Arrastrá = pan (offset). Rueda = zoom. Campos numéricos o Reset también aplican.\n"
-                + "Los valores viven en Mask Framings de ESTA ficha. Scene/Play leen los mismos Offset/Zoom.\n"
-                + "Al cambiar, se refrescan los Portrait Mask abiertos (no se ensucia el prefab con framing).",
+                "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
+                + "Valores en Mask Framings de ESTA ficha; Scene y Play usan los mismos.\n"
+                + "La previa usa la proporción del Portrait Mask del asiento (si está abierto).",
                 MessageType.Info);
 
             DrawSeatBindingHelp(character);
@@ -80,36 +78,58 @@ namespace Malandro.Editor
             EditorGUI.BeginChangeCheck();
             Vector2 newOffset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara)", framing.Offset);
             float newZoom = EditorGUILayout.Slider("Zoom", framing.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float newRot = EditorGUILayout.FloatField("Rotación (°)", framing.RotationDegrees);
+            bool newFlipX = EditorGUILayout.Toggle("Flip horizontal", framing.FlipHorizontal);
+            bool newFlipY = EditorGUILayout.Toggle("Flip vertical", framing.FlipVertical);
             bool numericChanged = EditorGUI.EndChangeCheck();
             if (numericChanged)
             {
                 Undo.RecordObject(character, "Edit framing fields");
                 framing.Offset = newOffset;
                 framing.Zoom = newZoom;
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(newRot);
+                framing.FlipHorizontal = newFlipX;
+                framing.FlipVertical = newFlipY;
                 EditorUtility.SetDirty(character);
             }
+
+            bool buttonChanged = DrawTransformButtons(character, framing);
 
             Sprite art = character.ResolveArt(framing.Situation, false, 0);
             if (art == null)
                 art = character.MasterArt != null ? character.MasterArt : character.Portrait;
 
+            Vector2 previewMaskSize;
+            string previewSource;
+            ResolvePreviewMaskSize(character, framing, out previewMaskSize, out previewSource);
+            EditorGUILayout.LabelField(
+                string.Format("Previa proporción máscara: {0:0.#}×{1:0.#} ({2})",
+                    previewMaskSize.x, previewMaskSize.y, previewSource),
+                EditorStyles.miniLabel);
+
             Rect previewRect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.ExpandWidth(true));
             previewRect.height = PreviewSize;
-            previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.6f);
+            previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.8f);
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
 
             bool inputChanged = HandlePreviewInput(previewRect, character, framing);
-            DrawMaskedPreview(previewRect, art, framing);
+            DrawMaskedPreview(previewRect, art, framing, previewMaskSize);
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
-                string.Format("Offset ({0:0.#}, {1:0.#})  Zoom {2:0.##}  — mismos valores en Scene y Play",
-                    framing.Offset.x, framing.Offset.y, framing.Zoom));
+                string.Format("Off ({0:0.#},{1:0.#})  Z {2:0.##}  Rot {3:0}°  Flip {4}/{5}",
+                    framing.Offset.x, framing.Offset.y, framing.Zoom,
+                    framing.RotationDegrees,
+                    framing.FlipHorizontal ? "H" : "-",
+                    framing.FlipVertical ? "V" : "-"));
             if (GUILayout.Button("Reset", GUILayout.Width(64f)))
             {
                 Undo.RecordObject(character, "Reset framing");
                 framing.Offset = Vector2.zero;
                 framing.Zoom = 1f;
+                framing.RotationDegrees = 0f;
+                framing.FlipHorizontal = false;
+                framing.FlipVertical = false;
                 EditorUtility.SetDirty(character);
                 inputChanged = true;
             }
@@ -118,13 +138,82 @@ namespace Malandro.Editor
             if (GUI.changed)
                 EditorUtility.SetDirty(character);
 
-            if (defaultChanged || numericChanged || inputChanged || framingSelectionChanged)
+            if (defaultChanged || numericChanged || inputChanged || framingSelectionChanged || buttonChanged)
                 PushFramingToScene(character);
+        }
+
+        private static bool DrawTransformButtons(CharacterDefinition character, CharacterMaskFraming framing)
+        {
+            bool changed = false;
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Rotar 90° ↺", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Rotate framing CCW");
+                framing.ApplyFraming(CharacterArtMath.WithRotationDelta(framing.ToFraming(), 90f));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            if (GUILayout.Button("Rotar 90° ↻", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Rotate framing CW");
+                framing.ApplyFraming(CharacterArtMath.WithRotationDelta(framing.ToFraming(), -90f));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            if (GUILayout.Button("Flip H", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Flip framing H");
+                framing.ApplyFraming(CharacterArtMath.WithFlipX(framing.ToFraming()));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            if (GUILayout.Button("Flip V", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Flip framing V");
+                framing.ApplyFraming(CharacterArtMath.WithFlipY(framing.ToFraming()));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            EditorGUILayout.EndHorizontal();
+            return changed;
         }
 
         private static void PushFramingToScene(CharacterDefinition character)
         {
             CharacterPortraitMaskView.EditorRefreshViewsForCharacter(character);
+        }
+
+        private static void ResolvePreviewMaskSize(
+            CharacterDefinition character,
+            CharacterMaskFraming framing,
+            out Vector2 size,
+            out string source)
+        {
+            CharacterPortraitMaskView[] views = Object.FindObjectsByType<CharacterPortraitMaskView>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < views.Length; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || !view.UsesCharacter(character)) continue;
+                Vector2 seat = view.CurrentMaskRectSize;
+                if (seat.x >= 1f && seat.y >= 1f)
+                {
+                    size = seat;
+                    source = "Portrait Mask en " + view.SeatObjectNameOrParent();
+                    return;
+                }
+            }
+
+            if (framing.Mask != null)
+            {
+                Vector2 def = framing.Mask.ResolvedSize;
+                size = def.x >= 1f ? def : new Vector2(220f, 320f);
+                source = "MaskDefinition (" + framing.Mask.name + ")";
+                return;
+            }
+
+            size = new Vector2(220f, 320f);
+            source = "fallback 220×320";
         }
 
         private static void DrawSeatBindingHelp(CharacterDefinition character)
@@ -133,9 +222,7 @@ namespace Malandro.Editor
             if (lines.Count == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "Aplica a: (ningún asiento visible). Este personaje no es Test Seat Character "
-                    + "ni PreviewCharacter de un Portrait Mask abierto en Scene/Prefab. "
-                    + "Asignalo en MatchLayoutSettings.Test Seat Character y/o Preview Character del asiento.",
+                    "Aplica a: (ningún asiento visible). Asigná Test Seat Character y/o Preview Character del asiento.",
                     MessageType.Warning);
                 return;
             }
@@ -156,7 +243,7 @@ namespace Malandro.Editor
             if (layout != null && layout.TestSeatCharacter == character)
             {
                 lines.Add(string.Format(
-                    "{0} / SeatId.{1} (Test Seat) — Play + Scene si el Portrait Mask tiene preview o cast",
+                    "{0} / SeatId.{1} (Test Seat)",
                     MatchCastMath.SeatObjectName(layout.TestSeat),
                     layout.TestSeat));
             }
@@ -168,15 +255,32 @@ namespace Malandro.Editor
                 CharacterPortraitMaskView view = views[i];
                 if (view == null || !view.UsesCharacter(character)) continue;
                 string seatName = view.SeatObjectNameOrParent();
-                string how = view.PreviewCharacter == character ? "PreviewCharacter" : "cast/último Apply";
+                string how = view.PreviewCharacter == character ? "PreviewCharacter" : "cast/Apply";
+                Vector2 seatSize = view.CurrentMaskRectSize;
                 string line = seatName + " (" + how + ")";
-                if (!lines.Contains(line) && !lines.Exists(l => l.StartsWith(seatName)))
-                    lines.Add(line);
-                else if (!lines.Exists(l => l.Contains(seatName)))
+                if (seatSize.x >= 1f && seatSize.y >= 1f)
+                    line += string.Format(" — máscara Scene {0:0}×{1:0}", seatSize.x, seatSize.y);
+
+                if (view.DefaultMask != null)
+                {
+                    Vector2 def = view.DefaultMask.ResolvedSize;
+                    if (CharacterArtMath.MaskAspectDiffers(seatSize.x, seatSize.y, def.x, def.y))
+                    {
+                        line += string.Format(
+                            " ⚠ proporción Scene ≠ MaskDefinition ({0:0}×{1:0})",
+                            def.x, def.y);
+                    }
+                }
+
+                bool already = false;
+                for (int j = 0; j < lines.Count; j++)
+                {
+                    if (lines[j].Contains(seatName)) { already = true; break; }
+                }
+                if (!already)
                     lines.Add(line);
             }
 
-            // Dedup by seat name preference: keep Test Seat line + preview lines
             return lines;
         }
 
@@ -190,9 +294,7 @@ namespace Malandro.Editor
             if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
             {
                 Undo.RecordObject(character, "Zoom framing");
-                ArtFraming af = framing.ToFraming();
-                af = CharacterArtMath.WithZoom(af, -e.delta.y * 0.05f);
-                framing.ApplyFraming(af);
+                framing.ApplyFraming(CharacterArtMath.WithZoom(framing.ToFraming(), -e.delta.y * 0.05f));
                 EditorUtility.SetDirty(character);
                 e.Use();
                 Repaint();
@@ -211,9 +313,7 @@ namespace Malandro.Editor
                 Undo.RecordObject(character, "Pan framing");
                 Vector2 delta = e.mousePosition - lastMouse;
                 lastMouse = e.mousePosition;
-                ArtFraming af = framing.ToFraming();
-                af = CharacterArtMath.WithPan(af, delta.x, -delta.y);
-                framing.ApplyFraming(af);
+                framing.ApplyFraming(CharacterArtMath.WithPan(framing.ToFraming(), delta.x, -delta.y));
                 EditorUtility.SetDirty(character);
                 e.Use();
                 Repaint();
@@ -229,7 +329,11 @@ namespace Malandro.Editor
             return changed;
         }
 
-        private static void DrawMaskedPreview(Rect previewRect, Sprite art, CharacterMaskFraming framing)
+        private static void DrawMaskedPreview(
+            Rect previewRect,
+            Sprite art,
+            CharacterMaskFraming framing,
+            Vector2 maskPixelSize)
         {
             if (art == null)
             {
@@ -240,72 +344,79 @@ namespace Malandro.Editor
             MaskDefinition mask = framing.Mask;
             Sprite maskSprite = mask != null ? mask.ResolvedMaskSprite : null;
 
-            float zoom = framing.Zoom <= 0.01f ? 1f : framing.Zoom;
-            float artAspect = art.rect.width / Mathf.Max(1f, art.rect.height);
-            float box = Mathf.Min(previewRect.width, previewRect.height) * 0.92f;
-            Rect maskBox = new Rect(
-                previewRect.center.x - box * 0.5f,
-                previewRect.center.y - box * 0.5f,
-                box,
-                box);
-
-            if (mask != null)
+            float maskAspect = maskPixelSize.x / Mathf.Max(1f, maskPixelSize.y);
+            float boxW = previewRect.width * 0.92f;
+            float boxH = previewRect.height * 0.92f;
+            Rect maskBox;
+            if (boxW / boxH > maskAspect)
             {
-                Vector2 ms = mask.ResolvedSize;
-                float maskAspect = ms.x / Mathf.Max(1f, ms.y);
-                if (maskAspect >= 1f)
-                {
-                    maskBox.height = box / maskAspect;
-                    maskBox.y = previewRect.center.y - maskBox.height * 0.5f;
-                }
-                else
-                {
-                    maskBox.width = box * maskAspect;
-                    maskBox.x = previewRect.center.x - maskBox.width * 0.5f;
-                }
+                float w = boxH * maskAspect;
+                maskBox = new Rect(previewRect.center.x - w * 0.5f, previewRect.center.y - boxH * 0.5f, w, boxH);
+            }
+            else
+            {
+                float h = boxW / maskAspect;
+                maskBox = new Rect(previewRect.center.x - boxW * 0.5f, previewRect.center.y - h * 0.5f, boxW, h);
             }
 
-            // Misma convención que CharacterPortraitMaskView: offset en px del rect de máscara;
-            // aquí se escala la previa al box del Inspector (solo visual del drawer).
-            float scale = maskBox.width / Mathf.Max(1f, mask != null ? mask.ResolvedSize.x : 220f);
+            float artW, artH;
+            CharacterArtMath.EffectiveArtPixelSize(
+                art.rect.width, art.rect.height, framing.RotationDegrees, out artW, out artH);
+            float coverW, coverH;
+            CharacterArtMath.CoverSize(maskBox.width, maskBox.height, artW, artH, out coverW, out coverH);
+
+            float zoom = framing.Zoom <= 0.01f ? 1f : framing.Zoom;
+            float sx, sy;
+            CharacterArtMath.ScaleWithFlips(zoom, framing.FlipHorizontal, framing.FlipVertical, out sx, out sy);
+
+            float scale = maskBox.width / Mathf.Max(1f, maskPixelSize.x);
+            Vector2 center = maskBox.center;
+            float drawW = coverW * Mathf.Abs(sx);
+            float drawH = coverH * Mathf.Abs(sy);
             Rect artRect = new Rect(
-                maskBox.center.x - (maskBox.width * 0.5f * zoom * artAspect)
-                    + framing.Offset.x * scale,
-                maskBox.center.y - (maskBox.height * 0.5f * zoom)
-                    - framing.Offset.y * scale,
-                maskBox.width * zoom * artAspect,
-                maskBox.height * zoom);
+                center.x - drawW * 0.5f + framing.Offset.x * scale,
+                center.y - drawH * 0.5f - framing.Offset.y * scale,
+                drawW,
+                drawH);
 
             GUI.BeginClip(maskBox);
-            Rect localArt = new Rect(
-                artRect.x - maskBox.x,
-                artRect.y - maskBox.y,
-                artRect.width,
-                artRect.height);
-            DrawSprite(localArt, art);
+            Matrix4x4 prevMatrix = GUI.matrix;
+            Vector2 artCenter = new Vector2(
+                artRect.center.x - maskBox.x,
+                artRect.center.y - maskBox.y);
+            Rect draw = new Rect(
+                artCenter.x - drawW * 0.5f,
+                artCenter.y - drawH * 0.5f,
+                drawW,
+                drawH);
+            if (Mathf.Abs(framing.RotationDegrees) > 0.01f)
+                GUIUtility.RotateAroundPivot(-framing.RotationDegrees, artCenter);
+            DrawSpriteFlipped(draw, art, framing.FlipHorizontal, framing.FlipVertical);
+            GUI.matrix = prevMatrix;
             GUI.EndClip();
 
             if (maskSprite != null)
             {
-                Color prev = GUI.color;
-                GUI.color = new Color(1f, 1f, 1f, 0.35f);
-                DrawSprite(maskBox, maskSprite);
-                GUI.color = prev;
+                Color prevC = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, 0.3f);
+                DrawSpriteFlipped(maskBox, maskSprite, false, false);
+                GUI.color = prevC;
             }
 
             Handles.DrawSolidRectangleWithOutline(maskBox, Color.clear, new Color(0.85f, 0.75f, 0.4f, 0.9f));
         }
 
-        private static void DrawSprite(Rect rect, Sprite sprite)
+        private static void DrawSpriteFlipped(Rect rect, Sprite sprite, bool flipH, bool flipV)
         {
             if (sprite == null || sprite.texture == null) return;
             Rect tr = sprite.textureRect;
-            Rect uv = new Rect(
-                tr.x / sprite.texture.width,
-                tr.y / sprite.texture.height,
-                tr.width / sprite.texture.width,
-                tr.height / sprite.texture.height);
-            GUI.DrawTextureWithTexCoords(rect, sprite.texture, uv, true);
+            float u = tr.x / sprite.texture.width;
+            float v = tr.y / sprite.texture.height;
+            float uw = tr.width / sprite.texture.width;
+            float vh = tr.height / sprite.texture.height;
+            if (flipH) { u += uw; uw = -uw; }
+            if (flipV) { v += vh; vh = -vh; }
+            GUI.DrawTextureWithTexCoords(rect, sprite.texture, new Rect(u, v, uw, vh), true);
         }
     }
 }
