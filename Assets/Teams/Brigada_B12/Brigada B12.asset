@@ -17,8 +17,8 @@ MonoBehaviour:
     French: Brigade B12
     Spanish: Brigada B12
     Portuguese: Brigada B12
-  SeatA: {fileID: 0}
-  SeatB: {fileID: 0}
+  SeatA: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  SeatB: {fileID: 11400000, guid: 66c6d54ea7234266b2accfa995af8569, type: 2}
   ThemeMusic: {fileID: 0}
   History:
     English: 

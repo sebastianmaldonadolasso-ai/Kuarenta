@@ -17,8 +17,8 @@ MonoBehaviour:
     French: PCerdos
     Spanish: PCerdos
     Portuguese: PCerdos
-  SeatA: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
-  SeatB: {fileID: 11400000, guid: 66c6d54ea7234266b2accfa995af8569, type: 2}
+  SeatA: {fileID: 0}
+  SeatB: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:
     English: 

@@ -18,7 +18,7 @@ MonoBehaviour:
     Spanish: Los Borbotones
     Portuguese: Os Borbotones
   SeatA: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
-  SeatB: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  SeatB: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
   ThemeMusic: {fileID: 0}
   History:
     English: 
