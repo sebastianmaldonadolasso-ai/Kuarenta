@@ -108,8 +108,10 @@ namespace Malandro.Presentation
         [Header("VFX / banners (paridad GM obj_vfx_caida + limpia)")]
         [Tooltip("Duración del banner de super caída (GM fin_ronda_banner_duracion×2/3 = 80/60 s).")]
         public float FxBannerDurationSec = 80f / 60f;
-        [Tooltip("FPS del sprite de caída / super caída (GM playbackSpeed 30).")]
-        public float FxCaidaFrameFps = 30f;
+        [Tooltip("FPS del sprite de caída.")]
+        public float FxCaidaFrameFps = 24f;
+        [Tooltip("FPS del sprite de super caída.")]
+        public float FxSuperCaidaFrameFps = 24f;
         [Tooltip("Duración limpia (GM room_speed×1.5).")]
         public float FxLimpiaDurationSec = 1.5f;
         [Tooltip("Escala del texto del banner (GM draw_text_transformed ×2).")]
@@ -135,7 +137,9 @@ namespace Malandro.Presentation
         [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
         public bool FxBeforeCaptureMotion = true;
         [Tooltip("Offset canvas del VFX de caída respecto al centro de la carta objetivo.")]
-        public Vector2 CaidaVfxOffsetCanvas = Vector2.zero;
+        public Vector2 CaidaVfxOffsetCanvas = new Vector2(-80f, -209f);
+        [Tooltip("Offset canvas del VFX de super caída respecto al centro de la carta objetivo.")]
+        public Vector2 SuperCaidaVfxOffsetCanvas = new Vector2(-80f, -209f);
         [Tooltip("Cuándo suena el SFX de caída dentro del VFX (0=inicio, 1=fin). Default 0.4 ≈ impacto.")]
         public float CaidaImpactSfxNorm = 0.4f;
 

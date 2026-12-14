@@ -41,8 +41,10 @@ namespace Malandro.Core
         /// <summary>GM <c>fin_ronda_banner_duracion * 2/3</c> = 80 frames @ 60 fps.</summary>
         public const float DefaultBannerDurationSec = 80f / 60f;
 
-        /// <summary>GM sprite <c>playbackSpeed</c> 30 fps.</summary>
-        public const float DefaultCaidaFrameFps = 30f;
+        /// <summary>Playback speed for the normal fall effect.</summary>
+        public const float DefaultCaidaFrameFps = 24f;
+        /// <summary>Playback speed for the super fall effect.</summary>
+        public const float DefaultSuperCaidaFrameFps = 24f;
 
         /// <summary>GM <c>limpia_vfx_duracion = room_speed * 1.5</c>.</summary>
         public const float DefaultLimpiaDurationSec = 1.5f;

@@ -23,6 +23,12 @@ namespace Malandro.Presentation
         private readonly List<Image> limpiaParticles = new List<Image>();
         private CanvasGroup group;
         private Coroutine playing;
+        private bool impactFlashStateSaved;
+        private Sprite impactFlashOriginalSprite;
+        private Color impactFlashOriginalColor;
+        private bool impactFlashOriginalPreserveAspect;
+        private bool impactFlashOriginalEnabled;
+        private bool impactFlashOriginalActiveSelf;
 
         public bool IsPlaying { get { return playing != null; } }
 
@@ -170,7 +176,8 @@ namespace Malandro.Presentation
             Vector2 vfxOffset,
             float impactSfxNorm,
             System.Action onImpact,
-            System.Action onDone)
+            System.Action onDone,
+            System.Action onFrame03 = null)
         {
             MatchFxKind kind = MatchFxMath.KindFromHold(fromHold);
             Sprite[] frames = fromHold ? lib.VfxSuperCaida : lib.VfxCaida;
@@ -179,6 +186,7 @@ namespace Malandro.Presentation
             bool showBanner = fromHold || (settings != null && settings.FxBannerOnNormalCaida);
             string title = fromHold ? MatchFxMath.TitleSuperCaida : string.Empty;
 
+            ClearImpactFlash();
             if (playing != null) StopCoroutine(playing);
             if (group == null)
             {
@@ -188,11 +196,12 @@ namespace Malandro.Presentation
             }
             playing = StartCoroutine(PlayKnockdownRoutine(
                 lib, kind, frames, showBanner, portrait, title, bannerSfx, impactSfx,
-                impactCanvasPos, vfxOffset, impactSfxNorm, onImpact, onDone));
+                impactCanvasPos, vfxOffset, impactSfxNorm, onImpact, onFrame03, onDone));
         }
 
         public void PlayLimpia(MatchPresentationLibrary lib, System.Action onDone)
         {
+            ClearImpactFlash();
             if (playing != null) StopCoroutine(playing);
             if (group == null)
             {
@@ -228,6 +237,7 @@ namespace Malandro.Presentation
             Vector2 vfxOffset,
             float impactSfxNorm,
             System.Action onImpact,
+            System.Action onFrame03,
             System.Action onDone)
         {
             if (group == null)
@@ -264,7 +274,14 @@ namespace Malandro.Presentation
                 else if (phase == MatchFxPhase.ImpactVfx)
                 {
                     PlaceCaidaVfxAtImpact(impactCanvasPos, vfxOffset);
-                    yield return PlayFrames(frames, FrameDuration(), impactSfx, impactSfxNorm, onImpact);
+                    yield return PlayFrames(
+                        frames,
+                        FrameDuration(kind == MatchFxKind.SuperCaida),
+                        impactSfx,
+                        impactSfxNorm,
+                        onImpact,
+                        onFrame03,
+                        kind == MatchFxKind.SuperCaida);
                 }
             }
 
@@ -350,12 +367,15 @@ namespace Malandro.Presentation
             float frameTime,
             AudioClip impactSfx,
             float impactSfxNorm,
-            System.Action onImpact)
+            System.Action onImpact,
+            System.Action onFrame03 = null,
+            bool superCaida = false)
         {
             if (vfxImage == null)
             {
                 if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
                 if (onImpact != null) onImpact();
+                if (onFrame03 != null) onFrame03();
                 yield return new WaitForSeconds(0.45f);
                 yield break;
             }
@@ -364,26 +384,42 @@ namespace Malandro.Presentation
             {
                 if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
                 if (onImpact != null) onImpact();
+                if (onFrame03 != null) onFrame03();
                 yield return new WaitForSeconds(0.45f);
                 yield break;
             }
 
             SetGraphicShown(vfxImage, true);
             vfxImage.rectTransform.sizeDelta = CaidaSize();
-            float sfxAt = MatchFxMath.ImpactSfxDelaySec(frames.Length, frameTime, impactSfxNorm);
+            int timedFrameCount = frames.Length + (superCaida ? 2 : 0);
+            float sfxAt = MatchFxMath.ImpactSfxDelaySec(timedFrameCount, frameTime, impactSfxNorm);
             float elapsed = 0f;
             bool impactFired = false;
             for (int i = 0; i < frames.Length; i++)
             {
+                float displayedFrameTime = frameTime;
+                if (superCaida && (i == 1 || i == 2))
+                    displayedFrameTime *= 2f;
+
                 if (frames[i] != null) vfxImage.sprite = frames[i];
+                if (superCaida && i == 1) ShowImpactFlash(Color.red);
+                else if (superCaida && i == 2) ShowImpactFlash(Color.black);
+                else if (superCaida && i == 3) ClearImpactFlash();
+
+                if (i == 3 && onFrame03 != null)
+                {
+                    System.Action callback = onFrame03;
+                    onFrame03 = null;
+                    callback();
+                }
                 if (!impactFired && elapsed + 0.0001f >= sfxAt)
                 {
                     if (impactSfx != null) AudioSource.PlayClipAtPoint(impactSfx, Vector3.zero);
                     if (onImpact != null) onImpact();
                     impactFired = true;
                 }
-                yield return new WaitForSeconds(frameTime);
-                elapsed += frameTime;
+                yield return new WaitForSeconds(displayedFrameTime);
+                elapsed += displayedFrameTime;
             }
 
             if (!impactFired)
@@ -392,7 +428,42 @@ namespace Malandro.Presentation
                 if (onImpact != null) onImpact();
             }
 
+            ClearImpactFlash();
             SetGraphicShown(vfxImage, false);
+        }
+
+        private void ShowImpactFlash(Color color)
+        {
+            if (bannerBg == null) return;
+            if (!impactFlashStateSaved)
+            {
+                impactFlashOriginalSprite = bannerBg.sprite;
+                impactFlashOriginalColor = bannerBg.color;
+                impactFlashOriginalPreserveAspect = bannerBg.preserveAspect;
+                impactFlashOriginalEnabled = bannerBg.enabled;
+                impactFlashOriginalActiveSelf = bannerBg.gameObject.activeSelf;
+                impactFlashStateSaved = true;
+            }
+
+            // Una Image sin sprite dibuja un quad blanco; el tinte cubre el canvas.
+            bannerBg.sprite = null;
+            bannerBg.color = color;
+            bannerBg.preserveAspect = false;
+            bannerBg.transform.SetAsFirstSibling();
+            SetGraphicShown(bannerBg, true);
+        }
+
+        private void ClearImpactFlash()
+        {
+            if (!impactFlashStateSaved) return;
+            impactFlashStateSaved = false;
+            if (bannerBg == null) return;
+
+            bannerBg.sprite = impactFlashOriginalSprite;
+            bannerBg.color = impactFlashOriginalColor;
+            bannerBg.preserveAspect = impactFlashOriginalPreserveAspect;
+            bannerBg.enabled = impactFlashOriginalEnabled;
+            bannerBg.gameObject.SetActive(impactFlashOriginalActiveSelf);
         }
 
         private void ShowBanner(MatchPresentationLibrary lib, Sprite portrait, string title)
@@ -450,6 +521,7 @@ namespace Malandro.Presentation
 
         private void HideAll()
         {
+            ClearImpactFlash();
             HideBanner();
             SetGraphicShown(vfxImage, false);
             SetGraphicShown(limpiaLabel, false);
@@ -565,11 +637,17 @@ namespace Malandro.Presentation
                 : MatchFxMath.DefaultBannerDurationSec;
         }
 
-        private float FrameDuration()
+        private float FrameDuration(bool superCaida)
         {
-            float fps = settings != null && settings.FxCaidaFrameFps > 0f
-                ? settings.FxCaidaFrameFps
+            float defaultFps = superCaida
+                ? MatchFxMath.DefaultSuperCaidaFrameFps
                 : MatchFxMath.DefaultCaidaFrameFps;
+            float configuredFps = settings == null
+                ? defaultFps
+                : superCaida
+                    ? settings.FxSuperCaidaFrameFps
+                    : settings.FxCaidaFrameFps;
+            float fps = configuredFps > 0f ? configuredFps : defaultFps;
             return MatchFxMath.FrameDurationSec(fps);
         }
 

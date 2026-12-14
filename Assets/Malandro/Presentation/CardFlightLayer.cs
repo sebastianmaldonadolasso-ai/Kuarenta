@@ -95,7 +95,7 @@ namespace Malandro.Presentation
             flights.Clear();
         }
 
-        public void Spawn(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, float targetAngle,
+        public Flight Spawn(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, float targetAngle,
             Action onArrive, float lerp = -1f, float arriveEps = -1f, float startScale = 1f, float endScale = 1f)
         {
             Flight f = CreateFlight(sprite, canvasPos, angle, startScale);
@@ -107,6 +107,7 @@ namespace Malandro.Presentation
             f.ArriveEps = arriveEps < 0f ? CardMotionMath.ArriveTablePx : arriveEps;
             f.OnArrive = onArrive;
             flights.Add(f);
+            return f;
         }
 
         public Flight SpawnFollower(Sprite sprite, Vector2 canvasPos, float angle, Flight lead, Vector2 offset)
@@ -121,6 +122,19 @@ namespace Malandro.Presentation
             f.TargetAngle = 0f;
             flights.Add(f);
             return f;
+        }
+
+        public void AttachFollower(Flight follower, Flight lead, Vector2 offset)
+        {
+            if (follower == null) return;
+            follower.FollowLead = lead != null;
+            follower.Lead = lead;
+            follower.FollowOffset = offset;
+            follower.Lerp = CardMotionMath.MoveLerpPerFrame;
+            follower.ArriveEps = 18f;
+            follower.Target = lead != null ? lead.Pos + offset : follower.Pos;
+            follower.TargetAngle = 0f;
+            follower.Arrived = false;
         }
 
         public Flight SpawnLead(Sprite sprite, Vector2 canvasPos, float angle, Vector2 target, Action onArrive,

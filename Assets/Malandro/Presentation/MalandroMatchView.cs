@@ -150,6 +150,9 @@ namespace Malandro.Presentation
         private bool lastPlayHadLimpiaFx;
         private Vector2 pendingKnockdownImpactPos;
         private Vector2 caidaVfxOffsetCanvas;
+        private Vector2 superCaidaVfxOffsetCanvas;
+        private readonly Dictionary<Guid, CardFlightLayer.Flight> stagedCaptureTableFlights =
+            new Dictionary<Guid, CardFlightLayer.Flight>();
         private float caidaImpactSfxNorm = MatchFxMath.DefaultCaidaImpactSfxNorm;
         private bool pendingKnockdownTableShake;
         private bool pendingKnockdownTableShakeSuper;
@@ -348,6 +351,7 @@ namespace Malandro.Presentation
             ThrowFallbackRivalB = layout.ThrowFallbackRivalB;
             FxBeforeCaptureMotion = layout.FxBeforeCaptureMotion;
             caidaVfxOffsetCanvas = layout.CaidaVfxOffsetCanvas;
+            superCaidaVfxOffsetCanvas = layout.SuperCaidaVfxOffsetCanvas;
             caidaImpactSfxNorm = layout.CaidaImpactSfxNorm >= 0f
                 ? layout.CaidaImpactSfxNorm
                 : MatchFxMath.DefaultCaidaImpactSfxNorm;
@@ -1998,6 +2002,7 @@ namespace Malandro.Presentation
             pendingFx.Clear();
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
+            stagedCaptureTableFlights.Clear();
             tablePoses.Clear();
             tableArrivalCounter = 0;
             tableShakeTimer = 0f;
@@ -2202,6 +2207,7 @@ namespace Malandro.Presentation
                 {
                     pendingKnockdownImpactPos = ResolvePrimaryCaptureTargetCanvas(before, team, actor);
                     deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor, skipLeadTravel);
+                    StageCaptureTableFlights(before, team, actor);
                     PumpFxQueue();
                     return true;
                 }
@@ -2640,8 +2646,27 @@ namespace Malandro.Presentation
                 : leadPose.CanvasPos;
             Vector2 cartonDest = CartonCanvas(team);
 
+            List<CardFlightLayer.Flight> stopFlights = new List<CardFlightLayer.Flight>(stops.Count);
             for (int i = 0; i < stops.Count; i++)
+            {
                 hiddenFromTable.Add(stops[i].Id);
+                CardFlightLayer.Flight stopFlight;
+                if (!stagedCaptureTableFlights.TryGetValue(stops[i].Id, out stopFlight)
+                    || stopFlight == null || stopFlight.Rect == null)
+                {
+                    stopFlight = flightLayer.Spawn(
+                        stops[i].Sprite,
+                        stops[i].CanvasPos,
+                        stops[i].Angle,
+                        stops[i].CanvasPos,
+                        stops[i].Angle,
+                        null,
+                        CardMotionMath.MoveLerpPerFrame,
+                        CardMotionMath.ArriveTablePx);
+                }
+                stopFlights.Add(stopFlight);
+            }
+            stagedCaptureTableFlights.Clear();
             hiddenFromHand.Add(leadPose.Id);
 
             BeginMotion();
@@ -2732,10 +2757,14 @@ namespace Malandro.Presentation
                 int arrivedStop = stopIndex;
                 flightLayer.Retarget(lead, target, () =>
                 {
-                    Vector2 off = new Vector2(
-                        UnityEngine.Random.Range(-10f, 10f) * GmScale,
-                        UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                    pack.Add(flightLayer.SpawnFollower(stop.Sprite, stop.CanvasPos, stop.Angle, lead, off));
+                    Vector2 off = arrivedStop == 0
+                        ? Vector2.zero
+                        : new Vector2(
+                            UnityEngine.Random.Range(-10f, 10f) * GmScale,
+                            UnityEngine.Random.Range(-10f, 10f) * GmScale);
+                    CardFlightLayer.Flight gathered = stopFlights[arrivedStop];
+                    flightLayer.AttachFollower(gathered, lead, off);
+                    pack.Add(gathered);
                     if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(arrivedStop, stops.Count))
                         PlayCollectSfxAtStop();
                     afterStopPause(() => goToStop(stopIndex + 1));
@@ -2786,11 +2815,9 @@ namespace Malandro.Presentation
                 }
 
                 // Primera parada: la carta sobre la que “cayó”.
-                CardPose first = stops[0];
-                Vector2 off0 = new Vector2(
-                    UnityEngine.Random.Range(-10f, 10f) * GmScale,
-                    UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                pack.Add(flightLayer.SpawnFollower(first.Sprite, first.CanvasPos, first.Angle, lead, off0));
+                CardFlightLayer.Flight firstTableCard = stopFlights[0];
+                flightLayer.AttachFollower(firstTableCard, lead, Vector2.zero);
+                pack.Add(firstTableCard);
                 if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(0, stops.Count))
                     PlayCollectSfxAtStop();
 
@@ -2805,6 +2832,30 @@ namespace Malandro.Presentation
                 else
                     afterStopPause(() => goToStop(1));
             }, leadStartScale, 1f);
+        }
+
+        private void StageCaptureTableFlights(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
+        {
+            if (flightLayer == null || before == null) return;
+            CardPose leadPose;
+            List<CardPose> stops;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops);
+            if (leadPose == null) return;
+            for (int i = 0; i < stops.Count; i++)
+            {
+                CardPose stop = stops[i];
+                hiddenFromTable.Add(stop.Id);
+                if (stagedCaptureTableFlights.ContainsKey(stop.Id)) continue;
+                stagedCaptureTableFlights[stop.Id] = flightLayer.Spawn(
+                    stop.Sprite,
+                    stop.CanvasPos,
+                    stop.Angle,
+                    stop.CanvasPos,
+                    stop.Angle,
+                    null,
+                    CardMotionMath.MoveLerpPerFrame,
+                    CardMotionMath.ArriveTablePx);
+            }
         }
 
         /// <summary>Centro canvas de la primera carta de mesa a recoger (objetivo de la caída).</summary>
@@ -3092,16 +3143,18 @@ namespace Malandro.Presentation
                     // Solo mesa shake al impacto. Daño UI / HP visual al llegar al montón.
                     if (shake) TriggerTableShake(shakeSuper);
                 };
+                System.Action onFrame03 = StartDeferredCaptureMotionOnFrame03;
                 // Posición: carta objetivo (+ offset editable). SFX de caída en el impacto del VFX.
                 fx.PlayKnockdown(
                     presentation,
                     fromHold,
                     portrait,
                     pendingKnockdownImpactPos,
-                    caidaVfxOffsetCanvas,
+                    fromHold ? superCaidaVfxOffsetCanvas : caidaVfxOffsetCanvas,
                     caidaImpactSfxNorm,
                     onImpact,
-                    OnFxFinished);
+                    OnFxFinished,
+                    onFrame03);
             });
         }
 
@@ -3251,6 +3304,9 @@ namespace Malandro.Presentation
 
         private void OnFxFinished()
         {
+            // Una caída con captura puede iniciar su movimiento antes de que termine el VFX.
+            if (motionRunning) return;
+
             if (pendingFx.Count > 0)
             {
                 SetResolving(false, "fx-chain-next");
@@ -3269,6 +3325,14 @@ namespace Malandro.Presentation
             }
 
             BeginTurnPause();
+        }
+
+        private void StartDeferredCaptureMotionOnFrame03()
+        {
+            if (deferredCaptureMotion == null) return;
+            System.Action capture = deferredCaptureMotion;
+            deferredCaptureMotion = null;
+            capture();
         }
 
         private void CacheTableShakeBases()

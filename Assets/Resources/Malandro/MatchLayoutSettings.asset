@@ -72,7 +72,8 @@ MonoBehaviour:
   ThrowFallbackRivalA: {x: 860, y: 180}
   ThrowFallbackRivalB: {x: 860, y: -40}
   FxBannerDurationSec: 1.3333334
-  FxCaidaFrameFps: 30
+  FxCaidaFrameFps: 24
+  FxSuperCaidaFrameFps: 24
   FxLimpiaDurationSec: 1.5
   FxBannerTextScale: 2
   FxLimpiaTextScale: 1.5
@@ -85,7 +86,8 @@ MonoBehaviour:
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
   FxBeforeCaptureMotion: 1
-  CaidaVfxOffsetCanvas: {x: 0, y: 0}
+  CaidaVfxOffsetCanvas: {x: -80, y: -209}
+  SuperCaidaVfxOffsetCanvas: {x: -80, y: -209}
   CaidaImpactSfxNorm: 0.4
   TurnPauseSeconds: 0.8333333
   TurnPauseExtraKnockdownSec: 0.14
