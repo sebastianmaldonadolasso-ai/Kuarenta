@@ -38,7 +38,8 @@ namespace Malandro.Presentation
 
         public void BindLegacyPortrait(Image portrait)
         {
-            legacyPortrait = portrait;
+            if (portrait != null && portrait != MaskImage)
+                legacyPortrait = portrait;
         }
 
         private void OnEnable()
@@ -130,6 +131,21 @@ namespace Malandro.Presentation
             }
             if (ArtImage == null && ArtRect != null)
                 ArtImage = ArtRect.GetComponent<Image>();
+            EnsureLegacyPortraitBound();
+        }
+
+        /// <summary>
+        /// El Image del asiento (padre) es el portrait legacy serializado en MatchCanvas.
+        /// En Edit Mode BindLegacyPortrait no corre; hay que encontrarlo aquí para ocultarlo.
+        /// </summary>
+        private void EnsureLegacyPortraitBound()
+        {
+            if (legacyPortrait != null) return;
+            Transform parent = transform.parent;
+            if (parent == null) return;
+            Image seatImage = parent.GetComponent<Image>();
+            if (seatImage != null && seatImage != MaskImage)
+                legacyPortrait = seatImage;
         }
 
         private void ConfigureMaskGraphic()
@@ -196,12 +212,21 @@ namespace Malandro.Presentation
 
         private void SetMaskedVisible(bool visible)
         {
+            EnsureLegacyPortraitBound();
+
             GameObject rootGo = MaskRoot != null ? MaskRoot.gameObject : gameObject;
             if (rootGo != null && rootGo.activeSelf != visible)
                 rootGo.SetActive(visible);
 
             if (hideLegacyPortraitWhenActive && legacyPortrait != null)
+            {
+                // Play y Edit Mode: no pintar el sprite full-seat debajo del Art enmascarado.
                 legacyPortrait.enabled = !visible;
+                if (visible)
+                    legacyPortrait.color = new Color(1f, 1f, 1f, 0f);
+                else if (legacyPortrait.color.a < 0.01f)
+                    legacyPortrait.color = Color.white;
+            }
         }
 
 #if UNITY_EDITOR
