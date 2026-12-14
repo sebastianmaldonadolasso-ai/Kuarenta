@@ -2125,6 +2125,30 @@ namespace Malandro.Editor
                 "Assets/Resources/Malandro/CardArtLibrary.asset");
             if (catalog == null)
             {
+                // Asset en disco con m_Script: {fileID: 0} → Load tipado falla; rebindear sin borrar datos.
+                UnityEngine.Object raw = AssetDatabase.LoadMainAssetAtPath(DeckArtCatalogPath);
+                if (raw != null)
+                {
+                    DeckArtCatalog temp = ScriptableObject.CreateInstance<DeckArtCatalog>();
+                    MonoScript script = MonoScript.FromScriptableObject(temp);
+                    UnityEngine.Object.DestroyImmediate(temp);
+                    if (script != null)
+                    {
+                        var so = new SerializedObject(raw);
+                        SerializedProperty scriptProp = so.FindProperty("m_Script");
+                        if (scriptProp != null)
+                        {
+                            scriptProp.objectReferenceValue = script;
+                            so.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(raw);
+                            AssetDatabase.SaveAssets();
+                            catalog = AssetDatabase.LoadAssetAtPath<DeckArtCatalog>(DeckArtCatalogPath);
+                        }
+                    }
+                }
+            }
+            if (catalog == null)
+            {
                 catalog = ScriptableObject.CreateInstance<DeckArtCatalog>();
                 AssetDatabase.CreateAsset(catalog, DeckArtCatalogPath);
             }
