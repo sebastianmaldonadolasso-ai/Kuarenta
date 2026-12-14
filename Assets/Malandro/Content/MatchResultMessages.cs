@@ -12,15 +12,15 @@ namespace Malandro.Content
     [CreateAssetMenu(menuName = "Malandro/Match Result Messages (fallback)", fileName = "MatchResultMessages")]
     public sealed class MatchResultMessages : ScriptableObject
     {
-        [Header("Fallback Victoria (solo si el personaje no tiene pool)")]
-        [Tooltip("Usado si CharacterDefinition.VictoryMessages (y VictoryLine) están vacíos.")]
+        [Header("Fallback mínimo (solo si el personaje no tiene pool)")]
+        [Tooltip("Usado si CharacterDefinition.VictoryMessages está vacío.")]
         [TextArea(1, 4)]
         public string[] VictoryMessages =
         {
             MatchResultMessageMath.FallbackVictory
         };
 
-        [Tooltip("Usado si CharacterDefinition.DefeatMessages (y DefeatLine) están vacíos.")]
+        [Tooltip("Usado si CharacterDefinition.DefeatMessages está vacío.")]
         [TextArea(1, 4)]
         public string[] DefeatMessages =
         {

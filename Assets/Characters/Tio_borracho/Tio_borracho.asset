@@ -42,11 +42,11 @@ MonoBehaviour:
   OptionalPrefabs: []
   CodexHistory: 
   CodexUniqueEnding: 
+  VictoryMessages:
+  - "Estás muy joven como para ganarnos..."
+  DefeatMessages:
+  - "Vaya, hace mucho que no perdía de esta manera."
   VictoryLine: 
   DefeatLine: 
-  VictoryMessages:
-  - "¡Victoria! Los rivales se quedaron sin vida."
-  DefeatMessages:
-  - "Derrota. Tu equipo se quedó sin vida."
   ExtraAttributeKeys: []
   ExtraAttributeValues: []

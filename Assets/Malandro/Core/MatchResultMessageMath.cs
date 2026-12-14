@@ -18,15 +18,36 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Pool usable de un personaje: array si tiene entradas; si no, la línea legacy suelta.
+        /// Migra un VictoryLine/DefeatLine suelto a la primera entrada del pool (si no está ya).
+        /// Devuelve el pool resultante y <paramref name="clearedLegacy"/> vacío tras migrar.
         /// </summary>
-        public static string[] ResolveCharacterPool(string[] messages, string legacyLine)
+        public static string[] MigrateLegacyLineIntoPool(
+            string[] pool,
+            string legacyLine,
+            out string clearedLegacy)
         {
-            if (HasUsableEntry(messages))
-                return messages;
-            if (!string.IsNullOrWhiteSpace(legacyLine))
-                return new[] { legacyLine.Trim() };
-            return System.Array.Empty<string>();
+            if (string.IsNullOrWhiteSpace(legacyLine))
+            {
+                clearedLegacy = string.Empty;
+                return pool ?? Array.Empty<string>();
+            }
+
+            string trimmed = legacyLine.Trim();
+            clearedLegacy = string.Empty;
+
+            if (pool == null || pool.Length == 0)
+                return new[] { trimmed };
+
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (string.Equals(pool[i] != null ? pool[i].Trim() : null, trimmed, StringComparison.Ordinal))
+                    return pool;
+            }
+
+            var next = new string[pool.Length + 1];
+            next[0] = trimmed;
+            Array.Copy(pool, 0, next, 1, pool.Length);
+            return next;
         }
 
         public static bool HasUsableEntry(IList<string> pool)

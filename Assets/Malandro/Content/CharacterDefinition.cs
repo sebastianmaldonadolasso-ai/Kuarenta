@@ -1,3 +1,4 @@
+using System;
 using Malandro.Core;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace Malandro.Content
     /// Arte: MasterArt + overrides por situación + encuadres por máscara.
     /// </summary>
     [CreateAssetMenu(menuName = "Malandro/Character Definition", fileName = "Character")]
-    public sealed class CharacterDefinition : ScriptableObject
+    public sealed class CharacterDefinition : ScriptableObject, ISerializationCallbackReceiver
     {
         [Header("Identidad")]
         [Tooltip("ID único (por defecto = nombre del asset).")]
@@ -52,18 +53,18 @@ namespace Malandro.Content
         [Header("Códex (vacío por ahora)")]
         [TextArea(3, 12)] public string CodexHistory;
         [TextArea(2, 8)] public string CodexUniqueEnding;
-        [Tooltip("Legacy: si Victory Messages está vacío y hay texto aquí, se usa como único mensaje.")]
-        [TextArea(1, 4)] public string VictoryLine;
-        [Tooltip("Legacy: si Defeat Messages está vacío y hay texto aquí, se usa como único mensaje.")]
-        [TextArea(1, 4)] public string DefeatLine;
 
         [Header("Mensajes fin de partida (este personaje)")]
-        [Tooltip("Victoria: uno al azar cuando gana el jugador local y este personaje está en Seat Player. Lista vacía → fallback global.")]
+        [Tooltip("Victoria: uno al azar cuando gana el jugador local (Seat Player). Lista vacía → fallback global.")]
         [TextArea(1, 4)]
         public string[] VictoryMessages;
-        [Tooltip("Derrota: uno al azar cuando pierde el jugador local y este personaje está en Seat Player. Lista vacía → fallback global.")]
+        [Tooltip("Derrota: uno al azar cuando pierde el jugador local (Seat Player). Lista vacía → fallback global.")]
         [TextArea(1, 4)]
         public string[] DefeatMessages;
+
+        // Campos legacy: siguen serializados para migrar VictoryLine/DefeatLine → primera entrada del pool.
+        [SerializeField, HideInInspector] private string VictoryLine;
+        [SerializeField, HideInInspector] private string DefeatLine;
 
         [Header("Extensible")]
         [Tooltip("Espacio libre para atributos futuros (sin esquema fijo).")]
@@ -89,16 +90,28 @@ namespace Malandro.Content
             return CharacterArtResolve.ResolveSprite(this, situation, holdActive, portraitIndex);
         }
 
-        /// <summary>Pool de victoria de esta ficha (array o VictoryLine legacy).</summary>
         public string[] ResolvedVictoryMessages()
         {
-            return MatchResultMessageMath.ResolveCharacterPool(VictoryMessages, VictoryLine);
+            return VictoryMessages != null ? VictoryMessages : Array.Empty<string>();
         }
 
-        /// <summary>Pool de derrota de esta ficha (array o DefeatLine legacy).</summary>
         public string[] ResolvedDefeatMessages()
         {
-            return MatchResultMessageMath.ResolveCharacterPool(DefeatMessages, DefeatLine);
+            return DefeatMessages != null ? DefeatMessages : Array.Empty<string>();
+        }
+
+        public void OnBeforeSerialize()
+        {
+        }
+
+        public void OnAfterDeserialize()
+        {
+            MigrateLegacyMessageLines();
+        }
+
+        private void OnEnable()
+        {
+            MigrateLegacyMessageLines();
         }
 
         private void OnValidate()
@@ -106,6 +119,8 @@ namespace Malandro.Content
             if (string.IsNullOrWhiteSpace(Id))
                 Id = name;
             Id = ContentIdRules.NormalizeId(Id, name);
+
+            bool migrated = MigrateLegacyMessageLines();
 
             if (MaskFramings != null)
             {
@@ -117,6 +132,40 @@ namespace Malandro.Content
                     if (f.Zoom > CharacterArtMath.MaxZoom) f.Zoom = CharacterArtMath.MaxZoom;
                 }
             }
+
+#if UNITY_EDITOR
+            if (migrated)
+                UnityEditor.EditorUtility.SetDirty(this);
+#endif
+        }
+
+        /// <summary>
+        /// Mueve VictoryLine/DefeatLine (si tenían texto) a la primera entrada del pool y los vacía.
+        /// </summary>
+        private bool MigrateLegacyMessageLines()
+        {
+            bool changed = false;
+            string clearedVictory;
+            string[] nextVictory = MatchResultMessageMath.MigrateLegacyLineIntoPool(
+                VictoryMessages, VictoryLine, out clearedVictory);
+            if (!ReferenceEquals(nextVictory, VictoryMessages) || !string.Equals(VictoryLine, clearedVictory, StringComparison.Ordinal))
+            {
+                VictoryMessages = nextVictory;
+                VictoryLine = clearedVictory;
+                changed = true;
+            }
+
+            string clearedDefeat;
+            string[] nextDefeat = MatchResultMessageMath.MigrateLegacyLineIntoPool(
+                DefeatMessages, DefeatLine, out clearedDefeat);
+            if (!ReferenceEquals(nextDefeat, DefeatMessages) || !string.Equals(DefeatLine, clearedDefeat, StringComparison.Ordinal))
+            {
+                DefeatMessages = nextDefeat;
+                DefeatLine = clearedDefeat;
+                changed = true;
+            }
+
+            return changed;
         }
     }
 }

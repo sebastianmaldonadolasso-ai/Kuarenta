@@ -25,6 +25,8 @@ MonoBehaviour:
   OptionalPrefabs: []
   CodexHistory: 
   CodexUniqueEnding: 
+  VictoryMessages: []
+  DefeatMessages: []
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

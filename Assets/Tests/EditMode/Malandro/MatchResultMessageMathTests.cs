@@ -148,21 +148,53 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void ResolveCharacterPool_PrefersArrayOverLegacyLine()
+        public void MigrateLegacyLineIntoPool_EmptyPool_BecomesSingleEntry()
         {
-            string[] pool = MatchResultMessageMath.ResolveCharacterPool(
-                new[] { "A", "B" },
-                "legacy");
-            Assert.That(pool, Is.EqualTo(new[] { "A", "B" }));
+            string cleared;
+            string[] pool = MatchResultMessageMath.MigrateLegacyLineIntoPool(
+                new string[0],
+                "  hola  ",
+                out cleared);
+            Assert.That(pool, Is.EqualTo(new[] { "hola" }));
+            Assert.That(cleared, Is.EqualTo(string.Empty));
         }
 
         [Test]
-        public void ResolveCharacterPool_FallsBackToLegacyLine()
+        public void MigrateLegacyLineIntoPool_PrependsWhenMissing()
         {
-            string[] pool = MatchResultMessageMath.ResolveCharacterPool(
-                new string[0],
-                "  legacy  ");
-            Assert.That(pool, Is.EqualTo(new[] { "legacy" }));
+            string cleared;
+            string[] pool = MatchResultMessageMath.MigrateLegacyLineIntoPool(
+                new[] { "ya habia" },
+                "nuevo",
+                out cleared);
+            Assert.That(pool, Is.EqualTo(new[] { "nuevo", "ya habia" }));
+            Assert.That(cleared, Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public void MigrateLegacyLineIntoPool_DoesNotDuplicate()
+        {
+            string cleared;
+            string[] original = { "mismo" };
+            string[] pool = MatchResultMessageMath.MigrateLegacyLineIntoPool(
+                original,
+                "mismo",
+                out cleared);
+            Assert.That(pool, Is.SameAs(original));
+            Assert.That(cleared, Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public void MigrateLegacyLineIntoPool_BlankLegacy_LeavesPool()
+        {
+            string cleared;
+            string[] original = { "A" };
+            string[] pool = MatchResultMessageMath.MigrateLegacyLineIntoPool(
+                original,
+                "   ",
+                out cleared);
+            Assert.That(pool, Is.SameAs(original));
+            Assert.That(cleared, Is.EqualTo(string.Empty));
         }
 
         [Test]
