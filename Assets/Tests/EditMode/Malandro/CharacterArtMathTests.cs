@@ -170,5 +170,25 @@ namespace Malandro.Tests
             Assert.That(w, Is.EqualTo(100f).Within(0.001f));
             Assert.That(h, Is.EqualTo(200f).Within(0.001f));
         }
+
+        [Test]
+        public void Framing_PanZoomSameValuesForSceneAndPlay()
+        {
+            // CharacterPortraitMaskView aplica Offset→anchoredPosition y Zoom→localScale
+            // con los mismos campos ArtFraming que edita el Inspector.
+            ArtFraming f = ArtFraming.Default;
+            f = CharacterArtMath.WithPan(f, 40f, -12f);
+            f = CharacterArtMath.WithZoom(f, 0.25f);
+            Assert.That(f.OffsetX, Is.EqualTo(40f).Within(0.0001f));
+            Assert.That(f.OffsetY, Is.EqualTo(-12f).Within(0.0001f));
+            Assert.That(f.Zoom, Is.EqualTo(1.25f).Within(0.0001f));
+
+            float coverW, coverH;
+            CharacterArtMath.CoverSize(200f, 300f, 3845f, 3281f, out coverW, out coverH);
+            float scaledW = coverW * f.Zoom;
+            float scaledH = coverH * f.Zoom;
+            Assert.That(scaledW, Is.GreaterThan(coverW));
+            Assert.That(scaledH, Is.GreaterThan(coverH));
+        }
     }
 }

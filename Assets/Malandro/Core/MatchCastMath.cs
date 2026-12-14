@@ -51,5 +51,18 @@ namespace Malandro.Core
         {
             return hasCharacter && seat == overrideSeat;
         }
+
+        /// <summary>Nombre del objeto de asiento en MatchCanvas (p. ej. Seat RivalA).</summary>
+        public static string SeatObjectName(SeatId seat)
+        {
+            switch (seat)
+            {
+                case SeatId.Player: return "Seat Player";
+                case SeatId.Partner: return "Seat Partner";
+                case SeatId.RivalA: return "Seat RivalA";
+                case SeatId.RivalB: return "Seat RivalB";
+                default: return "Seat ?";
+            }
+        }
     }
 }

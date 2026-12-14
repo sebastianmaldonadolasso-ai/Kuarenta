@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using System.Text;
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Presentation;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,6 +11,7 @@ namespace Malandro.Editor
     /// <summary>
     /// Inspector: ficha completa + vista previa pan/zoom de MaskFramings.
     /// Arrastrar = pan; rueda = zoom. Se guarda en MaskFramings del personaje.
+    /// Al cambiar framing, refresca Portrait Mask en Scene/Prefab Stage en vivo.
     /// </summary>
     [CustomEditor(typeof(CharacterDefinition))]
     public sealed class CharacterDefinitionArtEditor : UnityEditor.Editor
@@ -19,24 +23,31 @@ namespace Malandro.Editor
 
         public override void OnInspectorGUI()
         {
+            CharacterDefinition character = (CharacterDefinition)target;
+
             serializedObject.Update();
+            EditorGUI.BeginChangeCheck();
             DrawDefaultInspector();
+            bool defaultChanged = EditorGUI.EndChangeCheck();
             serializedObject.ApplyModifiedProperties();
 
-            CharacterDefinition character = (CharacterDefinition)target;
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom)", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Arrastrá con el mouse para pan (offset). Rueda del mouse para zoom.\n"
-                + "La previa muestra el arte recortado por la máscara del framing seleccionado.\n"
-                + "Los valores se guardan en Mask Framings de esta ficha (no afectan a otros personajes).",
+                "Arrastrá = pan (offset). Rueda = zoom. Campos numéricos o Reset también aplican.\n"
+                + "Los valores viven en Mask Framings de ESTA ficha. Scene/Play leen los mismos Offset/Zoom.\n"
+                + "Al cambiar, se refrescan los Portrait Mask abiertos (no se ensucia el prefab con framing).",
                 MessageType.Info);
+
+            DrawSeatBindingHelp(character);
 
             if (character.MaskFramings == null || character.MaskFramings.Length == 0)
             {
                 EditorGUILayout.HelpBox(
                     "Agregá al menos un Mask Framing (Mask + Situation + Offset/Zoom).",
                     MessageType.Warning);
+                if (defaultChanged)
+                    PushFramingToScene(character);
                 return;
             }
 
@@ -50,12 +61,32 @@ namespace Malandro.Editor
                 labels[i] = i + ": " + sit + " / " + maskName;
             }
 
+            EditorGUI.BeginChangeCheck();
             framingIndex = EditorGUILayout.Popup("Framing", framingIndex, labels);
+            bool framingSelectionChanged = EditorGUI.EndChangeCheck();
+
             CharacterMaskFraming framing = character.MaskFramings[framingIndex];
             if (framing == null)
             {
                 EditorGUILayout.HelpBox("Entrada de framing nula.", MessageType.Warning);
                 return;
+            }
+
+            EditorGUILayout.LabelField(
+                "Máscara: " + (framing.Mask != null ? framing.Mask.name : "(ninguna)")
+                + "   |   Situación: " + framing.ResolvedKey,
+                EditorStyles.boldLabel);
+
+            EditorGUI.BeginChangeCheck();
+            Vector2 newOffset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara)", framing.Offset);
+            float newZoom = EditorGUILayout.Slider("Zoom", framing.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            bool numericChanged = EditorGUI.EndChangeCheck();
+            if (numericChanged)
+            {
+                Undo.RecordObject(character, "Edit framing fields");
+                framing.Offset = newOffset;
+                framing.Zoom = newZoom;
+                EditorUtility.SetDirty(character);
             }
 
             Sprite art = character.ResolveArt(framing.Situation, false, 0);
@@ -67,13 +98,12 @@ namespace Malandro.Editor
             previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.6f);
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
 
-            HandlePreviewInput(previewRect, character, framing);
-
+            bool inputChanged = HandlePreviewInput(previewRect, character, framing);
             DrawMaskedPreview(previewRect, art, framing);
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
-                string.Format("Offset ({0:0.#}, {1:0.#})  Zoom {2:0.##}",
+                string.Format("Offset ({0:0.#}, {1:0.#})  Zoom {2:0.##}  — mismos valores en Scene y Play",
                     framing.Offset.x, framing.Offset.y, framing.Zoom));
             if (GUILayout.Button("Reset", GUILayout.Width(64f)))
             {
@@ -81,18 +111,81 @@ namespace Malandro.Editor
                 framing.Offset = Vector2.zero;
                 framing.Zoom = 1f;
                 EditorUtility.SetDirty(character);
+                inputChanged = true;
             }
             EditorGUILayout.EndHorizontal();
 
             if (GUI.changed)
                 EditorUtility.SetDirty(character);
+
+            if (defaultChanged || numericChanged || inputChanged || framingSelectionChanged)
+                PushFramingToScene(character);
         }
 
-        private void HandlePreviewInput(Rect previewRect, CharacterDefinition character, CharacterMaskFraming framing)
+        private static void PushFramingToScene(CharacterDefinition character)
         {
+            CharacterPortraitMaskView.EditorRefreshViewsForCharacter(character);
+        }
+
+        private static void DrawSeatBindingHelp(CharacterDefinition character)
+        {
+            List<string> lines = BuildSeatBindingLines(character);
+            if (lines.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Aplica a: (ningún asiento visible). Este personaje no es Test Seat Character "
+                    + "ni PreviewCharacter de un Portrait Mask abierto en Scene/Prefab. "
+                    + "Asignalo en MatchLayoutSettings.Test Seat Character y/o Preview Character del asiento.",
+                    MessageType.Warning);
+                return;
+            }
+
+            var sb = new StringBuilder();
+            sb.AppendLine("Aplica a:");
+            for (int i = 0; i < lines.Count; i++)
+                sb.AppendLine("• " + lines[i]);
+            EditorGUILayout.HelpBox(sb.ToString().TrimEnd(), MessageType.None);
+        }
+
+        private static List<string> BuildSeatBindingLines(CharacterDefinition character)
+        {
+            var lines = new List<string>();
+            if (character == null) return lines;
+
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout != null && layout.TestSeatCharacter == character)
+            {
+                lines.Add(string.Format(
+                    "{0} / SeatId.{1} (Test Seat) — Play + Scene si el Portrait Mask tiene preview o cast",
+                    MatchCastMath.SeatObjectName(layout.TestSeat),
+                    layout.TestSeat));
+            }
+
+            CharacterPortraitMaskView[] views = Object.FindObjectsByType<CharacterPortraitMaskView>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < views.Length; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || !view.UsesCharacter(character)) continue;
+                string seatName = view.SeatObjectNameOrParent();
+                string how = view.PreviewCharacter == character ? "PreviewCharacter" : "cast/último Apply";
+                string line = seatName + " (" + how + ")";
+                if (!lines.Contains(line) && !lines.Exists(l => l.StartsWith(seatName)))
+                    lines.Add(line);
+                else if (!lines.Exists(l => l.Contains(seatName)))
+                    lines.Add(line);
+            }
+
+            // Dedup by seat name preference: keep Test Seat line + preview lines
+            return lines;
+        }
+
+        private bool HandlePreviewInput(Rect previewRect, CharacterDefinition character, CharacterMaskFraming framing)
+        {
+            bool changed = false;
             Event e = Event.current;
             if (!previewRect.Contains(e.mousePosition) && e.type != EventType.MouseDrag && e.type != EventType.MouseUp)
-                return;
+                return false;
 
             if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
             {
@@ -103,6 +196,7 @@ namespace Malandro.Editor
                 EditorUtility.SetDirty(character);
                 e.Use();
                 Repaint();
+                changed = true;
             }
 
             if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
@@ -117,13 +211,13 @@ namespace Malandro.Editor
                 Undo.RecordObject(character, "Pan framing");
                 Vector2 delta = e.mousePosition - lastMouse;
                 lastMouse = e.mousePosition;
-                // En UI, +Y es arriba; en GUI +Y es abajo → invertir Y.
                 ArtFraming af = framing.ToFraming();
                 af = CharacterArtMath.WithPan(af, delta.x, -delta.y);
                 framing.ApplyFraming(af);
                 EditorUtility.SetDirty(character);
                 e.Use();
                 Repaint();
+                changed = true;
             }
 
             if (e.type == EventType.MouseUp && e.button == 0)
@@ -131,6 +225,8 @@ namespace Malandro.Editor
                 dragging = false;
                 e.Use();
             }
+
+            return changed;
         }
 
         private static void DrawMaskedPreview(Rect previewRect, Sprite art, CharacterMaskFraming framing)
@@ -169,15 +265,17 @@ namespace Malandro.Editor
                 }
             }
 
+            // Misma convención que CharacterPortraitMaskView: offset en px del rect de máscara;
+            // aquí se escala la previa al box del Inspector (solo visual del drawer).
+            float scale = maskBox.width / Mathf.Max(1f, mask != null ? mask.ResolvedSize.x : 220f);
             Rect artRect = new Rect(
-                maskBox.center.x - maskBox.width * 0.5f * zoom * artAspect
-                    + framing.Offset.x * (maskBox.width / 220f),
-                maskBox.center.y - maskBox.height * 0.5f * zoom
-                    - framing.Offset.y * (maskBox.height / 220f),
+                maskBox.center.x - (maskBox.width * 0.5f * zoom * artAspect)
+                    + framing.Offset.x * scale,
+                maskBox.center.y - (maskBox.height * 0.5f * zoom)
+                    - framing.Offset.y * scale,
                 maskBox.width * zoom * artAspect,
                 maskBox.height * zoom);
 
-            // Clip to mask box (approx).
             GUI.BeginClip(maskBox);
             Rect localArt = new Rect(
                 artRect.x - maskBox.x,

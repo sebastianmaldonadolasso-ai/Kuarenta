@@ -71,6 +71,54 @@ namespace Malandro.Presentation
             Apply(PreviewCharacter, false, CharacterArtSituation.Portrait, 0);
         }
 
+        /// <summary>
+        /// Reaplica framing/arte desde la ficha en todas las vistas abiertas (Scene / Prefab Stage).
+        /// No escribe datos en el prefab: solo reaplica Offset/Zoom leídos de la CharacterDefinition.
+        /// </summary>
+        public static void EditorRefreshViewsForCharacter(CharacterDefinition character)
+        {
+            if (character == null) return;
+
+            CharacterPortraitMaskView[] views = Object.FindObjectsByType<CharacterPortraitMaskView>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < views.Length; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null) continue;
+
+                bool matchesPreview = view.PreviewCharacter == character;
+                bool matchesApplied = view.lastApplied == character;
+                if (!matchesPreview && !matchesApplied) continue;
+
+                CharacterDefinition applyChar = matchesApplied && view.lastApplied != null
+                    ? view.lastApplied
+                    : view.PreviewCharacter;
+                if (applyChar == null) applyChar = character;
+                view.Apply(applyChar, view.lastHold, CharacterArtSituation.Portrait, 0);
+#if UNITY_EDITOR
+                UnityEditor.EditorUtility.SetDirty(view);
+#endif
+            }
+
+#if UNITY_EDITOR
+            UnityEditor.SceneView.RepaintAll();
+#endif
+        }
+
+        public bool UsesCharacter(CharacterDefinition character)
+        {
+            return character != null
+                && (PreviewCharacter == character || lastApplied == character);
+        }
+
+        public string SeatObjectNameOrParent()
+        {
+            Transform p = transform.parent;
+            if (p != null && p.name.StartsWith("Seat "))
+                return p.name;
+            return gameObject.name;
+        }
+
         public void Apply(
             CharacterDefinition character,
             bool holdActive,

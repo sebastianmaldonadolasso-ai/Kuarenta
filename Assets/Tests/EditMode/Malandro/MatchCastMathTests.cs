@@ -44,5 +44,13 @@ namespace Malandro.Tests
             Assert.That(MatchCastMath.UseTestSeatOverride(SeatId.RivalA, SeatId.RivalA, false), Is.False);
             Assert.That(MatchCastMath.UseTestSeatOverride(SeatId.RivalB, SeatId.RivalB, true), Is.True);
         }
+
+        [Test]
+        public void SeatObjectName_MatchesMatchCanvasNodes()
+        {
+            Assert.That(MatchCastMath.SeatObjectName(SeatId.RivalA), Is.EqualTo("Seat RivalA"));
+            Assert.That(MatchCastMath.SeatObjectName(SeatId.RivalB), Is.EqualTo("Seat RivalB"));
+            Assert.That(MatchCastMath.SeatObjectName(SeatId.Partner), Is.EqualTo("Seat Partner"));
+        }
     }
 }
