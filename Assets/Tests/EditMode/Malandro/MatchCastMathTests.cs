@@ -37,12 +37,12 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void TestPartnerOverride_OnlyAppliesToPartnerSeat()
+        public void TestSeatOverride_OnlyAppliesToSelectedSeat()
         {
-            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.Partner, true), Is.True);
-            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.Partner, false), Is.False);
-            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.Player, true), Is.False);
-            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.RivalA, true), Is.False);
+            Assert.That(MatchCastMath.UseTestSeatOverride(SeatId.RivalA, SeatId.RivalA, true), Is.True);
+            Assert.That(MatchCastMath.UseTestSeatOverride(SeatId.Partner, SeatId.RivalA, true), Is.False);
+            Assert.That(MatchCastMath.UseTestSeatOverride(SeatId.RivalA, SeatId.RivalA, false), Is.False);
+            Assert.That(MatchCastMath.UseTestSeatOverride(SeatId.RivalB, SeatId.RivalB, true), Is.True);
         }
     }
 }

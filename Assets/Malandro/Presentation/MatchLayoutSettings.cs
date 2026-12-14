@@ -207,8 +207,10 @@ namespace Malandro.Presentation
         public TeamDefinition RivalTeam;
 
         [Header("Prueba de arte (no modifica equipos)")]
-        [Tooltip("Si está asignado, el asiento Partner usa esta ficha en Play (arte/hold) en vez del SeatB del equipo. Vacío = comportamiento normal. Apagar: dejar None.")]
-        public CharacterDefinition TestPartnerOverride;
+        [Tooltip("Asiento HUD de prueba. RivalA = retrato arriba-derecha; RivalB = abajo-derecha; Partner = grande izquierda. Ignorado si TestSeatCharacter está vacío.")]
+        public SeatId TestSeat = SeatId.RivalA;
+        [Tooltip("Ficha forzada en TestSeat (arte/hold). Vacío/None = comportamiento normal del equipo. No edita TeamDefinition.")]
+        public CharacterDefinition TestSeatCharacter;
 
         [Header("Poder de cartón (barra bajo montón)")]
         [Tooltip("Cartas para 100% de barra / tope de acumulación.")]

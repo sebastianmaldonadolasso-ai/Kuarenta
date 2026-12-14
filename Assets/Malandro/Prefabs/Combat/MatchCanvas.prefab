@@ -7583,7 +7583,7 @@ MonoBehaviour:
   ArtRect: {fileID: 9101001001001001122}
   ArtImage: {fileID: 9101001001001001124}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  PreviewCharacter: {fileID: 0}
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
 --- !u!1 &9101001001001001121
@@ -7770,7 +7770,7 @@ MonoBehaviour:
   ArtRect: {fileID: 9101001001001002122}
   ArtImage: {fileID: 9101001001001002124}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 0}
+  PreviewCharacter: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
 --- !u!1 &9101001001001002121

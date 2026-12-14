@@ -516,10 +516,11 @@ namespace Malandro.Editor
 
                 CharacterDefinition tioPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
                     "Assets/Characters/Tio_borracho/Tio_borracho.asset");
+                // Preview de prueba en RivalA (retrato arriba-derecha). Partner sin preview.
                 refs.PartnerPortraitMask = EnsureOnePortraitMask(
-                    refs.PartnerPortrait, "Portrait Mask", defaultMask, tioPreview);
+                    refs.PartnerPortrait, "Portrait Mask", defaultMask, null);
                 refs.RivalAPortraitMask = EnsureOnePortraitMask(
-                    refs.RivalAPortrait, "Portrait Mask", defaultMask, null);
+                    refs.RivalAPortrait, "Portrait Mask", defaultMask, tioPreview);
                 refs.RivalBPortraitMask = EnsureOnePortraitMask(
                     refs.RivalBPortrait, "Portrait Mask", defaultMask, null);
                 EditorUtility.SetDirty(refs);

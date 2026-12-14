@@ -12,10 +12,11 @@ namespace Malandro.Content
             TeamDefinition playerTeam,
             TeamDefinition rivalTeam,
             SeatId seat,
-            CharacterDefinition testPartnerOverride = null)
+            SeatId testSeat = SeatId.RivalA,
+            CharacterDefinition testSeatCharacter = null)
         {
-            if (MatchCastMath.UseTestPartnerOverride(seat, testPartnerOverride != null))
-                return testPartnerOverride;
+            if (MatchCastMath.UseTestSeatOverride(seat, testSeat, testSeatCharacter != null))
+                return testSeatCharacter;
 
             TeamId side = MatchCastMath.SideForSeat(seat);
             TeamSlot slot = MatchCastMath.SlotForSeat(seat);
@@ -28,13 +29,14 @@ namespace Malandro.Content
             MatchSimulation simulation,
             TeamDefinition playerTeam,
             TeamDefinition rivalTeam,
-            CharacterDefinition testPartnerOverride = null)
+            SeatId testSeat = SeatId.RivalA,
+            CharacterDefinition testSeatCharacter = null)
         {
             if (simulation == null) return;
-            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.Player, testPartnerOverride);
-            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.Partner, testPartnerOverride);
-            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.RivalA, testPartnerOverride);
-            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.RivalB, testPartnerOverride);
+            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.Player, testSeat, testSeatCharacter);
+            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.Partner, testSeat, testSeatCharacter);
+            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.RivalA, testSeat, testSeatCharacter);
+            ApplySeat(simulation, playerTeam, rivalTeam, SeatId.RivalB, testSeat, testSeatCharacter);
         }
 
         private static void ApplySeat(
@@ -42,10 +44,11 @@ namespace Malandro.Content
             TeamDefinition playerTeam,
             TeamDefinition rivalTeam,
             SeatId seat,
-            CharacterDefinition testPartnerOverride)
+            SeatId testSeat,
+            CharacterDefinition testSeatCharacter)
         {
             CharacterDefinition character = CharacterForSeat(
-                playerTeam, rivalTeam, seat, testPartnerOverride);
+                playerTeam, rivalTeam, seat, testSeat, testSeatCharacter);
             if (character == null)
             {
                 // Sin ficha: conservar SuperCaída default del StartNewMatch.

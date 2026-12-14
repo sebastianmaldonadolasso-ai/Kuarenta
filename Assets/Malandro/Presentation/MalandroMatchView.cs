@@ -1383,19 +1383,30 @@ namespace Malandro.Presentation
         private void ApplyConfiguredCast()
         {
             if (simulation == null) return;
+            SeatId testSeat;
+            CharacterDefinition testCharacter;
+            ReadTestSeatOverride(out testSeat, out testCharacter);
             MatchCastResolver.ApplyToSimulation(
-                simulation, playerTeam, rivalTeam, TestPartnerOverrideOrNull());
+                simulation, playerTeam, rivalTeam, testSeat, testCharacter);
         }
 
-        private CharacterDefinition TestPartnerOverrideOrNull()
+        private void ReadTestSeatOverride(out SeatId testSeat, out CharacterDefinition testCharacter)
         {
-            return layout != null ? layout.TestPartnerOverride : null;
+            // Default alineado al retrato arriba-derecha (Seat RivalA).
+            testSeat = SeatId.RivalA;
+            testCharacter = null;
+            if (layout == null) return;
+            testSeat = layout.TestSeat;
+            testCharacter = layout.TestSeatCharacter;
         }
 
         private CharacterDefinition CharacterForSeat(SeatId seat)
         {
+            SeatId testSeat;
+            CharacterDefinition testCharacter;
+            ReadTestSeatOverride(out testSeat, out testCharacter);
             return MatchCastResolver.CharacterForSeat(
-                playerTeam, rivalTeam, seat, TestPartnerOverrideOrNull());
+                playerTeam, rivalTeam, seat, testSeat, testCharacter);
         }
 
         private void RefreshSeats()
