@@ -21,10 +21,53 @@ namespace Malandro.Presentation
 
         private void OnEnable()
         {
-            if (Application.isPlaying) return;
-            // Una sola vez al abrir: sprite + framing. Luego Rect tool libre (sin OnValidate Apply).
+            if (Application.isPlaying)
+            {
+                // Play: el FX Overlay padre ya bloquea raycasts; hijos no deben robar input.
+                if (Group != null)
+                {
+                    Group.blocksRaycasts = false;
+                    Group.interactable = false;
+                }
+
+                return;
+            }
+
+            // Prefab Mode / Edit: permitir seleccionar capas en Scene (Rect tool).
+            EnsureEditModePicking();
             if (PortraitMask != null)
                 PortraitMask.RefreshPreview();
+        }
+
+        /// <summary>
+        /// CanvasGroup.blocksRaycasts=false impide pick en Prefab Mode (Canvas Environment).
+        /// </summary>
+        public void EnsureEditModePicking()
+        {
+            if (Group == null)
+                Group = GetComponent<CanvasGroup>();
+            if (Group != null)
+            {
+                Group.blocksRaycasts = true;
+                Group.interactable = true;
+            }
+
+            EnableRaycast(Background);
+            EnableRaycast(Portrait);
+            EnableRaycast(Frame);
+            EnableRaycast(Label);
+            if (PortraitMask != null)
+            {
+                EnableRaycast(PortraitMask.MaskImage);
+                EnableRaycast(PortraitMask.ArtImage);
+            }
+        }
+
+        private static void EnableRaycast(Behaviour graphic)
+        {
+            if (graphic == null) return;
+            var g = graphic as Graphic;
+            if (g != null) g.raycastTarget = true;
         }
     }
 }

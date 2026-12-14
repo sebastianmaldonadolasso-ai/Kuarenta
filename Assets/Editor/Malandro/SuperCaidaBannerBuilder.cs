@@ -134,8 +134,9 @@ namespace Malandro.Editor
                 CanvasGroup group = rootGo.GetComponent<CanvasGroup>();
                 if (group == null) group = rootGo.AddComponent<CanvasGroup>();
                 group.alpha = 1f;
-                group.blocksRaycasts = false;
-                group.interactable = false;
+                // Prefab Mode necesita blocksRaycasts para pick en Scene; Play lo apaga OnEnable.
+                group.blocksRaycasts = true;
+                group.interactable = true;
 
                 SuperCaidaBannerView view = rootGo.GetComponent<SuperCaidaBannerView>();
                 if (view == null) view = rootGo.AddComponent<SuperCaidaBannerView>();
@@ -154,6 +155,7 @@ namespace Malandro.Editor
                 view.Frame = EnsureImage(rootRt, "Banner Frame", frameSprite, Color.white, false);
                 view.Label = EnsureLabel(rootRt);
                 view.PortraitMask = EnsurePortraitMask(view.Portrait, bannerMask, tio);
+                view.EnsureEditModePicking();
 
                 if (view.Background != null) view.Background.transform.SetSiblingIndex(0);
                 if (view.Portrait != null) view.Portrait.transform.SetSiblingIndex(1);
@@ -208,7 +210,7 @@ namespace Malandro.Editor
             img.sprite = sprite;
             img.color = color;
             img.preserveAspect = preserveAspect;
-            img.raycastTarget = false;
+            img.raycastTarget = true; // Prefab Mode Scene pick
             img.enabled = true;
             go.SetActive(true);
             return img;
@@ -246,7 +248,7 @@ namespace Malandro.Editor
             if (label.fontSize <= 0) label.fontSize = 72;
             label.alignment = TextAnchor.MiddleRight;
             label.color = Color.white;
-            label.raycastTarget = false;
+            label.raycastTarget = true; // Prefab Mode Scene pick
             label.enabled = true;
             go.SetActive(true);
             return label;
@@ -282,7 +284,7 @@ namespace Malandro.Editor
 
             Image maskImage = maskGo.GetComponent<Image>();
             if (maskImage == null) maskImage = maskGo.AddComponent<Image>();
-            maskImage.raycastTarget = false;
+            maskImage.raycastTarget = true;
             maskImage.color = Color.white;
             maskImage.preserveAspect = false;
             if (bannerMask != null && bannerMask.ResolvedMaskSprite != null)
@@ -324,7 +326,7 @@ namespace Malandro.Editor
 
             Image artImage = artGo.GetComponent<Image>();
             if (artImage == null) artImage = artGo.AddComponent<Image>();
-            artImage.raycastTarget = false;
+            artImage.raycastTarget = true;
             artImage.preserveAspect = true;
             artImage.maskable = true;
 

@@ -2,6 +2,7 @@ using Malandro.Content;
 using Malandro.Core;
 using Malandro.Presentation;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Malandro.Editor
@@ -15,10 +16,22 @@ namespace Malandro.Editor
     {
         static BannerMaskRectToolGuard()
         {
-            SceneView.duringSceneGui -= OnSceneGui;
-            SceneView.duringSceneGui += OnSceneGui;
+            // Solo selectionChanged: no SceneView.duringSceneGui (no interceptar pick/drag).
             Selection.selectionChanged -= OnSelectionChanged;
             Selection.selectionChanged += OnSelectionChanged;
+            PrefabStage.prefabStageOpened -= OnPrefabStageOpened;
+            PrefabStage.prefabStageOpened += OnPrefabStageOpened;
+        }
+
+        private static void OnPrefabStageOpened(PrefabStage stage)
+        {
+            if (stage == null || stage.prefabContentsRoot == null) return;
+            SuperCaidaBannerView banner =
+                stage.prefabContentsRoot.GetComponent<SuperCaidaBannerView>();
+            if (banner == null)
+                banner = stage.prefabContentsRoot.GetComponentInChildren<SuperCaidaBannerView>(true);
+            if (banner != null)
+                banner.EnsureEditModePicking();
         }
 
         private static void OnSelectionChanged()
@@ -28,16 +41,6 @@ namespace Malandro.Editor
             // Al seleccionar Mask/Art para editar, no reapliques framing encima.
             CharacterPortraitMaskView.SetSuspendFramingApply(true);
             EnsureMaskSpriteOnSelection();
-        }
-
-        private static void OnSceneGui(SceneView view)
-        {
-            if (Application.isPlaying) return;
-            Event e = Event.current;
-            if (e == null) return;
-            if (e.type != EventType.MouseDrag && e.type != EventType.MouseDown) return;
-            if (!SelectionOwnsBannerMaskOrArt()) return;
-            CharacterPortraitMaskView.SetSuspendFramingApply(true);
         }
 
         private static bool SelectionOwnsBannerMaskOrArt()

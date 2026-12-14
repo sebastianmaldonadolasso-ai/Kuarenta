@@ -40,6 +40,10 @@ namespace Malandro.Tests
             StringAssert.Contains("PreviewSituation: 3", yaml, "Banner Mask = SuperCaida");
             StringAssert.Contains("guid: 96eaf232889d46a4a02eaf38bda21aee", yaml, "PreviewCharacter = Tio");
             StringAssert.Contains("m_Alpha: 1", yaml, "CanvasGroup visible en Prefab Mode");
+            StringAssert.Contains("m_BlocksRaycasts: 1", yaml,
+                "CanvasGroup.blocksRaycasts debe ser 1 para pick en Prefab Mode");
+            Assert.That(yaml.Contains("m_RaycastTarget: 0"), Is.False,
+                "Capas del banner deben tener raycastTarget=1 para seleccionar en Scene");
         }
 
         [Test]
