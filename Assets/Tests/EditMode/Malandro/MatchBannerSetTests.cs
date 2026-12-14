@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Malandro.Core;
 using NUnit.Framework;
 
@@ -11,10 +12,25 @@ namespace Malandro.Tests
         [Test]
         public void SequenceFor_SuperCaidaIncludesBanner_CaidaDoesNot()
         {
-            Assert.That(MatchFxMath.SequenceFor(MatchFxKind.SuperCaida),
-                Does.Contain(MatchFxPhase.Banner));
-            Assert.That(MatchFxMath.SequenceFor(MatchFxKind.Caida),
-                Does.Not.Contain(MatchFxPhase.Banner));
+            // Does.Contain(string) no acepta MatchFxPhase (CS1503); usar índice / ContainsPhase.
+            IReadOnlyList<MatchFxPhase> super = MatchFxMath.SequenceFor(MatchFxKind.SuperCaida);
+            Assert.That(super.Count, Is.GreaterThanOrEqualTo(1));
+            Assert.That(super[0], Is.EqualTo(MatchFxPhase.Banner));
+            Assert.That(ContainsPhase(super, MatchFxPhase.Banner), Is.True);
+
+            IReadOnlyList<MatchFxPhase> caida = MatchFxMath.SequenceFor(MatchFxKind.Caida);
+            Assert.That(ContainsPhase(caida, MatchFxPhase.Banner), Is.False);
+            Assert.That(caida[0], Is.EqualTo(MatchFxPhase.ImpactVfx));
+        }
+
+        private static bool ContainsPhase(IReadOnlyList<MatchFxPhase> seq, MatchFxPhase phase)
+        {
+            if (seq == null) return false;
+            for (int i = 0; i < seq.Count; i++)
+            {
+                if (seq[i] == phase) return true;
+            }
+            return false;
         }
 
         [Test]
