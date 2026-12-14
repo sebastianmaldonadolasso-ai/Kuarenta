@@ -384,6 +384,37 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void MaskUv_Zoom58And73_SameWindowShapeScaled()
+        {
+            // Valores de Randi: offset fijo, zoom 5.8 vs 7.3 → span UV ∝ 1/zoom.
+            const float maskW = 768f;
+            const float maskH = 472.7f;
+            const float artW = 768f;
+            const float artH = 655.5f;
+            const float posX = -98f;
+            const float posY = -1621.333f;
+
+            float minXa, minYa, maxXa, maxYa;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, artW, artH, posX, posY, 5.8f, 5.8f,
+                out minXa, out minYa, out maxXa, out maxYa);
+            float spanUa = maxXa - minXa;
+            float spanVa = maxYa - minYa;
+
+            float minXb, minYb, maxXb, maxYb;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, artW, artH, posX, posY, 7.3f, 7.3f,
+                out minXb, out minYb, out maxXb, out maxYb);
+            float spanUb = maxXb - minXb;
+            float spanVb = maxYb - minYb;
+
+            Assert.That(spanUa / spanUb, Is.EqualTo(7.3f / 5.8f).Within(0.02f));
+            Assert.That(spanVa / spanVb, Is.EqualTo(7.3f / 5.8f).Within(0.02f));
+            // Captura RT debe clonar pos/size/scale vivos; estos spans son la ventana esperada.
+            Assert.That(spanUb, Is.EqualTo(maskW / (artW * 7.3f)).Within(0.002f));
+        }
+
+        [Test]
         public void MaskAspectDiffers_DetectsSeatVsDefinition()
         {
             // Scene ~145x110 vs definition 220x320

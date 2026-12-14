@@ -182,28 +182,20 @@ namespace Malandro.Editor
 
             bool inputChanged = HandlePreviewInput(previewRect, character, framing);
             CharacterPortraitMaskView previewView = FindMatchingMaskView(character, framing);
-            Sprite maskOverlay = framing.Mask != null ? framing.Mask.ResolvedMaskSprite : null;
-            // Captura / UV por GetWorldCorners (misma cadena que Scene); no fórmulas de pan GUI.
-            MaskFramingPreviewDrawer.Draw(
-                previewRect,
-                previewView,
-                art,
-                maskOverlay,
-                previewMaskSize,
-                layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy, layoutRot);
+            // Captura literal Mask+Art → RenderTexture (sin fórmulas UV).
+            MaskFramingPreviewDrawer.Draw(previewRect, previewView, art, previewMaskSize);
 
-            if (previewView != null
-                && previewView.MaskRoot != null
-                && previewView.ArtRect != null
-                && MaskFramingPreviewDrawer.TryGetMaskUvInArt(
-                    previewView.MaskRoot, previewView.ArtRect,
-                    out float wu0, out float wv0, out float wu1, out float wv1))
+            if (MaskFramingPreviewDrawer.LastCaptureOk)
             {
                 EditorGUILayout.LabelField(
-                    string.Format(
-                        "Scene UV ventana (world corners): u[{0:0.###},{1:0.###}] v[{2:0.###},{3:0.###}]",
-                        wu0, wu1, wv0, wv1),
+                    "Previa = captura RT del Mask+Art (idéntica a Scene por construcción)",
                     EditorStyles.miniLabel);
+            }
+            else if (!string.IsNullOrEmpty(MaskFramingPreviewDrawer.LastCaptureError))
+            {
+                EditorGUILayout.HelpBox(
+                    "Captura RT falló: " + MaskFramingPreviewDrawer.LastCaptureError,
+                    MessageType.Warning);
             }
 
             EditorGUILayout.BeginHorizontal();
