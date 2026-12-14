@@ -509,79 +509,11 @@ namespace Malandro.Editor
         private const string TioCharacterPath = "Assets/Characters/Tio_borracho/Tio_borracho.asset";
 
         /// <summary>
-        /// Super caída: wire caida_bg/frame, Banner Mask + Art, texto, F5 debug.
-        /// Desengancha banner_* viejos de la library. No toca portraits de asiento.
+        /// Super caída: prefab propio SuperCaidaBanner + instancia anidada en MatchCanvas.
         /// </summary>
         public static void EnsureSuperCaidaBannerEditable()
         {
-            ConfigureCaidaBannerSprites();
-            MaskDefinition bannerMask = EnsureSuperCaidaBannerMaskAsset();
-            MatchPresentationLibrary library = WireSuperCaidaBannerLibrary(bannerMask);
-            EnsureTioSuperCaidaFraming(bannerMask);
-
-            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
-            if (canvasPrefab == null)
-            {
-                Debug.LogError("Falta MatchCanvas.prefab.");
-                return;
-            }
-
-            CharacterDefinition tio = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(TioCharacterPath);
-            string path = AssetDatabase.GetAssetPath(canvasPrefab);
-            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
-                if (refs == null)
-                {
-                    Debug.LogError("MatchCanvas sin MatchUiRefs.");
-                    return;
-                }
-
-                if (refs.FxBannerBg != null)
-                {
-                    refs.FxBannerBg.sprite = library != null && library.SuperCaidaBanner != null
-                        ? library.SuperCaidaBanner.Background
-                        : AssetDatabase.LoadAssetAtPath<Sprite>(CaidaBgPath);
-                    refs.FxBannerBg.preserveAspect = false;
-                    refs.FxBannerBg.color = Color.white;
-                }
-
-                if (refs.FxBannerFrame != null)
-                {
-                    refs.FxBannerFrame.sprite = library != null && library.SuperCaidaBanner != null
-                        ? library.SuperCaidaBanner.Frame
-                        : AssetDatabase.LoadAssetAtPath<Sprite>(CaidaFramePath);
-                    refs.FxBannerFrame.preserveAspect = false;
-                    refs.FxBannerFrame.color = Color.white;
-                }
-
-                if (refs.FxBannerLabel != null)
-                {
-                    if (string.IsNullOrEmpty(refs.FxBannerLabel.text))
-                        refs.FxBannerLabel.text = MatchFxMath.TitleSuperCaida;
-                    // Fuente Bangers ya cableada; no pisar tamaño/color/rect.
-                }
-
-                if (refs.FxBannerPortrait != null)
-                {
-                    refs.FxBannerPortrait.sprite = null;
-                    refs.FxBannerPortrait.color = new Color(1f, 1f, 1f, 0f);
-                    refs.FxBannerPortraitMask = EnsureBannerPortraitMask(
-                        refs.FxBannerPortrait, bannerMask, tio);
-                }
-
-                refs.FxDebugMenu = EnsureFxDebugMenu(rootGo, refs, library, tio);
-                EditorUtility.SetDirty(refs);
-                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(rootGo);
-            }
-
-            AssetDatabase.SaveAssets();
-            Debug.Log("EnsureSuperCaidaBannerEditable: listo.");
+            SuperCaidaBannerBuilder.EnsureEditable();
         }
 
         private static void ConfigureCaidaBannerSprites()

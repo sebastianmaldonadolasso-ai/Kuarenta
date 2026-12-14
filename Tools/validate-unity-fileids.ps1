@@ -12,6 +12,7 @@ $root = Split-Path $PSScriptRoot -Parent
 if (-not $Paths -or $Paths.Count -eq 0) {
     $Paths = @(
         "Assets/Malandro/Prefabs/Combat/MatchCanvas.prefab",
+        "Assets/Malandro/Prefabs/Combat/SuperCaidaBanner.prefab",
         "Assets/Scenes/MalandroMatch.unity"
     )
 }
@@ -41,12 +42,20 @@ foreach ($rel in $Paths) {
         }
     }
     $missing = @()
-    foreach ($r in ([regex]::Matches($text, 'fileID:\s*(-?\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)) {
+    # Solo refs locales {fileID: N} sin guid (los de PrefabInstance anidado apuntan a otro asset).
+    foreach ($m in [regex]::Matches($text, '\{fileID:\s*(-?\d+)(?=[^}]*\})')) {
+        $lineStart = $text.LastIndexOf("`n", $m.Index) + 1
+        $lineEnd = $text.IndexOf("`n", $m.Index)
+        if ($lineEnd -lt 0) { $lineEnd = $text.Length }
+        $line = $text.Substring($lineStart, $lineEnd - $lineStart)
+        if ($line -match 'guid:') { continue }
+        $r = $m.Groups[1].Value
         if ($r -eq '0') { continue }
-        if ($r.StartsWith('8101') -or $r.StartsWith('9201') -or $r.StartsWith('9301') -or $r.StartsWith('7201') -or $r.StartsWith('9101')) {
+        if ($r.StartsWith('8101') -or $r.StartsWith('8102') -or $r.StartsWith('9201') -or $r.StartsWith('9301') -or $r.StartsWith('7201') -or $r.StartsWith('9101')) {
             if (-not $defined.Contains($r)) { $missing += $r }
         }
     }
+    $missing = $missing | Sort-Object -Unique
     Write-Host ("{0}: ids={1} overflow={2} missingSynthetic={3}" -f $rel, $ids.Count, $overflow.Count, $missing.Count)
     if ($overflow.Count -gt 0) {
         $failed = $true

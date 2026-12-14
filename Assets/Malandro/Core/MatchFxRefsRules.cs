@@ -4,12 +4,14 @@ namespace Malandro.Core
 {
     /// <summary>
     /// Contrato de referencias FX editables en MatchUiRefs / MatchCanvas.
+    /// Banner Super caída vive en SuperCaidaBanner.prefab (instancia anidada).
     /// </summary>
     public static class MatchFxRefsRules
     {
         public static readonly string[] RequiredFxRefNames =
         {
             "FxOverlayRoot",
+            "FxSuperCaidaBanner",
             "FxBannerBg",
             "FxBannerPortrait",
             "FxBannerFrame",
@@ -19,16 +21,24 @@ namespace Malandro.Core
             "FxLimpiaLabel"
         };
 
+        /// <summary>Nodos que deben existir en MatchCanvas (sin el banner, que es prefab propio).</summary>
         public static readonly string[] RequiredFxNodeNames =
         {
             "FX Overlay",
-            "Banner BG",
-            "Banner Portrait",
-            "Banner Frame",
-            "Banner Label",
             "VFX Caida",
             "Limpia Root",
             "Limpia Label"
+        };
+
+        /// <summary>Nodos del prefab SuperCaidaBanner.prefab.</summary>
+        public static readonly string[] RequiredBannerNodeNames =
+        {
+            "SuperCaidaBanner",
+            "Banner BG",
+            "Banner Portrait",
+            "Banner Mask",
+            "Banner Frame",
+            "Banner Label"
         };
 
         /// <summary>
@@ -58,7 +68,7 @@ namespace Malandro.Core
             if (missing == null || missing.Count == 0) return string.Empty;
             return "Faltan referencias FX obligatorias en MatchUiRefs/MatchCanvas: "
                    + string.Join(", ", missing)
-                   + ". Corre Malandro > Validate Match FX Refs / Build Editable Match Prefabs.";
+                   + ". Corre Malandro > Ensure Super Caida Banner Editable / Build Prefabs.";
         }
     }
 }

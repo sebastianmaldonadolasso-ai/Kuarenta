@@ -31,10 +31,6 @@ namespace Malandro.Core
             "Cursor",
             "Card flights",
             "FX Overlay",
-            "Banner BG",
-            "Banner Portrait",
-            "Banner Frame",
-            "Banner Label",
             "VFX Caida",
             "Limpia Root",
             "Damage Badge Us",
@@ -50,6 +46,19 @@ namespace Malandro.Core
             "Light",
             "Arrow",
             "Think"
+        };
+
+        /// <summary>
+        /// Nodos del banner Super caída (prefab propio SuperCaidaBanner.prefab).
+        /// </summary>
+        public static readonly string[] RequiredSuperCaidaBannerNodeNames =
+        {
+            "SuperCaidaBanner",
+            "Banner BG",
+            "Banner Portrait",
+            "Banner Mask",
+            "Banner Frame",
+            "Banner Label"
         };
 
         /// <summary>

@@ -1,10 +1,9 @@
 using UnityEditor;
-using UnityEngine;
 
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Menú único del banner Super caída (no duplicar MenuItem aquí ni en MatchPrefabBuilder).
+    /// Menú único del banner Super caída.
     /// </summary>
     public static class SuperCaidaBannerMenu
     {
@@ -13,14 +12,15 @@ namespace Malandro.Editor
         [MenuItem(MenuPathEnsure, false, 50)]
         public static void EnsureEditable()
         {
-            MatchPrefabBuilder.EnsureSuperCaidaBannerEditable();
+            SuperCaidaBannerBuilder.EnsureEditable();
             EditorUtility.DisplayDialog(
                 "Malandro — Super caída",
-                "Banner Super caída listo.\n\n"
+                "Banner en prefab propio.\n\n"
+                + "• Abrí: Assets/Malandro/Prefabs/Combat/SuperCaidaBanner.prefab\n"
                 + "• Capas: Banner BG / Banner Mask / Banner Label / Banner Frame\n"
-                + "• Play → F5 → botón «Super caída»\n"
-                + "• Framing: Tio_borracho → MaskFramings (SuperCaida)\n\n"
-                + "Menú: " + MenuPathEnsure,
+                + "• MatchCanvas referencia la instancia bajo FX Overlay\n"
+                + "• Play → F5 → «Super caída»\n"
+                + "• Framing: Tio_borracho → MaskFramings (SuperCaida)",
                 "OK");
         }
 

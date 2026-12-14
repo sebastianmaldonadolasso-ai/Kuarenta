@@ -71,11 +71,35 @@ namespace Malandro.Presentation
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            bannerBg = ResolveImage(ui != null ? ui.FxBannerBg : null, rect, "Banner BG");
-            bannerLabel = ResolveText(ui != null ? ui.FxBannerLabel : null, rect, "Banner Label");
-            bannerPortrait = ResolveImage(ui != null ? ui.FxBannerPortrait : null, rect, "Banner Portrait");
-            bannerPortraitMask = ResolveBannerMask(ui, bannerPortrait);
-            bannerFrame = ResolveImage(ui != null ? ui.FxBannerFrame : null, rect, "Banner Frame");
+            SuperCaidaBannerView banner = ResolveBannerView(ui, rect);
+            if (banner != null)
+            {
+                bannerBg = banner.Background != null ? banner.Background : ui != null ? ui.FxBannerBg : null;
+                bannerLabel = banner.Label != null ? banner.Label : ui != null ? ui.FxBannerLabel : null;
+                bannerPortrait = banner.Portrait != null ? banner.Portrait : ui != null ? ui.FxBannerPortrait : null;
+                bannerPortraitMask = banner.PortraitMask != null
+                    ? banner.PortraitMask
+                    : ResolveBannerMask(ui, bannerPortrait);
+                bannerFrame = banner.Frame != null ? banner.Frame : ui != null ? ui.FxBannerFrame : null;
+            }
+            else
+            {
+                bannerBg = ResolveImage(ui != null ? ui.FxBannerBg : null, rect, "Banner BG");
+                bannerLabel = ResolveText(ui != null ? ui.FxBannerLabel : null, rect, "Banner Label");
+                bannerPortrait = ResolveImage(ui != null ? ui.FxBannerPortrait : null, rect, "Banner Portrait");
+                bannerPortraitMask = ResolveBannerMask(ui, bannerPortrait);
+                bannerFrame = ResolveImage(ui != null ? ui.FxBannerFrame : null, rect, "Banner Frame");
+            }
+
+            if (bannerBg == null)
+                Debug.LogError("MatchFxOverlay: falta Banner BG (SuperCaidaBanner.prefab / MatchUiRefs).");
+            if (bannerLabel == null)
+                Debug.LogError("MatchFxOverlay: falta Banner Label (SuperCaidaBanner.prefab / MatchUiRefs).");
+            if (bannerPortrait == null)
+                Debug.LogError("MatchFxOverlay: falta Banner Portrait (SuperCaidaBanner.prefab / MatchUiRefs).");
+            if (bannerFrame == null)
+                Debug.LogError("MatchFxOverlay: falta Banner Frame (SuperCaidaBanner.prefab / MatchUiRefs).");
+
             vfxImage = ResolveImage(ui != null ? ui.FxCaidaImage : null, rect, "VFX Caida");
             if (vfxImage != null) vfxImage.preserveAspect = true;
             // Prefab inyectado dejó Graphic.enabled=0; sin esto SetActive no pinta nada.
@@ -96,7 +120,6 @@ namespace Malandro.Presentation
                 Debug.LogError("MatchFxOverlay: falta Limpia Root bajo FX Overlay.");
             else
             {
-                if (!limpiaRoot.gameObject.activeSelf) limpiaRoot.gameObject.SetActive(true);
                 limpiaLabel = ResolveText(ui != null ? ui.FxLimpiaLabel : null, limpiaRoot, "Limpia Label");
                 EnsureGraphicReady(limpiaLabel);
             }
@@ -348,6 +371,8 @@ namespace Malandro.Presentation
             float elapsed = 0f;
             float spawnTimer = 0f;
             Sprite[] frames = lib.VfxLimpia;
+            if (limpiaRoot != null && !limpiaRoot.gameObject.activeSelf)
+                limpiaRoot.gameObject.SetActive(true);
             EnsureLimpiaPool(12);
 
             if (limpiaLabel != null)
@@ -571,6 +596,17 @@ namespace Malandro.Presentation
                 }
                 bannerPortraitMask.gameObject.SetActive(false);
             }
+        }
+
+        private static SuperCaidaBannerView ResolveBannerView(MatchUiRefs ui, RectTransform fxRoot)
+        {
+            if (ui != null && ui.FxSuperCaidaBanner != null)
+                return ui.FxSuperCaidaBanner;
+            if (fxRoot == null) return null;
+            SuperCaidaBannerView nested = fxRoot.GetComponentInChildren<SuperCaidaBannerView>(true);
+            if (nested != null) return nested;
+            Transform t = fxRoot.Find("SuperCaidaBanner");
+            return t != null ? t.GetComponent<SuperCaidaBannerView>() : null;
         }
 
         private static CharacterPortraitMaskView ResolveBannerMask(MatchUiRefs ui, Image bannerPortrait)

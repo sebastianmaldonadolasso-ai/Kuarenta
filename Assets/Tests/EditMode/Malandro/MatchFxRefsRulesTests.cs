@@ -30,6 +30,7 @@ namespace Malandro.Tests
             Dictionary<string, bool> present = new Dictionary<string, bool>
             {
                 { "FxOverlayRoot", true },
+                { "FxSuperCaidaBanner", true },
                 { "FxBannerBg", true },
                 { "FxBannerPortrait", false },
                 { "FxBannerFrame", true },
@@ -53,6 +54,7 @@ namespace Malandro.Tests
                 StringAssert.Contains("m_Name: " + MatchFxRefsRules.RequiredFxNodeNames[i], yaml);
 
             StringAssert.Contains("FxOverlayRoot:", yaml);
+            StringAssert.Contains("FxSuperCaidaBanner:", yaml);
             StringAssert.Contains("FxCaidaImage:", yaml);
             StringAssert.Contains("FxLimpiaRoot:", yaml);
             StringAssert.Contains("FxBannerBg:", yaml);
@@ -65,10 +67,8 @@ namespace Malandro.Tests
             string yaml = File.ReadAllText(PrefabPath);
             string[] fxImageIds =
             {
-                "7201001001001004014", // Banner BG
                 "7201001001001004044", // VFX Caida
-                "7201001001001004064", // Limpia Label
-                "7201001001001004074"  // Banner Label
+                "7201001001001004064"  // Limpia Label
             };
             for (int i = 0; i < fxImageIds.Length; i++)
             {
@@ -79,6 +79,31 @@ namespace Malandro.Tests
                 Assert.That(enabledIdx, Is.GreaterThan(idx));
                 string line = yaml.Substring(enabledIdx, 14);
                 StringAssert.Contains("m_Enabled: 1", line, "FX graphic " + id + " must be enabled");
+            }
+        }
+
+        [Test]
+        public void SuperCaidaBannerPrefab_BannerGraphicsEnabledInYaml()
+        {
+            string bannerPath = Path.GetFullPath(Path.Combine(
+                Application.dataPath, "Malandro/Prefabs/Combat/SuperCaidaBanner.prefab"));
+            Assert.That(File.Exists(bannerPath), Is.True);
+            string yaml = File.ReadAllText(bannerPath);
+            string[] ids =
+            {
+                "81021001001001014", // Banner BG
+                "81021001001001034", // Banner Frame
+                "81021001001001074"  // Banner Label
+            };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                string id = ids[i];
+                int idx = yaml.IndexOf("--- !u!114 &" + id);
+                Assert.That(idx, Is.GreaterThanOrEqualTo(0), "missing " + id);
+                int enabledIdx = yaml.IndexOf("m_Enabled:", idx);
+                Assert.That(enabledIdx, Is.GreaterThan(idx));
+                string line = yaml.Substring(enabledIdx, 14);
+                StringAssert.Contains("m_Enabled: 1", line, "Banner graphic " + id + " must be enabled");
             }
         }
 

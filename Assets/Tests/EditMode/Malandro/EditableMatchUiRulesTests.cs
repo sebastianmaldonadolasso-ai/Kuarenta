@@ -33,7 +33,7 @@ namespace Malandro.Tests
                 "MatchCanvas", "Arena Floor", "Arena Table", "Score Us", "Score Them", "Pile Us", "Pile Them",
                 "Seat Partner", "Seat RivalA", "Seat RivalB",
                 "Playable 3x3", "Hand cards", "Hold Slot Marker", "Cursor", "Card flights", "FX Overlay",
-                "Banner BG", "Banner Portrait", "Banner Frame", "Banner Label", "VFX Caida", "Limpia Root",
+                "VFX Caida", "Limpia Root",
                 "Damage Badge Us", "Damage Badge Them", "Hit Callout Us", "Hit Callout Them", "Chromatic Overlay"
             };
             List<string> missing = EditableMatchUiRules.MissingRequired(present);
