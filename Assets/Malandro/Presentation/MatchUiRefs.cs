@@ -50,6 +50,11 @@ namespace Malandro.Presentation
         public Image RivalALight;
         public Image RivalBLight;
 
+        [Header("Portrait mask (arte maestro detrás del marco; editable)")]
+        public CharacterPortraitMaskView PartnerPortraitMask;
+        public CharacterPortraitMaskView RivalAPortraitMask;
+        public CharacterPortraitMaskView RivalBPortraitMask;
+
         [Header("Orígenes de lanzamiento (editables)")]
         [Tooltip("Jugador: por defecto cerca de la mano. CPU/compañero: cerca del panel.")]
         public RectTransform ThrowOriginPlayer;

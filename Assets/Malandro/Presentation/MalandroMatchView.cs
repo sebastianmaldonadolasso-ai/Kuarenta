@@ -234,6 +234,7 @@ namespace Malandro.Presentation
             public Image Arrow;
             public Image Light;
             public Image ThinkBubble;
+            public CharacterPortraitMaskView PortraitMask;
             public SeatId Seat;
             public RectTransform Root;
             public Vector2 RestAnchoredPos;
@@ -495,11 +496,14 @@ namespace Malandro.Presentation
             cursorImage = ui.CursorImage;
 
             seats[(int)SeatId.Partner] = BindSeatWidgets(
-                SeatId.Partner, ui.PartnerPortrait, ui.PartnerFrame, ui.PartnerArrow, ui.PartnerThinkBubble, ui.PartnerLight);
+                SeatId.Partner, ui.PartnerPortrait, ui.PartnerFrame, ui.PartnerArrow, ui.PartnerThinkBubble, ui.PartnerLight,
+                ui.PartnerPortraitMask);
             seats[(int)SeatId.RivalA] = BindSeatWidgets(
-                SeatId.RivalA, ui.RivalAPortrait, ui.RivalAFrame, ui.RivalAArrow, ui.RivalAThinkBubble, ui.RivalALight);
+                SeatId.RivalA, ui.RivalAPortrait, ui.RivalAFrame, ui.RivalAArrow, ui.RivalAThinkBubble, ui.RivalALight,
+                ui.RivalAPortraitMask);
             seats[(int)SeatId.RivalB] = BindSeatWidgets(
-                SeatId.RivalB, ui.RivalBPortrait, ui.RivalBFrame, ui.RivalBArrow, ui.RivalBThinkBubble, ui.RivalBLight);
+                SeatId.RivalB, ui.RivalBPortrait, ui.RivalBFrame, ui.RivalBArrow, ui.RivalBThinkBubble, ui.RivalBLight,
+                ui.RivalBPortraitMask);
 
             throwOriginPlayer = ui.ThrowOriginPlayer;
             throwOriginPartner = ui.ThrowOriginPartner;
@@ -611,7 +615,13 @@ namespace Malandro.Presentation
         /// Solo enlaza nodos ya presentes en el prefab/escena. No crea ni mueve transforms de reposo.
         /// </summary>
         private static SeatWidgets BindSeatWidgets(
-            SeatId seat, Image portrait, Image frame, Image arrow, Image think, Image light)
+            SeatId seat,
+            Image portrait,
+            Image frame,
+            Image arrow,
+            Image think,
+            Image light,
+            CharacterPortraitMaskView portraitMask = null)
         {
             RectTransform root = null;
             if (portrait != null)
@@ -620,12 +630,15 @@ namespace Malandro.Presentation
                 Transform p = portrait.transform.parent;
                 root = p != null ? p as RectTransform : portrait.rectTransform;
             }
+            if (portraitMask != null)
+                portraitMask.BindLegacyPortrait(portrait);
             return new SeatWidgets
             {
                 Seat = seat,
                 Portrait = portrait,
                 Frame = frame,
                 Arrow = arrow,
+                PortraitMask = portraitMask,
                 Root = root,
                 RestCached = false,
                 TurnActive = false,
@@ -1391,14 +1404,27 @@ namespace Malandro.Presentation
 
                 bool hold = seat.Hold.Card != null;
                 CharacterDefinition character = CharacterForSeat(seat.Id);
-                if (character != null && (character.Portrait != null || character.PortraitHold != null))
+                if (character != null && CharacterArtResolve.UsesMasterArtPipeline(character)
+                    && widget.PortraitMask != null)
                 {
-                    // Ficha de personaje tiene prioridad; no mueve transforms del prefab.
-                    Sprite portrait = hold && character.PortraitHold != null
-                        ? character.PortraitHold
-                        : character.Portrait;
+                    // Pipeline máscara + MasterArt / HoldArt (Tio_borracho y futuros).
+                    widget.PortraitMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
+                    if (widget.Frame != null && character.Frame != null)
+                        widget.Frame.sprite = character.Frame;
+                    if (widget.Light != null && character.FrameLight != null)
+                        widget.Light.sprite = character.FrameLight;
+                    if (widget.Arrow != null && character.FrameArrow != null)
+                        widget.Arrow.sprite = character.FrameArrow;
+                }
+                else if (character != null && (character.Portrait != null || character.PortraitHold != null
+                    || character.HoldArt != null || character.MasterArt != null))
+                {
+                    // Legacy / sin MaskRoot: sprite directo; HoldArt si hay hold.
+                    Sprite portrait = character.ResolveArt(CharacterArtSituation.Portrait, hold, 0);
                     if (portrait != null)
                         widget.Portrait.sprite = portrait;
+                    if (widget.PortraitMask != null)
+                        widget.PortraitMask.Apply(null, false);
                     if (widget.Frame != null && character.Frame != null)
                         widget.Frame.sprite = character.Frame;
                     if (widget.Light != null && character.FrameLight != null)
@@ -1411,10 +1437,12 @@ namespace Malandro.Presentation
                     CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
                     if (artSet != null)
                     {
-                        // Fallback legacy MatchPresentationLibrary.
+                        // Fallback MatchPresentationLibrary.
                         if (artSet.Panel != null || artSet.PanelHold != null)
                             widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
                     }
+                    if (widget.PortraitMask != null)
+                        widget.PortraitMask.Apply(null, false);
                 }
 
                 // GM: durante turn_delay el turno visual aún no avanza (siguienteTurno al llegar a 0).
@@ -1490,14 +1518,21 @@ namespace Malandro.Presentation
             for (int i = 0; i < seats.Length; i++)
             {
                 SeatWidgets widget = seats[i];
-                if (widget == null || widget.Portrait == null) continue;
+                if (widget == null) continue;
                 float next = SeatPortraitTintMath.StepMultiplier(
                     seatPortraitMul[i], seatPortraitTarget[i], PortraitTintSeconds, Time.deltaTime);
                 seatPortraitMul[i] = next;
                 float r, g, b;
                 SeatPortraitTintMath.ToRgb(next, out r, out g, out b);
-                Color c = widget.Portrait.color;
-                widget.Portrait.color = new Color(r, g, b, c.a);
+                Image target = null;
+                if (widget.PortraitMask != null && widget.PortraitMask.ArtImage != null
+                    && widget.PortraitMask.ArtImage.enabled)
+                    target = widget.PortraitMask.ArtImage;
+                else if (widget.Portrait != null)
+                    target = widget.Portrait;
+                if (target == null) continue;
+                Color c = target.color;
+                target.color = new Color(r, g, b, c.a);
             }
         }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Malandro.App;
+using Malandro.Content;
 using Malandro.Core;
 using Malandro.Presentation;
 using UnityEditor;
@@ -97,6 +98,30 @@ namespace Malandro.Editor
                 "Back/Light/Arrow/Think creados o cableados si faltaban.\n"
                 + "NO se resetean ni mueven posiciones existentes.",
                 "OK");
+        }
+
+        [MenuItem("Malandro/Ensure Portrait Mask Roots Editable")]
+        public static void EnsurePortraitMaskRootsEditableMenu()
+        {
+            EnsurePortraitMaskRootsEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Portrait Mask + Art creados bajo cada asiento si faltaban.\n"
+                + "Quedan detrás de Light y delante del Back.\n"
+                + "NO se mueven posiciones existentes de asientos/marco.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsurePortraitMaskRootsEditableBatch</summary>
+        public static void EnsurePortraitMaskRootsEditableBatch()
+        {
+            try
+            {
+                EnsurePortraitMaskRootsEditable();
+            }
+            finally
+            {
+                EditorApplication.Exit(0);
+            }
         }
 
         [MenuItem("Malandro/Ensure Card Piles Editable")]
@@ -460,6 +485,128 @@ namespace Malandro.Editor
             // No reinstanciar escena (MatchUiPersistenceRules.ResetLayoutMayReinstantiateScene = false).
             AssetDatabase.SaveAssets();
             Debug.Log("MatchPrefabBuilder: Reset layout to GM defaults (prefab only; scene preserved).");
+        }
+
+        /// <summary>
+        /// Solo editor: asegura Portrait Mask + Art bajo cada asiento.
+        /// Orden: Mask detrás de Light; no mueve Back/Light/asientos existentes.
+        /// </summary>
+        public static void EnsurePortraitMaskRootsEditable()
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                Debug.LogError("Falta MatchCanvas.prefab. Usa Build Editable Match Prefabs (crear inicial).");
+                return;
+            }
+
+            MaskDefinition defaultMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                "Assets/Malandro/Content/Masks/PortraitRoundedRect.asset");
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                if (refs == null)
+                {
+                    Debug.LogError("MatchCanvas sin MatchUiRefs.");
+                    return;
+                }
+
+                refs.PartnerPortraitMask = EnsureOnePortraitMask(refs.PartnerPortrait, "Portrait Mask", defaultMask);
+                refs.RivalAPortraitMask = EnsureOnePortraitMask(refs.RivalAPortrait, "Portrait Mask", defaultMask);
+                refs.RivalBPortraitMask = EnsureOnePortraitMask(refs.RivalBPortrait, "Portrait Mask", defaultMask);
+                EditorUtility.SetDirty(refs);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        private static CharacterPortraitMaskView EnsureOnePortraitMask(
+            Image portrait,
+            string maskName,
+            MaskDefinition defaultMask)
+        {
+            if (portrait == null) return null;
+            RectTransform seatRt = portrait.rectTransform;
+
+            Transform existing = seatRt.Find(maskName);
+            GameObject maskGo;
+            if (existing != null)
+                maskGo = existing.gameObject;
+            else
+            {
+                maskGo = new GameObject(maskName, typeof(RectTransform));
+                maskGo.transform.SetParent(seatRt, false);
+                // Primera hija: detrás de Light/Arrow/Think.
+                maskGo.transform.SetSiblingIndex(0);
+            }
+
+            RectTransform maskRt = maskGo.GetComponent<RectTransform>();
+            // Solo setear stretch si es nodo nuevo (anchored vacío típico).
+            if (existing == null)
+            {
+                maskRt.anchorMin = Vector2.zero;
+                maskRt.anchorMax = Vector2.one;
+                maskRt.pivot = new Vector2(0.5f, 0.5f);
+                maskRt.offsetMin = new Vector2(40f, 60f);
+                maskRt.offsetMax = new Vector2(-40f, -40f);
+            }
+
+            Image maskImage = maskGo.GetComponent<Image>();
+            if (maskImage == null) maskImage = maskGo.AddComponent<Image>();
+            maskImage.raycastTarget = false;
+            maskImage.color = Color.white;
+            maskImage.preserveAspect = false;
+            if (defaultMask != null && defaultMask.ResolvedMaskSprite != null)
+                maskImage.sprite = defaultMask.ResolvedMaskSprite;
+
+            Mask uiMask = maskGo.GetComponent<Mask>();
+            if (uiMask == null) uiMask = maskGo.AddComponent<Mask>();
+            uiMask.showMaskGraphic = false;
+
+            CharacterPortraitMaskView view = maskGo.GetComponent<CharacterPortraitMaskView>();
+            if (view == null) view = maskGo.AddComponent<CharacterPortraitMaskView>();
+            view.MaskRoot = maskRt;
+            view.MaskImage = maskImage;
+            view.UiMask = uiMask;
+            view.DefaultMask = defaultMask;
+            view.BindLegacyPortrait(portrait);
+
+            Transform artT = maskRt.Find("Art");
+            GameObject artGo;
+            if (artT != null)
+                artGo = artT.gameObject;
+            else
+            {
+                artGo = new GameObject("Art", typeof(RectTransform));
+                artGo.transform.SetParent(maskRt, false);
+            }
+
+            RectTransform artRt = artGo.GetComponent<RectTransform>();
+            if (artT == null)
+            {
+                artRt.anchorMin = artRt.anchorMax = new Vector2(0.5f, 0.5f);
+                artRt.pivot = new Vector2(0.5f, 0.5f);
+                artRt.anchoredPosition = Vector2.zero;
+                artRt.sizeDelta = new Vector2(480f, 480f);
+                artRt.localScale = Vector3.one;
+            }
+
+            Image artImage = artGo.GetComponent<Image>();
+            if (artImage == null) artImage = artGo.AddComponent<Image>();
+            artImage.raycastTarget = false;
+            artImage.preserveAspect = true;
+
+            view.ArtRect = artRt;
+            view.ArtImage = artImage;
+            return view;
         }
 
         /// <summary>

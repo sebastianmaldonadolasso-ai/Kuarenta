@@ -46,6 +46,7 @@ namespace Malandro.Core
 
         public static readonly string[] RequiredSeatChildNames =
         {
+            "Portrait Mask",
             "Light",
             "Arrow",
             "Think"
