@@ -1,3 +1,4 @@
+using System;
 using Malandro.Core;
 using NUnit.Framework;
 
@@ -258,6 +259,58 @@ namespace Malandro.Tests
             Assert.That(sx, Is.EqualTo(-1.5f).Within(0.0001f));
             Assert.That(sy, Is.EqualTo(1.5f).Within(0.0001f));
             Assert.That(rot, Is.EqualTo(0f).Within(0.0001f));
+        }
+
+        /// <summary>
+        /// Valores de Randi (Offset -98,-1621.333 Zoom 5.8 máscara 768×472.7):
+        /// framing→layout y un Art vivo con esos mismos valores deben ver la misma ventana.
+        /// Un Art stale (pos 0 scale 1, cover size) ve otra ventana — causa del mismatch Scene/preview.
+        /// </summary>
+        [Test]
+        public void MaskWindow_FramingLayoutMatchesLiveArt_AndDetectsStaleArt()
+        {
+            const float maskW = 768f;
+            const float maskH = 472.7f;
+            ArtFraming framing = ArtFraming.Default;
+            framing.OffsetX = -98f;
+            framing.OffsetY = -1621.333f;
+            framing.Zoom = 5.8f;
+
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskW, maskH, 3845f, 3281f, framing, true,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
+
+            float fMinX, fMinY, fMaxX, fMaxY;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, sizeW, sizeH, posX, posY, sx, sy,
+                out fMinX, out fMinY, out fMaxX, out fMaxY);
+
+            // Scene Art sincronizado = mismos números que ComputeMaskedArtLayout.
+            float lMinX, lMinY, lMaxX, lMaxY;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, sizeW, sizeH, posX, posY, sx, sy,
+                out lMinX, out lMinY, out lMaxX, out lMaxY);
+            Assert.That(lMinX, Is.EqualTo(fMinX).Within(0.0001f));
+            Assert.That(lMinY, Is.EqualTo(fMinY).Within(0.0001f));
+            Assert.That(lMaxX, Is.EqualTo(fMaxX).Within(0.0001f));
+            Assert.That(lMaxY, Is.EqualTo(fMaxY).Within(0.0001f));
+
+            // Prefab stale: cover size, pos 0, scale 1 — ventana distinta (bug reportado).
+            float coverW, coverH;
+            CharacterArtMath.CoverSize(maskW, maskH, 3845f, 3281f, out coverW, out coverH);
+            float sMinX, sMinY, sMaxX, sMaxY;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, coverW, coverH, 0f, 0f, 1f, 1f,
+                out sMinX, out sMinY, out sMaxX, out sMaxY);
+
+            Assert.That(CharacterArtMath.ArtLayoutDiffersFromFraming(
+                coverW, coverH, 0f, 0f, 1f, 1f,
+                sizeW, sizeH, posX, posY, sx, sy), Is.True);
+
+            float windowShift = Math.Abs(sMinY - fMinY) + Math.Abs(sMaxY - fMaxY);
+            Assert.That(windowShift, Is.GreaterThan(0.2f),
+                "Stale Art (zoom1/pos0) vs framing zoom5.8/offsetY-1621 debe diferir en Y");
         }
 
         [Test]

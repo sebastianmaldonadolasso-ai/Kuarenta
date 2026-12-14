@@ -314,6 +314,63 @@ namespace Malandro.Core
             rotationDegrees = framing.RotationDegrees;
         }
 
+        /// <summary>
+        /// Ventana de la máscara en coords normalizadas del Art (centro 0,0; +X der; +Y arriba).
+        /// Misma convención que RectTransform UI tras ApplyFramingToArt.
+        /// </summary>
+        public static void MaskWindowInArtLocal(
+            float maskWidth,
+            float maskHeight,
+            float artSizeW,
+            float artSizeH,
+            float artPosX,
+            float artPosY,
+            float artScaleX,
+            float artScaleY,
+            out float maskMinX,
+            out float maskMinY,
+            out float maskMaxX,
+            out float maskMaxY)
+        {
+            float visualW = artSizeW * (artScaleX < 0f ? -artScaleX : artScaleX);
+            float visualH = artSizeH * (artScaleY < 0f ? -artScaleY : artScaleY);
+            if (visualW < 0.01f) visualW = 0.01f;
+            if (visualH < 0.01f) visualH = 0.01f;
+
+            // Esquina de la máscara en espacio del Art (origen = centro del Art).
+            float halfMaskW = maskWidth * 0.5f;
+            float halfMaskH = maskHeight * 0.5f;
+            float left = -halfMaskW - artPosX;
+            float right = halfMaskW - artPosX;
+            float bottom = -halfMaskH - artPosY;
+            float top = halfMaskH - artPosY;
+
+            // Normalizar a [-0.5, 0.5] respecto al rect visual del Art.
+            maskMinX = left / visualW;
+            maskMaxX = right / visualW;
+            maskMinY = bottom / visualH;
+            maskMaxY = top / visualH;
+        }
+
+        /// <summary>
+        /// True si el layout vivo del Art (Scene) no coincide con el framing del Inspector.
+        /// </summary>
+        public static bool ArtLayoutDiffersFromFraming(
+            float sizeW, float sizeH, float posX, float posY, float scaleX, float scaleY,
+            float expectedSizeW, float expectedSizeH, float expectedPosX, float expectedPosY,
+            float expectedScaleX, float expectedScaleY,
+            float posTolerance = 0.5f,
+            float sizeTolerance = 0.5f,
+            float scaleTolerance = 0.01f)
+        {
+            return Math.Abs(sizeW - expectedSizeW) > sizeTolerance
+                || Math.Abs(sizeH - expectedSizeH) > sizeTolerance
+                || Math.Abs(posX - expectedPosX) > posTolerance
+                || Math.Abs(posY - expectedPosY) > posTolerance
+                || Math.Abs(scaleX - expectedScaleX) > scaleTolerance
+                || Math.Abs(scaleY - expectedScaleY) > scaleTolerance;
+        }
+
         /// <summary>True si la proporción del rect de máscara en escena difiere de MaskDefinition.</summary>
         public static bool MaskAspectDiffers(
             float seatMaskWidth,

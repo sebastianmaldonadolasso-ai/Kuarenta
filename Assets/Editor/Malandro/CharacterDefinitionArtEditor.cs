@@ -133,14 +133,58 @@ namespace Malandro.Editor
                     previewMaskSize.x, previewMaskSize.y, previewSource),
                 EditorStyles.miniLabel);
 
+            // Sincronizar Scene → Art ANTES de dibujar (antes el Push iba después y la
+            // previa usaba framing mientras Scene podía tener Art del Rect tool).
+            bool shouldPush = defaultChanged || numericChanged || framingSelectionChanged || buttonChanged;
+            if (shouldPush || !CharacterPortraitMaskView.IsFramingApplySuspended)
+                PushFramingToScene(character);
+
+            bool coverMask = ResolvePreviewCoverMask(character, framing);
+            float layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy, layoutRot;
+            string layoutSource;
+            ResolvePreviewArtLayout(
+                character, framing, art, previewMaskSize, coverMask,
+                out layoutSizeW, out layoutSizeH, out layoutPosX, out layoutPosY,
+                out layoutSx, out layoutSy, out layoutRot, out layoutSource);
+
+            float expectW, expectH, expectX, expectY, expectSx, expectSy, expectRot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                Mathf.Max(1f, previewMaskSize.x), Mathf.Max(1f, previewMaskSize.y),
+                art != null ? art.rect.width : 1f, art != null ? art.rect.height : 1f,
+                framing.ToFraming(), coverMask,
+                out expectW, out expectH, out expectX, out expectY,
+                out expectSx, out expectSy, out expectRot);
+            if (CharacterArtMath.ArtLayoutDiffersFromFraming(
+                    layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy,
+                    expectW, expectH, expectX, expectY, expectSx, expectSy))
+            {
+                EditorGUILayout.HelpBox(
+                    string.Format(
+                        "Scene Art ≠ framing.\nArt vivo: pos ({0:0.#},{1:0.#}) size {2:0.#}×{3:0.#} scale {4:0.##}\n"
+                        + "Framing: pos ({5:0.#},{6:0.#}) size {7:0.#}×{8:0.#} scale {9:0.##}\n"
+                        + "Fuente previa: {10}. Si Rect tool está activo, la previa sigue el Art de Scene.",
+                        layoutPosX, layoutPosY, layoutSizeW, layoutSizeH, layoutSx,
+                        expectX, expectY, expectW, expectH, expectSx, layoutSource),
+                    MessageType.Warning);
+            }
+            else
+            {
+                EditorGUILayout.LabelField(
+                    string.Format("Previa = {0}: pos ({1:0.#},{2:0.#}) size {3:0.#}×{4:0.#} ×{5:0.##}",
+                        layoutSource, layoutPosX, layoutPosY, layoutSizeW, layoutSizeH, layoutSx),
+                    EditorStyles.miniLabel);
+            }
+
             Rect previewRect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.ExpandWidth(true));
             previewRect.height = PreviewSize;
             previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.8f);
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
 
             bool inputChanged = HandlePreviewInput(previewRect, character, framing);
-            bool coverMask = ResolvePreviewCoverMask(character, framing);
-            DrawMaskedPreview(previewRect, art, framing, previewMaskSize, coverMask);
+            DrawMaskedPreview(
+                previewRect, art, framing.Mask,
+                previewMaskSize,
+                layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy, layoutRot);
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
@@ -165,7 +209,7 @@ namespace Malandro.Editor
             if (GUI.changed)
                 EditorUtility.SetDirty(character);
 
-            if (defaultChanged || numericChanged || inputChanged || framingSelectionChanged || buttonChanged)
+            if (inputChanged)
                 PushFramingToScene(character);
         }
 
@@ -334,19 +378,68 @@ namespace Malandro.Editor
             CharacterDefinition character,
             CharacterMaskFraming framing)
         {
+            CharacterPortraitMaskView view = FindMatchingMaskView(character, framing);
+            return view != null ? view.CoverMask : true;
+        }
+
+        private static CharacterPortraitMaskView FindMatchingMaskView(
+            CharacterDefinition character,
+            CharacterMaskFraming framing)
+        {
             CharacterArtSituation wantSituation = framing != null
                 ? framing.Situation
                 : CharacterArtSituation.Portrait;
             List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            CharacterPortraitMaskView fallback = null;
             for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null || !view.UsesCharacter(character)) continue;
                 if (view.PreviewSituation == wantSituation)
-                    return view.CoverMask;
+                    return view;
+                if (fallback == null)
+                    fallback = view;
             }
 
-            return true;
+            return fallback;
+        }
+
+        /// <summary>
+        /// Prefiere el Art vivo de Scene/Prefab Mode (tras sync); si no hay vista, framing puro.
+        /// </summary>
+        private static void ResolvePreviewArtLayout(
+            CharacterDefinition character,
+            CharacterMaskFraming framing,
+            Sprite art,
+            Vector2 maskPixelSize,
+            bool coverMask,
+            out float sizeW,
+            out float sizeH,
+            out float posX,
+            out float posY,
+            out float scaleX,
+            out float scaleY,
+            out float rotationDegrees,
+            out string source)
+        {
+            CharacterPortraitMaskView view = FindMatchingMaskView(character, framing);
+            if (view != null
+                && view.TryGetLiveArtLayout(
+                    out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rotationDegrees))
+            {
+                source = view.IsBannerMaskPreview
+                    ? "Scene Art (Banner Mask)"
+                    : "Scene Art (" + view.SeatObjectNameOrParent() + ")";
+                return;
+            }
+
+            float artW = art != null ? art.rect.width : 1f;
+            float artH = art != null ? art.rect.height : 1f;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                Mathf.Max(1f, maskPixelSize.x), Mathf.Max(1f, maskPixelSize.y),
+                artW, artH, framing.ToFraming(), coverMask,
+                out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rotationDegrees);
+            source = "framing (sin vista Scene)";
         }
 
         private static void DrawSeatBindingHelp(CharacterDefinition character)
@@ -463,12 +556,21 @@ namespace Malandro.Editor
             return changed;
         }
 
+        /// <summary>
+        /// Dibuja con el layout del Art (size/pos/scale/rot), no recalcula framing por separado.
+        /// </summary>
         private static void DrawMaskedPreview(
             Rect previewRect,
             Sprite art,
-            CharacterMaskFraming framing,
+            MaskDefinition maskDef,
             Vector2 maskPixelSize,
-            bool coverMask)
+            float sizeW,
+            float sizeH,
+            float posX,
+            float posY,
+            float sx,
+            float sy,
+            float rot)
         {
             if (art == null)
             {
@@ -476,8 +578,7 @@ namespace Malandro.Editor
                 return;
             }
 
-            MaskDefinition mask = framing.Mask;
-            Sprite maskSprite = mask != null ? mask.ResolvedMaskSprite : null;
+            Sprite maskSprite = maskDef != null ? maskDef.ResolvedMaskSprite : null;
 
             float maskW = Mathf.Max(1f, maskPixelSize.x);
             float maskH = Mathf.Max(1f, maskPixelSize.y);
@@ -496,18 +597,9 @@ namespace Malandro.Editor
                 maskBox = new Rect(previewRect.center.x - boxW * 0.5f, previewRect.center.y - h * 0.5f, boxW, h);
             }
 
-            // Mismo layout que CharacterPortraitMaskView.ApplyFramingToArt (espacio máscara → GUI).
-            ArtFraming af = framing.ToFraming();
-            float sizeW, sizeH, posX, posY, sx, sy, rot;
-            CharacterArtMath.ComputeMaskedArtLayout(
-                maskW, maskH,
-                art.rect.width, art.rect.height,
-                af, coverMask,
-                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
-
             float scale = maskBox.width / maskW;
+            // Mismo espacio que RectTransform: pos en unidades máscara; Y UI↑ → GUI↓.
             float centerX = maskBox.x + (maskW * 0.5f + posX) * scale;
-            // UI Y↑ → GUI Y↓
             float centerY = maskBox.y + (maskH * 0.5f - posY) * scale;
             float drawW = sizeW * Mathf.Abs(sx) * scale;
             float drawH = sizeH * Mathf.Abs(sy) * scale;

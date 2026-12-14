@@ -372,7 +372,38 @@ namespace Malandro.Presentation
             ArtRect.localRotation = Quaternion.Euler(0f, 0f, rot);
 
             if (ArtImage != null)
-                ArtImage.preserveAspect = true;
+            {
+                // CoverSize ya fija el aspecto: preserveAspect false evita letterbox ≠ previa GUI.
+                ArtImage.preserveAspect = false;
+            }
+        }
+
+        /// <summary>
+        /// Estado real del hijo Art (lo que ve Scene). False si no hay rect usable.
+        /// </summary>
+        public bool TryGetLiveArtLayout(
+            out float sizeW,
+            out float sizeH,
+            out float posX,
+            out float posY,
+            out float scaleX,
+            out float scaleY,
+            out float rotationDegrees)
+        {
+            sizeW = sizeH = posX = posY = scaleX = scaleY = rotationDegrees = 0f;
+            if (ArtRect == null) return false;
+            Vector2 size = ArtRect.sizeDelta;
+            if (Mathf.Abs(size.x) < 1f || Mathf.Abs(size.y) < 1f) return false;
+            sizeW = size.x;
+            sizeH = size.y;
+            Vector2 pos = ArtRect.anchoredPosition;
+            posX = pos.x;
+            posY = pos.y;
+            Vector3 sc = ArtRect.localScale;
+            scaleX = sc.x;
+            scaleY = sc.y;
+            rotationDegrees = ArtRect.localEulerAngles.z;
+            return true;
         }
 
         public Vector2 CurrentMaskRectSize
