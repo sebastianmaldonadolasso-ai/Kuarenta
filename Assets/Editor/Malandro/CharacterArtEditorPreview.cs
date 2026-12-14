@@ -61,8 +61,10 @@ namespace Malandro.Editor
 
         private static void RefreshAllMaskViewsMasterArt()
         {
-            CharacterPortraitMaskView[] views = Object.FindObjectsByType<CharacterPortraitMaskView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            // UnityEngine.Object explícito: con using System, Object es ambiguo (CS0104)
+            // y rompe TODO Assembly-CSharp-Editor → desaparece el CustomEditor.
+            CharacterPortraitMaskView[] views =
+                UnityEngine.Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
             for (int i = 0; i < views.Length; i++)
             {
                 CharacterPortraitMaskView view = views[i];

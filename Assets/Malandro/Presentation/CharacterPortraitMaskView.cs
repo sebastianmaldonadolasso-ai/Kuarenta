@@ -80,8 +80,8 @@ namespace Malandro.Presentation
         {
             if (character == null) return;
 
-            CharacterPortraitMaskView[] views = Object.FindObjectsByType<CharacterPortraitMaskView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            CharacterPortraitMaskView[] views =
+                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
             for (int i = 0; i < views.Length; i++)
             {
                 CharacterPortraitMaskView view = views[i];
