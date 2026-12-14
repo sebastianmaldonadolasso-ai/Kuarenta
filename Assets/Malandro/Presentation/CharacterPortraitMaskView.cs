@@ -44,6 +44,14 @@ namespace Malandro.Presentation
         private bool lastHold;
         private CharacterArtSituation lastSituation = CharacterArtSituation.Portrait;
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
+        /// El Inspector de CharacterDefinition lo apaga al pushear framing.
+        /// </summary>
+        private static bool suspendFramingApply;
+#endif
+
         public void BindLegacyPortrait(Image portrait)
         {
             if (portrait != null && portrait != MaskImage)
@@ -60,22 +68,38 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            // Solo cablear + sprite de máscara. NO Apply/framing: eso pisa el Rect tool.
             EnsureWired();
-            // Diferir un frame para que MaskDefinition.ResolvedMaskSprite esté listo.
-            UnityEditor.EditorApplication.delayCall += EditorRefreshIfAlive;
+            UnityEditor.EditorApplication.delayCall += EditorConfigureMaskIfAlive;
         }
 
-        private void EditorRefreshIfAlive()
+        private void EditorConfigureMaskIfAlive()
         {
-            if (this == null) return;
-            if (!Application.isPlaying)
-                RefreshPreview();
+            if (this == null || Application.isPlaying) return;
+            ConfigureMaskGraphic();
+        }
+
+        /// <summary>
+        /// Pausa Apply desde framing mientras Randi edita con Rect tool.
+        /// PushFramingToScene lo desactiva.
+        /// </summary>
+        public static void SetSuspendFramingApply(bool suspend)
+        {
+            suspendFramingApply = suspend;
+        }
+
+        public static bool IsFramingApplySuspended
+        {
+            get { return suspendFramingApply; }
         }
 #endif
 
         /// <summary>Edit Mode: pinta PreviewCharacter (o Hold Art si el toggle de editor está activo).</summary>
         public void RefreshPreview()
         {
+#if UNITY_EDITOR
+            if (suspendFramingApply && !Application.isPlaying) return;
+#endif
             Apply(PreviewCharacter, EditorHoldPreviewActive(PreviewCharacter), PreviewSituation, 0);
         }
 
@@ -87,6 +111,10 @@ namespace Malandro.Presentation
         public static void EditorRefreshViewsForCharacter(CharacterDefinition character)
         {
             if (character == null) return;
+
+#if UNITY_EDITOR
+            suspendFramingApply = false;
+#endif
 
             List<CharacterPortraitMaskView> views = CollectEditorMaskViews();
             for (int i = 0; i < views.Count; i++)
@@ -106,8 +134,6 @@ namespace Malandro.Presentation
                 bool hold = Application.isPlaying
                     ? view.lastHold
                     : EditorHoldPreviewActive(applyChar);
-                // Banner Mask: PreviewSituation=SuperCaida → FindFraming SuperCaida.
-                // Seat Portrait: PreviewSituation=Portrait → no usa el framing SuperCaida.
                 CharacterArtSituation situation = matchesApplied && view.lastApplied != null
                     ? view.lastSituation
                     : view.PreviewSituation;
@@ -164,7 +190,6 @@ namespace Malandro.Presentation
             get { return CharacterArtMath.IsBannerMaskPreviewSituation(PreviewSituation); }
         }
 
-        /// <summary>Editor-only: SessionState del toggle Hold Art junto al campo de la ficha.</summary>
         private static bool EditorHoldPreviewActive(CharacterDefinition character)
         {
 #if UNITY_EDITOR
@@ -201,6 +226,10 @@ namespace Malandro.Presentation
             int portraitIndex = 0,
             MaskDefinition maskOverride = null)
         {
+#if UNITY_EDITOR
+            if (suspendFramingApply && !Application.isPlaying)
+                return;
+#endif
             EnsureWired();
             if (ArtImage == null) return;
 
@@ -217,7 +246,6 @@ namespace Malandro.Presentation
             bool useMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
             if (!useMaster)
             {
-                // Sin master art: no mostrar cuadro blanco vacío.
                 ClearArt();
                 SetMaskedVisible(false);
                 return;
@@ -244,6 +272,28 @@ namespace Malandro.Presentation
             ApplyFramingToArt(art, framing);
         }
 
+        /// <summary>
+        /// Solo asigna sprite/máscara sin pisar RectTransform del Art (Rect tool / captura).
+        /// </summary>
+        public void EnsurePreviewArtSpriteOnly()
+        {
+            EnsureWired();
+            ConfigureMaskGraphic();
+            CharacterDefinition ch = lastApplied != null ? lastApplied : PreviewCharacter;
+            if (ch == null || ArtImage == null) return;
+            if (!CharacterArtResolve.UsesMasterArtPipeline(ch)) return;
+
+            CharacterArtSituation sit = lastApplied != null ? lastSituation : PreviewSituation;
+            Sprite art = CharacterArtResolve.ResolveSprite(
+                ch, sit, EditorHoldPreviewActive(ch), 0);
+            if (art == null) return;
+            ArtImage.sprite = art;
+            ArtImage.enabled = true;
+            ArtImage.color = Color.white;
+            ArtImage.maskable = true;
+            SetMaskedVisible(true);
+        }
+
         private void EnsureWired()
         {
             if (MaskRoot == null)
@@ -262,10 +312,6 @@ namespace Malandro.Presentation
             EnsureLegacyPortraitBound();
         }
 
-        /// <summary>
-        /// El Image del asiento (padre) es el portrait legacy serializado en MatchCanvas.
-        /// En Edit Mode BindLegacyPortrait no corre; hay que encontrarlo aquí para ocultarlo.
-        /// </summary>
         private void EnsureLegacyPortraitBound()
         {
             if (legacyPortrait != null) return;
@@ -294,7 +340,6 @@ namespace Malandro.Presentation
                 MaskImage.preserveAspect = false;
             }
 
-            // Blanca para stencil; no se pinta (showMaskGraphic=false).
             MaskImage.color = Color.white;
             MaskImage.raycastTarget = false;
             MaskImage.enabled = true;
@@ -331,7 +376,6 @@ namespace Malandro.Presentation
 
             ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
             ArtRect.pivot = new Vector2(0.5f, 0.5f);
-            // sizeDelta usa el aspecto efectivo (sin deformar); Image.preserveAspect refuerza.
             ArtRect.sizeDelta = new Vector2(outW, outH);
             ArtRect.anchoredPosition = new Vector2(framing.OffsetX, framing.OffsetY);
             ArtRect.localScale = new Vector3(sx, sy, 1f);
@@ -341,7 +385,6 @@ namespace Malandro.Presentation
                 ArtImage.preserveAspect = true;
         }
 
-        /// <summary>Rect local actual de la máscara (para previas del Inspector).</summary>
         public Vector2 CurrentMaskRectSize
         {
             get
@@ -369,7 +412,6 @@ namespace Malandro.Presentation
 
             if (hideLegacyPortraitWhenActive && legacyPortrait != null)
             {
-                // Play y Edit Mode: no pintar el sprite full-seat debajo del Art enmascarado.
                 legacyPortrait.enabled = !visible;
                 if (visible)
                     legacyPortrait.color = new Color(1f, 1f, 1f, 0f);
@@ -377,29 +419,5 @@ namespace Malandro.Presentation
                     legacyPortrait.color = Color.white;
             }
         }
-
-#if UNITY_EDITOR
-        // Reaplicar si Randi mueve/escala la máscara en el editor.
-        private Vector2 lastMaskSize;
-
-        private void Update()
-        {
-            if (Application.isPlaying) return;
-            if (!isActiveAndEnabled) return;
-            RectTransform maskRt = MaskRoot != null ? MaskRoot : transform as RectTransform;
-            if (maskRt == null) return;
-            Vector2 size = maskRt.rect.size;
-            if ((size - lastMaskSize).sqrMagnitude > 0.01f)
-            {
-                lastMaskSize = size;
-                if (lastApplied != null || PreviewCharacter != null)
-                {
-                    CharacterDefinition ch = lastApplied != null ? lastApplied : PreviewCharacter;
-                    CharacterArtSituation sit = lastApplied != null ? lastSituation : PreviewSituation;
-                    Apply(ch, lastHold, sit, 0);
-                }
-            }
-        }
-#endif
     }
 }

@@ -34,5 +34,18 @@ namespace Malandro.Tests
                 CharacterArtMath.SituationKey(CharacterArtSituation.SuperCaida),
                 Is.EqualTo("SuperCaida"));
         }
+
+        [Test]
+        public void SuperCaidaBannerMaskAsset_UsesPersistedAlphaSprite()
+        {
+            // Evita generatedSprite vacío: Mask UI no recorta sin sprite.
+            string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                UnityEngine.Application.dataPath,
+                "Malandro/Content/Masks/SuperCaidaBannerMask.asset"));
+            Assert.That(System.IO.File.Exists(path), Is.True);
+            string yaml = System.IO.File.ReadAllText(path);
+            StringAssert.Contains("SourceKind: 0", yaml);
+            StringAssert.Contains("guid: 7c9e4a1b5d8f2036e4a7b9c0d1e2f345", yaml);
+        }
     }
 }

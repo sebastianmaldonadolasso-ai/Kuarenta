@@ -269,6 +269,8 @@ namespace Malandro.Editor
 
         private static void PushFramingToScene(CharacterDefinition character)
         {
+            // Reanuda Apply (Rect tool pudo haberlo suspendido) y sincroniza Scene/Prefab Mode.
+            CharacterPortraitMaskView.SetSuspendFramingApply(false);
             CharacterPortraitMaskView.EditorRefreshViewsForCharacter(character);
         }
 

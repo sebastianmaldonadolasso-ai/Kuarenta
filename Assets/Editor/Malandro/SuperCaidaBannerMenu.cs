@@ -18,9 +18,10 @@ namespace Malandro.Editor
                 "Banner en prefab propio.\n\n"
                 + "• Abrí: Assets/Malandro/Prefabs/Combat/SuperCaidaBanner.prefab\n"
                 + "• Capas: Banner BG / Banner Mask / Banner Label / Banner Frame\n"
-                + "• MatchCanvas referencia la instancia bajo FX Overlay\n"
-                + "• Play → F5 → «Super caída»\n"
-                + "• Framing: Tio_borracho → MaskFramings (SuperCaida)",
+                + "• Rect tool: Banner Mask = recorte; Art = pose (no se pisa solo)\n"
+                + "• Art → framing: Malandro/Capture Banner Art Rect To SuperCaida Framing\n"
+                + "• Inspector Tio → MaskFramings SuperCaida = sync en vivo\n"
+                + "• Play → F5 → «Super caída»",
                 "OK");
         }
 

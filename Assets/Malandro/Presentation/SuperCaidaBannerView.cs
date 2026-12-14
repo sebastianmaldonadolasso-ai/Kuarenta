@@ -22,21 +22,9 @@ namespace Malandro.Presentation
         private void OnEnable()
         {
             if (Application.isPlaying) return;
+            // Una sola vez al abrir: sprite + framing. Luego Rect tool libre (sin OnValidate Apply).
             if (PortraitMask != null)
                 PortraitMask.RefreshPreview();
         }
-
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            if (Application.isPlaying) return;
-            UnityEditor.EditorApplication.delayCall += () =>
-            {
-                if (this == null || Application.isPlaying) return;
-                if (PortraitMask != null)
-                    PortraitMask.RefreshPreview();
-            };
-        }
-#endif
     }
 }

@@ -425,21 +425,26 @@ namespace Malandro.Editor
             }
         }
 
+        private const string BannerMaskSpritePath =
+            "Assets/Art/VFX/Banners/caida/super_caida_banner_mask.png";
+
         private static MaskDefinition EnsureBannerMaskAsset()
         {
             MaskDefinition mask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(BannerMaskPath);
             if (mask == null)
             {
                 mask = ScriptableObject.CreateInstance<MaskDefinition>();
-                mask.SourceKind = MaskSourceKind.GeneratedRoundedRect;
-                mask.GenWidth = 720f;
-                mask.GenHeight = 900f;
-                mask.GenCornerRadius = 48f;
-                mask.GenPixelsPerUnit = 1f;
                 AssetDatabase.CreateAsset(mask, BannerMaskPath);
             }
 
-            mask.RebuildGeneratedSprite(persistAsSubAsset: true);
+            // Sprite PNG persistido: Mask UI necesita sprite para recortar en Prefab Mode.
+            Sprite alpha = AssetDatabase.LoadAssetAtPath<Sprite>(BannerMaskSpritePath);
+            mask.SourceKind = MaskSourceKind.SpriteAlpha;
+            mask.AlphaMaskSprite = alpha;
+            mask.GenWidth = 720f;
+            mask.GenHeight = 900f;
+            mask.GenCornerRadius = 48f;
+            mask.GenPixelsPerUnit = 1f;
             EditorUtility.SetDirty(mask);
             return mask;
         }
