@@ -58,6 +58,28 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void ResolveArtKind_HoldWorksWithoutLegacyPortraitFields()
+        {
+            // Tio: MasterArt+HoldArt, Portrait/PortraitHold vacíos.
+            CharacterArtMath.ArtResolveKind normal = CharacterArtMath.ResolveArtKind(
+                holdActive: false,
+                hasHoldArt: true,
+                hasLegacyPortraitHold: false,
+                hasSituationOverride: false,
+                hasMasterArt: true,
+                hasLegacyPortrait: false);
+            CharacterArtMath.ArtResolveKind hold = CharacterArtMath.ResolveArtKind(
+                holdActive: true,
+                hasHoldArt: true,
+                hasLegacyPortraitHold: false,
+                hasSituationOverride: false,
+                hasMasterArt: true,
+                hasLegacyPortrait: false);
+            Assert.That(normal, Is.EqualTo(CharacterArtMath.ArtResolveKind.MasterArt));
+            Assert.That(hold, Is.EqualTo(CharacterArtMath.ArtResolveKind.HoldArt));
+        }
+
+        [Test]
         public void ResolveArtKind_SituationOverrideBeatsMaster()
         {
             CharacterArtMath.ArtResolveKind kind = CharacterArtMath.ResolveArtKind(
