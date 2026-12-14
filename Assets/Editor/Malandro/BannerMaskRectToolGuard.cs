@@ -16,11 +16,14 @@ namespace Malandro.Editor
     {
         static BannerMaskRectToolGuard()
         {
-            // Solo selectionChanged: no SceneView.duringSceneGui (no interceptar pick/drag).
             Selection.selectionChanged -= OnSelectionChanged;
             Selection.selectionChanged += OnSelectionChanged;
             PrefabStage.prefabStageOpened -= OnPrefabStageOpened;
             PrefabStage.prefabStageOpened += OnPrefabStageOpened;
+            PrefabStage.prefabSaving -= OnPrefabSaving;
+            PrefabStage.prefabSaving += OnPrefabSaving;
+            EditorApplication.update -= OnEditorUpdate;
+            EditorApplication.update += OnEditorUpdate;
         }
 
         private static void OnPrefabStageOpened(PrefabStage stage)
@@ -32,18 +35,72 @@ namespace Malandro.Editor
                 banner = stage.prefabContentsRoot.GetComponentInChildren<SuperCaidaBannerView>(true);
             if (banner == null) return;
             banner.EnsureEditModePicking();
-            // Reaplica framing → Art coincide con la previa del Inspector (salvo Rect tool activo).
-            if (!CharacterPortraitMaskView.IsFramingApplySuspended && banner.PortraitMask != null)
-                banner.PortraitMask.RefreshPreview();
+            // Siempre reaplicar framing al abrir: el Art serializado (p.ej. sizeDelta 1024×874)
+            // puede contradecir CoverSize de runtime (768×655) y dejar Scene ≠ Play.
+            ForceApplyBannerFraming(banner);
+        }
+
+        private static void OnPrefabSaving(GameObject prefabContentsRoot)
+        {
+            if (prefabContentsRoot == null) return;
+            SuperCaidaBannerView banner =
+                prefabContentsRoot.GetComponent<SuperCaidaBannerView>();
+            if (banner == null)
+                banner = prefabContentsRoot.GetComponentInChildren<SuperCaidaBannerView>(true);
+            if (banner == null) return;
+            // Antes de guardar: Art = mismo Apply que Play (no dejar sizeDelta del Rect tool).
+            ForceApplyBannerFraming(banner);
+        }
+
+        private static bool _lastRectEditing;
+
+        private static void OnEditorUpdate()
+        {
+            if (Application.isPlaying) return;
+            // Tools.currentChanged no es API pública en Unity 6: poll al cambiar Rect tool.
+            bool editing = SelectionOwnsBannerMaskOrArt() && Tools.current == Tool.Rect;
+            if (editing == _lastRectEditing) return;
+            _lastRectEditing = editing;
+            UpdateSuspendFromToolAndSelection(editing);
         }
 
         private static void OnSelectionChanged()
         {
             if (Application.isPlaying) return;
-            if (!SelectionOwnsBannerMaskOrArt()) return;
-            // Al seleccionar Mask/Art para editar, no reapliques framing encima.
-            CharacterPortraitMaskView.SetSuspendFramingApply(true);
-            EnsureMaskSpriteOnSelection();
+            bool editing = SelectionOwnsBannerMaskOrArt() && Tools.current == Tool.Rect;
+            _lastRectEditing = editing;
+            UpdateSuspendFromToolAndSelection(editing);
+            if (SelectionOwnsBannerMaskOrArt())
+                EnsureMaskSpriteOnSelection();
+        }
+
+        /// <summary>
+        /// Solo suspender Apply mientras el Rect tool edita Mask/Art.
+        /// Seleccionar Mask sin Rect tool ya no deja Art desfasado del framing.
+        /// </summary>
+        private static void UpdateSuspendFromToolAndSelection(bool editingBannerRect)
+        {
+            bool wasSuspended = CharacterPortraitMaskView.IsFramingApplySuspended;
+            CharacterPortraitMaskView.SetSuspendFramingApply(editingBannerRect);
+
+            if (wasSuspended && !editingBannerRect)
+            {
+                CharacterPortraitMaskView banner = FindBannerMaskInContext();
+                if (banner != null && banner.PreviewCharacter != null)
+                    CharacterPortraitMaskView.EditorRefreshViewsForCharacter(banner.PreviewCharacter);
+            }
+        }
+
+        private static void ForceApplyBannerFraming(SuperCaidaBannerView banner)
+        {
+            if (banner == null || banner.PortraitMask == null) return;
+            CharacterPortraitMaskView.SetSuspendFramingApply(false);
+            banner.PortraitMask.RefreshPreview();
+            if (banner.PortraitMask.PreviewCharacter != null)
+            {
+                CharacterPortraitMaskView.EditorRefreshViewsForCharacter(
+                    banner.PortraitMask.PreviewCharacter);
+            }
         }
 
         private static bool SelectionOwnsBannerMaskOrArt()

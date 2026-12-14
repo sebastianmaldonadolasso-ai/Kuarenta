@@ -369,7 +369,7 @@ namespace Malandro.Tests
         public void BannerMaskPrefab_DocumentsRectToolAnchors()
         {
             // Contrato del YAML: Mask con anchors+sizeDelta raros del Rect tool;
-            // Art pivot 0.5 y anchors centro. La previa no debe asumir mask rect = sizeDelta.
+            // Art pivot 0.5 y anchors centro. sizeDelta = CoverSize(mask), no Rect-tool stale.
             string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(
                 UnityEngine.Application.dataPath, "Malandro/Prefabs/Combat/SuperCaidaBanner.prefab"));
             Assert.That(System.IO.File.Exists(path), Is.True);
@@ -380,7 +380,66 @@ namespace Malandro.Tests
             StringAssert.Contains("m_SizeDelta: {x: 0, y: -348.1369}", yaml);
             StringAssert.Contains("m_Name: Art", yaml);
             StringAssert.Contains("m_AnchorMin: {x: 0.5, y: 0.5}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 768, y: 655.3467}", yaml);
             StringAssert.Contains("m_PreserveAspect: 0", yaml);
+            StringAssert.DoesNotContain("m_SizeDelta: {x: 1023.9999, y: 873.9998}", yaml);
+        }
+
+        /// <summary>
+        /// Randi Offset (-124.67,-1435.33) Zoom 5.2 / mask 768×472.7 / art 3845×3281:
+        /// Prefab Mode con sizeDelta stale 1024×874 ≠ Play CoverSize 768×655.35 (misma pos/zoom).
+        /// Tras Apply, Art-en-prefab debe igualar Art-en-runtime.
+        /// </summary>
+        [Test]
+        public void PrefabArt_RandiFraming_StaleSizeDeltaDiffersFromRuntimeCover()
+        {
+            const float maskW = 768f;
+            const float maskH = 472.7f;
+            const float artPxW = 3845f;
+            const float artPxH = 3281f;
+            ArtFraming framing = ArtFraming.Default;
+            framing.OffsetX = -124.66667f;
+            framing.OffsetY = -1435.3335f;
+            framing.Zoom = 5.2000275f;
+
+            float runtimeW, runtimeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskW, maskH, artPxW, artPxH, framing, true,
+                out runtimeW, out runtimeH, out posX, out posY, out sx, out sy, out rot);
+
+            Assert.That(runtimeW, Is.EqualTo(768f).Within(0.05f));
+            Assert.That(runtimeH, Is.EqualTo(655.3467f).Within(0.05f));
+            Assert.That(posX, Is.EqualTo(-124.66667f).Within(0.001f));
+            Assert.That(posY, Is.EqualTo(-1435.3335f).Within(0.001f));
+            Assert.That(sx, Is.EqualTo(5.2000275f).Within(0.0001f));
+            Assert.That(sy, Is.EqualTo(5.2000275f).Within(0.0001f));
+
+            // Stale Prefab Mode Art (antes del fix): mismo offset/zoom, sizeDelta Rect-tool.
+            const float staleW = 1023.9999f;
+            const float staleH = 873.9998f;
+            Assert.That(CharacterArtMath.ArtLayoutDiffersFromFraming(
+                staleW, staleH, posX, posY, sx, sy,
+                runtimeW, runtimeH, posX, posY, sx, sy), Is.True);
+
+            float staleMinX, staleMinY, staleMaxX, staleMaxY;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, staleW, staleH, posX, posY, sx, sy,
+                out staleMinX, out staleMinY, out staleMaxX, out staleMaxY);
+            float runMinX, runMinY, runMaxX, runMaxY;
+            CharacterArtMath.MaskWindowInArtLocal(
+                maskW, maskH, runtimeW, runtimeH, posX, posY, sx, sy,
+                out runMinX, out runMinY, out runMaxX, out runMaxY);
+
+            float spanStale = (staleMaxY - staleMinY);
+            float spanRun = (runMaxY - runMinY);
+            // sizeDelta ~1.333× → ventana UV ~0.75× (cara más grande / más zoom visual).
+            Assert.That(spanStale / spanRun, Is.EqualTo(runtimeH / staleH).Within(0.01f));
+            Assert.That(staleH / runtimeH, Is.EqualTo(873.9998f / 655.3467f).Within(0.01f));
+
+            // Tras Apply: mismos valores que runtime → no difiere.
+            Assert.That(CharacterArtMath.ArtLayoutDiffersFromFraming(
+                runtimeW, runtimeH, posX, posY, sx, sy,
+                runtimeW, runtimeH, posX, posY, sx, sy), Is.False);
         }
 
         [Test]
