@@ -9,12 +9,13 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// VFX/banners de caída, super caída y limpia (paridad GM).
-    /// Capas banner: bg → personaje enmascarado → texto → frame.
+    /// Capas banner: bg → texto → personaje enmascarado → frame (portrait sobre texto).
     /// </summary>
     public sealed class MatchFxOverlay : MonoBehaviour
     {
         private MatchLayoutSettings settings;
         private Image vfxImage;
+        private SuperCaidaBannerView bannerView;
         private Image bannerBg;
         private Image bannerPortrait;
         private CharacterPortraitMaskView bannerPortraitMask;
@@ -71,16 +72,17 @@ namespace Malandro.Presentation
             group.blocksRaycasts = false;
             group.interactable = false;
 
-            SuperCaidaBannerView banner = ResolveBannerView(ui, rect);
-            if (banner != null)
+            bannerView = ResolveBannerView(ui, rect);
+            if (bannerView != null)
             {
-                bannerBg = banner.Background != null ? banner.Background : ui != null ? ui.FxBannerBg : null;
-                bannerLabel = banner.Label != null ? banner.Label : ui != null ? ui.FxBannerLabel : null;
-                bannerPortrait = banner.Portrait != null ? banner.Portrait : ui != null ? ui.FxBannerPortrait : null;
-                bannerPortraitMask = banner.PortraitMask != null
-                    ? banner.PortraitMask
+                bannerView.ApplyDesignSizeAndLayerOrder();
+                bannerBg = bannerView.Background != null ? bannerView.Background : ui != null ? ui.FxBannerBg : null;
+                bannerLabel = bannerView.Label != null ? bannerView.Label : ui != null ? ui.FxBannerLabel : null;
+                bannerPortrait = bannerView.Portrait != null ? bannerView.Portrait : ui != null ? ui.FxBannerPortrait : null;
+                bannerPortraitMask = bannerView.PortraitMask != null
+                    ? bannerView.PortraitMask
                     : ResolveBannerMask(ui, bannerPortrait);
-                bannerFrame = banner.Frame != null ? banner.Frame : ui != null ? ui.FxBannerFrame : null;
+                bannerFrame = bannerView.Frame != null ? bannerView.Frame : ui != null ? ui.FxBannerFrame : null;
             }
             else
             {
@@ -529,6 +531,20 @@ namespace Malandro.Presentation
                 ? CharacterArtSituation.SuperCaida
                 : CharacterArtSituation.Caida;
 
+            // 1) Caja + capas ANTES del framing: CoverSize usa el rect real de la máscara.
+            //    Antes ShowBanner reordenaba Label sobre Portrait al final.
+            if (bannerView != null)
+                bannerView.ApplyDesignSizeAndLayerOrder();
+            else
+            {
+                if (bannerBg != null) bannerBg.transform.SetSiblingIndex(0);
+                if (bannerLabel != null) bannerLabel.transform.SetSiblingIndex(1);
+                if (bannerPortrait != null) bannerPortrait.transform.SetSiblingIndex(2);
+                if (bannerFrame != null) bannerFrame.transform.SetSiblingIndex(3);
+            }
+
+            Canvas.ForceUpdateCanvases();
+
             if (bannerBg != null)
             {
                 if (bgSprite != null) bannerBg.sprite = bgSprite;
@@ -546,6 +562,7 @@ namespace Malandro.Presentation
                     bannerPortrait.color = new Color(1f, 1f, 1f, 0f);
                 }
                 bannerPortraitMask.gameObject.SetActive(true);
+                // hold=false: MasterArt + framing SuperCaida (mismo path que Prefab Mode sin Hold toggle).
                 bannerPortraitMask.Apply(character, false, situation, 0, bannerMask);
             }
             else if (bannerPortrait != null)
@@ -567,18 +584,13 @@ namespace Malandro.Presentation
 
             if (bannerLabel != null)
             {
-                // Texto/fuente/color/tamaño/rect: Inspector. Solo rellenamos el string si viene título.
+                // Texto/fuente/color/tamaño/rect: Inspector (no pisar scale/fontSize de Randi).
+                // Solo rellenamos el string si viene título.
                 if (!string.IsNullOrEmpty(title))
                     bannerLabel.text = title;
                 bool hasTitle = !string.IsNullOrEmpty(bannerLabel.text);
                 SetGraphicShown(bannerLabel, hasTitle);
             }
-
-            // Capas atrás→adelante: bg, personaje, texto, frame.
-            if (bannerBg != null) bannerBg.transform.SetAsFirstSibling();
-            if (bannerPortrait != null) bannerPortrait.transform.SetSiblingIndex(1);
-            if (bannerLabel != null) bannerLabel.transform.SetSiblingIndex(2);
-            if (bannerFrame != null) bannerFrame.transform.SetAsLastSibling();
         }
 
         private void HideBanner()

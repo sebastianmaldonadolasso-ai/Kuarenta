@@ -36,10 +36,10 @@ RectTransform:
   - {fileID: 81021001001001032}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 1920, y: 1080}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &81021001001001003
 CanvasGroup:
@@ -71,6 +71,8 @@ MonoBehaviour:
   PortraitMask: {fileID: 81021001001005016}
   Frame: {fileID: 81021001001001034}
   Label: {fileID: 81021001001001074}
+  UseDesignSize: 1
+  DesignSize: {x: 1920, y: 1080}
 --- !u!1 &81021001001001011
 GameObject:
   m_ObjectHideFlags: 0

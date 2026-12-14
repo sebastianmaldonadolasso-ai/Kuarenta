@@ -191,6 +191,45 @@ namespace Malandro.Tests
             Assert.That(flow[2], Is.EqualTo(MatchCaptureFlowStep.PackToCarton));
         }
 
+        [Test]
+        public void BannerLayerOrder_PortraitOverLabel_NotLabelOverPortrait()
+        {
+            Assert.That(MatchFxMath.BannerLayerOrderMatches(new[]
+            {
+                "Banner BG", "Banner Label", "Banner Portrait", "Banner Frame"
+            }), Is.True);
+
+            // Bug Play pre-fix: ShowBanner ponía Label index 2 → texto sobre arte.
+            Assert.That(MatchFxMath.BannerLayerOrderPutsLabelOverPortrait(new[]
+            {
+                "Banner BG", "Banner Portrait", "Banner Label", "Banner Frame"
+            }), Is.True);
+            Assert.That(MatchFxMath.BannerLayerOrderPutsLabelOverPortrait(
+                MatchFxMath.BannerLayerOrderBackToFront), Is.False);
+        }
+
+        [Test]
+        public void BannerMaskSize_Design1920x1080_MatchesFramingCalibration()
+        {
+            float w, h;
+            MatchFxMath.BannerMaskSizeForParent(1920f, 1080f, out w, out h);
+            Assert.That(w, Is.EqualTo(768f).Within(0.01f));
+            Assert.That(h, Is.EqualTo(472.6631f).Within(0.05f));
+        }
+
+        [Test]
+        public void BannerMaskSize_WrongParent_DiffersFromDesign_ExplainsCropMismatch()
+        {
+            float designW, designH, envW, envH;
+            MatchFxMath.BannerMaskSizeForParent(1920f, 1080f, out designW, out designH);
+            // Prefab Mode Environment típico ≠ MatchCanvas → máscara distinta → Offset absoluto mira otra zona.
+            MatchFxMath.BannerMaskSizeForParent(800f, 600f, out envW, out envH);
+            Assert.That(envW, Is.EqualTo(320f).Within(0.01f));
+            Assert.That(envH, Is.EqualTo(107.8631f).Within(0.05f));
+            Assert.That(System.Math.Abs(designW - envW), Is.GreaterThan(100f));
+            Assert.That(System.Math.Abs(designH - envH), Is.GreaterThan(100f));
+        }
+
         private static bool ContainsPhase(IReadOnlyList<MatchFxPhase> seq, MatchFxPhase phase)
         {
             for (int i = 0; i < seq.Count; i++)

@@ -272,5 +272,61 @@ namespace Malandro.Core
             if (characterId == IdRivalBottomDefault) return SeatId.RivalB;
             return null;
         }
+
+        /// <summary>
+        /// Orden de hermanos del banner (atrás→adelante). Portrait encima del texto.
+        /// Prefab Mode y Play deben coincidir; no poner Label sobre Portrait.
+        /// </summary>
+        public static readonly string[] BannerLayerOrderBackToFront =
+        {
+            "Banner BG",
+            "Banner Label",
+            "Banner Portrait",
+            "Banner Frame"
+        };
+
+        /// <summary>
+        /// Tamaño efectivo de Banner Mask con anchors Rect-tool del prefab
+        /// (min 0.08/0.12, max 0.48/0.88, sizeDelta y=-348.1369).
+        /// </summary>
+        public static void BannerMaskSizeForParent(
+            float parentWidth,
+            float parentHeight,
+            out float maskWidth,
+            out float maskHeight)
+        {
+            maskWidth = (0.48f - 0.08f) * parentWidth;
+            maskHeight = (0.88f - 0.12f) * parentHeight - 348.1369f;
+        }
+
+        /// <summary>
+        /// True si el orden de nombres (atrás→adelante) coincide con BannerLayerOrderBackToFront.
+        /// </summary>
+        public static bool BannerLayerOrderMatches(string[] siblingNamesBackToFront)
+        {
+            if (siblingNamesBackToFront == null
+                || siblingNamesBackToFront.Length != BannerLayerOrderBackToFront.Length)
+                return false;
+            for (int i = 0; i < BannerLayerOrderBackToFront.Length; i++)
+            {
+                if (siblingNamesBackToFront[i] != BannerLayerOrderBackToFront[i])
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Orden incorrecto que ShowBanner aplicaba antes (Label sobre Portrait).
+        /// </summary>
+        public static bool BannerLayerOrderPutsLabelOverPortrait(string[] siblingNamesBackToFront)
+        {
+            if (siblingNamesBackToFront == null || siblingNamesBackToFront.Length < 3)
+                return false;
+            // BG, Portrait, Label, Frame
+            return siblingNamesBackToFront[0] == "Banner BG"
+                   && siblingNamesBackToFront[1] == "Banner Portrait"
+                   && siblingNamesBackToFront[2] == "Banner Label";
+        }
     }
 }

@@ -125,12 +125,6 @@ namespace Malandro.Editor
             try
             {
                 RectTransform rootRt = rootGo.GetComponent<RectTransform>();
-                rootRt.anchorMin = Vector2.zero;
-                rootRt.anchorMax = Vector2.one;
-                rootRt.pivot = new Vector2(0.5f, 0.5f);
-                rootRt.offsetMin = Vector2.zero;
-                rootRt.offsetMax = Vector2.zero;
-
                 CanvasGroup group = rootGo.GetComponent<CanvasGroup>();
                 if (group == null) group = rootGo.AddComponent<CanvasGroup>();
                 group.alpha = 1f;
@@ -141,6 +135,17 @@ namespace Malandro.Editor
                 SuperCaidaBannerView view = rootGo.GetComponent<SuperCaidaBannerView>();
                 if (view == null) view = rootGo.AddComponent<SuperCaidaBannerView>();
                 view.Group = group;
+                view.UseDesignSize = true;
+                if (view.DesignSize.x < 1f || view.DesignSize.y < 1f)
+                    view.DesignSize = new Vector2(MatchFxMath.RefWidth, MatchFxMath.RefHeight);
+                // DesignSize centrado: Prefab Mode y Play comparten el mismo rect de máscara.
+                view.ApplyDesignSizeAndLayerOrder();
+                // Reaplicar root por si Apply corrió antes de wirear capas.
+                rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.5f);
+                rootRt.pivot = new Vector2(0.5f, 0.5f);
+                rootRt.sizeDelta = view.DesignSize;
+                rootRt.anchoredPosition = Vector2.zero;
+                rootRt.localScale = Vector3.one;
 
                 Sprite bgSprite = library != null && library.SuperCaidaBanner != null
                     ? library.SuperCaidaBanner.Background
