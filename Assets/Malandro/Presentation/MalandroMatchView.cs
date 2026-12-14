@@ -1429,37 +1429,51 @@ namespace Malandro.Presentation
 
                 bool hold = seat.Hold.Card != null;
                 CharacterDefinition character = CharacterForSeat(seat.Id);
-                if (character != null && CharacterArtResolve.UsesMasterArtPipeline(character)
-                    && widget.PortraitMask != null)
+                bool teamsConfigured = playerTeam != null || rivalTeam != null;
+                bool usesMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
+                bool hasArt = character != null && SeatPortraitResolveMath.HasAnyCharacterArt(
+                    character.MasterArt != null,
+                    character.HoldArt != null,
+                    character.Portrait != null,
+                    character.PortraitHold != null);
+                SeatPortraitArtSource artSource = SeatPortraitResolveMath.Choose(
+                    character != null,
+                    usesMaster && widget.PortraitMask != null,
+                    hasArt,
+                    teamsConfigured,
+                    presentation != null);
+
+                if (artSource == SeatPortraitArtSource.MasterMask)
                 {
-                    // Pipeline máscara + MasterArt / HoldArt (Tio_borracho y futuros).
-                    // Chrome del asiento (Frame/Back/Light/Arrow) se deja del prefab:
-                    // Test Seat solo cambia el personaje, no la identidad de equipo.
+                    // Pipeline máscara + MasterArt / HoldArt. Sin framing → ArtFraming.Default.
+                    // Chrome del asiento se deja del prefab (no pisar frame de equipo).
                     widget.PortraitMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
                     if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
                         ApplyCharacterSeatChrome(widget, character);
                 }
-                else if (character != null && (character.Portrait != null || character.PortraitHold != null
-                    || character.HoldArt != null || character.MasterArt != null))
+                else if (artSource == SeatPortraitArtSource.LegacyPortrait)
                 {
-                    // Legacy / sin MaskRoot: sprite directo; HoldArt si hay hold.
                     Sprite portrait = character.ResolveArt(CharacterArtSituation.Portrait, hold, 0);
-                    if (portrait != null)
-                        widget.Portrait.sprite = portrait;
+                    widget.Portrait.sprite = portrait;
                     if (widget.PortraitMask != null)
                         widget.PortraitMask.Apply(null, false);
                     if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
                         ApplyCharacterSeatChrome(widget, character);
                 }
-                else if (presentation != null)
+                else if (artSource == SeatPortraitArtSource.PresentationLibrary)
                 {
                     CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
-                    if (artSet != null)
-                    {
-                        // Fallback MatchPresentationLibrary.
-                        if (artSet.Panel != null || artSet.PanelHold != null)
-                            widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
-                    }
+                    if (artSet != null && (artSet.Panel != null || artSet.PanelHold != null))
+                        widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                    else
+                        widget.Portrait.sprite = null;
+                    if (widget.PortraitMask != null)
+                        widget.PortraitMask.Apply(null, false);
+                }
+                else
+                {
+                    // Clear fallback: SeatB sin arte / asiento vacío con equipos → no pintar Tío ni defaults.
+                    widget.Portrait.sprite = null;
                     if (widget.PortraitMask != null)
                         widget.PortraitMask.Apply(null, false);
                 }

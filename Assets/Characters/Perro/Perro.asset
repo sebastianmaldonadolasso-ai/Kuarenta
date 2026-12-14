@@ -15,8 +15,17 @@ MonoBehaviour:
   Id: Perro
   DisplayName: Perro
   SuperCaida: 1
-  Portrait: {fileID: 21300000, guid: 13fd2d675a963ca4a9d42a18c01579c4, type: 3}
-  PortraitHold: {fileID: 21300000, guid: ec458dcfd8cbaf249a793ca5d9e42015, type: 3}
+  MasterArt: {fileID: 5796003916156797448, guid: 6219c261d6e794a49b4b80e0d59f81e0, type: 3}
+  HoldArt: {fileID: 0}
+  PortraitOverrides: []
+  CaidaOverride: {fileID: 0}
+  SuperCaidaOverride: {fileID: 0}
+  VictoryArtOverride: {fileID: 0}
+  DefeatArtOverride: {fileID: 0}
+  SituationOverrides: []
+  MaskFramings: []
+  Portrait: {fileID: 0}
+  PortraitHold: {fileID: 0}
   PanelBack: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}
   Frame: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}
   FrameLight: {fileID: 21300000, guid: b9391b33618045309a8bbd487afcaecb, type: 3}
