@@ -313,6 +313,76 @@ namespace Malandro.Tests
                 "Stale Art (zoom1/pos0) vs framing zoom5.8/offsetY-1621 debe diferir en Y");
         }
 
+        /// <summary>
+        /// Valores vivos reportados por Randi tras 8f7789e: pos (-98,-1621.3) size 768×655.5 ×7.3,
+        /// máscara 768×472.7. UV por InverseTransform (axis-aligned) ≠ ventana que asumía el
+        /// dibujo GUI viejo si se trataba el scale como tamaño sin pasar por art.rect local.
+        /// </summary>
+        [Test]
+        public void MaskUv_RandiLiveArt_WorldCornerEquivalent()
+        {
+            const float maskW = 768f;
+            const float maskH = 472.7f;
+            const float artW = 768f;
+            const float artH = 655.5f;
+            const float posX = -98f;
+            const float posY = -1621.3f;
+            const float scale = 7.3f;
+
+            // Equivalente a GetWorldCorners → InverseTransformPoint (sin rotación de padres).
+            float uMin = 0f, vMin = 0f, uMax = 0f, vMax = 0f;
+            // Inline del mapper (Core no referencia el Editor drawer).
+            float MapU(float maskX) => ((maskX - posX) / scale - (-artW * 0.5f)) / artW;
+            float MapV(float maskY) => ((maskY - posY) / scale - (-artH * 0.5f)) / artH;
+            float u0 = MapU(-maskW * 0.5f);
+            float u1 = MapU(maskW * 0.5f);
+            float v0 = MapV(-maskH * 0.5f);
+            float v1 = MapV(maskH * 0.5f);
+            uMin = Math.Min(u0, u1);
+            uMax = Math.Max(u0, u1);
+            vMin = Math.Min(v0, v1);
+            vMax = Math.Max(v0, v1);
+
+            // Ventana estrecha: zoom 7.3 → span UV ~ mask/(art*scale)
+            float spanU = uMax - uMin;
+            float spanV = vMax - vMin;
+            Assert.That(spanU, Is.EqualTo(maskW / (artW * scale)).Within(0.001f));
+            Assert.That(spanV, Is.EqualTo(maskH / (artH * scale)).Within(0.001f));
+
+            // Centro de la máscara en UV Art (~0.5 + pos/(art*scale) invertido)
+            float uCenter = (uMin + uMax) * 0.5f;
+            float vCenter = (vMin + vMax) * 0.5f;
+            Assert.That(uCenter, Is.EqualTo(0.5f - posX / (artW * scale)).Within(0.002f));
+            Assert.That(vCenter, Is.EqualTo(0.5f - posY / (artH * scale)).Within(0.002f));
+
+            // Con posY=-1621.3 y scale 7.3, vCenter >> 0.5 → Scene mira la parte ALTA del sprite.
+            Assert.That(vCenter, Is.GreaterThan(0.7f),
+                "offset Y fuerte negativo debe mirar arriba del Art (pelo/frente), no el centro");
+
+            // El dibujo GUI viejo (BeginClip + sprite completo escalado) con Y flip incorrecto
+            // mostraría otra banda: documentamos la UV correcta para captura/world-corners.
+            Assert.That(vMin, Is.GreaterThan(0.5f));
+            Assert.That(vMax, Is.LessThan(1.2f));
+        }
+
+        [Test]
+        public void BannerMaskPrefab_DocumentsRectToolAnchors()
+        {
+            // Contrato del YAML: Mask con anchors+sizeDelta raros del Rect tool;
+            // Art pivot 0.5 y anchors centro. La previa no debe asumir mask rect = sizeDelta.
+            string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                UnityEngine.Application.dataPath, "Malandro/Prefabs/Combat/SuperCaidaBanner.prefab"));
+            Assert.That(System.IO.File.Exists(path), Is.True);
+            string yaml = System.IO.File.ReadAllText(path);
+            StringAssert.Contains("m_Name: Banner Mask", yaml);
+            StringAssert.Contains("m_AnchorMin: {x: 0.08, y: 0.12}", yaml);
+            StringAssert.Contains("m_AnchorMax: {x: 0.48, y: 0.88}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 0, y: -348.1369}", yaml);
+            StringAssert.Contains("m_Name: Art", yaml);
+            StringAssert.Contains("m_AnchorMin: {x: 0.5, y: 0.5}", yaml);
+            StringAssert.Contains("m_PreserveAspect: 0", yaml);
+        }
+
         [Test]
         public void MaskAspectDiffers_DetectsSeatVsDefinition()
         {

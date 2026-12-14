@@ -181,10 +181,30 @@ namespace Malandro.Editor
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
 
             bool inputChanged = HandlePreviewInput(previewRect, character, framing);
-            DrawMaskedPreview(
-                previewRect, art, framing.Mask,
+            CharacterPortraitMaskView previewView = FindMatchingMaskView(character, framing);
+            Sprite maskOverlay = framing.Mask != null ? framing.Mask.ResolvedMaskSprite : null;
+            // Captura / UV por GetWorldCorners (misma cadena que Scene); no fórmulas de pan GUI.
+            MaskFramingPreviewDrawer.Draw(
+                previewRect,
+                previewView,
+                art,
+                maskOverlay,
                 previewMaskSize,
                 layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy, layoutRot);
+
+            if (previewView != null
+                && previewView.MaskRoot != null
+                && previewView.ArtRect != null
+                && MaskFramingPreviewDrawer.TryGetMaskUvInArt(
+                    previewView.MaskRoot, previewView.ArtRect,
+                    out float wu0, out float wv0, out float wu1, out float wv1))
+            {
+                EditorGUILayout.LabelField(
+                    string.Format(
+                        "Scene UV ventana (world corners): u[{0:0.###},{1:0.###}] v[{2:0.###},{3:0.###}]",
+                        wu0, wu1, wv0, wv1),
+                    EditorStyles.miniLabel);
+            }
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
@@ -556,90 +576,5 @@ namespace Malandro.Editor
             return changed;
         }
 
-        /// <summary>
-        /// Dibuja con el layout del Art (size/pos/scale/rot), no recalcula framing por separado.
-        /// </summary>
-        private static void DrawMaskedPreview(
-            Rect previewRect,
-            Sprite art,
-            MaskDefinition maskDef,
-            Vector2 maskPixelSize,
-            float sizeW,
-            float sizeH,
-            float posX,
-            float posY,
-            float sx,
-            float sy,
-            float rot)
-        {
-            if (art == null)
-            {
-                GUI.Label(previewRect, "Sin arte", EditorStyles.centeredGreyMiniLabel);
-                return;
-            }
-
-            Sprite maskSprite = maskDef != null ? maskDef.ResolvedMaskSprite : null;
-
-            float maskW = Mathf.Max(1f, maskPixelSize.x);
-            float maskH = Mathf.Max(1f, maskPixelSize.y);
-            float maskAspect = maskW / maskH;
-            float boxW = previewRect.width * 0.92f;
-            float boxH = previewRect.height * 0.92f;
-            Rect maskBox;
-            if (boxW / boxH > maskAspect)
-            {
-                float w = boxH * maskAspect;
-                maskBox = new Rect(previewRect.center.x - w * 0.5f, previewRect.center.y - boxH * 0.5f, w, boxH);
-            }
-            else
-            {
-                float h = boxW / maskAspect;
-                maskBox = new Rect(previewRect.center.x - boxW * 0.5f, previewRect.center.y - h * 0.5f, boxW, h);
-            }
-
-            float scale = maskBox.width / maskW;
-            // Mismo espacio que RectTransform: pos en unidades máscara; Y UI↑ → GUI↓.
-            float centerX = maskBox.x + (maskW * 0.5f + posX) * scale;
-            float centerY = maskBox.y + (maskH * 0.5f - posY) * scale;
-            float drawW = sizeW * Mathf.Abs(sx) * scale;
-            float drawH = sizeH * Mathf.Abs(sy) * scale;
-
-            GUI.BeginClip(maskBox);
-            Matrix4x4 prevMatrix = GUI.matrix;
-            Vector2 artCenter = new Vector2(centerX - maskBox.x, centerY - maskBox.y);
-            Rect draw = new Rect(
-                artCenter.x - drawW * 0.5f,
-                artCenter.y - drawH * 0.5f,
-                drawW,
-                drawH);
-            if (Mathf.Abs(rot) > 0.01f)
-                GUIUtility.RotateAroundPivot(-rot, artCenter);
-            DrawSpriteFlipped(draw, art, sx < 0f, sy < 0f);
-            GUI.matrix = prevMatrix;
-            GUI.EndClip();
-
-            if (maskSprite != null)
-            {
-                Color prevC = GUI.color;
-                GUI.color = new Color(1f, 1f, 1f, 0.3f);
-                DrawSpriteFlipped(maskBox, maskSprite, false, false);
-                GUI.color = prevC;
-            }
-
-            Handles.DrawSolidRectangleWithOutline(maskBox, Color.clear, new Color(0.85f, 0.75f, 0.4f, 0.9f));
-        }
-
-        private static void DrawSpriteFlipped(Rect rect, Sprite sprite, bool flipH, bool flipV)
-        {
-            if (sprite == null || sprite.texture == null) return;
-            Rect tr = sprite.textureRect;
-            float u = tr.x / sprite.texture.width;
-            float v = tr.y / sprite.texture.height;
-            float uw = tr.width / sprite.texture.width;
-            float vh = tr.height / sprite.texture.height;
-            if (flipH) { u += uw; uw = -uw; }
-            if (flipV) { v += vh; vh = -vh; }
-            GUI.DrawTextureWithTexCoords(rect, sprite.texture, new Rect(u, v, uw, vh), true);
-        }
     }
 }
