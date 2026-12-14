@@ -212,8 +212,8 @@ namespace Malandro.Presentation
         [Tooltip("Ficha forzada en TestSeat (solo arte/máscara/hold). No cambia marco/fondo/colores del asiento ni edita TeamDefinition.")]
         public CharacterDefinition TestSeatCharacter;
 
-        [Header("Mensajes fin de partida (Victory / Defeat)")]
-        [Tooltip("Pool de mensajes. Vacío = Resources/Malandro/MatchResultMessages. Randi edita las listas en ese asset.")]
+        [Header("Mensajes fin de partida (fallback global)")]
+        [Tooltip("Solo si el CharacterDefinition del Seat Player no tiene Victory/Defeat Messages. Preferir editar cada ficha.")]
         public MatchResultMessages ResultMessages;
 
         [Header("Poder de cartón (barra bajo montón)")]

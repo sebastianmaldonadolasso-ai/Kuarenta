@@ -5,22 +5,22 @@ using UnityEngine;
 namespace Malandro.Content
 {
     /// <summary>
-    /// Pool editable de mensajes para pantallas de victoria / derrota.
-    /// Editar en Inspector (asset Resources/Malandro/MatchResultMessages).
+    /// Fallback global de mensajes Victory/Defeat cuando el CharacterDefinition
+    /// del jugador local no tiene entradas en sus listas.
+    /// Preferir editar el pool en cada ficha (CharacterDefinition).
     /// </summary>
-    [CreateAssetMenu(menuName = "Malandro/Match Result Messages", fileName = "MatchResultMessages")]
+    [CreateAssetMenu(menuName = "Malandro/Match Result Messages (fallback)", fileName = "MatchResultMessages")]
     public sealed class MatchResultMessages : ScriptableObject
     {
-        [Header("Victoria (Nosotros ganamos)")]
-        [Tooltip("Uno al azar al terminar en victoria. Si está vacío → texto fallback.")]
+        [Header("Fallback Victoria (solo si el personaje no tiene pool)")]
+        [Tooltip("Usado si CharacterDefinition.VictoryMessages (y VictoryLine) están vacíos.")]
         [TextArea(1, 4)]
         public string[] VictoryMessages =
         {
             MatchResultMessageMath.FallbackVictory
         };
 
-        [Header("Derrota (Nosotros perdimos)")]
-        [Tooltip("Uno al azar al terminar en derrota. Si está vacío → texto fallback.")]
+        [Tooltip("Usado si CharacterDefinition.DefeatMessages (y DefeatLine) están vacíos.")]
         [TextArea(1, 4)]
         public string[] DefeatMessages =
         {

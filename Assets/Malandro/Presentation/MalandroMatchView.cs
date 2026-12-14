@@ -137,6 +137,7 @@ namespace Malandro.Presentation
         private MatchResultMessages resultMessages;
         private int lastVictoryMessageIndex = -1;
         private int lastDefeatMessageIndex = -1;
+        private string lastResultMessageCharacterId;
         private readonly List<string> history = new List<string>();
         private readonly Queue<System.Action> pendingFx = new Queue<System.Action>();
         private readonly Queue<System.Action> motionSteps = new Queue<System.Action>();
@@ -3222,23 +3223,52 @@ namespace Malandro.Presentation
             if (queuedFx && !deferFx) PumpFxQueue();
         }
 
+        /// <summary>
+        /// Criterio: mensajes del personaje en Seat Player (jugador local humano).
+        /// Victoria → sus Victory Messages; derrota → sus Defeat Messages.
+        /// Así la línea es la voz del personaje que controla el jugador, no del rival.
+        /// </summary>
         private string ResolveMatchEndedMessage()
         {
             MatchResult result = simulation != null ? simulation.State.Result : MatchResult.None;
-            IList<string> victory = resultMessages != null ? resultMessages.VictoryMessages : null;
-            IList<string> defeat = resultMessages != null ? resultMessages.DefeatMessages : null;
+            CharacterDefinition localCharacter = CharacterForSeat(SeatId.Player);
+            string characterId = localCharacter != null ? localCharacter.ResolvedId : null;
+            if (characterId != lastResultMessageCharacterId)
+            {
+                lastResultMessageCharacterId = characterId;
+                lastVictoryMessageIndex = -1;
+                lastDefeatMessageIndex = -1;
+            }
+
+            IList<string> characterPool = null;
+            IList<string> globalPool = null;
+            int lastIndex = -1;
+            if (result == MatchResult.Victory)
+            {
+                characterPool = localCharacter != null ? localCharacter.ResolvedVictoryMessages() : null;
+                globalPool = resultMessages != null ? resultMessages.VictoryMessages : null;
+                lastIndex = lastVictoryMessageIndex;
+            }
+            else if (result == MatchResult.Defeat)
+            {
+                characterPool = localCharacter != null ? localCharacter.ResolvedDefeatMessages() : null;
+                globalPool = resultMessages != null ? resultMessages.DefeatMessages : null;
+                lastIndex = lastDefeatMessageIndex;
+            }
+            else
+                return string.Empty;
+
             System.Random rng = aiRandom;
-            string text = MatchResultMessageMath.PickForResult(
+            string text = MatchResultMessageMath.PickWithFallbacks(
                 result,
-                victory,
-                defeat,
-                lastVictoryMessageIndex,
-                lastDefeatMessageIndex,
+                characterPool,
+                globalPool,
+                lastIndex,
                 max => rng.Next(max),
                 out int chosen);
             if (result == MatchResult.Victory)
                 lastVictoryMessageIndex = chosen;
-            else if (result == MatchResult.Defeat)
+            else
                 lastDefeatMessageIndex = chosen;
             return text;
         }

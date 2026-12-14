@@ -52,8 +52,18 @@ namespace Malandro.Content
         [Header("Códex (vacío por ahora)")]
         [TextArea(3, 12)] public string CodexHistory;
         [TextArea(2, 8)] public string CodexUniqueEnding;
+        [Tooltip("Legacy: si Victory Messages está vacío y hay texto aquí, se usa como único mensaje.")]
         [TextArea(1, 4)] public string VictoryLine;
+        [Tooltip("Legacy: si Defeat Messages está vacío y hay texto aquí, se usa como único mensaje.")]
         [TextArea(1, 4)] public string DefeatLine;
+
+        [Header("Mensajes fin de partida (este personaje)")]
+        [Tooltip("Victoria: uno al azar cuando gana el jugador local y este personaje está en Seat Player. Lista vacía → fallback global.")]
+        [TextArea(1, 4)]
+        public string[] VictoryMessages;
+        [Tooltip("Derrota: uno al azar cuando pierde el jugador local y este personaje está en Seat Player. Lista vacía → fallback global.")]
+        [TextArea(1, 4)]
+        public string[] DefeatMessages;
 
         [Header("Extensible")]
         [Tooltip("Espacio libre para atributos futuros (sin esquema fijo).")]
@@ -77,6 +87,18 @@ namespace Malandro.Content
         public Sprite ResolveArt(CharacterArtSituation situation, bool holdActive, int portraitIndex = 0)
         {
             return CharacterArtResolve.ResolveSprite(this, situation, holdActive, portraitIndex);
+        }
+
+        /// <summary>Pool de victoria de esta ficha (array o VictoryLine legacy).</summary>
+        public string[] ResolvedVictoryMessages()
+        {
+            return MatchResultMessageMath.ResolveCharacterPool(VictoryMessages, VictoryLine);
+        }
+
+        /// <summary>Pool de derrota de esta ficha (array o DefeatLine legacy).</summary>
+        public string[] ResolvedDefeatMessages()
+        {
+            return MatchResultMessageMath.ResolveCharacterPool(DefeatMessages, DefeatLine);
         }
 
         private void OnValidate()

@@ -146,5 +146,67 @@ namespace Malandro.Tests
             Assert.That(text, Is.EqualTo(string.Empty));
             Assert.That(chosen, Is.EqualTo(-1));
         }
+
+        [Test]
+        public void ResolveCharacterPool_PrefersArrayOverLegacyLine()
+        {
+            string[] pool = MatchResultMessageMath.ResolveCharacterPool(
+                new[] { "A", "B" },
+                "legacy");
+            Assert.That(pool, Is.EqualTo(new[] { "A", "B" }));
+        }
+
+        [Test]
+        public void ResolveCharacterPool_FallsBackToLegacyLine()
+        {
+            string[] pool = MatchResultMessageMath.ResolveCharacterPool(
+                new string[0],
+                "  legacy  ");
+            Assert.That(pool, Is.EqualTo(new[] { "legacy" }));
+        }
+
+        [Test]
+        public void PickWithFallbacks_UsesCharacterPoolFirst()
+        {
+            int chosen;
+            string text = MatchResultMessageMath.PickWithFallbacks(
+                MatchResult.Victory,
+                new[] { "char" },
+                new[] { "global" },
+                -1,
+                max => 0,
+                out chosen);
+            Assert.That(text, Is.EqualTo("char"));
+            Assert.That(chosen, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void PickWithFallbacks_UsesGlobalWhenCharacterEmpty()
+        {
+            int chosen;
+            string text = MatchResultMessageMath.PickWithFallbacks(
+                MatchResult.Defeat,
+                new string[0],
+                new[] { "global-defeat" },
+                -1,
+                max => 0,
+                out chosen);
+            Assert.That(text, Is.EqualTo("global-defeat"));
+        }
+
+        [Test]
+        public void PickWithFallbacks_UsesHistoricalFallbackWhenBothEmpty()
+        {
+            int chosen;
+            string text = MatchResultMessageMath.PickWithFallbacks(
+                MatchResult.Victory,
+                null,
+                null,
+                -1,
+                max => 0,
+                out chosen);
+            Assert.That(text, Is.EqualTo(MatchResultMessageMath.FallbackVictory));
+            Assert.That(chosen, Is.EqualTo(-1));
+        }
     }
 }

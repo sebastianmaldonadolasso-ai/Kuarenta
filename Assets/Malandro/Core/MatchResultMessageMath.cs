@@ -18,6 +18,49 @@ namespace Malandro.Core
         }
 
         /// <summary>
+        /// Pool usable de un personaje: array si tiene entradas; si no, la línea legacy suelta.
+        /// </summary>
+        public static string[] ResolveCharacterPool(string[] messages, string legacyLine)
+        {
+            if (HasUsableEntry(messages))
+                return messages;
+            if (!string.IsNullOrWhiteSpace(legacyLine))
+                return new[] { legacyLine.Trim() };
+            return System.Array.Empty<string>();
+        }
+
+        public static bool HasUsableEntry(IList<string> pool)
+        {
+            if (pool == null || pool.Count == 0) return false;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(pool[i]))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Personaje primero; si su pool está vacío, global; si también vacío, fallback histórico.
+        /// </summary>
+        public static string PickWithFallbacks(
+            MatchResult result,
+            IList<string> characterPool,
+            IList<string> globalPool,
+            int lastIndex,
+            Func<int, int> nextExclusive,
+            out int chosenIndex)
+        {
+            string fallback = FallbackFor(result);
+            if (HasUsableEntry(characterPool))
+                return Pick(characterPool, fallback, lastIndex, nextExclusive, out chosenIndex);
+            if (HasUsableEntry(globalPool))
+                return Pick(globalPool, fallback, lastIndex, nextExclusive, out chosenIndex);
+            chosenIndex = -1;
+            return fallback;
+        }
+
+        /// <summary>
         /// Elige un mensaje del pool. <paramref name="nextExclusive"/> debe devolver
         /// un entero en [0, maxExclusive). Si el pool está vacío o solo tiene vacíos,
         /// devuelve <paramref name="fallback"/>.

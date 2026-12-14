@@ -44,5 +44,9 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryLine: 
   DefeatLine: 
+  VictoryMessages:
+  - "¡Victoria! Los rivales se quedaron sin vida."
+  DefeatMessages:
+  - "Derrota. Tu equipo se quedó sin vida."
   ExtraAttributeKeys: []
   ExtraAttributeValues: []
