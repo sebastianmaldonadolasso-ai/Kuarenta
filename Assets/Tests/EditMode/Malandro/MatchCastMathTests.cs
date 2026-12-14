@@ -35,5 +35,14 @@ namespace Malandro.Tests
             Assert.That(MatchCastMath.DefaultSuperCaidaForSeat(SeatId.Partner), Is.False);
             Assert.That(MatchCastMath.DefaultSuperCaidaForSeat(SeatId.RivalB), Is.False);
         }
+
+        [Test]
+        public void TestPartnerOverride_OnlyAppliesToPartnerSeat()
+        {
+            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.Partner, true), Is.True);
+            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.Partner, false), Is.False);
+            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.Player, true), Is.False);
+            Assert.That(MatchCastMath.UseTestPartnerOverride(SeatId.RivalA, true), Is.False);
+        }
     }
 }

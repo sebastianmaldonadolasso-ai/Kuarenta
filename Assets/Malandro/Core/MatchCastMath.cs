@@ -43,5 +43,13 @@ namespace Malandro.Core
         {
             return seat == SeatId.Player || seat == SeatId.RivalA;
         }
+
+        /// <summary>
+        /// Si hay override de prueba para Partner, úsalo; si no, el personaje del equipo.
+        /// </summary>
+        public static bool UseTestPartnerOverride(SeatId seat, bool hasOverride)
+        {
+            return seat == SeatId.Partner && hasOverride;
+        }
     }
 }

@@ -206,6 +206,10 @@ namespace Malandro.Presentation
         [Tooltip("Equipo Ellos (Them): SeatA→RivalA, SeatB→RivalB.")]
         public TeamDefinition RivalTeam;
 
+        [Header("Prueba de arte (no modifica equipos)")]
+        [Tooltip("Si está asignado, el asiento Partner usa esta ficha en Play (arte/hold) en vez del SeatB del equipo. Vacío = comportamiento normal. Apagar: dejar None.")]
+        public CharacterDefinition TestPartnerOverride;
+
         [Header("Poder de cartón (barra bajo montón)")]
         [Tooltip("Cartas para 100% de barra / tope de acumulación.")]
         public int CartonPowerMaxCards = 40;

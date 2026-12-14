@@ -7542,7 +7542,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 3386747207150237509, guid: 9e267c51933443df90b45a49da5308a1, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7583,6 +7583,8 @@ MonoBehaviour:
   ArtRect: {fileID: 9101001001001001122}
   ArtImage: {fileID: 9101001001001001124}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  CoverMask: 1
   hideLegacyPortraitWhenActive: 1
 --- !u!1 &9101001001001001121
 GameObject:
@@ -7727,7 +7729,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 3386747207150237509, guid: 9e267c51933443df90b45a49da5308a1, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7768,6 +7770,8 @@ MonoBehaviour:
   ArtRect: {fileID: 9101001001001002122}
   ArtImage: {fileID: 9101001001001002124}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+  PreviewCharacter: {fileID: 0}
+  CoverMask: 1
   hideLegacyPortraitWhenActive: 1
 --- !u!1 &9101001001001002121
 GameObject:
@@ -7912,7 +7916,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 3386747207150237509, guid: 9e267c51933443df90b45a49da5308a1, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7953,6 +7957,8 @@ MonoBehaviour:
   ArtRect: {fileID: 9101001001001003122}
   ArtImage: {fileID: 9101001001001003124}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+  PreviewCharacter: {fileID: 0}
+  CoverMask: 1
   hideLegacyPortraitWhenActive: 1
 --- !u!1 &9101001001001003121
 GameObject:

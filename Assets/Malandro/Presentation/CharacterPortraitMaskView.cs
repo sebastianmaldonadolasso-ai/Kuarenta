@@ -7,9 +7,10 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// Contenedor editable: máscara UI + hijo Art.
-    /// Debe vivir detrás de Frame/Light y delante del Back del asiento.
+    /// Detrás de Frame/Light y delante del Back. Visible en Edit Mode con PreviewCharacter.
     /// </summary>
     [ExecuteAlways]
+    [DisallowMultipleComponent]
     public sealed class CharacterPortraitMaskView : MonoBehaviour
     {
         [Header("Editable en prefab")]
@@ -22,13 +23,51 @@ namespace Malandro.Presentation
         [Tooltip("Máscara default de este asiento (p. ej. portrait rounded).")]
         public MaskDefinition DefaultMask;
 
+        [Header("Preview (Edit Mode + fallback)")]
+        [Tooltip("Personaje cuyo MasterArt se muestra en el editor (y si el cast no asigna otro).")]
+        public CharacterDefinition PreviewCharacter;
+
+        [Tooltip("Si true, el arte cubre la máscara (cover) antes de aplicar offset/zoom de la ficha.")]
+        public bool CoverMask = true;
+
         [SerializeField] private bool hideLegacyPortraitWhenActive = true;
 
         private Image legacyPortrait;
+        private CharacterDefinition lastApplied;
+        private bool lastHold;
 
         public void BindLegacyPortrait(Image portrait)
         {
             legacyPortrait = portrait;
+        }
+
+        private void OnEnable()
+        {
+            EnsureWired();
+            if (!Application.isPlaying)
+                RefreshPreview();
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            EnsureWired();
+            // Diferir un frame para que MaskDefinition.ResolvedMaskSprite esté listo.
+            UnityEditor.EditorApplication.delayCall += EditorRefreshIfAlive;
+        }
+
+        private void EditorRefreshIfAlive()
+        {
+            if (this == null) return;
+            if (!Application.isPlaying)
+                RefreshPreview();
+        }
+#endif
+
+        /// <summary>Edit Mode: pinta PreviewCharacter (o oculta si no hay MasterArt).</summary>
+        public void RefreshPreview()
+        {
+            Apply(PreviewCharacter, false, CharacterArtSituation.Portrait, 0);
         }
 
         public void Apply(
@@ -37,11 +76,19 @@ namespace Malandro.Presentation
             CharacterArtSituation situation = CharacterArtSituation.Portrait,
             int portraitIndex = 0)
         {
+            EnsureWired();
             if (ArtImage == null) return;
+
+            lastApplied = character;
+            lastHold = holdActive;
+
+            ConfigureMaskGraphic();
 
             bool useMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
             if (!useMaster)
             {
+                // Sin master art: no mostrar cuadro blanco vacío.
+                ClearArt();
                 SetMaskedVisible(false);
                 return;
             }
@@ -49,6 +96,7 @@ namespace Malandro.Presentation
             Sprite art = CharacterArtResolve.ResolveSprite(character, situation, holdActive, portraitIndex);
             if (art == null)
             {
+                ClearArt();
                 SetMaskedVisible(false);
                 return;
             }
@@ -57,45 +105,123 @@ namespace Malandro.Presentation
             ArtImage.sprite = art;
             ArtImage.preserveAspect = true;
             ArtImage.enabled = true;
+            ArtImage.color = Color.white;
+            ArtImage.maskable = true;
+            ArtImage.raycastTarget = false;
 
             MaskDefinition mask = DefaultMask;
             CharacterMaskFraming framingEntry = CharacterArtResolve.FindFraming(character, mask, situation);
             ArtFraming framing = framingEntry != null ? framingEntry.ToFraming() : ArtFraming.Default;
+            ApplyFramingToArt(art, framing);
+        }
 
-            if (MaskImage != null && mask != null && mask.ResolvedMaskSprite != null)
+        private void EnsureWired()
+        {
+            if (MaskRoot == null)
+                MaskRoot = transform as RectTransform;
+            if (MaskImage == null)
+                MaskImage = GetComponent<Image>();
+            if (UiMask == null)
+                UiMask = GetComponent<Mask>();
+            if (ArtRect == null)
             {
-                MaskImage.sprite = mask.ResolvedMaskSprite;
+                Transform artT = transform.Find("Art");
+                if (artT != null) ArtRect = artT as RectTransform;
+            }
+            if (ArtImage == null && ArtRect != null)
+                ArtImage = ArtRect.GetComponent<Image>();
+        }
+
+        private void ConfigureMaskGraphic()
+        {
+            if (UiMask != null)
+                UiMask.showMaskGraphic = false;
+
+            if (MaskImage == null) return;
+
+            Sprite maskSprite = null;
+            if (DefaultMask != null)
+                maskSprite = DefaultMask.ResolvedMaskSprite;
+
+            if (maskSprite != null)
+            {
+                MaskImage.sprite = maskSprite;
                 MaskImage.type = Image.Type.Simple;
                 MaskImage.preserveAspect = false;
             }
 
-            if (ArtRect != null)
+            // Blanca para stencil; no se pinta (showMaskGraphic=false).
+            MaskImage.color = Color.white;
+            MaskImage.raycastTarget = false;
+            MaskImage.enabled = true;
+        }
+
+        private void ApplyFramingToArt(Sprite art, ArtFraming framing)
+        {
+            if (ArtRect == null || art == null) return;
+
+            RectTransform maskRt = MaskRoot != null ? MaskRoot : transform as RectTransform;
+            Rect maskRect = maskRt != null ? maskRt.rect : new Rect(0, 0, 100, 100);
+            float maskW = Mathf.Abs(maskRect.width);
+            float maskH = Mathf.Abs(maskRect.height);
+            if (maskW < 1f) maskW = 100f;
+            if (maskH < 1f) maskH = 100f;
+
+            float artW = art.rect.width;
+            float artH = art.rect.height;
+            float outW;
+            float outH;
+            if (CoverMask)
+                CharacterArtMath.CoverSize(maskW, maskH, artW, artH, out outW, out outH);
+            else
             {
-                float zoom = framing.Zoom <= 0.01f ? 1f : framing.Zoom;
-                ArtRect.anchoredPosition = new Vector2(framing.OffsetX, framing.OffsetY);
-                ArtRect.localScale = new Vector3(zoom, zoom, 1f);
+                outW = maskW;
+                outH = maskH;
             }
+
+            float zoom = framing.Zoom <= 0.01f ? 1f : framing.Zoom;
+            ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
+            ArtRect.pivot = new Vector2(0.5f, 0.5f);
+            ArtRect.sizeDelta = new Vector2(outW, outH);
+            ArtRect.anchoredPosition = new Vector2(framing.OffsetX, framing.OffsetY);
+            ArtRect.localScale = new Vector3(zoom, zoom, 1f);
+            ArtRect.localRotation = Quaternion.identity;
+        }
+
+        private void ClearArt()
+        {
+            if (ArtImage == null) return;
+            ArtImage.sprite = null;
         }
 
         private void SetMaskedVisible(bool visible)
         {
-            if (MaskRoot != null)
-                MaskRoot.gameObject.SetActive(visible);
-            else if (gameObject != null && gameObject != (legacyPortrait != null ? legacyPortrait.gameObject : null))
-                gameObject.SetActive(visible);
+            GameObject rootGo = MaskRoot != null ? MaskRoot.gameObject : gameObject;
+            if (rootGo != null && rootGo.activeSelf != visible)
+                rootGo.SetActive(visible);
 
             if (hideLegacyPortraitWhenActive && legacyPortrait != null)
+                legacyPortrait.enabled = !visible;
+        }
+
+#if UNITY_EDITOR
+        // Reaplicar si Randi mueve/escala la máscara en el editor.
+        private Vector2 lastMaskSize;
+
+        private void Update()
+        {
+            if (Application.isPlaying) return;
+            if (!isActiveAndEnabled) return;
+            RectTransform maskRt = MaskRoot != null ? MaskRoot : transform as RectTransform;
+            if (maskRt == null) return;
+            Vector2 size = maskRt.rect.size;
+            if ((size - lastMaskSize).sqrMagnitude > 0.01f)
             {
-                // Mantener el Image del asiento para tint/layout, pero sin sprite si la máscara está activa.
-                if (visible)
-                {
-                    legacyPortrait.enabled = false;
-                }
-                else
-                {
-                    legacyPortrait.enabled = true;
-                }
+                lastMaskSize = size;
+                if (lastApplied != null || PreviewCharacter != null)
+                    Apply(lastApplied != null ? lastApplied : PreviewCharacter, lastHold);
             }
         }
+#endif
     }
 }

@@ -117,6 +117,7 @@ MonoBehaviour:
   PileFrameSize: {x: 268, y: 266}
   PlayerTeam: {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
   RivalTeam: {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
+  TestPartnerOverride: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
   CartonPowerMaxCards: 40
   CartonPowerMinCardsToUse: 20
   CartonPowerBarBackgroundColor: {r: 1, g: 1, b: 1, a: 1}

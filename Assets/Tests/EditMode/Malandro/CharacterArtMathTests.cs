@@ -152,5 +152,23 @@ namespace Malandro.Tests
             Assert.That(sit, Is.EqualTo(CharacterArtSituation.FinPartidaVictoria));
             Assert.That(CharacterArtMath.SituationKey(CharacterArtSituation.Caida), Is.EqualTo("Caida"));
         }
+
+        [Test]
+        public void CoverSize_WiderArtExpandsWidth()
+        {
+            float w, h;
+            CharacterArtMath.CoverSize(100f, 100f, 200f, 100f, out w, out h);
+            Assert.That(h, Is.EqualTo(100f).Within(0.001f));
+            Assert.That(w, Is.EqualTo(200f).Within(0.001f));
+        }
+
+        [Test]
+        public void CoverSize_TallerArtExpandsHeight()
+        {
+            float w, h;
+            CharacterArtMath.CoverSize(100f, 100f, 50f, 100f, out w, out h);
+            Assert.That(w, Is.EqualTo(100f).Within(0.001f));
+            Assert.That(h, Is.EqualTo(200f).Within(0.001f));
+        }
     }
 }

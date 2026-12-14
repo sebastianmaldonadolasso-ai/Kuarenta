@@ -142,5 +142,44 @@ namespace Malandro.Core
             framing.Zoom += zoomDelta;
             return ArtFraming.ClampZoom(framing, MinZoom, MaxZoom);
         }
+
+        /// <summary>
+        /// Tamaño del arte para cubrir la máscara (CSS object-fit: cover), sin zoom extra.
+        /// </summary>
+        public static void CoverSize(
+            float maskWidth,
+            float maskHeight,
+            float artWidth,
+            float artHeight,
+            out float outWidth,
+            out float outHeight)
+        {
+            if (maskWidth <= 0.01f || maskHeight <= 0.01f)
+            {
+                outWidth = 0f;
+                outHeight = 0f;
+                return;
+            }
+
+            if (artWidth <= 0.01f || artHeight <= 0.01f)
+            {
+                outWidth = maskWidth;
+                outHeight = maskHeight;
+                return;
+            }
+
+            float maskAspect = maskWidth / maskHeight;
+            float artAspect = artWidth / artHeight;
+            if (artAspect > maskAspect)
+            {
+                outHeight = maskHeight;
+                outWidth = maskHeight * artAspect;
+            }
+            else
+            {
+                outWidth = maskWidth;
+                outHeight = maskWidth / artAspect;
+            }
+        }
     }
 }

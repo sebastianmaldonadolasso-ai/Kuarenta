@@ -514,9 +514,14 @@ namespace Malandro.Editor
                     return;
                 }
 
-                refs.PartnerPortraitMask = EnsureOnePortraitMask(refs.PartnerPortrait, "Portrait Mask", defaultMask);
-                refs.RivalAPortraitMask = EnsureOnePortraitMask(refs.RivalAPortrait, "Portrait Mask", defaultMask);
-                refs.RivalBPortraitMask = EnsureOnePortraitMask(refs.RivalBPortrait, "Portrait Mask", defaultMask);
+                CharacterDefinition tioPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Tio_borracho/Tio_borracho.asset");
+                refs.PartnerPortraitMask = EnsureOnePortraitMask(
+                    refs.PartnerPortrait, "Portrait Mask", defaultMask, tioPreview);
+                refs.RivalAPortraitMask = EnsureOnePortraitMask(
+                    refs.RivalAPortrait, "Portrait Mask", defaultMask, null);
+                refs.RivalBPortraitMask = EnsureOnePortraitMask(
+                    refs.RivalBPortrait, "Portrait Mask", defaultMask, null);
                 EditorUtility.SetDirty(refs);
                 PrefabUtility.SaveAsPrefabAsset(rootGo, path);
             }
@@ -531,7 +536,8 @@ namespace Malandro.Editor
         private static CharacterPortraitMaskView EnsureOnePortraitMask(
             Image portrait,
             string maskName,
-            MaskDefinition defaultMask)
+            MaskDefinition defaultMask,
+            CharacterDefinition previewCharacter)
         {
             if (portrait == null) return null;
             RectTransform seatRt = portrait.rectTransform;
@@ -577,6 +583,8 @@ namespace Malandro.Editor
             view.MaskImage = maskImage;
             view.UiMask = uiMask;
             view.DefaultMask = defaultMask;
+            view.PreviewCharacter = previewCharacter;
+            view.CoverMask = true;
             view.BindLegacyPortrait(portrait);
 
             Transform artT = maskRt.Find("Art");
@@ -603,9 +611,16 @@ namespace Malandro.Editor
             if (artImage == null) artImage = artGo.AddComponent<Image>();
             artImage.raycastTarget = false;
             artImage.preserveAspect = true;
+            artImage.maskable = true;
 
             view.ArtRect = artRt;
             view.ArtImage = artImage;
+
+            if (previewCharacter != null)
+                view.RefreshPreview();
+            else
+                view.Apply(null, false);
+
             return view;
         }
 
