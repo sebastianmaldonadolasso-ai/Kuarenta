@@ -62,11 +62,10 @@ namespace Malandro.Editor
 
         private static void RefreshAllMaskViewsMasterArt()
         {
-            // Alias Object=UnityEngine.Object: evita CS0104 (System.Object) que tumba
-            // Assembly-CSharp-Editor y hace desaparecer todos los menús Malandro.
-            CharacterPortraitMaskView[] views =
-                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
-            for (int i = 0; i < views.Length; i++)
+            // Incluye Prefab Stage (Banner Mask en SuperCaidaBanner / MatchCanvas anidado).
+            System.Collections.Generic.List<CharacterPortraitMaskView> views =
+                CharacterPortraitMaskView.CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null) continue;

@@ -60,6 +60,14 @@ namespace Malandro.Core
             return situation.ToString();
         }
 
+        /// <summary>
+        /// PreviewSituation del Banner Mask (SuperCaidaBanner); distinto del Portrait de asiento.
+        /// </summary>
+        public static bool IsBannerMaskPreviewSituation(CharacterArtSituation previewSituation)
+        {
+            return previewSituation == CharacterArtSituation.SuperCaida;
+        }
+
         public static bool TryParseSituationKey(string key, out CharacterArtSituation situation)
         {
             situation = CharacterArtSituation.Portrait;

@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor.SceneManagement;
+#endif
 
 namespace Malandro.Presentation
 {
@@ -76,16 +80,16 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
-        /// Reaplica framing/arte desde la ficha en todas las vistas abiertas (Scene / Prefab Stage).
-        /// Cada vista usa su PreviewSituation / lastSituation (banner ≠ portrait de partida).
+        /// Reaplica framing/arte desde la ficha en Scene y Prefab Mode (stage incluido).
+        /// Cada vista usa su PreviewSituation / lastSituation (banner SuperCaida ≠ portrait).
+        /// No marca dirty el prefab: el encuadre vive en la CharacterDefinition.
         /// </summary>
         public static void EditorRefreshViewsForCharacter(CharacterDefinition character)
         {
             if (character == null) return;
 
-            CharacterPortraitMaskView[] views =
-                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
-            for (int i = 0; i < views.Length; i++)
+            List<CharacterPortraitMaskView> views = CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null) continue;
@@ -102,18 +106,62 @@ namespace Malandro.Presentation
                 bool hold = Application.isPlaying
                     ? view.lastHold
                     : EditorHoldPreviewActive(applyChar);
+                // Banner Mask: PreviewSituation=SuperCaida → FindFraming SuperCaida.
+                // Seat Portrait: PreviewSituation=Portrait → no usa el framing SuperCaida.
                 CharacterArtSituation situation = matchesApplied && view.lastApplied != null
                     ? view.lastSituation
                     : view.PreviewSituation;
                 view.Apply(applyChar, hold, situation, 0);
-#if UNITY_EDITOR
-                UnityEditor.EditorUtility.SetDirty(view);
-#endif
             }
 
 #if UNITY_EDITOR
             UnityEditor.SceneView.RepaintAll();
 #endif
+        }
+
+        /// <summary>
+        /// Scene + Prefab Stage (FindObjectsByType no ve el contenido del Prefab Mode).
+        /// </summary>
+        public static List<CharacterPortraitMaskView> CollectEditorMaskViews()
+        {
+            var list = new List<CharacterPortraitMaskView>(16);
+            var seen = new HashSet<CharacterPortraitMaskView>();
+
+            CharacterPortraitMaskView[] sceneViews =
+                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
+            AddMaskViews(list, seen, sceneViews);
+
+#if UNITY_EDITOR
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null && stage.prefabContentsRoot != null)
+            {
+                CharacterPortraitMaskView[] stageViews =
+                    stage.prefabContentsRoot.GetComponentsInChildren<CharacterPortraitMaskView>(true);
+                AddMaskViews(list, seen, stageViews);
+            }
+#endif
+            return list;
+        }
+
+        private static void AddMaskViews(
+            List<CharacterPortraitMaskView> list,
+            HashSet<CharacterPortraitMaskView> seen,
+            CharacterPortraitMaskView[] views)
+        {
+            if (views == null) return;
+            for (int i = 0; i < views.Length; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null) continue;
+                if (!seen.Add(view)) continue;
+                list.Add(view);
+            }
+        }
+
+        /// <summary>True si esta vista es el Banner Mask (SuperCaida), no un asiento.</summary>
+        public bool IsBannerMaskPreview
+        {
+            get { return CharacterArtMath.IsBannerMaskPreviewSituation(PreviewSituation); }
         }
 
         /// <summary>Editor-only: SessionState del toggle Hold Art junto al campo de la ficha.</summary>

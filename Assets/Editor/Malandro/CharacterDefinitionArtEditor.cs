@@ -49,8 +49,8 @@ namespace Malandro.Editor
 
             EditorGUILayout.HelpBox(
                 "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
-                + "Valores en Mask Framings de ESTA ficha; Scene y Play usan los mismos.\n"
-                + "La previa usa la proporción del Portrait Mask del asiento (si está abierto).\n"
+                + "Valores en Mask Framings de ESTA ficha; Scene / Prefab Mode / Play usan los mismos.\n"
+                + "Situation SuperCaida → Banner Mask (SuperCaidaBanner.prefab); Portrait → asientos.\n"
                 + "Botón «VISUALIZAR» junto a Hold Art (o el checkbox de arriba) = previa Hold solo en editor.",
                 MessageType.Info);
 
@@ -278,22 +278,44 @@ namespace Malandro.Editor
             out Vector2 size,
             out string source)
         {
-            CharacterPortraitMaskView[] views =
-                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
-            for (int i = 0; i < views.Length; i++)
+            // Preferí la vista cuya PreviewSituation coincide con el framing editado
+            // (Banner Mask SuperCaida vs Portrait de asiento).
+            CharacterArtSituation wantSituation = framing != null
+                ? framing.Situation
+                : CharacterArtSituation.Portrait;
+
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            CharacterPortraitMaskView fallbackView = null;
+            for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null || !view.UsesCharacter(character)) continue;
                 Vector2 seat = view.CurrentMaskRectSize;
-                if (seat.x >= 1f && seat.y >= 1f)
+                if (seat.x < 1f || seat.y < 1f) continue;
+
+                if (view.PreviewSituation == wantSituation)
                 {
                     size = seat;
-                    source = "Portrait Mask en " + view.SeatObjectNameOrParent();
+                    source = view.IsBannerMaskPreview
+                        ? "Banner Mask (Prefab/Scene)"
+                        : "Portrait Mask en " + view.SeatObjectNameOrParent();
                     return;
                 }
+
+                if (fallbackView == null)
+                    fallbackView = view;
             }
 
-            if (framing.Mask != null)
+            if (fallbackView != null)
+            {
+                size = fallbackView.CurrentMaskRectSize;
+                source = fallbackView.IsBannerMaskPreview
+                    ? "Banner Mask (Prefab/Scene)"
+                    : "Portrait Mask en " + fallbackView.SeatObjectNameOrParent();
+                return;
+            }
+
+            if (framing != null && framing.Mask != null)
             {
                 Vector2 def = framing.Mask.ResolvedSize;
                 size = def.x >= 1f ? def : new Vector2(220f, 320f);
@@ -337,18 +359,19 @@ namespace Malandro.Editor
                     layout.TestSeat));
             }
 
-            CharacterPortraitMaskView[] views =
-                Object.FindObjectsByType<CharacterPortraitMaskView>(FindObjectsInactive.Include);
-            for (int i = 0; i < views.Length; i++)
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null || !view.UsesCharacter(character)) continue;
-                string seatName = view.SeatObjectNameOrParent();
+                string seatName = view.IsBannerMaskPreview
+                    ? "Banner Mask / SuperCaida"
+                    : view.SeatObjectNameOrParent();
                 string how = view.PreviewCharacter == character ? "PreviewCharacter" : "cast/Apply";
                 Vector2 seatSize = view.CurrentMaskRectSize;
-                string line = seatName + " (" + how + ")";
+                string line = seatName + " (" + how + ", " + view.PreviewSituation + ")";
                 if (seatSize.x >= 1f && seatSize.y >= 1f)
-                    line += string.Format(" — máscara Scene {0:0}×{1:0}", seatSize.x, seatSize.y);
+                    line += string.Format(" — máscara {0:0}×{1:0}", seatSize.x, seatSize.y);
 
                 if (view.DefaultMask != null)
                 {
@@ -356,7 +379,7 @@ namespace Malandro.Editor
                     if (CharacterArtMath.MaskAspectDiffers(seatSize.x, seatSize.y, def.x, def.y))
                     {
                         line += string.Format(
-                            " ⚠ proporción Scene ≠ MaskDefinition ({0:0}×{1:0})",
+                            " ⚠ proporción ≠ MaskDefinition ({0:0}×{1:0})",
                             def.x, def.y);
                     }
                 }
