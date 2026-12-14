@@ -425,9 +425,7 @@ namespace Malandro.Core
             State.Result = result;
             State.MatchOver = true;
             State.Phase = MatchPhase.MatchOver;
-            Add("MatchEnded", result == MatchResult.Victory
-                ? "¡Victoria! Los rivales se quedaron sin vida."
-                : "Derrota. Tu equipo se quedó sin vida.");
+            Add("MatchEnded", MatchResultMessageMath.FallbackFor(result));
         }
 
         private static TeamId Opposite(TeamId team)

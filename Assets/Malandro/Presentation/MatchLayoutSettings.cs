@@ -212,6 +212,10 @@ namespace Malandro.Presentation
         [Tooltip("Ficha forzada en TestSeat (solo arte/máscara/hold). No cambia marco/fondo/colores del asiento ni edita TeamDefinition.")]
         public CharacterDefinition TestSeatCharacter;
 
+        [Header("Mensajes fin de partida (Victory / Defeat)")]
+        [Tooltip("Pool de mensajes. Vacío = Resources/Malandro/MatchResultMessages. Randi edita las listas en ese asset.")]
+        public MatchResultMessages ResultMessages;
+
         [Header("Poder de cartón (barra bajo montón)")]
         [Tooltip("Cartas para 100% de barra / tope de acumulación.")]
         public int CartonPowerMaxCards = 40;

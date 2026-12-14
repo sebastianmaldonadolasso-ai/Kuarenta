@@ -134,6 +134,9 @@ namespace Malandro.Presentation
         private MatchFxOverlay fx;
         private Font uiFont;
         private readonly System.Random aiRandom = new System.Random();
+        private MatchResultMessages resultMessages;
+        private int lastVictoryMessageIndex = -1;
+        private int lastDefeatMessageIndex = -1;
         private readonly List<string> history = new List<string>();
         private readonly Queue<System.Action> pendingFx = new Queue<System.Action>();
         private readonly Queue<System.Action> motionSteps = new Queue<System.Action>();
@@ -320,6 +323,9 @@ namespace Malandro.Presentation
             if (layout == null)
                 layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             if (layout == null) return;
+            resultMessages = layout.ResultMessages;
+            if (resultMessages == null)
+                resultMessages = Resources.Load<MatchResultMessages>("Malandro/MatchResultMessages");
             GmScale = layout.GmScale;
             MesaYNorm = layout.MesaYNorm;
             HandYNorm = layout.HandYNorm;
@@ -3143,6 +3149,14 @@ namespace Malandro.Presentation
             for (int i = 0; i < result.Count; i++)
             {
                 MatchEvent ev = result[i];
+                if (ev.Kind == "MatchEnded")
+                {
+                    string resolved = ResolveMatchEndedMessage();
+                    feedback = resolved;
+                    history.Add(resolved);
+                    continue;
+                }
+
                 if (!string.IsNullOrEmpty(ev.Message))
                 {
                     feedback = ev.Message;
@@ -3206,6 +3220,27 @@ namespace Malandro.Presentation
             }
             while (history.Count > 40) history.RemoveAt(0);
             if (queuedFx && !deferFx) PumpFxQueue();
+        }
+
+        private string ResolveMatchEndedMessage()
+        {
+            MatchResult result = simulation != null ? simulation.State.Result : MatchResult.None;
+            IList<string> victory = resultMessages != null ? resultMessages.VictoryMessages : null;
+            IList<string> defeat = resultMessages != null ? resultMessages.DefeatMessages : null;
+            System.Random rng = aiRandom;
+            string text = MatchResultMessageMath.PickForResult(
+                result,
+                victory,
+                defeat,
+                lastVictoryMessageIndex,
+                lastDefeatMessageIndex,
+                max => rng.Next(max),
+                out int chosen);
+            if (result == MatchResult.Victory)
+                lastVictoryMessageIndex = chosen;
+            else if (result == MatchResult.Defeat)
+                lastDefeatMessageIndex = chosen;
+            return text;
         }
 
         private SeatId InferActingSeat(List<MatchEvent> events)
