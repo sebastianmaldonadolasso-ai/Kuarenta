@@ -32,6 +32,15 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void UseHoldArtForEditorPreview_OnlyWhenToggledAndNotPlaying()
+        {
+            Assert.That(CharacterArtMath.UseHoldArtForEditorPreview(true, false), Is.True);
+            Assert.That(CharacterArtMath.UseHoldArtForEditorPreview(true, true), Is.False);
+            Assert.That(CharacterArtMath.UseHoldArtForEditorPreview(false, false), Is.False);
+            Assert.That(CharacterArtMath.UseHoldArtForEditorPreview(false, true), Is.False);
+        }
+
+        [Test]
         public void ResolveArtKind_HoldFallsBackToLegacyPortraitHold()
         {
             CharacterArtMath.ArtResolveKind kind = CharacterArtMath.ResolveArtKind(

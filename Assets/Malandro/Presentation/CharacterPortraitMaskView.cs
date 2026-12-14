@@ -65,15 +65,16 @@ namespace Malandro.Presentation
         }
 #endif
 
-        /// <summary>Edit Mode: pinta PreviewCharacter (o oculta si no hay MasterArt).</summary>
+        /// <summary>Edit Mode: pinta PreviewCharacter (o Hold Art si el toggle de editor está activo).</summary>
         public void RefreshPreview()
         {
-            Apply(PreviewCharacter, false, CharacterArtSituation.Portrait, 0);
+            Apply(PreviewCharacter, EditorHoldPreviewActive(PreviewCharacter), CharacterArtSituation.Portrait, 0);
         }
 
         /// <summary>
         /// Reaplica framing/arte desde la ficha en todas las vistas abiertas (Scene / Prefab Stage).
         /// No escribe datos en el prefab: solo reaplica Offset/Zoom leídos de la CharacterDefinition.
+        /// En Edit Mode respeta el toggle de previa Hold Art (SessionState); en Play usa lastHold del match.
         /// </summary>
         public static void EditorRefreshViewsForCharacter(CharacterDefinition character)
         {
@@ -94,7 +95,11 @@ namespace Malandro.Presentation
                     ? view.lastApplied
                     : view.PreviewCharacter;
                 if (applyChar == null) applyChar = character;
-                view.Apply(applyChar, view.lastHold, CharacterArtSituation.Portrait, 0);
+
+                bool hold = Application.isPlaying
+                    ? view.lastHold
+                    : EditorHoldPreviewActive(applyChar);
+                view.Apply(applyChar, hold, CharacterArtSituation.Portrait, 0);
 #if UNITY_EDITOR
                 UnityEditor.EditorUtility.SetDirty(view);
 #endif
@@ -102,6 +107,22 @@ namespace Malandro.Presentation
 
 #if UNITY_EDITOR
             UnityEditor.SceneView.RepaintAll();
+#endif
+        }
+
+        /// <summary>Editor-only: SessionState del toggle Hold Art junto al campo de la ficha.</summary>
+        private static bool EditorHoldPreviewActive(CharacterDefinition character)
+        {
+#if UNITY_EDITOR
+            if (character == null) return false;
+            string path = UnityEditor.AssetDatabase.GetAssetPath(character);
+            if (string.IsNullOrEmpty(path)) return false;
+            string guid = UnityEditor.AssetDatabase.AssetPathToGUID(path);
+            if (string.IsNullOrEmpty(guid)) return false;
+            bool toggled = UnityEditor.SessionState.GetBool("Malandro.HoldArtPreview." + guid, false);
+            return CharacterArtMath.UseHoldArtForEditorPreview(toggled, Application.isPlaying);
+#else
+            return false;
 #endif
         }
 

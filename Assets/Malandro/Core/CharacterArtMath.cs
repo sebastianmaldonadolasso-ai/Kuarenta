@@ -78,6 +78,15 @@ namespace Malandro.Core
         }
 
         /// <summary>
+        /// Vista previa de Hold Art en el editor: solo con el toggle activo y
+        /// fuera de Play (no afecta builds ni runtime).
+        /// </summary>
+        public static bool UseHoldArtForEditorPreview(bool holdPreviewToggled, bool applicationIsPlaying)
+        {
+            return holdPreviewToggled && !applicationIsPlaying;
+        }
+
+        /// <summary>
         /// Resolución pura: hold → HoldArt (o PortraitHold legacy); si no,
         /// override de situación; si vacío → MasterArt; si no → Portrait legacy.
         /// </summary>

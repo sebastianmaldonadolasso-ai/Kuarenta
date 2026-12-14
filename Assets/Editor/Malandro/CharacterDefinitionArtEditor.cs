@@ -25,8 +25,8 @@ namespace Malandro.Editor
 
             serializedObject.Update();
             EditorGUI.BeginChangeCheck();
-            DrawDefaultInspector();
-            bool defaultChanged = EditorGUI.EndChangeCheck();
+            bool holdPreviewChanged = DrawPropertiesWithHoldPreviewToggle(character);
+            bool defaultChanged = EditorGUI.EndChangeCheck() || holdPreviewChanged;
             serializedObject.ApplyModifiedProperties();
 
             EditorGUILayout.Space(10f);
@@ -34,7 +34,8 @@ namespace Malandro.Editor
             EditorGUILayout.HelpBox(
                 "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
                 + "Valores en Mask Framings de ESTA ficha; Scene y Play usan los mismos.\n"
-                + "La previa usa la proporción del Portrait Mask del asiento (si está abierto).",
+                + "La previa usa la proporción del Portrait Mask del asiento (si está abierto).\n"
+                + "El ojo junto a Hold Art previsualiza Hold (solo editor; no se guarda ni afecta Play).",
                 MessageType.Info);
 
             DrawSeatBindingHelp(character);
@@ -95,9 +96,18 @@ namespace Malandro.Editor
 
             bool buttonChanged = DrawTransformButtons(character, framing);
 
-            Sprite art = character.ResolveArt(framing.Situation, false, 0);
+            bool previewHold = CharacterArtMath.UseHoldArtForEditorPreview(
+                CharacterArtEditorPreview.GetHoldPreview(character),
+                Application.isPlaying);
+            Sprite art = character.ResolveArt(framing.Situation, previewHold, 0);
             if (art == null)
                 art = character.MasterArt != null ? character.MasterArt : character.Portrait;
+            if (previewHold)
+            {
+                EditorGUILayout.LabelField(
+                    "Previa: Hold Art" + (character.HoldArt != null ? "" : " (fallback — Hold Art vacío)"),
+                    EditorStyles.miniBoldLabel);
+            }
 
             Vector2 previewMaskSize;
             string previewSource;
@@ -140,6 +150,69 @@ namespace Malandro.Editor
 
             if (defaultChanged || numericChanged || inputChanged || framingSelectionChanged || buttonChanged)
                 PushFramingToScene(character);
+        }
+
+        /// <summary>
+        /// Dibuja el inspector por defecto, con un toggle de ojo al lado de Hold Art
+        /// (SessionState; no serializa en el asset).
+        /// </summary>
+        private bool DrawPropertiesWithHoldPreviewToggle(CharacterDefinition character)
+        {
+            bool holdPreviewChanged = false;
+            SerializedProperty iterator = serializedObject.GetIterator();
+            bool enterChildren = true;
+            while (iterator.NextVisible(enterChildren))
+            {
+                enterChildren = false;
+                if (iterator.propertyPath == "m_Script")
+                {
+                    using (new EditorGUI.DisabledScope(true))
+                        EditorGUILayout.PropertyField(iterator, true);
+                    continue;
+                }
+
+                if (iterator.name == "HoldArt")
+                {
+                    EditorGUILayout.BeginHorizontal();
+                    EditorGUILayout.PropertyField(iterator, true);
+                    bool on = CharacterArtEditorPreview.GetHoldPreview(character);
+                    GUIContent eye = on
+                        ? EditorGUIUtility.IconContent("animationvisibilitytoggleon")
+                        : EditorGUIUtility.IconContent("animationvisibilitytoggleoff");
+                    if (eye != null)
+                        eye.tooltip = on
+                            ? "Previa Hold Art (activo). Clic = volver a Master Art."
+                            : "Previa Hold Art. Clic = ver Hold en Inspector y Scene (solo editor).";
+                    bool next = GUILayout.Toggle(
+                        on,
+                        eye ?? new GUIContent(on ? "H" : "M", "Previa Hold Art"),
+                        EditorStyles.miniButton,
+                        GUILayout.Width(28f),
+                        GUILayout.Height(18f));
+                    EditorGUILayout.EndHorizontal();
+
+                    if (next != on)
+                    {
+                        CharacterArtEditorPreview.SetHoldPreview(character, next);
+                        holdPreviewChanged = true;
+                        PushFramingToScene(character);
+                        Repaint();
+                    }
+
+                    if (next && character.HoldArt == null)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Hold Art vacío: la previa usa el fallback del pipeline (Master Art / legacy).",
+                            MessageType.Info);
+                    }
+
+                    continue;
+                }
+
+                EditorGUILayout.PropertyField(iterator, true);
+            }
+
+            return holdPreviewChanged;
         }
 
         private static bool DrawTransformButtons(CharacterDefinition character, CharacterMaskFraming framing)
