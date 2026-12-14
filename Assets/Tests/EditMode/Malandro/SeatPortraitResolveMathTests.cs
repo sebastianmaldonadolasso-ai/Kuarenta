@@ -1,10 +1,11 @@
-using Malandro.Content;
 using Malandro.Core;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace Malandro.Tests
 {
+    /// <summary>
+    /// Solo Malandro.Core: Malandro.Tests.asmdef no referencia Assembly-CSharp (Content).
+    /// </summary>
     public sealed class SeatPortraitResolveMathTests
     {
         [Test]
@@ -57,48 +58,14 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void Borbotones_SeatB_MapsToPartner_NotTestSeatTio()
+        public void UsSeatB_MapsToPartner_SeatId()
         {
-            TeamDefinition us = ScriptableObject.CreateInstance<TeamDefinition>();
-            CharacterDefinition dante = ScriptableObject.CreateInstance<CharacterDefinition>();
-            CharacterDefinition perro = ScriptableObject.CreateInstance<CharacterDefinition>();
-            dante.Id = "Dante";
-            perro.Id = "Perro";
-            us.SeatA = dante;
-            us.SeatB = perro;
-
-            CharacterDefinition tio = ScriptableObject.CreateInstance<CharacterDefinition>();
-            tio.Id = "Tio_borracho";
-
-            CharacterDefinition partner = MatchCastResolver.CharacterForSeat(
-                us, null, SeatId.Partner, SeatId.RivalA, tio);
-            Assert.That(partner, Is.SameAs(perro));
-            Assert.That(partner.ResolvedId, Is.EqualTo("Perro"));
-
-            CharacterDefinition rivalA = MatchCastResolver.CharacterForSeat(
-                us, null, SeatId.RivalA, SeatId.RivalA, tio);
-            Assert.That(rivalA, Is.SameAs(tio));
-
-            Object.DestroyImmediate(us);
-            Object.DestroyImmediate(dante);
-            Object.DestroyImmediate(perro);
-            Object.DestroyImmediate(tio);
-        }
-
-        [Test]
-        public void Partner_WithoutOverride_UsesTeamSeatB()
-        {
-            TeamDefinition us = ScriptableObject.CreateInstance<TeamDefinition>();
-            CharacterDefinition seatB = ScriptableObject.CreateInstance<CharacterDefinition>();
-            seatB.Id = "Companion";
-            us.SeatB = seatB;
-
-            CharacterDefinition partner = MatchCastResolver.CharacterForSeat(
-                us, null, SeatId.Partner, SeatId.RivalA, null);
-            Assert.That(partner, Is.SameAs(seatB));
-
-            Object.DestroyImmediate(us);
-            Object.DestroyImmediate(seatB);
+            // Equivalente al cast Los Borbotones SeatB → Partner (sin Content/asmdef).
+            Assert.That(MatchCastMath.SeatFor(TeamId.Us, TeamSlot.B), Is.EqualTo(SeatId.Partner));
+            Assert.That(MatchCastMath.SlotForSeat(SeatId.Partner), Is.EqualTo(TeamSlot.B));
+            Assert.That(
+                MatchCastMath.UseTestSeatOverride(SeatId.Partner, SeatId.RivalA, true),
+                Is.False);
         }
     }
 }
