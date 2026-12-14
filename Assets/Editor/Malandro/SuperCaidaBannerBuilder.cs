@@ -78,6 +78,7 @@ namespace Malandro.Editor
                 RemoveOrphanInlineBannerChildren(fxRoot);
                 SuperCaidaBannerView nested = EnsureNestedInstance(fxRoot);
                 WireRefs(refs, nested);
+                EnsureFxOverlaySortingCanvas(fxRoot, refs);
 
                 CanvasGroup fxGroup = fxRoot.GetComponent<CanvasGroup>();
                 if (fxGroup == null) fxGroup = fxRoot.gameObject.AddComponent<CanvasGroup>();
@@ -395,6 +396,58 @@ namespace Malandro.Editor
             refs.FxBannerPortraitMask = banner.PortraitMask;
             refs.FxBannerFrame = banner.Frame;
             refs.FxBannerLabel = banner.Label;
+        }
+
+        /// <summary>
+        /// Canvas Override Sorting en FX Overlay (banner sobre Pile Us/Them / HUD).
+        /// Editable: MatchFxOverlayRootView.SortingOrder en el Inspector.
+        /// </summary>
+        private static void EnsureFxOverlaySortingCanvas(RectTransform fxRoot, MatchUiRefs refs)
+        {
+            if (fxRoot == null) return;
+            Canvas canvas = fxRoot.GetComponent<Canvas>();
+            if (canvas == null) canvas = fxRoot.gameObject.AddComponent<Canvas>();
+            canvas.overrideSorting = true;
+            if (canvas.sortingOrder < MatchFxMath.DefaultFxOverlaySortingOrder)
+                canvas.sortingOrder = MatchFxMath.DefaultFxOverlaySortingOrder;
+
+            if (fxRoot.GetComponent<GraphicRaycaster>() == null)
+                fxRoot.gameObject.AddComponent<GraphicRaycaster>();
+
+            MatchFxOverlayRootView layer = fxRoot.GetComponent<MatchFxOverlayRootView>();
+            if (layer == null) layer = fxRoot.gameObject.AddComponent<MatchFxOverlayRootView>();
+            layer.OverlayCanvas = canvas;
+            layer.OverrideSorting = true;
+            if (layer.SortingOrder < MatchFxMath.DefaultFxOverlaySortingOrder)
+                layer.SortingOrder = MatchFxMath.DefaultFxOverlaySortingOrder;
+            layer.ApplySorting();
+
+            if (refs != null)
+                refs.FxOverlayLayer = layer;
+
+            // Hermano al frente (antes del Cursor) por si Override Sorting se apaga.
+            Transform parent = fxRoot.parent;
+            if (parent != null)
+            {
+                int cursorIdx = -1;
+                for (int i = 0; i < parent.childCount; i++)
+                {
+                    if (parent.GetChild(i).name == "Cursor")
+                    {
+                        cursorIdx = i;
+                        break;
+                    }
+                }
+
+                if (cursorIdx >= 0)
+                    fxRoot.SetSiblingIndex(Mathf.Max(0, cursorIdx));
+                else
+                    fxRoot.SetAsLastSibling();
+            }
+
+            EditorUtility.SetDirty(fxRoot.gameObject);
+            EditorUtility.SetDirty(layer);
+            EditorUtility.SetDirty(canvas);
         }
 
         private static void ConfigureCaidaBannerSprites()

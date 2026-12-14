@@ -87,6 +87,8 @@ namespace Malandro.Presentation
 
         [Header("FX Overlay (editable; no crear en Play)")]
         public RectTransform FxOverlayRoot;
+        [Tooltip("Canvas Override Sorting del FX Overlay (banner sobre Pile/HUD). Editable en FX Overlay.")]
+        public MatchFxOverlayRootView FxOverlayLayer;
         [Tooltip("Instancia anidada de SuperCaidaBanner.prefab bajo FX Overlay.")]
         public SuperCaidaBannerView FxSuperCaidaBanner;
         public Image FxBannerBg;

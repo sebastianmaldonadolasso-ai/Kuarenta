@@ -72,6 +72,17 @@ namespace Malandro.Presentation
             group.blocksRaycasts = false;
             group.interactable = false;
 
+            // Sorting Order del Canvas de FX Overlay (prefab): encima de Pile/HUD.
+            MatchFxOverlayRootView fxLayer = rect.GetComponent<MatchFxOverlayRootView>();
+            if (fxLayer != null)
+                fxLayer.ApplySorting();
+            else if (rect.GetComponent<Canvas>() == null)
+            {
+                Debug.LogError(
+                    "MatchFxOverlay: FX Overlay sin Canvas Override Sorting. "
+                    + "Abrí MatchCanvas y asegurate de MatchFxOverlayRootView (sorting 100).");
+            }
+
             bannerView = ResolveBannerView(ui, rect);
             if (bannerView != null)
             {

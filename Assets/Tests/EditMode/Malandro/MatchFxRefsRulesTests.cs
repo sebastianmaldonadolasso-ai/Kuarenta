@@ -25,6 +25,41 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void FxOverlaySortsAboveHud_RequiresOverrideAndHigherOrder()
+        {
+            Assert.That(MatchFxRefsRules.FxOverlaySortsAboveHud(true, 100, 0), Is.True);
+            Assert.That(MatchFxRefsRules.FxOverlaySortsAboveHud(false, 100, 0), Is.False);
+            Assert.That(MatchFxRefsRules.FxOverlaySortsAboveHud(true, 0, 0), Is.False);
+            Assert.That(MatchFxMath.DefaultFxOverlaySortingOrder, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void MatchCanvas_FxOverlay_HasOverrideSortingAbovePiles()
+        {
+            Assert.That(System.IO.File.Exists(PrefabPath), Is.True);
+            string yaml = System.IO.File.ReadAllText(PrefabPath);
+            StringAssert.Contains("m_Name: FX Overlay", yaml);
+            StringAssert.Contains("MatchFxOverlayRootView", yaml);
+            StringAssert.Contains("m_OverrideSorting: 1", yaml);
+            StringAssert.Contains("m_SortingOrder: 100", yaml);
+            StringAssert.Contains("SortingOrder: 100", yaml);
+            StringAssert.Contains("FxOverlayLayer:", yaml);
+
+            // FX Overlay debe aparecer después de Pile Us en m_Children (hermano más al frente),
+            // y Cursor al final (sorting 1000 propio).
+            int childrenIdx = yaml.IndexOf("m_Name: MatchCanvas", System.StringComparison.Ordinal);
+            Assert.That(childrenIdx, Is.GreaterThanOrEqualTo(0));
+            int listIdx = yaml.IndexOf("m_Children:", childrenIdx, System.StringComparison.Ordinal);
+            string block = yaml.Substring(listIdx, 900);
+            int pileUs = block.IndexOf("3555042042335137434", System.StringComparison.Ordinal);
+            int fx = block.IndexOf("7201001001001004002", System.StringComparison.Ordinal);
+            int cursor = block.IndexOf("7020689223804168567", System.StringComparison.Ordinal);
+            Assert.That(pileUs, Is.GreaterThanOrEqualTo(0), "Pile Us en children");
+            Assert.That(fx, Is.GreaterThan(pileUs), "FX Overlay después de Pile Us");
+            Assert.That(cursor, Is.GreaterThan(fx), "Cursor después de FX Overlay");
+        }
+
+        [Test]
         public void MissingRequiredRefs_ListsAbsent()
         {
             Dictionary<string, bool> present = new Dictionary<string, bool>

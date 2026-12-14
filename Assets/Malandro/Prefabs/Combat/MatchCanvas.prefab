@@ -122,6 +122,7 @@ GameObject:
   - component: {fileID: 7020689223804168567}
   - component: {fileID: 5705823885308297449}
   - component: {fileID: 6358033014223488566}
+  - component: {fileID: 7020689223804168570}
   m_Layer: 0
   m_Name: Cursor
   m_TagString: Untagged
@@ -148,6 +149,30 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 64, y: 64}
   m_Pivot: {x: 0.15, y: 0.85}
+--- !u!223 &7020689223804168570
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 324997972303728317}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 1
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 1000
+  m_TargetDisplay: 0
 --- !u!222 &5705823885308297449
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -618,8 +643,6 @@ RectTransform:
   - {fileID: 5207180573235279933}
   - {fileID: 7746320398852170957}
   - {fileID: 5338767949527771316}
-  - {fileID: 7201001001001004002}
-  - {fileID: 7020689223804168567}
   - {fileID: 3555042042335137434}
   - {fileID: 595269807901143171}
   - {fileID: 6571310435838251439}
@@ -628,6 +651,8 @@ RectTransform:
   - {fileID: 6777943665451969869}
   - {fileID: 6618852292285215225}
   - {fileID: 8101001001001006002}
+  - {fileID: 7201001001001004002}
+  - {fileID: 7020689223804168567}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -770,6 +795,7 @@ MonoBehaviour:
   CursorImage: {fileID: 6358033014223488566}
   FlightLayerRoot: {fileID: 5338767949527771316}
   FxOverlayRoot: {fileID: 7201001001001004002}
+  FxOverlayLayer: {fileID: 7201001001001004012}
   FxSuperCaidaBanner: {fileID: 81022001001001004}
   FxBannerBg: {fileID: 81022001001001014}
   FxBannerPortrait: {fileID: 81022001001001024}
@@ -6037,6 +6063,9 @@ GameObject:
   m_Component:
   - component: {fileID: 7201001001001004002}
   - component: {fileID: 7201001001001004003}
+  - component: {fileID: 7201001001001004010}
+  - component: {fileID: 7201001001001004011}
+  - component: {fileID: 7201001001001004012}
   m_Layer: 0
   m_Name: FX Overlay
   m_TagString: Untagged
@@ -6078,6 +6107,62 @@ CanvasGroup:
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
+--- !u!223 &7201001001001004010
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7201001001001004001}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 1
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 100
+  m_TargetDisplay: 0
+--- !u!114 &7201001001001004011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7201001001001004001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 1
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &7201001001001004012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7201001001001004001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87b0282b76864003b51b878e645446d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.MatchFxOverlayRootView
+  OverlayCanvas: {fileID: 7201001001001004010}
+  OverrideSorting: 1
+  SortingOrder: 100
 --- !u!1 &7201001001001004041
 GameObject:
   m_ObjectHideFlags: 0

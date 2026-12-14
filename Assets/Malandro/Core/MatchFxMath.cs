@@ -38,6 +38,12 @@ namespace Malandro.Core
         public const float RefWidth = 1920f;
         public const float RefHeight = 1080f;
 
+        /// <summary>
+        /// Sorting Order del Canvas de FX Overlay (Override Sorting).
+        /// Por encima de Pile Us/Them / HUD del MatchCanvas (sorting 0).
+        /// </summary>
+        public const int DefaultFxOverlaySortingOrder = 100;
+
         /// <summary>GM <c>fin_ronda_banner_duracion * 2/3</c> = 80 frames @ 60 fps.</summary>
         public const float DefaultBannerDurationSec = 80f / 60f;
 

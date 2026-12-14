@@ -50,6 +50,15 @@ namespace Malandro.Core
             return gameObjectActiveInHierarchy && graphicEnabled;
         }
 
+        /// <summary>
+        /// True si el FX Overlay dibuja por encima del HUD del MatchCanvas (sorting 0).
+        /// </summary>
+        public static bool FxOverlaySortsAboveHud(bool overrideSorting, int sortingOrder, int matchCanvasSortingOrder = 0)
+        {
+            if (!overrideSorting) return false;
+            return sortingOrder > matchCanvasSortingOrder;
+        }
+
         public static List<string> MissingRequiredRefs(IDictionary<string, bool> presentByName)
         {
             List<string> missing = new List<string>();
