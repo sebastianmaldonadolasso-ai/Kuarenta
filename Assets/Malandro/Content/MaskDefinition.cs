@@ -57,19 +57,10 @@ namespace Malandro.Content
             }
         }
 
-#if UNITY_EDITOR
-        private void OnValidate()
-        {
-            // No SaveAssets aquí (evita bucles). Rebuild al editar o con el botón del Inspector.
-            if (SourceKind == MaskSourceKind.GeneratedRoundedRect
-                && (generatedSprite == null
-                    || generatedSprite.rect.width != Mathf.RoundToInt(GenWidth)
-                    || generatedSprite.rect.height != Mathf.RoundToInt(GenHeight)))
-            {
-                RebuildGeneratedSprite(persistAsSubAsset: true);
-            }
-        }
-
+        /// <summary>
+        /// API siempre presente en el DLL (Editor la llama). En player es no-op /
+        /// solo cache runtime; persistencia AssetDatabase queda bajo UNITY_EDITOR.
+        /// </summary>
         public void RebuildGeneratedSprite()
         {
             RebuildGeneratedSprite(persistAsSubAsset: true);
@@ -83,7 +74,6 @@ namespace Malandro.Content
             float r = Mathf.Clamp(GenCornerRadius, 0f, Mathf.Min(w, h) * 0.5f);
 
             Texture2D tex = BuildTexture(w, h, r);
-            tex.hideFlags = HideFlags.None;
             Sprite sprite = Sprite.Create(
                 tex,
                 new Rect(0, 0, w, h),
@@ -91,6 +81,8 @@ namespace Malandro.Content
                 Mathf.Max(0.01f, 100f * GenPixelsPerUnit));
             sprite.name = name + "_Sprite";
 
+#if UNITY_EDITOR
+            tex.hideFlags = HideFlags.None;
             if (persistAsSubAsset)
             {
                 string path = AssetDatabase.GetAssetPath(this);
@@ -115,6 +107,29 @@ namespace Malandro.Content
 
             generatedSprite = sprite;
             EditorUtility.SetDirty(this);
+#else
+            // Player: solo cache en memoria (ResolvedMaskSprite usa EnsureGeneratedSprite).
+            if (runtimeTex != null)
+                Destroy(runtimeTex);
+            if (runtimeSprite != null)
+                Destroy(runtimeSprite);
+            runtimeTex = tex;
+            runtimeSprite = sprite;
+            generatedSprite = sprite;
+#endif
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            // No SaveAssets aquí (evita bucles). Rebuild al editar o con el botón del Inspector.
+            if (SourceKind == MaskSourceKind.GeneratedRoundedRect
+                && (generatedSprite == null
+                    || generatedSprite.rect.width != Mathf.RoundToInt(GenWidth)
+                    || generatedSprite.rect.height != Mathf.RoundToInt(GenHeight)))
+            {
+                RebuildGeneratedSprite(persistAsSubAsset: true);
+            }
         }
 #endif
 

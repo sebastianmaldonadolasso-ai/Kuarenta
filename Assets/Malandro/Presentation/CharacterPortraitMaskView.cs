@@ -44,13 +44,12 @@ namespace Malandro.Presentation
         private bool lastHold;
         private CharacterArtSituation lastSituation = CharacterArtSituation.Portrait;
 
-#if UNITY_EDITOR
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
-        /// El Inspector de CharacterDefinition lo apaga al pushear framing.
+        /// Siempre presente en el DLL (no solo #if UNITY_EDITOR) para que Assembly-CSharp-Editor
+        /// no falle CS0117 si el runtime se compiló sin define de editor.
         /// </summary>
         private static bool suspendFramingApply;
-#endif
 
         public void BindLegacyPortrait(Image portrait)
         {
@@ -63,6 +62,20 @@ namespace Malandro.Presentation
             EnsureWired();
             if (!Application.isPlaying)
                 RefreshPreview();
+        }
+
+        /// <summary>
+        /// Pausa Apply desde framing mientras Randi edita con Rect tool.
+        /// PushFramingToScene lo desactiva. Stub no-op en player builds.
+        /// </summary>
+        public static void SetSuspendFramingApply(bool suspend)
+        {
+            suspendFramingApply = suspend;
+        }
+
+        public static bool IsFramingApplySuspended
+        {
+            get { return suspendFramingApply; }
         }
 
 #if UNITY_EDITOR
@@ -78,28 +91,12 @@ namespace Malandro.Presentation
             if (this == null || Application.isPlaying) return;
             ConfigureMaskGraphic();
         }
-
-        /// <summary>
-        /// Pausa Apply desde framing mientras Randi edita con Rect tool.
-        /// PushFramingToScene lo desactiva.
-        /// </summary>
-        public static void SetSuspendFramingApply(bool suspend)
-        {
-            suspendFramingApply = suspend;
-        }
-
-        public static bool IsFramingApplySuspended
-        {
-            get { return suspendFramingApply; }
-        }
 #endif
 
         /// <summary>Edit Mode: pinta PreviewCharacter (o Hold Art si el toggle de editor está activo).</summary>
         public void RefreshPreview()
         {
-#if UNITY_EDITOR
             if (suspendFramingApply && !Application.isPlaying) return;
-#endif
             Apply(PreviewCharacter, EditorHoldPreviewActive(PreviewCharacter), PreviewSituation, 0);
         }
 
@@ -112,9 +109,7 @@ namespace Malandro.Presentation
         {
             if (character == null) return;
 
-#if UNITY_EDITOR
             suspendFramingApply = false;
-#endif
 
             List<CharacterPortraitMaskView> views = CollectEditorMaskViews();
             for (int i = 0; i < views.Count; i++)
@@ -226,10 +221,8 @@ namespace Malandro.Presentation
             int portraitIndex = 0,
             MaskDefinition maskOverride = null)
         {
-#if UNITY_EDITOR
             if (suspendFramingApply && !Application.isPlaying)
                 return;
-#endif
             EnsureWired();
             if (ArtImage == null) return;
 
