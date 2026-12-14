@@ -31,11 +31,27 @@ namespace Malandro.Editor
 
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom / rotar / flip)", EditorStyles.boldLabel);
+
+            // Respaldo visible si el botón de la fila Hold Art no se nota.
+            EditorGUI.BeginChangeCheck();
+            bool framingHold = EditorGUILayout.ToggleLeft(
+                new GUIContent(
+                    "Previsualizar Hold Art (editor)",
+                    "Muestra Hold Art en esta previa y en Scene. Solo editor; no se guarda en el asset ni afecta Play."),
+                CharacterArtEditorPreview.GetHoldPreview(character));
+            if (EditorGUI.EndChangeCheck())
+            {
+                CharacterArtEditorPreview.SetHoldPreview(character, framingHold);
+                holdPreviewChanged = true;
+                defaultChanged = true;
+                PushFramingToScene(character);
+            }
+
             EditorGUILayout.HelpBox(
                 "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
                 + "Valores en Mask Framings de ESTA ficha; Scene y Play usan los mismos.\n"
                 + "La previa usa la proporción del Portrait Mask del asiento (si está abierto).\n"
-                + "El ojo junto a Hold Art previsualiza Hold (solo editor; no se guarda ni afecta Play).",
+                + "Botón «Hold» junto a Hold Art (o el checkbox de arriba) = previa Hold solo en editor.",
                 MessageType.Info);
 
             DrawSeatBindingHelp(character);
@@ -171,26 +187,24 @@ namespace Malandro.Editor
                     continue;
                 }
 
-                if (iterator.name == "HoldArt")
+                if (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt")
                 {
-                    EditorGUILayout.BeginHorizontal();
-                    EditorGUILayout.PropertyField(iterator, true);
+                    // PropertyField a ancho completo empuja/oculta un Toggle en Horizontal:
+                    // reservar ancho a la derecha con GetControlRect + GUI.Toggle etiquetado.
                     bool on = CharacterArtEditorPreview.GetHoldPreview(character);
-                    GUIContent eye = on
-                        ? EditorGUIUtility.IconContent("animationvisibilitytoggleon")
-                        : EditorGUIUtility.IconContent("animationvisibilitytoggleoff");
-                    if (eye != null)
-                        eye.tooltip = on
-                            ? "Previa Hold Art (activo). Clic = volver a Master Art."
-                            : "Previa Hold Art. Clic = ver Hold en Inspector y Scene (solo editor).";
-                    bool next = GUILayout.Toggle(
-                        on,
-                        eye ?? new GUIContent(on ? "H" : "M", "Previa Hold Art"),
-                        EditorStyles.miniButton,
-                        GUILayout.Width(28f),
-                        GUILayout.Height(18f));
-                    EditorGUILayout.EndHorizontal();
+                    const float toggleW = 88f;
+                    Rect line = EditorGUILayout.GetControlRect(true);
+                    Rect propRect = new Rect(line.x, line.y, Mathf.Max(40f, line.width - toggleW - 6f), line.height);
+                    Rect togRect = new Rect(propRect.xMax + 4f, line.y, toggleW, line.height);
+                    EditorGUI.BeginProperty(propRect, new GUIContent("Hold Art"), iterator);
+                    EditorGUI.PropertyField(propRect, iterator, new GUIContent("Hold Art"), true);
+                    EditorGUI.EndProperty();
 
+                    bool next = GUI.Toggle(
+                        togRect,
+                        on,
+                        new GUIContent(on ? "Hold ON" : "Hold", "Previa Hold Art en Inspector/Scene (solo editor; no se guarda)"),
+                        EditorStyles.miniButton);
                     if (next != on)
                     {
                         CharacterArtEditorPreview.SetHoldPreview(character, next);
