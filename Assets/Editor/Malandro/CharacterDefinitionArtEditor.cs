@@ -139,7 +139,8 @@ namespace Malandro.Editor
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
 
             bool inputChanged = HandlePreviewInput(previewRect, character, framing);
-            DrawMaskedPreview(previewRect, art, framing, previewMaskSize);
+            bool coverMask = ResolvePreviewCoverMask(character, framing);
+            DrawMaskedPreview(previewRect, art, framing, previewMaskSize, coverMask);
 
             EditorGUILayout.BeginHorizontal();
             EditorGUILayout.LabelField(
@@ -329,6 +330,25 @@ namespace Malandro.Editor
             source = "fallback 220×320";
         }
 
+        private static bool ResolvePreviewCoverMask(
+            CharacterDefinition character,
+            CharacterMaskFraming framing)
+        {
+            CharacterArtSituation wantSituation = framing != null
+                ? framing.Situation
+                : CharacterArtSituation.Portrait;
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || !view.UsesCharacter(character)) continue;
+                if (view.PreviewSituation == wantSituation)
+                    return view.CoverMask;
+            }
+
+            return true;
+        }
+
         private static void DrawSeatBindingHelp(CharacterDefinition character)
         {
             List<string> lines = BuildSeatBindingLines(character);
@@ -447,7 +467,8 @@ namespace Malandro.Editor
             Rect previewRect,
             Sprite art,
             CharacterMaskFraming framing,
-            Vector2 maskPixelSize)
+            Vector2 maskPixelSize,
+            bool coverMask)
         {
             if (art == null)
             {
@@ -458,7 +479,9 @@ namespace Malandro.Editor
             MaskDefinition mask = framing.Mask;
             Sprite maskSprite = mask != null ? mask.ResolvedMaskSprite : null;
 
-            float maskAspect = maskPixelSize.x / Mathf.Max(1f, maskPixelSize.y);
+            float maskW = Mathf.Max(1f, maskPixelSize.x);
+            float maskH = Mathf.Max(1f, maskPixelSize.y);
+            float maskAspect = maskW / maskH;
             float boxW = previewRect.width * 0.92f;
             float boxH = previewRect.height * 0.92f;
             Rect maskBox;
@@ -473,39 +496,33 @@ namespace Malandro.Editor
                 maskBox = new Rect(previewRect.center.x - boxW * 0.5f, previewRect.center.y - h * 0.5f, boxW, h);
             }
 
-            float artW, artH;
-            CharacterArtMath.EffectiveArtPixelSize(
-                art.rect.width, art.rect.height, framing.RotationDegrees, out artW, out artH);
-            float coverW, coverH;
-            CharacterArtMath.CoverSize(maskBox.width, maskBox.height, artW, artH, out coverW, out coverH);
+            // Mismo layout que CharacterPortraitMaskView.ApplyFramingToArt (espacio máscara → GUI).
+            ArtFraming af = framing.ToFraming();
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskW, maskH,
+                art.rect.width, art.rect.height,
+                af, coverMask,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
 
-            float zoom = framing.Zoom <= 0.01f ? 1f : framing.Zoom;
-            float sx, sy;
-            CharacterArtMath.ScaleWithFlips(zoom, framing.FlipHorizontal, framing.FlipVertical, out sx, out sy);
-
-            float scale = maskBox.width / Mathf.Max(1f, maskPixelSize.x);
-            Vector2 center = maskBox.center;
-            float drawW = coverW * Mathf.Abs(sx);
-            float drawH = coverH * Mathf.Abs(sy);
-            Rect artRect = new Rect(
-                center.x - drawW * 0.5f + framing.Offset.x * scale,
-                center.y - drawH * 0.5f - framing.Offset.y * scale,
-                drawW,
-                drawH);
+            float scale = maskBox.width / maskW;
+            float centerX = maskBox.x + (maskW * 0.5f + posX) * scale;
+            // UI Y↑ → GUI Y↓
+            float centerY = maskBox.y + (maskH * 0.5f - posY) * scale;
+            float drawW = sizeW * Mathf.Abs(sx) * scale;
+            float drawH = sizeH * Mathf.Abs(sy) * scale;
 
             GUI.BeginClip(maskBox);
             Matrix4x4 prevMatrix = GUI.matrix;
-            Vector2 artCenter = new Vector2(
-                artRect.center.x - maskBox.x,
-                artRect.center.y - maskBox.y);
+            Vector2 artCenter = new Vector2(centerX - maskBox.x, centerY - maskBox.y);
             Rect draw = new Rect(
                 artCenter.x - drawW * 0.5f,
                 artCenter.y - drawH * 0.5f,
                 drawW,
                 drawH);
-            if (Mathf.Abs(framing.RotationDegrees) > 0.01f)
-                GUIUtility.RotateAroundPivot(-framing.RotationDegrees, artCenter);
-            DrawSpriteFlipped(draw, art, framing.FlipHorizontal, framing.FlipVertical);
+            if (Mathf.Abs(rot) > 0.01f)
+                GUIUtility.RotateAroundPivot(-rot, artCenter);
+            DrawSpriteFlipped(draw, art, sx < 0f, sy < 0f);
             GUI.matrix = prevMatrix;
             GUI.EndClip();
 

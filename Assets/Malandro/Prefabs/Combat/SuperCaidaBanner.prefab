@@ -31,8 +31,8 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 81021001001001012}
-  - {fileID: 81021001001001022}
   - {fileID: 81021001001001072}
+  - {fileID: 81021001001001022}
   - {fileID: 81021001001001032}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -324,14 +324,14 @@ RectTransform:
   m_GameObject: {fileID: 81021001001001071}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2.1138, y: 2.1138, z: 2.1138}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 81021001001001002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -80, y: 0}
+  m_AnchoredPosition: {x: 12, y: 0}
   m_SizeDelta: {x: 900, y: 220}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!222 &81021001001001073
@@ -364,12 +364,12 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
-    m_FontSize: 72
+    m_FontSize: 193
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 80
-    m_Alignment: 5
+    m_MaxSize: 193
+    m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
@@ -413,8 +413,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.08, y: 0.12}
   m_AnchorMax: {x: 0.48, y: 0.88}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -204.8, y: -24}
+  m_SizeDelta: {x: 0, y: -348.1369}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &81021001001005013
 CanvasRenderer:
@@ -524,7 +524,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 720, y: 900}
+  m_SizeDelta: {x: 768, y: 655.3462}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &81021001001005023
 CanvasRenderer:
@@ -554,7 +554,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1

@@ -265,7 +265,8 @@ namespace Malandro.Presentation
             ArtImage.enabled = true;
             ArtImage.color = Color.white;
             ArtImage.maskable = true;
-            ArtImage.raycastTarget = false;
+            // true: Prefab/Scene pick; Play lo tapa el CanvasGroup del FX Overlay / banner.
+            ArtImage.raycastTarget = true;
 
             CharacterMaskFraming framingEntry = CharacterArtResolve.FindFraming(character, mask, situation);
             ArtFraming framing = framingEntry != null ? framingEntry.ToFraming() : ArtFraming.Default;
@@ -341,7 +342,7 @@ namespace Malandro.Presentation
             }
 
             MaskImage.color = Color.white;
-            MaskImage.raycastTarget = false;
+            MaskImage.raycastTarget = true;
             MaskImage.enabled = true;
         }
 
@@ -356,30 +357,19 @@ namespace Malandro.Presentation
             if (maskW < 1f) maskW = 100f;
             if (maskH < 1f) maskH = 100f;
 
-            float artW;
-            float artH;
-            CharacterArtMath.EffectiveArtPixelSize(
-                art.rect.width, art.rect.height, framing.RotationDegrees, out artW, out artH);
-
-            float outW;
-            float outH;
-            if (CoverMask)
-                CharacterArtMath.CoverSize(maskW, maskH, artW, artH, out outW, out outH);
-            else
-            {
-                outW = maskW;
-                outH = maskH;
-            }
-
-            float sx, sy;
-            CharacterArtMath.ScaleWithFlips(framing.Zoom, framing.FlipX, framing.FlipY, out sx, out sy);
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskW, maskH,
+                art.rect.width, art.rect.height,
+                framing, CoverMask,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
 
             ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
             ArtRect.pivot = new Vector2(0.5f, 0.5f);
-            ArtRect.sizeDelta = new Vector2(outW, outH);
-            ArtRect.anchoredPosition = new Vector2(framing.OffsetX, framing.OffsetY);
+            ArtRect.sizeDelta = new Vector2(sizeW, sizeH);
+            ArtRect.anchoredPosition = new Vector2(posX, posY);
             ArtRect.localScale = new Vector3(sx, sy, 1f);
-            ArtRect.localRotation = Quaternion.Euler(0f, 0f, framing.RotationDegrees);
+            ArtRect.localRotation = Quaternion.Euler(0f, 0f, rot);
 
             if (ArtImage != null)
                 ArtImage.preserveAspect = true;

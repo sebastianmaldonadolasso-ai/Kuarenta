@@ -276,6 +276,44 @@ namespace Malandro.Core
             }
         }
 
+        /// <summary>
+        /// Layout del hijo Art bajo la máscara (Scene UI y previa del Inspector).
+        /// Size = cover (o stretch) sin zoom; Scale = zoom+flips; Pos = offset en espacio máscara.
+        /// </summary>
+        public static void ComputeMaskedArtLayout(
+            float maskWidth,
+            float maskHeight,
+            float artPixelWidth,
+            float artPixelHeight,
+            ArtFraming framing,
+            bool coverMask,
+            out float sizeW,
+            out float sizeH,
+            out float posX,
+            out float posY,
+            out float scaleX,
+            out float scaleY,
+            out float rotationDegrees)
+        {
+            float artW;
+            float artH;
+            EffectiveArtPixelSize(
+                artPixelWidth, artPixelHeight, framing.RotationDegrees, out artW, out artH);
+
+            if (coverMask)
+                CoverSize(maskWidth, maskHeight, artW, artH, out sizeW, out sizeH);
+            else
+            {
+                sizeW = maskWidth;
+                sizeH = maskHeight;
+            }
+
+            ScaleWithFlips(framing.Zoom, framing.FlipX, framing.FlipY, out scaleX, out scaleY);
+            posX = framing.OffsetX;
+            posY = framing.OffsetY;
+            rotationDegrees = framing.RotationDegrees;
+        }
+
         /// <summary>True si la proporción del rect de máscara en escena difiere de MaskDefinition.</summary>
         public static bool MaskAspectDiffers(
             float seatMaskWidth,

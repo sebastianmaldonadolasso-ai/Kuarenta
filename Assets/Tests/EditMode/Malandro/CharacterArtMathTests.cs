@@ -236,6 +236,31 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void ComputeMaskedArtLayout_MatchesCoverPlusZoomOffset()
+        {
+            ArtFraming f = ArtFraming.Default;
+            f.OffsetX = 12f;
+            f.OffsetY = -8f;
+            f.Zoom = 1.5f;
+            f.FlipX = true;
+
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                768f, 472.7f, 3845f, 3281f, f, true,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
+
+            float coverW, coverH;
+            CharacterArtMath.CoverSize(768f, 472.7f, 3845f, 3281f, out coverW, out coverH);
+            Assert.That(sizeW, Is.EqualTo(coverW).Within(0.01f));
+            Assert.That(sizeH, Is.EqualTo(coverH).Within(0.01f));
+            Assert.That(posX, Is.EqualTo(12f).Within(0.0001f));
+            Assert.That(posY, Is.EqualTo(-8f).Within(0.0001f));
+            Assert.That(sx, Is.EqualTo(-1.5f).Within(0.0001f));
+            Assert.That(sy, Is.EqualTo(1.5f).Within(0.0001f));
+            Assert.That(rot, Is.EqualTo(0f).Within(0.0001f));
+        }
+
+        [Test]
         public void MaskAspectDiffers_DetectsSeatVsDefinition()
         {
             // Scene ~145x110 vs definition 220x320

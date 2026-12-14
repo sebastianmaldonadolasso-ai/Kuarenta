@@ -44,6 +44,21 @@ namespace Malandro.Tests
                 "CanvasGroup.blocksRaycasts debe ser 1 para pick en Prefab Mode");
             Assert.That(yaml.Contains("m_RaycastTarget: 0"), Is.False,
                 "Capas del banner deben tener raycastTarget=1 para seleccionar en Scene");
+
+            // Orden de hermanos bajo root: BG → Label → Portrait → Frame (portrait sobre texto).
+            int childrenIdx = yaml.IndexOf("m_Name: SuperCaidaBanner", System.StringComparison.Ordinal);
+            Assert.That(childrenIdx, Is.GreaterThanOrEqualTo(0));
+            int listIdx = yaml.IndexOf("m_Children:", childrenIdx, System.StringComparison.Ordinal);
+            Assert.That(listIdx, Is.GreaterThan(childrenIdx));
+            string childrenBlock = yaml.Substring(listIdx, 220);
+            int bg = childrenBlock.IndexOf("81021001001001012", System.StringComparison.Ordinal);
+            int label = childrenBlock.IndexOf("81021001001001072", System.StringComparison.Ordinal);
+            int portrait = childrenBlock.IndexOf("81021001001001022", System.StringComparison.Ordinal);
+            int frame = childrenBlock.IndexOf("81021001001001032", System.StringComparison.Ordinal);
+            Assert.That(bg, Is.GreaterThanOrEqualTo(0));
+            Assert.That(label, Is.GreaterThan(bg), "Label debe ir después de BG");
+            Assert.That(portrait, Is.GreaterThan(label), "Portrait debe ir después de Label (sobre el texto)");
+            Assert.That(frame, Is.GreaterThan(portrait), "Frame debe ir al final");
         }
 
         [Test]

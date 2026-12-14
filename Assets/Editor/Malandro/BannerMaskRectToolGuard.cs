@@ -30,8 +30,11 @@ namespace Malandro.Editor
                 stage.prefabContentsRoot.GetComponent<SuperCaidaBannerView>();
             if (banner == null)
                 banner = stage.prefabContentsRoot.GetComponentInChildren<SuperCaidaBannerView>(true);
-            if (banner != null)
-                banner.EnsureEditModePicking();
+            if (banner == null) return;
+            banner.EnsureEditModePicking();
+            // Reaplica framing → Art coincide con la previa del Inspector (salvo Rect tool activo).
+            if (!CharacterPortraitMaskView.IsFramingApplySuspended && banner.PortraitMask != null)
+                banner.PortraitMask.RefreshPreview();
         }
 
         private static void OnSelectionChanged()

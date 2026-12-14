@@ -157,9 +157,10 @@ namespace Malandro.Editor
                 view.PortraitMask = EnsurePortraitMask(view.Portrait, bannerMask, tio);
                 view.EnsureEditModePicking();
 
+                // BG atrás → Label → Portrait (sobre el texto) → Frame arriba.
                 if (view.Background != null) view.Background.transform.SetSiblingIndex(0);
-                if (view.Portrait != null) view.Portrait.transform.SetSiblingIndex(1);
-                if (view.Label != null) view.Label.transform.SetSiblingIndex(2);
+                if (view.Label != null) view.Label.transform.SetSiblingIndex(1);
+                if (view.Portrait != null) view.Portrait.transform.SetSiblingIndex(2);
                 if (view.Frame != null) view.Frame.transform.SetAsLastSibling();
 
                 if (view.PortraitMask != null)
