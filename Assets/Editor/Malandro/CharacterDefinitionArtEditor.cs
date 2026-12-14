@@ -51,7 +51,7 @@ namespace Malandro.Editor
                 "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
                 + "Valores en Mask Framings de ESTA ficha; Scene y Play usan los mismos.\n"
                 + "La previa usa la proporción del Portrait Mask del asiento (si está abierto).\n"
-                + "Botón «Hold» junto a Hold Art (o el checkbox de arriba) = previa Hold solo en editor.",
+                + "Botón «VISUALIZAR» junto a Hold Art (o el checkbox de arriba) = previa Hold solo en editor.",
                 MessageType.Info);
 
             DrawSeatBindingHelp(character);
@@ -192,7 +192,7 @@ namespace Malandro.Editor
                     // PropertyField a ancho completo empuja/oculta un Toggle en Horizontal:
                     // reservar ancho a la derecha con GetControlRect + GUI.Toggle etiquetado.
                     bool on = CharacterArtEditorPreview.GetHoldPreview(character);
-                    const float toggleW = 88f;
+                    const float toggleW = 96f;
                     Rect line = EditorGUILayout.GetControlRect(true);
                     Rect propRect = new Rect(line.x, line.y, Mathf.Max(40f, line.width - toggleW - 6f), line.height);
                     Rect togRect = new Rect(propRect.xMax + 4f, line.y, toggleW, line.height);
@@ -203,7 +203,9 @@ namespace Malandro.Editor
                     bool next = GUI.Toggle(
                         togRect,
                         on,
-                        new GUIContent(on ? "Hold ON" : "Hold", "Previa Hold Art en Inspector/Scene (solo editor; no se guarda)"),
+                        new GUIContent(
+                            "VISUALIZAR",
+                            "VISUALIZAR Hold Art en Inspector y Scene (solo editor; no se guarda ni afecta Play)"),
                         EditorStyles.miniButton);
                     if (next != on)
                     {
