@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Malandro.App;
+using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -116,6 +117,8 @@ namespace Malandro.Presentation
         private CardArtLibrary art;
         private DeckArtCatalog deckArt;
         private MatchPresentationLibrary presentation;
+        private TeamDefinition playerTeam;
+        private TeamDefinition rivalTeam;
         private CardPileView pileUs;
         private CardPileView pileThem;
         private CartonPowerBarView cartonPowerBarUs;
@@ -291,6 +294,7 @@ namespace Malandro.Presentation
             if (uiFont == null)
                 Debug.LogError("MalandroMatchView: falta Bangers-Custom (HudFont / Resources/Malandro).");
             simulation = new MatchSimulation();
+            ApplyConfiguredCast();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
             sfx = gameObject.GetComponent<MatchSfxPlayer>();
@@ -417,6 +421,8 @@ namespace Malandro.Presentation
             LightOnlyWhenCurrentTurn = layout.LightOnlyWhenCurrentTurn;
             ThinkDuringAiDecide = layout.ThinkDuringAiDecide;
             rivalAAutoUseCartonPower = layout.RivalAAutoUseCartonPower;
+            playerTeam = layout.PlayerTeam;
+            rivalTeam = layout.RivalTeam;
             cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
             cartonPowerBarFillColor = layout.CartonPowerBarFillColor;
             cartonPowerBarReadyColor = layout.CartonPowerBarReadyColor;
@@ -1361,6 +1367,17 @@ namespace Malandro.Presentation
             historyLabel.text = sb.Length == 0 ? "—" : sb.ToString();
         }
 
+        private void ApplyConfiguredCast()
+        {
+            if (simulation == null) return;
+            MatchCastResolver.ApplyToSimulation(simulation, playerTeam, rivalTeam);
+        }
+
+        private CharacterDefinition CharacterForSeat(SeatId seat)
+        {
+            return MatchCastResolver.CharacterForSeat(playerTeam, rivalTeam, seat);
+        }
+
         private void RefreshSeats()
         {
             MatchState state = simulation.State;
@@ -1372,13 +1389,29 @@ namespace Malandro.Presentation
                 SeatWidgets widget = seats[i];
                 if (widget == null || widget.Portrait == null) continue;
 
-                if (presentation != null)
+                bool hold = seat.Hold.Card != null;
+                CharacterDefinition character = CharacterForSeat(seat.Id);
+                if (character != null && (character.Portrait != null || character.PortraitHold != null))
+                {
+                    // Ficha de personaje tiene prioridad; no mueve transforms del prefab.
+                    Sprite portrait = hold && character.PortraitHold != null
+                        ? character.PortraitHold
+                        : character.Portrait;
+                    if (portrait != null)
+                        widget.Portrait.sprite = portrait;
+                    if (widget.Frame != null && character.Frame != null)
+                        widget.Frame.sprite = character.Frame;
+                    if (widget.Light != null && character.FrameLight != null)
+                        widget.Light.sprite = character.FrameLight;
+                    if (widget.Arrow != null && character.FrameArrow != null)
+                        widget.Arrow.sprite = character.FrameArrow;
+                }
+                else if (presentation != null)
                 {
                     CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
                     if (artSet != null)
                     {
-                        bool hold = seat.Hold.Card != null;
-                        // Solo sprites / enable: transforms viven en el prefab (editables).
+                        // Fallback legacy MatchPresentationLibrary.
                         if (artSet.Panel != null || artSet.PanelHold != null)
                             widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
                     }
@@ -2022,6 +2055,7 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
             simulation.StartNewMatch();
+            ApplyConfiguredCast();
             lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
             handFingerprint = "";
@@ -3128,9 +3162,16 @@ namespace Malandro.Presentation
         private void QueueKnockdownFx(SeatId seat, bool fromHold)
         {
             if (presentation == null || fx == null) return;
-            // Retrato = personaje que hizo la jugada (character_id GM / asiento).
-            string characterId = presentation.GetCharacterId(seat);
-            Sprite portrait = presentation.ResolveKnockdownBanner(characterId, seat);
+            // Retrato: ficha CharacterDefinition si hay; si no, library legacy.
+            CharacterDefinition character = CharacterForSeat(seat);
+            string characterId = character != null ? character.ResolvedId : presentation.GetCharacterId(seat);
+            Sprite portrait = null;
+            if (character != null)
+            {
+                portrait = character.KnockdownBanner != null ? character.KnockdownBanner : character.Portrait;
+            }
+            if (portrait == null)
+                portrait = presentation.ResolveKnockdownBanner(characterId, seat);
             bool shake = pendingKnockdownTableShake;
             bool shakeSuper = pendingKnockdownTableShakeSuper;
             pendingKnockdownTableShake = false;

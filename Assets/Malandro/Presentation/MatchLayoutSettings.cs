@@ -1,3 +1,4 @@
+using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 
@@ -198,6 +199,12 @@ namespace Malandro.Presentation
         public float CaptureFlipMinSquash = 0.07f;
         [Tooltip("Tamaño del marco/montón en canvas. GM bg_carton 535×533 @ half ≈ 268×266; debe envolver la carta (CardSize≈225).")]
         public Vector2 PileFrameSize = new Vector2(268f, 266f);
+
+        [Header("Equipos de esta partida (arrastrar TeamDefinition)")]
+        [Tooltip("Equipo Nosotros (Us): SeatA→Player, SeatB→Partner.")]
+        public TeamDefinition PlayerTeam;
+        [Tooltip("Equipo Ellos (Them): SeatA→RivalA, SeatB→RivalB.")]
+        public TeamDefinition RivalTeam;
 
         [Header("Poder de cartón (barra bajo montón)")]
         [Tooltip("Cartas para 100% de barra / tope de acumulación.")]
