@@ -13,14 +13,12 @@ namespace Malandro.Editor
     [InitializeOnLoad]
     public static class BannerMaskRectToolGuard
     {
-        private static bool subscribed;
-
         static BannerMaskRectToolGuard()
         {
             SceneView.duringSceneGui -= OnSceneGui;
             SceneView.duringSceneGui += OnSceneGui;
+            Selection.selectionChanged -= OnSelectionChanged;
             Selection.selectionChanged += OnSelectionChanged;
-            subscribed = true;
         }
 
         private static void OnSelectionChanged()
