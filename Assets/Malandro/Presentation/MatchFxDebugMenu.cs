@@ -169,7 +169,7 @@ namespace Malandro.Presentation
 
         private static MalandroMatchView FindMatchView()
         {
-            return Object.FindFirstObjectByType<MalandroMatchView>();
+            return Object.FindAnyObjectByType<MalandroMatchView>();
         }
 
         /// <summary>Legacy F5: PreviewCharacter / TestSeatCharacter.</summary>
