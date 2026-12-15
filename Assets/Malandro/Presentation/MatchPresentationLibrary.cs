@@ -85,6 +85,10 @@ namespace Malandro.Presentation
         public Sprite[] VfxLimpia;
         [Tooltip("Hitspark del panel de puntaje (GM vfx_hitspark).")]
         public Sprite[] VfxHitspark;
+        [Tooltip("Segmentos del cuerpo del dragón de partículas al aplicar daño.")]
+        public Sprite[] VfxDamageParticle1Hit;
+        [Tooltip("Cabeza del dragón de partículas al aplicar daño.")]
+        public Sprite[] VfxDamageParticle2Hit;
 
         [Header("Banners")]
         public Sprite BannerBg;

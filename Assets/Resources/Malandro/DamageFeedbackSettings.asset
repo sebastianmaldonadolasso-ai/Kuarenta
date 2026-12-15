@@ -56,5 +56,13 @@ MonoBehaviour:
   ScoreHitTintMix: 0.4
   ScoreHitTintColor: {r: 1, g: 0.627451, b: 0.627451, a: 1}
   HitsparkEnabled: 1
-  HitsparkFrameSpeed: 0.25
-  HitsparkScale: 0.5
+  HitsparkFrameSpeed: 24
+  HitsparkScale: 3
+  DamageParticleTravelSec: 0.65
+  DamageParticleHoldAtSourceSec: 0.35
+  DamageParticleArcCanvas: 400
+  DamageParticleSegmentSpacingCanvas: 120
+  DamageParticleFrameSpeed: 15
+  DamageParticleBodyEnabled: 1
+  DamageParticleHeadSize: {x: 128, y: 128}
+  DamageParticleBodySize: {x: 32, y: 32}

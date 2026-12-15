@@ -138,6 +138,16 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 21e0b3ddea1c4cc0a774ac23cb9d4342, type: 3}
   - {fileID: 21300000, guid: 873219459e674d9c8e27b1af723dd2de, type: 3}
   - {fileID: 21300000, guid: 44b2436b1a794d6e89ca52e1cde9b070, type: 3}
+  VfxDamageParticle1Hit:
+  - {fileID: 2413601636953630540, guid: f24bd75d1888c944382f41e7d7ca8ad3, type: 3}
+  - {fileID: 1889875002282127649, guid: befae984e7c37c44e92959d018cd9436, type: 3}
+  - {fileID: -5266321024265991850, guid: 2b280057ba8e0724ba249e68e603ce08, type: 3}
+  VfxDamageParticle2Hit:
+  - {fileID: -5289085043428788456, guid: 074233c1c8b075c438cd1fdff471bc7b, type: 3}
+  - {fileID: -7818629883383494596, guid: 26a0d924fb1b1b041b8bce5c76a920d5, type: 3}
+  - {fileID: -643603686417693458, guid: 006b8f7a871c9674893af434011ee43e, type: 3}
+  - {fileID: -4245311674569198230, guid: 13f6ccf2453bbc345941e4fb0e5494b5, type: 3}
+  - {fileID: 8629333254311114356, guid: 1a8dd293afafb224e9edf55f96b92fdb, type: 3}
   BannerBg: {fileID: 21300000, guid: 628346ae7d662f24aaaed4328be90e39, type: 3}
   BannerFrame: {fileID: 21300000, guid: cda49c4d9d64c4546848054b328c6a1a, type: 3}
   BannerPlayer: {fileID: 21300000, guid: 2a96fcf46f8644744830744a1a3cd58d, type: 3}

@@ -96,6 +96,10 @@ namespace Malandro.Editor
             library.VfxSuperCaida = LoadSpritesInFolder("Assets/Art/VFX/SuperCaida");
             library.VfxLimpia = LoadSpritesInFolder("Assets/Art/VFX/Limpia");
             library.VfxHitspark = LoadSpritesInFolder("Assets/Art/VFX/Hitspark");
+            library.VfxDamageParticle1Hit = LoadSpritesInFolder(
+                "Assets/Art/VFX/Damage_particle", "vfx_particle1_hit");
+            library.VfxDamageParticle2Hit = LoadSpritesInFolder(
+                "Assets/Art/VFX/Damage_particle", "vfx_particle2_hit");
 
             library.SfxCardPlay = LoadClip("Assets/Audio/SFX/card_play.wav");
             library.SfxCardHover = LoadClip("Assets/Audio/SFX/card_hover.wav");
@@ -194,7 +198,7 @@ namespace Malandro.Editor
             }
         }
 
-        private static Sprite[] LoadSpritesInFolder(string folder)
+        private static Sprite[] LoadSpritesInFolder(string folder, string filenamePrefix = null)
         {
             List<Sprite> list = new List<Sprite>();
             if (!Directory.Exists(folder)) return list.ToArray();
@@ -204,6 +208,10 @@ namespace Malandro.Editor
             {
                 string path = files[i].Replace("\\", "/");
                 if (path.EndsWith(".meta")) continue;
+                if (!string.IsNullOrEmpty(filenamePrefix)
+                    && !Path.GetFileNameWithoutExtension(path).StartsWith(
+                        filenamePrefix, System.StringComparison.OrdinalIgnoreCase))
+                    continue;
                 // Keep only Assets-relative
                 int idx = path.IndexOf("Assets/");
                 if (idx >= 0) path = path.Substring(idx);

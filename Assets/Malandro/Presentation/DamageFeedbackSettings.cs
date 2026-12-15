@@ -76,8 +76,19 @@ namespace Malandro.Presentation
         public float ScoreHitTintMix = 0.4f;
         public Color ScoreHitTintColor = new Color(1f, 160f / 255f, 160f / 255f, 1f);
         public bool HitsparkEnabled = true;
-        [Tooltip("GM: 15/room_speed frames de sprite por step @60.")]
-        public float HitsparkFrameSpeed = 15f / 60f;
-        public float HitsparkScale = 0.5f;
+        [Tooltip("Velocidad de reproducción del hitspark en fotogramas por segundo.")]
+        public float HitsparkFrameSpeed = 24f;
+        [Tooltip("Escala visual aplicada al hitspark para cubrir el cuadro de vida.")]
+        public float HitsparkScale = 3f;
+
+        [Header("Dragón de partículas de daño")]
+        public float DamageParticleTravelSec = 0.65f;
+        public float DamageParticleHoldAtSourceSec = 0.35f;
+        public float DamageParticleArcCanvas = 400f;
+        public float DamageParticleSegmentSpacingCanvas = 120f;
+        public float DamageParticleFrameSpeed = 15f;
+        public bool DamageParticleBodyEnabled = true;
+        public Vector2 DamageParticleHeadSize = new Vector2(128f, 128f);
+        public Vector2 DamageParticleBodySize = new Vector2(32f, 32f);
     }
 }
