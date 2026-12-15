@@ -43,6 +43,7 @@ namespace Malandro.Presentation
         private CharacterDefinition lastApplied;
         private bool lastHold;
         private CharacterArtSituation lastSituation = CharacterArtSituation.Portrait;
+        private MaskDefinition lastMaskOverride;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -229,12 +230,11 @@ namespace Malandro.Presentation
             lastApplied = character;
             lastHold = holdActive;
             lastSituation = situation;
+            lastMaskOverride = maskOverride;
 
+            // No pisar DefaultMask del prefab (Play mutaba el banner y Prefab Mode quedaba raro).
             MaskDefinition mask = maskOverride != null ? maskOverride : DefaultMask;
-            if (maskOverride != null)
-                DefaultMask = maskOverride;
-
-            ConfigureMaskGraphic();
+            ConfigureMaskGraphic(mask);
 
             bool useMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
             if (!useMaster)
@@ -249,6 +249,12 @@ namespace Malandro.Presentation
             {
                 ClearArt();
                 SetMaskedVisible(false);
+                Debug.LogWarning(
+                    MatchFxBannerShowMath.LogNullMasterSprite
+                    + " character="
+                    + (character != null ? character.name : "null")
+                    + " situation="
+                    + situation);
                 return;
             }
 
@@ -318,14 +324,19 @@ namespace Malandro.Presentation
 
         private void ConfigureMaskGraphic()
         {
+            ConfigureMaskGraphic(DefaultMask);
+        }
+
+        private void ConfigureMaskGraphic(MaskDefinition mask)
+        {
             if (UiMask != null)
                 UiMask.showMaskGraphic = false;
 
             if (MaskImage == null) return;
 
             Sprite maskSprite = null;
-            if (DefaultMask != null)
-                maskSprite = DefaultMask.ResolvedMaskSprite;
+            if (mask != null)
+                maskSprite = mask.ResolvedMaskSprite;
 
             if (maskSprite != null)
             {
@@ -345,10 +356,10 @@ namespace Malandro.Presentation
 
             RectTransform maskRt = MaskRoot != null ? MaskRoot : transform as RectTransform;
             Rect maskRect = maskRt != null ? maskRt.rect : new Rect(0, 0, 100, 100);
-            float maskW = Mathf.Abs(maskRect.width);
-            float maskH = Mathf.Abs(maskRect.height);
-            if (maskW < 1f) maskW = 100f;
-            if (maskH < 1f) maskH = 100f;
+            float measuredW = Mathf.Abs(maskRect.width);
+            float measuredH = Mathf.Abs(maskRect.height);
+            float maskW = MatchFxBannerShowMath.EffectiveMaskAxis(measuredW);
+            float maskH = MatchFxBannerShowMath.EffectiveMaskAxis(measuredH);
 
             float sizeW, sizeH, posX, posY, sx, sy, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
@@ -368,7 +379,15 @@ namespace Malandro.Presentation
             {
                 // CoverSize ya fija el aspecto: preserveAspect false evita letterbox ≠ previa GUI.
                 ArtImage.preserveAspect = false;
+                ArtImage.enabled = true;
             }
+        }
+
+        /// <summary>Tras HideBanner / SetActive: reaplica el último personaje con el rect ya layout-eado.</summary>
+        public void ReapplyLastAfterLayout()
+        {
+            if (lastApplied == null) return;
+            Apply(lastApplied, lastHold, lastSituation, 0, lastMaskOverride);
         }
 
         /// <summary>

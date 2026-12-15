@@ -33,6 +33,11 @@ namespace Malandro.Presentation
         private void OnEnable()
         {
             ApplyDesignSizeAndLayerOrder();
+            // Prefab Mode: medir máscara con DesignSize antes de Apply (si no, CoverSize usa 100px).
+            Canvas.ForceUpdateCanvases();
+            RectTransform root = transform as RectTransform;
+            if (root != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(root);
 
             if (Application.isPlaying)
             {
@@ -49,7 +54,11 @@ namespace Malandro.Presentation
             // Prefab Mode / Edit: permitir seleccionar capas en Scene (Rect tool).
             EnsureEditModePicking();
             if (PortraitMask != null)
+            {
+                if (PortraitMask.ArtImage != null)
+                    PortraitMask.ArtImage.enabled = true;
                 PortraitMask.RefreshPreview();
+            }
         }
 
 #if UNITY_EDITOR
