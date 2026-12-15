@@ -518,15 +518,15 @@ RectTransform:
   m_GameObject: {fileID: 81021001001005021}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2.05, y: 2.05, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 81021001001005012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 716.8, y: 1286.5962}
+  m_AnchoredPosition: {x: -43.99997, y: -146}
+  m_SizeDelta: {x: 716.8, y: 990.08026}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &81021001001005023
 CanvasRenderer:
@@ -556,7 +556,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 4070131529327763853, guid: 4e5e90999726a0b4292360a0b440fe21, type: 3}
+  m_Sprite: {fileID: -7960608948029356370, guid: 619e1a0558b2cf04892f2ba94ff43f89, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

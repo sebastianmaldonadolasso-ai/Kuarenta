@@ -99,7 +99,7 @@ function Patch-ShebangInFile([string]$file, [string]$shShebang, [string]$bashShe
 }
 
 function Remove-ScheduledWatchdog {
-    foreach ($taskName in @('KuarentaEnsureGhdHooks', 'KuarentaWatchGhdHooks')) {
+    foreach ($taskName in @('KuarentaEnsureGhdHooks', 'KuarentaWatchGhdHooks', 'KuarentaKeepaliveGhdHooks')) {
         $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
         if ($null -eq $existing) {
             Write-Host "Scheduled task: $taskName (already absent)"
@@ -113,7 +113,7 @@ function Remove-ScheduledWatchdog {
 function Install-ScheduledWatchdog([string]$scriptPath) {
     $repo = 'C:\Users\Randi\Documents\ENGINE\Kuarenta'
     $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
-    $triggers = @((New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME))
+    $logonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 
     # 1) One-shot repair at logon (hidden; no 5-min popup).
     $taskName = 'KuarentaEnsureGhdHooks'
@@ -126,10 +126,10 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
         -MultipleInstances IgnoreNew `
         -Hidden `
         -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Settings $settings -Principal $principal -Force | Out-Null
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $logonTrigger -Settings $settings -Principal $principal -Force | Out-Null
     Write-Host "Scheduled task: $taskName (logon one-shot, hidden)"
 
-    # 2) Resident FileSystemWatcher — Cursor rewrites hooks mid-session; logon-only is not enough.
+    # 2) Resident watcher — Cursor rewrites hooks mid-session; must restart if killed.
     $watchScript = Join-Path $env:USERPROFILE '.kuarenta\watch-ghd-hooks.ps1'
     if (Test-Path -LiteralPath $watchScript) {
         $watchName = 'KuarentaWatchGhdHooks'
@@ -141,20 +141,43 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
             -StartWhenAvailable `
             -MultipleInstances IgnoreNew `
             -Hidden `
-            -ExecutionTimeLimit ([TimeSpan]::Zero)
-        Register-ScheduledTask -TaskName $watchName -Action $watchAction -Trigger $triggers -Settings $watchSettings -Principal $principal -Force | Out-Null
-        Write-Host "Scheduled task: $watchName (logon resident watcher, hidden; no popup)"
-        # Start now so mid-session Cursor rewrites are fixed without waiting for next logon.
+            -ExecutionTimeLimit ([TimeSpan]::Zero) `
+            -RestartCount 999 `
+            -RestartInterval (New-TimeSpan -Minutes 1)
+        Register-ScheduledTask -TaskName $watchName -Action $watchAction -Trigger $logonTrigger -Settings $watchSettings -Principal $principal -Force | Out-Null
+        Write-Host "Scheduled task: $watchName (logon resident + RestartCount 999/1min)"
         try {
             Start-ScheduledTask -TaskName $watchName -ErrorAction Stop
             Write-Host "Scheduled task: $watchName started now"
         } catch {
-            # Fallback: launch hidden process directly
             Start-Process -FilePath 'powershell.exe' -ArgumentList $watchArg -WindowStyle Hidden
             Write-Host "Watcher launched via Start-Process (task start failed: $($_.Exception.Message))"
         }
     } else {
         Write-Host "WARN: missing $watchScript — only logon one-shot installed"
+    }
+
+    # 3) Keepalive every 2 min (hidden): revive dead watcher + repair hooksPath drift.
+    # Prior watcher died (0xC000013A) with RestartCount=0 and never came back mid-session.
+    $keepScript = Join-Path $env:USERPROFILE '.kuarenta\keepalive-ghd-hooks.ps1'
+    if (Test-Path -LiteralPath $keepScript) {
+        $keepName = 'KuarentaKeepaliveGhdHooks'
+        $keepArg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$keepScript`""
+        $keepAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $keepArg
+        $keepSettings = New-ScheduledTaskSettingsSet `
+            -AllowStartIfOnBatteries `
+            -DontStopIfGoingOnBatteries `
+            -StartWhenAvailable `
+            -MultipleInstances IgnoreNew `
+            -Hidden `
+            -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+        # AtLogOn + repeating every 2 minutes (hidden; short script). Duration must be finite for Task Scheduler.
+        $keepOnce = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) `
+            -RepetitionInterval (New-TimeSpan -Minutes 2) `
+            -RepetitionDuration (New-TimeSpan -Days 3650)
+        Register-ScheduledTask -TaskName $keepName -Action $keepAction -Trigger @($logonTrigger, $keepOnce) -Settings $keepSettings -Principal $principal -Force | Out-Null
+        Write-Host "Scheduled task: $keepName (every 2 min keepalive, hidden)"
+        try { Start-ScheduledTask -TaskName $keepName -ErrorAction SilentlyContinue } catch { }
     }
 }
 
@@ -249,10 +272,10 @@ $readme = @(
     "Shebang sh:   $shShebang"
     "Shebang bash: $bashShebang (co-author only)"
     ''
-    'Watchdog: KuarentaEnsureGhdHooks (logon one-shot) + KuarentaWatchGhdHooks (resident FileSystemWatcher)'
+    'Watchdog: KuarentaEnsureGhdHooks (logon) + KuarentaWatchGhdHooks (resident FSW+poll, RestartCount) + KuarentaKeepaliveGhdHooks (every 2 min)'
     'Cause of regressions: Cursor agents reset core.hooksPath to agent-hooks and rewrite #!/bin/bash.'
     'Manual Unity: Malandro > Reparar hooks de Git (GitHub Desktop)'
-    'Manual CLI: powershell -File $env:USERPROFILE\.kuarenta\ensure-ghd-hooks.ps1 -SkipWatchdog'
+    'Manual CLI: powershell -File $env:USERPROFILE\.kuarenta\ensure-ghd-hooks.ps1'
 )
 Write-Utf8NoBom (Join-Path $ghdHooks 'README.txt') $readme
 
