@@ -58,6 +58,7 @@ namespace Malandro.Editor
                 MessageType.Info);
 
             DrawSeatBindingHelp(character);
+            DrawPreviewContextButtons(character);
 
             if (character.MasterArt == null)
             {
@@ -156,6 +157,11 @@ namespace Malandro.Editor
             bool shouldPush = defaultChanged || numericChanged || framingSelectionChanged || buttonChanged;
             if (shouldPush || !CharacterPortraitMaskView.IsFramingApplySuspended)
                 PushFramingToScene(character);
+
+            // SuperCaida: pintar el Banner Mask vivo con ESTA ficha (sin pisar PreviewCharacter
+            // serializado) para que la captura RT no diga «Abrí SuperCaidaBanner…» en vacío.
+            if (framing.Situation == CharacterArtSituation.SuperCaida)
+                EnsureBannerMaskShowsCharacter(character, framing);
 
             bool coverMask = ResolvePreviewCoverMask(character, framing);
             float layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy, layoutRot;
@@ -722,25 +728,123 @@ namespace Malandro.Editor
             source = "framing (sin vista Scene de esta situación)";
         }
 
+        private const string MatchCanvasPrefabPath =
+            "Assets/Malandro/Prefabs/Combat/MatchCanvas.prefab";
+        private const string SuperCaidaBannerPrefabPath =
+            "Assets/Malandro/Prefabs/Combat/SuperCaidaBanner.prefab";
+        private const string MalandroMatchScenePath =
+            "Assets/Scenes/MalandroMatch.unity";
+
         private static void DrawSeatBindingHelp(CharacterDefinition character)
         {
             List<string> lines = BuildSeatBindingLines(character);
-            if (lines.Count == 0)
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            bool hasLiveViews = views != null && views.Count > 0;
+
+            if (!hasLiveViews)
             {
                 EditorGUILayout.HelpBox(
-                    "Aplica a: (ningún asiento Portrait visible). Asigná PreviewCharacter en un "
-                    + "Portrait Mask (Partner/RivalA/RivalB). Seat Player no tiene máscara HUD; "
-                    + "si Test Seat = Player, la previa Portrait usa el framing de la ficha "
-                    + "(no el Banner). SuperCaida → Banner Mask.",
+                    "No hay Portrait Mask vivos en Editor.\n"
+                    + "1) Abrí la escena Assets/Scenes/MalandroMatch.unity O el prefab MatchCanvas "
+                    + "(doble clic / botón abajo).\n"
+                    + "2) En MatchLayoutSettings: este personaje debe estar en Player Team o Rival Team "
+                    + "(SeatA→Player/RivalA, SeatB→Partner/RivalB).\n"
+                    + "3) Pulsá «Refrescar asientos desde equipos» (layout) o «Refrescar previa» abajo.\n"
+                    + "Seat Player no tiene máscara HUD. SuperCaida → abrí SuperCaidaBanner.prefab.",
                     MessageType.Warning);
+            }
+            else if (lines.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Aplica a: (ningún asiento muestra esta ficha todavía).\n"
+                    + "• Metela en SeatA/SeatB del Team que sea Player/Rival Team en MatchLayoutSettings.\n"
+                    + "• Pulsá «Refrescar previa desde equipos» abajo (o Refrescar en el Team/Layout).\n"
+                    + "• Opcional: Test Seat = RivalA/B/Partner + Test Seat Character = esta ficha.\n"
+                    + "Seat Player no tiene Portrait Mask. SuperCaida → SuperCaidaBanner.prefab.",
+                    MessageType.Warning);
+            }
+            else
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine("Aplica a:");
+                for (int i = 0; i < lines.Count; i++)
+                    sb.AppendLine("• " + lines[i]);
+                EditorGUILayout.HelpBox(sb.ToString().TrimEnd(), MessageType.None);
+            }
+        }
+
+        private void DrawPreviewContextButtons(CharacterDefinition character)
+        {
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Refrescar previa desde equipos",
+                        "Reaplica Player/Rival Team + Test Seat a los Portrait Mask vivos."),
+                    GUILayout.Height(22f)))
+            {
+                MatchSeatCastPreview.RefreshSeats("character-inspector", log: true);
+                PushFramingToScene(character);
+                GUI.FocusControl(null);
+                Repaint();
+            }
+
+            if (GUILayout.Button(
+                    new GUIContent("Abrir MatchCanvas", "Prefab Mode — Portrait Masks de asiento."),
+                    GUILayout.Height(22f)))
+            {
+                OpenPrefabOrScene(MatchCanvasPrefabPath, MalandroMatchScenePath);
+            }
+
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Abrir SuperCaidaBanner",
+                        "Prefab Mode — Banner Mask para framing SuperCaida."),
+                    GUILayout.Height(22f)))
+            {
+                OpenPrefabOrScene(SuperCaidaBannerPrefabPath, null);
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private static void OpenPrefabOrScene(string prefabPath, string sceneFallback)
+        {
+            Object prefab = AssetDatabase.LoadAssetAtPath<Object>(prefabPath);
+            if (prefab != null)
+            {
+                AssetDatabase.OpenAsset(prefab);
                 return;
             }
 
-            var sb = new StringBuilder();
-            sb.AppendLine("Aplica a:");
-            for (int i = 0; i < lines.Count; i++)
-                sb.AppendLine("• " + lines[i]);
-            EditorGUILayout.HelpBox(sb.ToString().TrimEnd(), MessageType.None);
+            if (!string.IsNullOrEmpty(sceneFallback)
+                && System.IO.File.Exists(sceneFallback))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                    sceneFallback, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                return;
+            }
+
+            EditorUtility.DisplayDialog("Malandro", "No se encontró:\n" + prefabPath, "OK");
+        }
+
+        /// <summary>
+        /// Aplica la ficha al Banner Mask vivo (Prefab Mode / Scene) sin cambiar PreviewCharacter.
+        /// </summary>
+        private static void EnsureBannerMaskShowsCharacter(
+            CharacterDefinition character,
+            CharacterMaskFraming framing)
+        {
+            if (character == null || framing == null) return;
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            MaskDefinition bannerMask = framing.Mask != null
+                ? framing.Mask
+                : AssetDatabase.LoadAssetAtPath<MaskDefinition>(SuperCaidaMaskPath);
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || !view.IsBannerMaskPreview) continue;
+                bool hold = CharacterArtEditorPreview.GetHoldPreview(character);
+                view.Apply(character, hold, CharacterArtSituation.SuperCaida, 0, bannerMask);
+            }
         }
 
         private static List<string> BuildSeatBindingLines(CharacterDefinition character)
@@ -755,7 +859,7 @@ namespace Malandro.Editor
                 {
                     lines.Add(
                         "Test Seat = Player (sin Portrait Mask HUD). "
-                        + "Previa Portrait = framing de la ficha; asigná PreviewCharacter en RivalA/Partner/RivalB para Art vivo.");
+                        + "Previa Portrait = framing de la ficha; usá RivalA/Partner/RivalB para Art vivo.");
                 }
                 else
                 {
@@ -763,6 +867,34 @@ namespace Malandro.Editor
                         "{0} / SeatId.{1} (Test Seat → Portrait Mask)",
                         MatchCastMath.SeatObjectName(layout.TestSeat),
                         layout.TestSeat));
+                }
+            }
+
+            // Cast en layout aunque aún no haya vistas vivas (ayuda a diagnosticar).
+            if (layout != null)
+            {
+                SeatId[] seats = { SeatId.Partner, SeatId.RivalA, SeatId.RivalB };
+                for (int s = 0; s < seats.Length; s++)
+                {
+                    CharacterDefinition cast = MatchCastResolver.CharacterFromTeamCast(
+                        layout.PlayerTeam, layout.RivalTeam, seats[s]);
+                    if (cast != character) continue;
+                    string castLine = string.Format(
+                        "Cast {0} ← {1} Seat{2} (MatchLayoutSettings)",
+                        MatchCastMath.SeatObjectName(seats[s]),
+                        MatchCastMath.SideForSeat(seats[s]) == TeamId.Us ? "Player Team" : "Rival Team",
+                        MatchCastMath.SlotForSeat(seats[s]) == TeamSlot.A ? "A" : "B");
+                    bool alreadyCast = false;
+                    for (int j = 0; j < lines.Count; j++)
+                    {
+                        if (lines[j].Contains(MatchCastMath.SeatObjectName(seats[s])))
+                        {
+                            alreadyCast = true;
+                            break;
+                        }
+                    }
+                    if (!alreadyCast)
+                        lines.Add(castLine);
                 }
             }
 
@@ -774,9 +906,14 @@ namespace Malandro.Editor
                 string seatName = view.IsBannerMaskPreview
                     ? "Banner Mask / SuperCaida"
                     : view.SeatObjectNameOrParent();
-                string how = view.PreviewCharacter == character ? "PreviewCharacter" : "cast/Apply";
+                string how = view.PreviewCharacter == character
+                    ? "PreviewCharacter"
+                    : (!Application.isPlaying
+                        && view.ResolveEditModePreviewCharacter() == character
+                            ? "cast equipos"
+                            : "Apply");
                 Vector2 seatSize = view.CurrentMaskRectSize;
-                string line = seatName + " (" + how + ", " + view.PreviewSituation + ")";
+                string line = seatName + " (" + how + ", " + view.ResolveApplySituation() + ")";
                 if (seatSize.x >= 1f && seatSize.y >= 1f)
                     line += string.Format(" — máscara {0:0}×{1:0}", seatSize.x, seatSize.y);
 
@@ -794,7 +931,12 @@ namespace Malandro.Editor
                 bool already = false;
                 for (int j = 0; j < lines.Count; j++)
                 {
-                    if (lines[j].Contains(seatName)) { already = true; break; }
+                    if (lines[j].StartsWith(seatName, System.StringComparison.Ordinal)
+                        || lines[j].Contains(seatName + " "))
+                    {
+                        already = true;
+                        break;
+                    }
                 }
                 if (!already)
                     lines.Add(line);

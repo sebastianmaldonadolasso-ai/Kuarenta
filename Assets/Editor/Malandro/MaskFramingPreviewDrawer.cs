@@ -176,7 +176,9 @@ namespace Malandro.Editor
             }
 
             string err = string.IsNullOrEmpty(lastCaptureError)
-                ? "Abrí SuperCaidaBanner.prefab en Prefab Mode para capturar."
+                ? (view == null
+                    ? "Sin Mask vivo: abrí MatchCanvas (Portrait) o SuperCaidaBanner.prefab (SuperCaida)."
+                    : "No se pudo capturar el Mask. Revisá Art/sprite y tamaño del rect.")
                 : lastCaptureError;
             GUI.Label(maskBox, err, EditorStyles.wordWrappedMiniLabel);
             Handles.DrawSolidRectangleWithOutline(

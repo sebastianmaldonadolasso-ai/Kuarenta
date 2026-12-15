@@ -302,8 +302,13 @@ namespace Malandro.Presentation
 
         public bool UsesCharacter(CharacterDefinition character)
         {
-            return character != null
-                && (PreviewCharacter == character || lastApplied == character);
+            if (character == null) return false;
+            if (PreviewCharacter == character || lastApplied == character) return true;
+            // Edit Mode: cast de equipos manda aunque PreviewCharacter del prefab sea otro
+            // (p. ej. Miria en SeatB tras Refrescar; PreviewCharacter sigue siendo Lombriz).
+            if (!Application.isPlaying && !IsBannerMaskPreview)
+                return ResolveEditModePreviewCharacter() == character;
+            return false;
         }
 
         public string SeatObjectNameOrParent()
