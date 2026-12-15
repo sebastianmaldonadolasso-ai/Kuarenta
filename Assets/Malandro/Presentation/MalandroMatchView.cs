@@ -124,6 +124,7 @@ namespace Malandro.Presentation
         private CartonPowerBarView cartonPowerBarUs;
         private CartonPowerBarView cartonPowerBarThem;
         private bool rivalAAutoUseCartonPower = true;
+        private bool aiAlwaysHold;
         private Color cartonPowerBarBackgroundColor = Color.white;
         private Color cartonPowerBarFillColor = new Color(0.45f, 0.82f, 0.95f, 1f);
         private Color cartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
@@ -429,6 +430,7 @@ namespace Malandro.Presentation
             LightOnlyWhenCurrentTurn = layout.LightOnlyWhenCurrentTurn;
             ThinkDuringAiDecide = layout.ThinkDuringAiDecide;
             rivalAAutoUseCartonPower = layout.RivalAAutoUseCartonPower;
+            aiAlwaysHold = layout.AiAlwaysHold;
             playerTeam = layout.PlayerTeam;
             rivalTeam = layout.RivalTeam;
             cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
@@ -799,7 +801,8 @@ namespace Malandro.Presentation
             if (aiTimer > 0f) return;
 
             MatchCommand command = EasyAiAgent.Decide(
-                simulation, current.Id, aiRandom, rivalAAutoUseCartonPower);
+                simulation, current.Id, aiRandom, rivalAAutoUseCartonPower,
+                holdRollOverride: null, aiAlwaysHold: aiAlwaysHold);
             if (command != null)
             {
                 UseCartonPowerCommand power = command as UseCartonPowerCommand;
@@ -1870,6 +1873,19 @@ namespace Malandro.Presentation
         }
 
         /// <summary>Inyecta semilla determinista (EditMode / replay). Limpia poses cacheadas.</summary>
+        /// <summary>DEBUG: Partner/Rivales intentan HOLD siempre que la regla lo permita.</summary>
+        public void SetAiAlwaysHold(bool enabled)
+        {
+            aiAlwaysHold = enabled;
+            if (layout != null)
+                layout.AiAlwaysHold = enabled;
+        }
+
+        public bool AiAlwaysHoldEnabled
+        {
+            get { return aiAlwaysHold; }
+        }
+
         public void SetTableJitterSeed(int seed)
         {
             TableJitterSeed = seed;

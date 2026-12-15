@@ -233,6 +233,8 @@ namespace Malandro.Presentation
         public Vector2 CartonPowerBarOffsetUnderPile = new Vector2(0f, -20f);
         [Tooltip("Rival A usa el poder automáticamente en su turno apenas tenga ≥ umbral.")]
         public bool RivalAAutoUseCartonPower = true;
+        [Tooltip("DEBUG: Partner/Rivales (IA) intentan HOLD siempre que CanPlaceHold lo permita (1× por ronda). Apagar tras la prueba.")]
+        public bool AiAlwaysHold = true;
 
         [Header("Retratos / tint de turno")]
         [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]

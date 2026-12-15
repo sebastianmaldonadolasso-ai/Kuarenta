@@ -128,6 +128,7 @@ MonoBehaviour:
   CartonPowerBarSize: {x: 220, y: 18}
   CartonPowerBarOffsetUnderPile: {x: 0, y: -20}
   RivalAAutoUseCartonPower: 1
+  AiAlwaysHold: 1
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
   SeatTurnSlideEnabled: 1

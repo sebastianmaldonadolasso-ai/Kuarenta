@@ -22,10 +22,35 @@ namespace Malandro.Core
             return roll >= 0.0 && roll < chance;
         }
 
-        /// <summary>Carta sin opciones de captura en mesa = candidata a hold.</summary>
+        /// <summary>
+        /// ¿Intentar PlaceHold ahora? Respeta <paramref name="mayAttempt"/> (Used / carta en hold / mano).
+        /// Con <paramref name="alwaysHold"/> salta el roll (debug); si no, usa <see cref="AcceptHoldRoll"/>.
+        /// </summary>
+        public static bool ShouldAttemptHold(
+            bool mayAttempt,
+            double roll,
+            bool alwaysHold,
+            double chance = HoldAttemptChance)
+        {
+            if (!mayAttempt) return false;
+            if (alwaysHold) return true;
+            return AcceptHoldRoll(roll, chance);
+        }
+
+        /// <summary>Carta sin opciones de captura en mesa = candidata a hold (modo normal).</summary>
         public static bool CardIsHoldCandidate(int captureOptionCount)
         {
             return captureOptionCount <= 0;
+        }
+
+        /// <summary>
+        /// En modo always-hold cualquier carta no-held es candidata (las reglas CanPlaceHold ya filtraron Used/mano).
+        /// En modo normal solo cartas sin captura en mesa.
+        /// </summary>
+        public static bool CardIsHoldCandidate(int captureOptionCount, bool alwaysHold)
+        {
+            if (alwaysHold) return true;
+            return CardIsHoldCandidate(captureOptionCount);
         }
     }
 }

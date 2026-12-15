@@ -13,12 +13,17 @@ namespace Malandro.Core
         /// <param name="holdRollOverride">
         /// Si no es null, reemplaza <c>random.NextDouble()</c> solo para el roll de hold (tests).
         /// </param>
+        /// <param name="aiAlwaysHold">
+        /// Debug: si true, Partner/Rivales intentan HOLD siempre que MayAttemptHold lo permita
+        /// (una vez por ronda; no fuerza si Used / sin candidatos).
+        /// </param>
         public static MatchCommand Decide(
             MatchSimulation simulation,
             SeatId seatId,
             Random random,
             bool rivalAAutoCartonPower = true,
-            double? holdRollOverride = null)
+            double? holdRollOverride = null,
+            bool aiAlwaysHold = false)
         {
             if (simulation == null || random == null) return null;
             MatchState state = simulation.State;
@@ -49,7 +54,7 @@ namespace Malandro.Core
             bool mayHold = EasyAiHoldMath.MayAttemptHold(
                 seat.Hold.Used, seat.Hold.Card != null, seat.Hand.Count);
             double holdRoll = holdRollOverride.HasValue ? holdRollOverride.Value : random.NextDouble();
-            if (mayHold && EasyAiHoldMath.AcceptHoldRoll(holdRoll))
+            if (EasyAiHoldMath.ShouldAttemptHold(mayHold, holdRoll, aiAlwaysHold))
             {
                 List<Card> holdCandidates = new List<Card>();
                 for (int i = 0; i < seat.Hand.Count; i++)
@@ -57,7 +62,7 @@ namespace Malandro.Core
                     Card card = seat.Hand[i];
                     if (card.InHold) continue;
                     int options = simulation.GetCaptureOptions(card, seat.Team).Count;
-                    if (EasyAiHoldMath.CardIsHoldCandidate(options))
+                    if (EasyAiHoldMath.CardIsHoldCandidate(options, aiAlwaysHold))
                         holdCandidates.Add(card);
                 }
                 if (holdCandidates.Count > 0)

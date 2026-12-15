@@ -43,6 +43,10 @@ namespace Malandro.Presentation
         public MatchLayoutSettings Layout;
         [Tooltip("Para leer PreviewCharacter de cada PortraitMask (fallback asiento vacío).")]
         public MatchUiRefs UiRefs;
+        [Tooltip("DEBUG: toggle Inspector/F5 para AI Always Hold (Partner/Rivales, 1×/ronda).")]
+        public Toggle AiAlwaysHoldToggle;
+        [Tooltip("Alternativa al Toggle: botón que invierte AI Always Hold.")]
+        public Button AiAlwaysHoldButton;
 
         private bool wired;
 
@@ -73,7 +77,7 @@ namespace Malandro.Presentation
                 bool next = !Panel.activeSelf;
                 Panel.SetActive(next);
                 if (next)
-                    ClearStatus();
+                    RefreshAiAlwaysHoldUi();
             }
         }
 
@@ -85,6 +89,7 @@ namespace Malandro.Presentation
             Wire(SuperCaidaPartnerButton, MatchFxDebugSeatRole.Partner);
             Wire(SuperCaidaRival1Button, MatchFxDebugSeatRole.Rival1);
             Wire(SuperCaidaRival2Button, MatchFxDebugSeatRole.Rival2);
+            WireAiAlwaysHoldControls();
 
             // Compat: botón viejo → compañero (Us SeatB), o preview legacy si no hay botones nuevos.
             if (SuperCaidaPartnerButton == null && SuperCaidaButton != null)
@@ -109,6 +114,62 @@ namespace Malandro.Presentation
             MatchFxDebugSeatRole captured = role;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => PlaySuperCaidaForRole(captured));
+        }
+
+        private void WireAiAlwaysHoldControls()
+        {
+            bool on = ReadAiAlwaysHold();
+            if (AiAlwaysHoldToggle != null)
+            {
+                AiAlwaysHoldToggle.SetIsOnWithoutNotify(on);
+                AiAlwaysHoldToggle.onValueChanged.RemoveAllListeners();
+                AiAlwaysHoldToggle.onValueChanged.AddListener(SetAiAlwaysHold);
+            }
+
+            if (AiAlwaysHoldButton != null)
+            {
+                AiAlwaysHoldButton.onClick.RemoveAllListeners();
+                AiAlwaysHoldButton.onClick.AddListener(() => SetAiAlwaysHold(!ReadAiAlwaysHold()));
+            }
+        }
+
+        private void RefreshAiAlwaysHoldUi()
+        {
+            bool on = ReadAiAlwaysHold();
+            if (AiAlwaysHoldToggle != null)
+                AiAlwaysHoldToggle.SetIsOnWithoutNotify(on);
+            SetStatus(on
+                ? "AI Always Hold ON (Partner/Rivales, 1×/ronda). Apagar: Toggle o MatchLayoutSettings."
+                : "AI Always Hold OFF");
+        }
+
+        private bool ReadAiAlwaysHold()
+        {
+            MalandroMatchView view = FindMatchView();
+            if (view != null)
+                return view.AiAlwaysHoldEnabled;
+            MatchLayoutSettings layout = ResolveLayout();
+            return layout != null && layout.AiAlwaysHold;
+        }
+
+        private void SetAiAlwaysHold(bool enabled)
+        {
+            MatchLayoutSettings layout = ResolveLayout();
+            if (layout != null)
+                layout.AiAlwaysHold = enabled;
+            MalandroMatchView view = FindMatchView();
+            if (view != null)
+                view.SetAiAlwaysHold(enabled);
+            if (AiAlwaysHoldToggle != null)
+                AiAlwaysHoldToggle.SetIsOnWithoutNotify(enabled);
+            SetStatus(enabled
+                ? "AI Always Hold ON (Partner/Rivales, 1×/ronda)."
+                : "AI Always Hold OFF");
+        }
+
+        private static MalandroMatchView FindMatchView()
+        {
+            return Object.FindFirstObjectByType<MalandroMatchView>();
         }
 
         /// <summary>Legacy F5: PreviewCharacter / TestSeatCharacter.</summary>

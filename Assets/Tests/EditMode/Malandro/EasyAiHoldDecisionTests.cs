@@ -22,6 +22,11 @@ namespace Malandro.Tests
             Assert.That(EasyAiHoldMath.AcceptHoldRoll(0.18), Is.False);
             Assert.That(EasyAiHoldMath.CardIsHoldCandidate(0), Is.True);
             Assert.That(EasyAiHoldMath.CardIsHoldCandidate(1), Is.False);
+            Assert.That(EasyAiHoldMath.CardIsHoldCandidate(1, alwaysHold: true), Is.True);
+            Assert.That(EasyAiHoldMath.ShouldAttemptHold(true, 0.99, alwaysHold: false), Is.False);
+            Assert.That(EasyAiHoldMath.ShouldAttemptHold(true, 0.99, alwaysHold: true), Is.True);
+            Assert.That(EasyAiHoldMath.ShouldAttemptHold(false, 0.0, alwaysHold: true), Is.False,
+                "alwaysHold no fuerza si MayAttemptHold=false (Used / hold activo / mano≤1)");
         }
 
         [Test]
@@ -120,6 +125,58 @@ namespace Malandro.Tests
                 sim, SeatId.RivalA, new Random(1), true, holdRollOverride: 0.05);
             Assert.That(withDefaultSuper, Is.InstanceOf<UseCartonPowerCommand>(),
                 "SuperCaída=true + 20 cartón → poder ANTES del hold (único cambio por equipo vacío vs Brigada)");
+        }
+
+        [Test]
+        public void AiDecide_AlwaysHold_PlacesHoldEvenWhenRollRejects()
+        {
+            MatchSimulation sim = FreshAiSeat(SeatId.Partner);
+            sim.State.Table.Clear();
+
+            MatchCommand withoutFlag = EasyAiAgent.Decide(
+                sim, SeatId.Partner, new Random(1), true, holdRollOverride: 0.5, aiAlwaysHold: false);
+            Assert.That(withoutFlag, Is.InstanceOf<PlayCardCommand>(),
+                "Sin flag, roll 0.5 no hace hold");
+
+            MatchCommand withFlag = EasyAiAgent.Decide(
+                sim, SeatId.Partner, new Random(1), true, holdRollOverride: 0.5, aiAlwaysHold: true);
+            Assert.That(withFlag, Is.InstanceOf<PlaceHoldCommand>(),
+                "Con AiAlwaysHold, roll alto no importa: HOLD si MayAttemptHold");
+        }
+
+        [Test]
+        public void AiDecide_AlwaysHold_SkipsWhenAlreadyUsedThisRound()
+        {
+            MatchSimulation sim = FreshAiSeat(SeatId.RivalB);
+            sim.State.Table.Clear();
+
+            MatchCommand first = EasyAiAgent.Decide(
+                sim, SeatId.RivalB, new Random(2), true, holdRollOverride: 0.99, aiAlwaysHold: true);
+            Assert.That(first, Is.InstanceOf<PlaceHoldCommand>());
+            sim.Apply(first);
+            Assert.That(sim.State.GetSeat(SeatId.RivalB).Hold.Used, Is.True);
+
+            // Tras PlaceHold el turno suele avanzar; forzar mismo asiento AI para el 2º Decide.
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            sim.State.CurrentSeat = SeatId.RivalB;
+
+            MatchCommand second = EasyAiAgent.Decide(
+                sim, SeatId.RivalB, new Random(2), true, holdRollOverride: 0.0, aiAlwaysHold: true);
+            Assert.That(second, Is.Not.InstanceOf<PlaceHoldCommand>(),
+                "Hold.Used=true → no segundo HOLD aunque alwaysHold y roll 0");
+            Assert.That(second, Is.InstanceOf<PlayCardCommand>());
+        }
+
+        [Test]
+        public void AiDecide_AlwaysHold_DoesNotAffectHumanPlayerController()
+        {
+            MatchSimulation sim = FreshAiSeat(SeatId.Player);
+            sim.State.GetSeat(SeatId.Player).Controller = ControllerKind.Human;
+            sim.State.Table.Clear();
+
+            MatchCommand cmd = EasyAiAgent.Decide(
+                sim, SeatId.Player, new Random(1), true, holdRollOverride: 0.0, aiAlwaysHold: true);
+            Assert.That(cmd, Is.Null, "Decide solo actúa en ControllerKind.Ai; el jugador humano no se fuerza");
         }
 
         private static MatchSimulation FreshAiSeat(SeatId seatId)
