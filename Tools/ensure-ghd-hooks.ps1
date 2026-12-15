@@ -115,10 +115,16 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
     $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
     $logonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 
-    # 1) One-shot repair at logon (hidden; no 5-min popup).
+    # 1) One-shot repair at logon (hidden via wscript; no popup).
     $taskName = 'KuarentaEnsureGhdHooks'
-    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scriptPath`" -RepoRoot `"$repo`" -SkipWatchdog"
-    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
+    $vbsEarly = Join-Path $env:USERPROFILE '.kuarenta\run-hidden.vbs'
+    if (Test-Path -LiteralPath $vbsEarly) {
+        $action = New-ScheduledTaskAction -Execute 'wscript.exe' `
+            -Argument "//B //Nologo `"$vbsEarly`" `"$scriptPath`" -RepoRoot `"$repo`" -SkipWatchdog"
+    } else {
+        $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scriptPath`" -RepoRoot `"$repo`" -SkipWatchdog"
+        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
+    }
     $settings = New-ScheduledTaskSettingsSet `
         -AllowStartIfOnBatteries `
         -DontStopIfGoingOnBatteries `
@@ -129,12 +135,20 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
     Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $logonTrigger -Settings $settings -Principal $principal -Force | Out-Null
     Write-Host "Scheduled task: $taskName (logon one-shot, hidden)"
 
+    # Hidden launcher: wscript window style 0 — powershell -WindowStyle Hidden still flashes a console for some hosts.
+    $vbs = Join-Path $env:USERPROFILE '.kuarenta\run-hidden.vbs'
+
     # 2) Resident watcher — Cursor rewrites hooks mid-session; must restart if killed.
     $watchScript = Join-Path $env:USERPROFILE '.kuarenta\watch-ghd-hooks.ps1'
     if (Test-Path -LiteralPath $watchScript) {
         $watchName = 'KuarentaWatchGhdHooks'
-        $watchArg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchScript`""
-        $watchAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $watchArg
+        if (Test-Path -LiteralPath $vbs) {
+            $watchAction = New-ScheduledTaskAction -Execute 'wscript.exe' `
+                -Argument "//B //Nologo `"$vbs`" `"$watchScript`""
+        } else {
+            $watchAction = New-ScheduledTaskAction -Execute 'powershell.exe' `
+                -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchScript`""
+        }
         $watchSettings = New-ScheduledTaskSettingsSet `
             -AllowStartIfOnBatteries `
             -DontStopIfGoingOnBatteries `
@@ -145,25 +159,31 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
             -RestartCount 999 `
             -RestartInterval (New-TimeSpan -Minutes 1)
         Register-ScheduledTask -TaskName $watchName -Action $watchAction -Trigger $logonTrigger -Settings $watchSettings -Principal $principal -Force | Out-Null
-        Write-Host "Scheduled task: $watchName (logon resident + RestartCount 999/1min)"
+        Write-Host "Scheduled task: $watchName (hidden via wscript, RestartCount 999/1min)"
         try {
             Start-ScheduledTask -TaskName $watchName -ErrorAction Stop
             Write-Host "Scheduled task: $watchName started now"
         } catch {
-            Start-Process -FilePath 'powershell.exe' -ArgumentList $watchArg -WindowStyle Hidden
-            Write-Host "Watcher launched via Start-Process (task start failed: $($_.Exception.Message))"
+            if (Test-Path -LiteralPath $vbs) {
+                Start-Process -FilePath 'wscript.exe' -ArgumentList "//B","//Nologo","`"$vbs`"","`"$watchScript`"" -WindowStyle Hidden
+            }
+            Write-Host "Watcher launched via wscript (task start failed: $($_.Exception.Message))"
         }
     } else {
         Write-Host "WARN: missing $watchScript — only logon one-shot installed"
     }
 
     # 3) Keepalive every 2 min (hidden): revive dead watcher + repair hooksPath drift.
-    # Prior watcher died (0xC000013A) with RestartCount=0 and never came back mid-session.
     $keepScript = Join-Path $env:USERPROFILE '.kuarenta\keepalive-ghd-hooks.ps1'
     if (Test-Path -LiteralPath $keepScript) {
         $keepName = 'KuarentaKeepaliveGhdHooks'
-        $keepArg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$keepScript`""
-        $keepAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $keepArg
+        if (Test-Path -LiteralPath $vbs) {
+            $keepAction = New-ScheduledTaskAction -Execute 'wscript.exe' `
+                -Argument "//B //Nologo `"$vbs`" `"$keepScript`""
+        } else {
+            $keepAction = New-ScheduledTaskAction -Execute 'powershell.exe' `
+                -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$keepScript`""
+        }
         $keepSettings = New-ScheduledTaskSettingsSet `
             -AllowStartIfOnBatteries `
             -DontStopIfGoingOnBatteries `
@@ -171,12 +191,11 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
             -MultipleInstances IgnoreNew `
             -Hidden `
             -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
-        # AtLogOn + repeating every 2 minutes (hidden; short script). Duration must be finite for Task Scheduler.
         $keepOnce = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(1)) `
             -RepetitionInterval (New-TimeSpan -Minutes 2) `
             -RepetitionDuration (New-TimeSpan -Days 3650)
         Register-ScheduledTask -TaskName $keepName -Action $keepAction -Trigger @($logonTrigger, $keepOnce) -Settings $keepSettings -Principal $principal -Force | Out-Null
-        Write-Host "Scheduled task: $keepName (every 2 min keepalive, hidden)"
+        Write-Host "Scheduled task: $keepName (every 2 min via wscript, hidden)"
         try { Start-ScheduledTask -TaskName $keepName -ErrorAction SilentlyContinue } catch { }
     }
 }

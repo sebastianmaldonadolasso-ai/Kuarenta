@@ -6839,6 +6839,8 @@ MonoBehaviour:
   Overlay: {fileID: 0}
   Layout: {fileID: 0}
   UiRefs: {fileID: 5022629655638547051}
+  AiAlwaysHoldToggle: {fileID: 0}
+  AiAlwaysHoldButton: {fileID: 0}
 --- !u!1 &8101001001001006011
 GameObject:
   m_ObjectHideFlags: 0

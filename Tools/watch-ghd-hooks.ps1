@@ -12,7 +12,8 @@
   - FileSystemWatcher on agent-hooks, .git/config, config.worktree, config.local
   - Poll every 15s: if hooksPath or shebang drifted, repair even if FSW missed it
 #>
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'SilentlyContinue'
+$ProgressPreference = 'SilentlyContinue'
 $ensure = Join-Path $env:USERPROFILE '.kuarenta\ensure-ghd-hooks.ps1'
 $repoRoot = 'C:\Users\Randi\Documents\ENGINE\Kuarenta'
 $agentRoot = Join-Path $env:USERPROFILE '.cursor\agent-hooks'
@@ -22,6 +23,9 @@ $ghdHooksUnix = ((Join-Path $env:USERPROFILE '.kuarenta\ghd-hooks') -replace '\\
 $script:lastRun = [datetime]::MinValue
 $script:pending = $false
 $script:lastPoll = [datetime]::MinValue
+# Never pop UI even if host has a console attached.
+try { [Console]::SetError( [IO.TextWriter]::Null ) } catch { }
+try { $Host.UI.RawUI.WindowTitle = 'kuarenta-ghd-watch-hidden' } catch { }
 
 function Write-WatchLog([string]$msg) {
     $line = ('{0:yyyy-MM-dd HH:mm:ss} {1}' -f (Get-Date), $msg)
@@ -74,13 +78,29 @@ function Invoke-EnsureDebounced([string]$reason) {
     }
     Write-WatchLog "Running ensure ($reason)"
     try {
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $ensure -RepoRoot $repoRoot -SkipWatchdog | Out-Null
+        function Invoke-EnsureHidden([string]$root) {
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = 'powershell.exe'
+            $psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ensure`" -RepoRoot `"$root`" -SkipWatchdog"
+            $psi.CreateNoWindow = $true
+            $psi.UseShellExecute = $false
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+            $proc = [Diagnostics.Process]::Start($psi)
+            if ($proc) {
+                $null = $proc.StandardOutput.ReadToEnd()
+                $null = $proc.StandardError.ReadToEnd()
+                $proc.WaitForExit(120000) | Out-Null
+            }
+        }
+        Invoke-EnsureHidden $repoRoot
         $wt = & git -C $repoRoot worktree list --porcelain 2>$null
         foreach ($line in $wt) {
             if ($line -match '^worktree (.+)$') {
                 $p = $Matches[1]
                 if ($p -and (Test-Path -LiteralPath $p) -and ($p -ne $repoRoot)) {
-                    & powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $ensure -RepoRoot $p -SkipWatchdog | Out-Null
+                    Invoke-EnsureHidden $p
                 }
             }
         }
@@ -114,39 +134,55 @@ function Register-Watcher([string]$path, [string]$filter, [bool]$subtree) {
     }
 }
 
+function Resolve-GitDir([string]$root) {
+    # Returns resolved .git directory path, or $null if missing / unreadable (worktree gone, etc.).
+    try {
+        if ([string]::IsNullOrWhiteSpace($root)) { return $null }
+        $gitPath = Join-Path $root '.git'
+        if (-not (Test-Path -LiteralPath $gitPath)) { return $null }
+        $item = Get-Item -LiteralPath $gitPath -Force -ErrorAction SilentlyContinue
+        if ($null -eq $item) { return $null }
+        if ($item.PSIsContainer) { return $item.FullName }
+        # Worktree: .git is a file with "gitdir: ..."
+        $raw = Get-Content -LiteralPath $item.FullName -Raw -ErrorAction SilentlyContinue
+        if (-not $raw) { return $null }
+        if ($raw -match 'gitdir:\s*(.+)') {
+            $resolved = $Matches[1].Trim().Trim("`r", "`n")
+            if (-not [IO.Path]::IsPathRooted($resolved)) {
+                $resolved = Join-Path $root $resolved
+            }
+            if (Test-Path -LiteralPath $resolved) { return (Resolve-Path -LiteralPath $resolved).Path }
+        }
+    } catch {
+        Write-WatchLog ("Resolve-GitDir skip: " + $_.Exception.Message)
+    }
+    return $null
+}
+
 function Register-AllWatchers {
     $list = @()
-    if (Test-Path -LiteralPath $agentRoot) {
-        $list += Register-Watcher $agentRoot '*' $true
-    }
-    if (Test-Path -LiteralPath $knownAgent) {
-        $list += Register-Watcher $knownAgent '*' $false
-    }
-    $gitDir = Join-Path $repoRoot '.git'
-    if (Test-Path -LiteralPath $gitDir) {
-        # Plain file or gitdir pointer
-        $gitDirFile = Join-Path $repoRoot '.git'
-        $resolvedGit = $gitDir
-        if ((Get-Item -LiteralPath $gitDirFile).PSIsContainer -eq $false) {
-            $raw = (Get-Content -LiteralPath $gitDirFile -Raw -ErrorAction SilentlyContinue)
-            if ($raw -match 'gitdir:\s*(.+)') {
-                $resolvedGit = $Matches[1].Trim()
-                if (-not [IO.Path]::IsPathRooted($resolvedGit)) {
-                    $resolvedGit = Join-Path $repoRoot $resolvedGit
-                }
-            }
+    try {
+        if (Test-Path -LiteralPath $agentRoot) {
+            $list += Register-Watcher $agentRoot '*' $true
         }
-        if (Test-Path -LiteralPath $resolvedGit) {
+        if (Test-Path -LiteralPath $knownAgent) {
+            $list += Register-Watcher $knownAgent '*' $false
+        }
+        $resolvedGit = Resolve-GitDir $repoRoot
+        if ($resolvedGit) {
             $list += Register-Watcher $resolvedGit 'config' $false
             $list += Register-Watcher $resolvedGit 'config.worktree' $false
             $list += Register-Watcher $resolvedGit 'config.local' $false
-            # worktree private configs live under .git/worktrees/<name>/
             $wtDir = Join-Path $resolvedGit 'worktrees'
             if (Test-Path -LiteralPath $wtDir) {
                 $list += Register-Watcher $wtDir 'config.worktree' $true
                 $list += Register-Watcher $wtDir 'config' $true
             }
+        } else {
+            Write-WatchLog "No .git dir for $repoRoot (skip FSW on config; poll still runs)"
         }
+    } catch {
+        Write-WatchLog ("Register-AllWatchers: " + $_.Exception.Message)
     }
     return @($list | Where-Object { $_ -ne $null })
 }

@@ -27,16 +27,16 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
     Situation: 0
     CustomKey: 
-    Offset: {x: -43.999985, y: -28}
-    Zoom: 0.85
+    Offset: {x: -37.333313, y: -36}
+    Zoom: 0.55
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
   - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
     Situation: 3
     CustomKey: 
-    Offset: {x: -441.99997, y: -877.9999}
-    Zoom: 2.6500003
+    Offset: {x: -523.3335, y: -925.33325}
+    Zoom: 2.8000004
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
