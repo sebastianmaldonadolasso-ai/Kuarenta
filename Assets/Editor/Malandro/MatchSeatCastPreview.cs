@@ -29,17 +29,18 @@ namespace Malandro.Editor
                     && kind != ObjectChangeKind.ChangeGameObjectOrComponentProperties)
                     continue;
 
+                // Unity 6000.6+: InstanceID → EntityId (CS0619 on instanceId / InstanceIDToObject).
                 Object obj = null;
                 if (kind == ObjectChangeKind.ChangeAssetObjectProperties)
                 {
                     stream.GetChangeAssetObjectPropertiesEvent(i, out ChangeAssetObjectPropertiesEventArgs args);
-                    obj = EditorUtility.InstanceIDToObject(args.instanceId);
+                    obj = EditorUtility.EntityIdToObject(args.entityId);
                 }
                 else
                 {
                     stream.GetChangeGameObjectOrComponentPropertiesEvent(
                         i, out ChangeGameObjectOrComponentPropertiesEventArgs args);
-                    obj = EditorUtility.InstanceIDToObject(args.instanceId);
+                    obj = EditorUtility.EntityIdToObject(args.entityId);
                 }
 
                 if (obj is MatchLayoutSettings || obj is TeamDefinition)

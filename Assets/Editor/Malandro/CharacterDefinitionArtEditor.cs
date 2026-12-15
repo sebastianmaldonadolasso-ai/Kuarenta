@@ -375,7 +375,7 @@ namespace Malandro.Editor
             // Player no tiene Portrait Mask en MatchCanvas; solo Partner/RivalA/RivalB.
             if (layout.TestSeat == SeatId.Player) return null;
 
-            MatchUiRefs refs = Object.FindFirstObjectByType<MatchUiRefs>();
+            MatchUiRefs refs = Object.FindAnyObjectByType<MatchUiRefs>();
 #if UNITY_EDITOR
             if (refs == null)
             {
