@@ -38,8 +38,8 @@ namespace Malandro.Tests
             }
 
             StringAssert.Contains("PreviewSituation: 3", yaml, "Banner Mask = SuperCaida");
-            // Prefab Mode preview uses Perro (same seat-portrait art path as Partner Seat B).
-            StringAssert.Contains("guid: 3b5738e22f0d494dafbaba54c78ed7e8", yaml, "PreviewCharacter = Perro");
+            // Prefab Mode preview: Dante (Us Seat A / jugador) para editar SuperCaida framing.
+            StringAssert.Contains("guid: a5475dabd4d14557af0ff5a538558da8", yaml, "PreviewCharacter = Dante");
             StringAssert.Contains("m_Alpha: 1", yaml, "CanvasGroup visible en Prefab Mode");
             StringAssert.Contains("m_BlocksRaycasts: 1", yaml,
                 "CanvasGroup.blocksRaycasts debe ser 1 para pick en Prefab Mode");

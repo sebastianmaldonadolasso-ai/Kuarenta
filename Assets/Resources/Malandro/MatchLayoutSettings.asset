@@ -118,8 +118,8 @@ MonoBehaviour:
   PileFrameSize: {x: 268, y: 266}
   PlayerTeam: {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
   RivalTeam: {fileID: 11400000, guid: a71af71b76d24de78f78c24cc0842653, type: 2}
-  TestSeat: 1
-  TestSeatCharacter: {fileID: 0}
+  TestSeat: 0
+  TestSeatCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
   ResultMessages: {fileID: 11400000, guid: d9a4e6c13b8f4a0c9e1f2a3b4c5d6e7f, type: 2}
   CartonPowerMaxCards: 40
   CartonPowerMinCardsToUse: 20

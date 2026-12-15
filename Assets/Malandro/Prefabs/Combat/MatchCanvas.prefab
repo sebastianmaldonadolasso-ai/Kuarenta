@@ -6834,7 +6834,7 @@ MonoBehaviour:
   SuperCaidaRival2Button: {fileID: 8101001001001006404}
   StatusLabel: {fileID: 8101001001001006044}
   SuperCaidaButton: {fileID: 8101001001001006025}
-  PreviewCharacter: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
   Library: {fileID: 11400000, guid: aab21cbc579821c4b9af90e99e08127e, type: 2}
   Overlay: {fileID: 0}
   Layout: {fileID: 0}

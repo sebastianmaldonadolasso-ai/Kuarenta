@@ -487,7 +487,7 @@ MonoBehaviour:
   ArtRect: {fileID: 81021001001005022}
   ArtImage: {fileID: 81021001001005024}
   DefaultMask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: 66c6d54ea7234266b2accfa995af8569, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
   PreviewSituation: 3
   CoverMask: 1
   hideLegacyPortraitWhenActive: 0
