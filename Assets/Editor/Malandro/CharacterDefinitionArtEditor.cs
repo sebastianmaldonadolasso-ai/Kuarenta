@@ -59,6 +59,10 @@ namespace Malandro.Editor
 
             DrawSeatBindingHelp(character);
 
+            bool addedRival = DrawAddPortraitRivalButton(character);
+            if (addedRival)
+                defaultChanged = true;
+
             if (character.MaskFramings == null || character.MaskFramings.Length == 0)
             {
                 EditorGUILayout.HelpBox(
@@ -342,6 +346,56 @@ namespace Malandro.Editor
             }
             EditorGUILayout.EndHorizontal();
             return changed;
+        }
+
+        /// <summary>
+        /// Botón visible si falta PortraitRival: copia Mask/Offset/Zoom del Portrait.
+        /// El dropdown Framing solo lista entradas existentes en MaskFramings.
+        /// </summary>
+        private bool DrawAddPortraitRivalButton(CharacterDefinition character)
+        {
+            bool hasRival = CharacterArtResolve.HasExactSituationFraming(
+                character, CharacterArtSituation.PortraitRival);
+            if (hasRival)
+            {
+                EditorGUILayout.LabelField(
+                    "MaskFramings incluye PortraitRival (asientos RivalA/B).",
+                    EditorStyles.miniLabel);
+                return false;
+            }
+
+            EditorGUILayout.HelpBox(
+                "No hay entrada PortraitRival en Mask Framings. El dropdown solo lista lo que ya existe; "
+                + "sin esta entrada el Scene rival usa el framing Portrait (fallback).",
+                MessageType.Warning);
+
+            if (!GUILayout.Button(
+                    new GUIContent(
+                        "Añadir framing PortraitRival",
+                        "Copia Mask/Offset/Zoom/Flip del Portrait a una nueva entrada PortraitRival."),
+                    GUILayout.Height(24f)))
+                return false;
+
+            MaskDefinition fallbackMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                "Assets/Malandro/Content/Masks/PortraitRoundedRect.asset");
+            Undo.RecordObject(character, "Add PortraitRival framing");
+            CharacterMaskFraming created;
+            if (!CharacterArtResolve.TryAddPortraitRivalFramingFromPortrait(
+                    character, fallbackMask, out created))
+            {
+                EditorUtility.DisplayDialog(
+                    "Malandro",
+                    "No se pudo crear PortraitRival. Asigná un Mask Framing Portrait "
+                    + "(o PortraitRoundedRect) primero.",
+                    "OK");
+                return false;
+            }
+
+            EditorUtility.SetDirty(character);
+            framingIndex = character.MaskFramings.Length - 1;
+            PushFramingToScene(character);
+            Repaint();
+            return true;
         }
 
         private static void PushFramingToScene(CharacterDefinition character)

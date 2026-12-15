@@ -148,6 +148,74 @@ namespace Malandro.Content
             return entry != null ? entry.ToFraming() : ArtFraming.Default;
         }
 
+        /// <summary>True si ya hay una entrada MaskFraming con esa Situation (CustomKey vacío).</summary>
+        public static bool HasExactSituationFraming(
+            CharacterDefinition character,
+            CharacterArtSituation situation)
+        {
+            return FindFramingExactIgnoringMask(character, situation) != null;
+        }
+
+        private static CharacterMaskFraming FindFramingExactIgnoringMask(
+            CharacterDefinition character,
+            CharacterArtSituation situation)
+        {
+            if (character == null || character.MaskFramings == null) return null;
+            string key = CharacterArtMath.SituationKey(situation);
+            for (int i = 0; i < character.MaskFramings.Length; i++)
+            {
+                CharacterMaskFraming entry = character.MaskFramings[i];
+                if (entry == null) continue;
+                if (!string.IsNullOrWhiteSpace(entry.CustomKey)) continue;
+                if (entry.Situation != situation) continue;
+                if (!string.Equals(entry.ResolvedKey, key, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                return entry;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Crea MaskFraming PortraitRival copiando Mask/Offset/Zoom/Flip del Portrait.
+        /// False si ya existía o no hay Portrait de donde copiar ni máscara.
+        /// </summary>
+        public static bool TryAddPortraitRivalFramingFromPortrait(
+            CharacterDefinition character,
+            MaskDefinition fallbackMask,
+            out CharacterMaskFraming created)
+        {
+            created = null;
+            if (character == null) return false;
+            if (HasExactSituationFraming(character, CharacterArtSituation.PortraitRival))
+                return false;
+
+            CharacterMaskFraming portrait = FindFramingExactIgnoringMask(
+                character, CharacterArtSituation.Portrait);
+            if (portrait == null && fallbackMask == null)
+                return false;
+
+            created = new CharacterMaskFraming
+            {
+                Mask = portrait != null && portrait.Mask != null ? portrait.Mask : fallbackMask,
+                Situation = CharacterArtSituation.PortraitRival,
+                CustomKey = string.Empty,
+                Offset = portrait != null ? portrait.Offset : Vector2.zero,
+                Zoom = portrait != null ? portrait.Zoom : 1f,
+                RotationDegrees = portrait != null ? portrait.RotationDegrees : 0f,
+                FlipHorizontal = portrait != null && portrait.FlipHorizontal,
+                FlipVertical = portrait != null && portrait.FlipVertical
+            };
+            if (created.Mask == null) return false;
+
+            CharacterMaskFraming[] old = character.MaskFramings;
+            int n = old != null ? old.Length : 0;
+            var next = new CharacterMaskFraming[n + 1];
+            if (n > 0) Array.Copy(old, next, n);
+            next[n] = created;
+            character.MaskFramings = next;
+            return true;
+        }
+
         private static Sprite FindSituationOverride(
             CharacterDefinition character,
             CharacterArtSituation situation,
