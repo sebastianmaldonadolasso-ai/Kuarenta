@@ -3431,7 +3431,8 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
-        /// Arte del banner de caída: cast del equipo, si no PreviewCharacter del mask, si no library.
+        /// Arte del banner de caída: cast del equipo del actor (sin TestSeat override),
+        /// si no PreviewCharacter del mask, si no library.
         /// </summary>
         private void ResolveKnockdownBannerArt(
             SeatId seat,
@@ -3441,7 +3442,9 @@ namespace Malandro.Presentation
             character = null;
             legacyPortrait = null;
 
-            CharacterDefinition cast = CharacterForSeat(seat);
+            // Sin TestSeatCharacter: evita que TestSeat=Player + Lombriz pinte el banner de Dante.
+            CharacterDefinition cast = MatchCastResolver.CharacterFromTeamCast(
+                playerTeam, rivalTeam, seat);
             CharacterDefinition seatPreview = SeatPreviewCharacter(seat);
 
             CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(seat) : null;

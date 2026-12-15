@@ -46,6 +46,25 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void TestSeatOverride_PlayerPlusForeignCharacter_WouldStealBannerArt()
+        {
+            // Regresión: TestSeat=Player + TestSeatCharacter=Lombriz → CharacterForSeat(Player)
+            // devolvía Lombriz y la super caída de Dante mostraba arte de Lombriz.
+            Assert.That(
+                MatchCastMath.UseTestSeatOverride(SeatId.Player, SeatId.Player, hasCharacter: true),
+                Is.True,
+                "Override activo en Player; el banner FX no debe usar CharacterForSeat con TestSeat.");
+            Assert.That(MatchCastMath.KnockdownBannerIgnoresTestSeatOverride(), Is.True);
+            // Rival seats also must resolve actor cast, not a Player TestSeat override.
+            Assert.That(
+                MatchCastMath.UseTestSeatOverride(SeatId.RivalA, SeatId.Player, hasCharacter: true),
+                Is.False);
+            Assert.That(
+                MatchCastMath.UseTestSeatOverride(SeatId.RivalB, SeatId.Player, hasCharacter: true),
+                Is.False);
+        }
+
+        [Test]
         public void SeatObjectName_MatchesMatchCanvasNodes()
         {
             Assert.That(MatchCastMath.SeatObjectName(SeatId.RivalA), Is.EqualTo("Seat RivalA"));

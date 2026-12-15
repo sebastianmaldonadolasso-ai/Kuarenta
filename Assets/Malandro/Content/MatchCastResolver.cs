@@ -18,6 +18,19 @@ namespace Malandro.Content
             if (MatchCastMath.UseTestSeatOverride(seat, testSeat, testSeatCharacter != null))
                 return testSeatCharacter;
 
+            return CharacterFromTeamCast(playerTeam, rivalTeam, seat);
+        }
+
+        /// <summary>
+        /// Cast real del equipo (sin TestSeatCharacter). Usar en banner de caída/supercaída:
+        /// si TestSeat=Player y TestSeatCharacter=Lombriz, CharacterForSeat(Player) devolvería
+        /// Lombriz y el banner de Dante mostraría el arte equivocado.
+        /// </summary>
+        public static CharacterDefinition CharacterFromTeamCast(
+            TeamDefinition playerTeam,
+            TeamDefinition rivalTeam,
+            SeatId seat)
+        {
             TeamId side = MatchCastMath.SideForSeat(seat);
             TeamSlot slot = MatchCastMath.SlotForSeat(seat);
             TeamDefinition team = side == TeamId.Us ? playerTeam : rivalTeam;

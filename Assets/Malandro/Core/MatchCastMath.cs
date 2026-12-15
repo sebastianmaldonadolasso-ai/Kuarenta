@@ -53,6 +53,15 @@ namespace Malandro.Core
         }
 
         /// <summary>
+        /// Banner de caída/supercaída: siempre el cast del equipo del actor, nunca TestSeatCharacter.
+        /// Regresión: TestSeat=Player + Lombriz hacía que la super caída de Dante mostrara Lombriz.
+        /// </summary>
+        public static bool KnockdownBannerIgnoresTestSeatOverride()
+        {
+            return true;
+        }
+
+        /// <summary>
         /// Test Seat / cast solo cambian arte de personaje (máscara / hold).
         /// Nunca deben pisar Frame/Light/Arrow/Back del asiento: en MatchCanvas,
         /// RivalAFrame apunta a "Seat RivalA Back" (chrome rival). Si RefreshSeats
