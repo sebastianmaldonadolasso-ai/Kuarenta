@@ -78,7 +78,27 @@ namespace Malandro.Core
             CharacterArtSituation viewPreviewSituation,
             CharacterArtSituation framingSituation)
         {
-            return viewPreviewSituation == framingSituation;
+            return PreviewSituationMatchesFraming(
+                viewPreviewSituation, framingSituation, allowRivalSeatFallbackToPortrait: false);
+        }
+
+        /// <summary>
+        /// Como la sobrecarga simple, más: si se edita framing Portrait y el asiento rival
+        /// aplica PortraitRival, permitir match cuando no hay MaskFraming PortraitRival propio
+        /// (runtime cae al Portrait — sin esto la previa dice «Sin Mask vivo» en RivalA/B).
+        /// </summary>
+        public static bool PreviewSituationMatchesFraming(
+            CharacterArtSituation viewPreviewSituation,
+            CharacterArtSituation framingSituation,
+            bool allowRivalSeatFallbackToPortrait)
+        {
+            if (viewPreviewSituation == framingSituation) return true;
+            if (!allowRivalSeatFallbackToPortrait) return false;
+            if (IsBannerMaskPreviewSituation(viewPreviewSituation)
+                || IsBannerMaskPreviewSituation(framingSituation))
+                return false;
+            return framingSituation == CharacterArtSituation.Portrait
+                && viewPreviewSituation == CharacterArtSituation.PortraitRival;
         }
 
         /// <summary>

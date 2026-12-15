@@ -658,6 +658,11 @@ namespace Malandro.Editor
             CharacterArtSituation wantSituation = framing != null
                 ? framing.Situation
                 : CharacterArtSituation.Portrait;
+            // RivalA/B aplican PortraitRival; sin entrada propia usan framing Portrait (runtime).
+            bool allowRivalFallbackToPortrait = wantSituation == CharacterArtSituation.Portrait
+                && !CharacterArtResolve.HasExactSituationFraming(
+                    character, CharacterArtSituation.PortraitRival);
+
             List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
             for (int i = 0; i < views.Count; i++)
             {
@@ -669,7 +674,8 @@ namespace Malandro.Editor
                 if (!uses) continue;
 
                 CharacterArtSituation viewSit = view.ResolveApplySituation();
-                if (!CharacterArtMath.PreviewSituationMatchesFraming(viewSit, wantSituation))
+                if (!CharacterArtMath.PreviewSituationMatchesFraming(
+                        viewSit, wantSituation, allowRivalFallbackToPortrait))
                     continue;
                 return view;
             }
@@ -682,7 +688,8 @@ namespace Malandro.Editor
                 if (test != null)
                 {
                     CharacterArtSituation testSit = test.ResolveApplySituation();
-                    if (CharacterArtMath.PreviewSituationMatchesFraming(testSit, wantSituation))
+                    if (CharacterArtMath.PreviewSituationMatchesFraming(
+                            testSit, wantSituation, allowRivalFallbackToPortrait))
                         return test;
                 }
             }
@@ -922,9 +929,11 @@ namespace Malandro.Editor
                     Vector2 def = view.DefaultMask.ResolvedSize;
                     if (CharacterArtMath.MaskAspectDiffers(seatSize.x, seatSize.y, def.x, def.y))
                     {
+                        // Dato de layout vivo (anchors) vs tamaño de referencia del MaskDefinition;
+                        // no implica asset roto — la previa usa el rect de Scene/Prefab.
                         line += string.Format(
-                            " ⚠ proporción ≠ MaskDefinition ({0:0}×{1:0})",
-                            def.x, def.y);
+                            " (rect vivo {0:0}×{1:0} ≠ ref MaskDefinition {2:0}×{3:0})",
+                            seatSize.x, seatSize.y, def.x, def.y);
                     }
                 }
 

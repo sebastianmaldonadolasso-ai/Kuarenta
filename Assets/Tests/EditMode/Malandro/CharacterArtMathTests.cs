@@ -514,6 +514,32 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void PreviewSituationMatchesFraming_RivalSeatCanFallbackToPortraitFraming()
+        {
+            // Sin MaskFraming PortraitRival, RivalA/B usan Portrait; la previa debe capturar ese seat.
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.PortraitRival,
+                    CharacterArtSituation.Portrait,
+                    allowRivalSeatFallbackToPortrait: true),
+                Is.True);
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.PortraitRival,
+                    CharacterArtSituation.Portrait,
+                    allowRivalSeatFallbackToPortrait: false),
+                Is.False,
+                "Con PortraitRival dedicado no mezclar previa Portrait en seat rival");
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.SuperCaida,
+                    CharacterArtSituation.Portrait,
+                    allowRivalSeatFallbackToPortrait: true),
+                Is.False,
+                "Banner nunca captura framing Portrait");
+        }
+
+        [Test]
         public void ShouldIgnoreLiveSceneArtForPreview_WhenNoViewOrPlayResidue()
         {
             Assert.That(
