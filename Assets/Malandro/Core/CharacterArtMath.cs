@@ -68,6 +68,29 @@ namespace Malandro.Core
             return previewSituation == CharacterArtSituation.SuperCaida;
         }
 
+        /// <summary>
+        /// True solo si la vista Scene/Prefab coincide con la situación del framing editado.
+        /// Portrait no debe tomar Art del Banner Mask (SuperCaida) ni al revés.
+        /// </summary>
+        public static bool PreviewSituationMatchesFraming(
+            CharacterArtSituation viewPreviewSituation,
+            CharacterArtSituation framingSituation)
+        {
+            return viewPreviewSituation == framingSituation;
+        }
+
+        /// <summary>
+        /// Tras Stop, el Art vivo de Scene/Prefab no debe mandar sobre la previa
+        /// si difiere del framing de la ficha (p. ej. valores de Play persistidos).
+        /// </summary>
+        public static bool ShouldIgnoreLiveSceneArtForPreview(
+            bool hasMatchingSituationView,
+            bool liveArtDiffersFromFraming)
+        {
+            if (!hasMatchingSituationView) return true;
+            return liveArtDiffersFromFraming;
+        }
+
         public static bool TryParseSituationKey(string key, out CharacterArtSituation situation)
         {
             situation = CharacterArtSituation.Portrait;

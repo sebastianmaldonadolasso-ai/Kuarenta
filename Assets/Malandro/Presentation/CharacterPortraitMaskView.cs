@@ -142,6 +142,28 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
+        /// Tras Stop (exit Play): limpia suspend y reaplica framing de cada vista
+        /// (Portrait de asientos + Banner Mask) para que el Art vivo no quede con valores de Play.
+        /// </summary>
+        public static void EditorRestoreAllViewsFromFraming()
+        {
+            suspendFramingApply = false;
+            if (Application.isPlaying) return;
+
+            List<CharacterPortraitMaskView> views = CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null) continue;
+                view.RefreshPreview();
+            }
+
+#if UNITY_EDITOR
+            UnityEditor.SceneView.RepaintAll();
+#endif
+        }
+
+        /// <summary>
         /// Scene + Prefab Stage (FindObjectsByType no ve el contenido del Prefab Mode).
         /// </summary>
         public static List<CharacterPortraitMaskView> CollectEditorMaskViews()

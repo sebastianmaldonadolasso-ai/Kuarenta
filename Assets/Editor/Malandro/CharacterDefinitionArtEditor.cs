@@ -4,7 +4,9 @@ using Malandro.Content;
 using Malandro.Core;
 using Malandro.Presentation;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Malandro.Editor
 {
@@ -154,15 +156,17 @@ namespace Malandro.Editor
                 framing.ToFraming(), coverMask,
                 out expectW, out expectH, out expectX, out expectY,
                 out expectSx, out expectSy, out expectRot);
-            if (CharacterArtMath.ArtLayoutDiffersFromFraming(
-                    layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy,
-                    expectW, expectH, expectX, expectY, expectSx, expectSy))
+            bool liveDiffers = CharacterArtMath.ArtLayoutDiffersFromFraming(
+                layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy,
+                expectW, expectH, expectX, expectY, expectSx, expectSy);
+            if (liveDiffers)
             {
                 EditorGUILayout.HelpBox(
                     string.Format(
                         "Scene Art ≠ framing.\nArt vivo: pos ({0:0.#},{1:0.#}) size {2:0.#}×{3:0.#} scale {4:0.##}\n"
                         + "Framing: pos ({5:0.#},{6:0.#}) size {7:0.#}×{8:0.#} scale {9:0.##}\n"
-                        + "Fuente previa: {10}. Si Rect tool está activo, la previa sigue el Art de Scene.",
+                        + "Fuente previa: {10}. Usá «Aplicar framing a Scene Art» o editá pan/zoom; "
+                        + "tras Stop el Art de Play no debe mandar sobre la previa.",
                         layoutPosX, layoutPosY, layoutSizeW, layoutSizeH, layoutSx,
                         expectX, expectY, expectW, expectH, expectSx, layoutSource),
                     MessageType.Warning);
@@ -174,6 +178,21 @@ namespace Malandro.Editor
                         layoutSource, layoutPosX, layoutPosY, layoutSizeW, layoutSizeH, layoutSx),
                     EditorStyles.miniLabel);
             }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Aplicar framing a Scene Art",
+                        "Reaplica Offset/Zoom/Rot/Flip de ESTA entrada al Mask/Art de Scene "
+                        + "(asiento Portrait o Banner SuperCaida). Limpia Art residual tras Play/Stop."),
+                    GUILayout.Height(22f)))
+            {
+                PushFramingToScene(character);
+                buttonChanged = true;
+                GUI.FocusControl(null);
+                Repaint();
+            }
+            EditorGUILayout.EndHorizontal();
 
             Rect previewRect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.ExpandWidth(true));
             previewRect.height = PreviewSize;
@@ -329,6 +348,51 @@ namespace Malandro.Editor
             // Reanuda Apply (Rect tool pudo haberlo suspendido) y sincroniza Scene/Prefab Mode.
             CharacterPortraitMaskView.SetSuspendFramingApply(false);
             CharacterPortraitMaskView.EditorRefreshViewsForCharacter(character);
+            // Test Seat: aplicar Portrait aunque PreviewCharacter del asiento sea otro.
+            ApplyFramingToTestSeatMask(character);
+        }
+
+        /// <summary>
+        /// Si TestSeatCharacter es esta ficha y el asiento tiene Portrait Mask, aplica Portrait.
+        /// (Seat Player no tiene máscara HUD; RivalA/Partner/RivalB sí.)
+        /// </summary>
+        private static void ApplyFramingToTestSeatMask(CharacterDefinition character)
+        {
+            CharacterPortraitMaskView testMask = FindTestSeatPortraitMask(character);
+            if (testMask == null) return;
+            bool hold = CharacterArtMath.UseHoldArtForEditorPreview(
+                CharacterArtEditorPreview.GetHoldPreview(character),
+                Application.isPlaying);
+            testMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
+        }
+
+        private static CharacterPortraitMaskView FindTestSeatPortraitMask(CharacterDefinition character)
+        {
+            if (character == null) return null;
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout == null || layout.TestSeatCharacter != character) return null;
+
+            // Player no tiene Portrait Mask en MatchCanvas; solo Partner/RivalA/RivalB.
+            if (layout.TestSeat == SeatId.Player) return null;
+
+            MatchUiRefs refs = Object.FindFirstObjectByType<MatchUiRefs>();
+#if UNITY_EDITOR
+            if (refs == null)
+            {
+                PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+                if (stage != null && stage.prefabContentsRoot != null)
+                    refs = stage.prefabContentsRoot.GetComponent<MatchUiRefs>();
+            }
+#endif
+            if (refs == null) return null;
+
+            switch (layout.TestSeat)
+            {
+                case SeatId.Partner: return refs.PartnerPortraitMask;
+                case SeatId.RivalA: return refs.RivalAPortraitMask;
+                case SeatId.RivalB: return refs.RivalBPortraitMask;
+                default: return null;
+            }
         }
 
         private static void ResolvePreviewMaskSize(
@@ -337,22 +401,12 @@ namespace Malandro.Editor
             out Vector2 size,
             out string source)
         {
-            // Preferí la vista cuya PreviewSituation coincide con el framing editado
-            // (Banner Mask SuperCaida vs Portrait de asiento).
-            CharacterArtSituation wantSituation = framing != null
-                ? framing.Situation
-                : CharacterArtSituation.Portrait;
-
-            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
-            CharacterPortraitMaskView fallbackView = null;
-            for (int i = 0; i < views.Count; i++)
+            // Solo la vista cuya PreviewSituation coincide (Portrait ≠ Banner SuperCaida).
+            CharacterPortraitMaskView view = FindMatchingMaskView(character, framing);
+            if (view != null)
             {
-                CharacterPortraitMaskView view = views[i];
-                if (view == null || !view.UsesCharacter(character)) continue;
                 Vector2 seat = view.CurrentMaskRectSize;
-                if (seat.x < 1f || seat.y < 1f) continue;
-
-                if (view.PreviewSituation == wantSituation)
+                if (seat.x >= 1f && seat.y >= 1f)
                 {
                     size = seat;
                     source = view.IsBannerMaskPreview
@@ -360,18 +414,6 @@ namespace Malandro.Editor
                         : "Portrait Mask en " + view.SeatObjectNameOrParent();
                     return;
                 }
-
-                if (fallbackView == null)
-                    fallbackView = view;
-            }
-
-            if (fallbackView != null)
-            {
-                size = fallbackView.CurrentMaskRectSize;
-                source = fallbackView.IsBannerMaskPreview
-                    ? "Banner Mask (Prefab/Scene)"
-                    : "Portrait Mask en " + fallbackView.SeatObjectNameOrParent();
-                return;
             }
 
             if (framing != null && framing.Mask != null)
@@ -402,22 +444,24 @@ namespace Malandro.Editor
                 ? framing.Situation
                 : CharacterArtSituation.Portrait;
             List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
-            CharacterPortraitMaskView fallback = null;
             for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null || !view.UsesCharacter(character)) continue;
-                if (view.PreviewSituation == wantSituation)
-                    return view;
-                if (fallback == null)
-                    fallback = view;
+                if (!CharacterArtMath.PreviewSituationMatchesFraming(view.PreviewSituation, wantSituation))
+                    continue;
+                return view;
             }
 
-            return fallback;
+            // Portrait + TestSeatCharacter: asiento de prueba aunque PreviewCharacter sea otro.
+            if (wantSituation == CharacterArtSituation.Portrait)
+                return FindTestSeatPortraitMask(character);
+
+            return null;
         }
 
         /// <summary>
-        /// Prefiere el Art vivo de Scene/Prefab Mode (tras sync); si no hay vista, framing puro.
+        /// Prefiere Art vivo solo de la misma situación (Portrait≠Banner). Si no hay vista, framing.
         /// </summary>
         private static void ResolvePreviewArtLayout(
             CharacterDefinition character,
@@ -451,7 +495,7 @@ namespace Malandro.Editor
                 Mathf.Max(1f, maskPixelSize.x), Mathf.Max(1f, maskPixelSize.y),
                 artW, artH, framing.ToFraming(), coverMask,
                 out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rotationDegrees);
-            source = "framing (sin vista Scene)";
+            source = "framing (sin vista Scene de esta situación)";
         }
 
         private static void DrawSeatBindingHelp(CharacterDefinition character)
@@ -460,7 +504,10 @@ namespace Malandro.Editor
             if (lines.Count == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "Aplica a: (ningún asiento visible). Asigná Test Seat Character y/o Preview Character del asiento.",
+                    "Aplica a: (ningún asiento Portrait visible). Asigná PreviewCharacter en un "
+                    + "Portrait Mask (Partner/RivalA/RivalB). Seat Player no tiene máscara HUD; "
+                    + "si Test Seat = Player, la previa Portrait usa el framing de la ficha "
+                    + "(no el Banner). SuperCaida → Banner Mask.",
                     MessageType.Warning);
                 return;
             }
@@ -480,10 +527,19 @@ namespace Malandro.Editor
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             if (layout != null && layout.TestSeatCharacter == character)
             {
-                lines.Add(string.Format(
-                    "{0} / SeatId.{1} (Test Seat)",
-                    MatchCastMath.SeatObjectName(layout.TestSeat),
-                    layout.TestSeat));
+                if (layout.TestSeat == SeatId.Player)
+                {
+                    lines.Add(
+                        "Test Seat = Player (sin Portrait Mask HUD). "
+                        + "Previa Portrait = framing de la ficha; asigná PreviewCharacter en RivalA/Partner/RivalB para Art vivo.");
+                }
+                else
+                {
+                    lines.Add(string.Format(
+                        "{0} / SeatId.{1} (Test Seat → Portrait Mask)",
+                        MatchCastMath.SeatObjectName(layout.TestSeat),
+                        layout.TestSeat));
+                }
             }
 
             List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();

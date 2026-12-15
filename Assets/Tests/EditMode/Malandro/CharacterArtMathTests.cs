@@ -481,5 +481,61 @@ namespace Malandro.Tests
             Assert.That(CharacterArtMath.MaskAspectDiffers(145f, 110f, 220f, 320f), Is.True);
             Assert.That(CharacterArtMath.MaskAspectDiffers(220f, 320f, 220f, 320f), Is.False);
         }
+
+        [Test]
+        public void PreviewSituationMatchesFraming_PortraitDoesNotMatchBanner()
+        {
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.Portrait, CharacterArtSituation.Portrait),
+                Is.True);
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.SuperCaida, CharacterArtSituation.SuperCaida),
+                Is.True);
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.SuperCaida, CharacterArtSituation.Portrait),
+                Is.False,
+                "Portrait no debe tomar Art vivo del Banner Mask");
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.Portrait, CharacterArtSituation.SuperCaida),
+                Is.False);
+        }
+
+        [Test]
+        public void ShouldIgnoreLiveSceneArtForPreview_WhenNoViewOrPlayResidue()
+        {
+            Assert.That(
+                CharacterArtMath.ShouldIgnoreLiveSceneArtForPreview(false, false),
+                Is.True);
+            Assert.That(
+                CharacterArtMath.ShouldIgnoreLiveSceneArtForPreview(true, false),
+                Is.False);
+            Assert.That(
+                CharacterArtMath.ShouldIgnoreLiveSceneArtForPreview(true, true),
+                Is.True,
+                "Art vivo de Play ≠ framing → no mandar sobre la previa");
+        }
+
+        /// <summary>
+        /// Randi tras Play/Stop (entrada Portrait): Art vivo pos (-442,-878) scale 2.65
+        /// vs framing (-37.3,-36) scale 0.4 — misma size; Play no debe mandar.
+        /// </summary>
+        [Test]
+        public void ArtLayoutDiffers_RandiPortraitStuckAfterPlayStop()
+        {
+            const float sizeW = 716.8f;
+            const float sizeH = 990.1f;
+            Assert.That(
+                CharacterArtMath.ArtLayoutDiffersFromFraming(
+                    sizeW, sizeH, -442f, -878f, 2.65f, 2.65f,
+                    sizeW, sizeH, -37.3f, -36f, 0.4f, 0.4f),
+                Is.True);
+            Assert.That(
+                CharacterArtMath.ShouldIgnoreLiveSceneArtForPreview(true, true),
+                Is.True);
+        }
     }
 }

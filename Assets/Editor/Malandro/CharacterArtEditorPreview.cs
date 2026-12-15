@@ -25,12 +25,30 @@ namespace Malandro.Editor
 
         private static void OnPlayModeStateChanged(PlayModeStateChange state)
         {
-            if (state != PlayModeStateChange.ExitingEditMode
-                && state != PlayModeStateChange.EnteredPlayMode)
+            // Al entrar a Play: limpiar Hold preview de editor.
+            if (state == PlayModeStateChange.ExitingEditMode
+                || state == PlayModeStateChange.EnteredPlayMode)
+            {
+                ClearAllHoldPreviews();
+                RefreshAllMaskViewsMasterArt();
                 return;
+            }
 
-            ClearAllHoldPreviews();
-            RefreshAllMaskViewsMasterArt();
+            // Tras Stop: Art vivo (asientos Portrait + Banner) no debe quedar con layout de Play.
+            if (state == PlayModeStateChange.ExitingPlayMode
+                || state == PlayModeStateChange.EnteredEditMode)
+            {
+                CharacterPortraitMaskView.SetSuspendFramingApply(false);
+                // delayCall: rects/layout ya restaurados por Unity al salir de Play.
+                EditorApplication.delayCall += RestoreFramingAfterPlayMode;
+            }
+        }
+
+        private static void RestoreFramingAfterPlayMode()
+        {
+            if (Application.isPlaying) return;
+            CharacterPortraitMaskView.EditorRestoreAllViewsFromFraming();
+            SceneView.RepaintAll();
         }
 
         public static bool GetHoldPreview(CharacterDefinition character)
@@ -62,18 +80,8 @@ namespace Malandro.Editor
 
         private static void RefreshAllMaskViewsMasterArt()
         {
-            // Incluye Prefab Stage (Banner Mask en SuperCaidaBanner / MatchCanvas anidado).
-            System.Collections.Generic.List<CharacterPortraitMaskView> views =
-                CharacterPortraitMaskView.CollectEditorMaskViews();
-            for (int i = 0; i < views.Count; i++)
-            {
-                CharacterPortraitMaskView view = views[i];
-                if (view == null) continue;
-                if (Application.isPlaying) continue;
-                view.RefreshPreview();
-            }
-
-            SceneView.RepaintAll();
+            if (Application.isPlaying) return;
+            CharacterPortraitMaskView.EditorRestoreAllViewsFromFraming();
         }
 
         private static string GuidOf(CharacterDefinition character)
