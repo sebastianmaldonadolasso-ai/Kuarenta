@@ -176,6 +176,35 @@ namespace Malandro.Content
         }
 
         /// <summary>
+        /// Crea MaskFraming con Situation + máscara por defecto (Offset 0, Zoom 1).
+        /// False si ya existía esa Situation o falta máscara.
+        /// </summary>
+        public static bool TryAddDefaultSituationFraming(
+            CharacterDefinition character,
+            CharacterArtSituation situation,
+            MaskDefinition mask,
+            out CharacterMaskFraming created)
+        {
+            created = null;
+            if (character == null || mask == null) return false;
+            if (HasExactSituationFraming(character, situation)) return false;
+
+            created = new CharacterMaskFraming
+            {
+                Mask = mask,
+                Situation = situation,
+                CustomKey = string.Empty,
+                Offset = Vector2.zero,
+                Zoom = 1f,
+                RotationDegrees = 0f,
+                FlipHorizontal = false,
+                FlipVertical = false
+            };
+            AppendMaskFraming(character, created);
+            return true;
+        }
+
+        /// <summary>
         /// Crea MaskFraming PortraitRival copiando Mask/Offset/Zoom/Flip del Portrait.
         /// False si ya existía o no hay Portrait de donde copiar ni máscara.
         /// </summary>
@@ -207,13 +236,20 @@ namespace Malandro.Content
             };
             if (created.Mask == null) return false;
 
+            AppendMaskFraming(character, created);
+            return true;
+        }
+
+        private static void AppendMaskFraming(
+            CharacterDefinition character,
+            CharacterMaskFraming entry)
+        {
             CharacterMaskFraming[] old = character.MaskFramings;
             int n = old != null ? old.Length : 0;
             var next = new CharacterMaskFraming[n + 1];
             if (n > 0) Array.Copy(old, next, n);
-            next[n] = created;
+            next[n] = entry;
             character.MaskFramings = next;
-            return true;
         }
 
         private static Sprite FindSituationOverride(

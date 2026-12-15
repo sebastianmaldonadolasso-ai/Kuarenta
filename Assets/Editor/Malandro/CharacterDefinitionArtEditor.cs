@@ -59,14 +59,25 @@ namespace Malandro.Editor
 
             DrawSeatBindingHelp(character);
 
-            bool addedRival = DrawAddPortraitRivalButton(character);
-            if (addedRival)
+            if (character.MasterArt == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Master Art vacío: asigná el Sprite (p. ej. Resources/Nombre.png) arriba. "
+                    + "Sin Master Art la previa y Scene no muestran el personaje.",
+                    MessageType.Warning);
+            }
+
+            bool addedFraming = DrawAddDefaultFramingButtons(character);
+            if (addedFraming)
                 defaultChanged = true;
 
             if (character.MaskFramings == null || character.MaskFramings.Length == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "Agregá al menos un Mask Framing (Mask + Situation + Offset/Zoom).",
+                    "Mask Framings vacío: usá los botones de arriba "
+                    + "(«Crear framings por defecto» o «Añadir framing Portrait / SuperCaida»). "
+                    + "También podés expandir la lista Mask Framings del Inspector y subir Size, "
+                    + "pero los botones ya asignan las máscaras correctas.",
                     MessageType.Warning);
                 if (defaultChanged)
                     PushFramingToScene(character);
@@ -348,45 +359,179 @@ namespace Malandro.Editor
             return changed;
         }
 
+        private const string PortraitMaskPath =
+            "Assets/Malandro/Content/Masks/PortraitRoundedRect.asset";
+        private const string SuperCaidaMaskPath =
+            "Assets/Malandro/Content/Masks/SuperCaidaBannerMask.asset";
+
         /// <summary>
-        /// Botón visible si falta PortraitRival: copia Mask/Offset/Zoom del Portrait.
-        /// El dropdown Framing solo lista entradas existentes en MaskFramings.
+        /// Botones para crear MaskFramings desde el Inspector (ficha nueva no tiene lista usable).
+        /// El dropdown Framing solo lista entradas existentes.
         /// </summary>
-        private bool DrawAddPortraitRivalButton(CharacterDefinition character)
+        private bool DrawAddDefaultFramingButtons(CharacterDefinition character)
         {
+            bool hasPortrait = CharacterArtResolve.HasExactSituationFraming(
+                character, CharacterArtSituation.Portrait);
+            bool hasSuper = CharacterArtResolve.HasExactSituationFraming(
+                character, CharacterArtSituation.SuperCaida);
             bool hasRival = CharacterArtResolve.HasExactSituationFraming(
                 character, CharacterArtSituation.PortraitRival);
+
+            if (hasPortrait && hasSuper && hasRival)
+            {
+                EditorGUILayout.LabelField(
+                    "MaskFramings: Portrait + PortraitRival + SuperCaida OK.",
+                    EditorStyles.miniLabel);
+                return false;
+            }
+
+            bool changed = false;
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Añadir Mask Framings", EditorStyles.boldLabel);
+
+            if (!hasPortrait || !hasSuper)
+            {
+                if (GUILayout.Button(
+                        new GUIContent(
+                            "Crear framings por defecto (Portrait + SuperCaida)",
+                            "Crea Portrait (PortraitRoundedRect) y SuperCaida (SuperCaidaBannerMask) si faltan."),
+                        GUILayout.Height(26f)))
+                {
+                    Undo.RecordObject(character, "Create default MaskFramings");
+                    MaskDefinition portraitMask = LoadMask(PortraitMaskPath);
+                    MaskDefinition bannerMask = LoadMask(SuperCaidaMaskPath);
+                    CharacterMaskFraming created;
+                    bool ok = false;
+                    if (!hasPortrait
+                        && CharacterArtResolve.TryAddDefaultSituationFraming(
+                            character, CharacterArtSituation.Portrait, portraitMask, out created))
+                        ok = true;
+                    if (!CharacterArtResolve.HasExactSituationFraming(
+                            character, CharacterArtSituation.SuperCaida)
+                        && CharacterArtResolve.TryAddDefaultSituationFraming(
+                            character, CharacterArtSituation.SuperCaida, bannerMask, out created))
+                        ok = true;
+                    if (!ok)
+                    {
+                        EditorUtility.DisplayDialog(
+                            "Malandro",
+                            "No se pudieron crear los framings. Revisá que existan:\n"
+                            + PortraitMaskPath + "\n" + SuperCaidaMaskPath,
+                            "OK");
+                    }
+                    else
+                    {
+                        EditorUtility.SetDirty(character);
+                        framingIndex = 0;
+                        PushFramingToScene(character);
+                        Repaint();
+                        changed = true;
+                        hasPortrait = CharacterArtResolve.HasExactSituationFraming(
+                            character, CharacterArtSituation.Portrait);
+                        hasSuper = CharacterArtResolve.HasExactSituationFraming(
+                            character, CharacterArtSituation.SuperCaida);
+                    }
+                }
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            using (new EditorGUI.DisabledScope(hasPortrait))
+            {
+                if (GUILayout.Button(
+                        new GUIContent(
+                            "Añadir framing Portrait",
+                            "Situation Portrait + máscara PortraitRoundedRect."),
+                        GUILayout.Height(24f)))
+                {
+                    if (TryAddSituationFraming(
+                            character,
+                            CharacterArtSituation.Portrait,
+                            PortraitMaskPath,
+                            "Add Portrait framing"))
+                        changed = true;
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(hasSuper))
+            {
+                if (GUILayout.Button(
+                        new GUIContent(
+                            "Añadir framing SuperCaida",
+                            "Situation SuperCaida + máscara SuperCaidaBannerMask."),
+                        GUILayout.Height(24f)))
+                {
+                    if (TryAddSituationFraming(
+                            character,
+                            CharacterArtSituation.SuperCaida,
+                            SuperCaidaMaskPath,
+                            "Add SuperCaida framing"))
+                        changed = true;
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+
             if (hasRival)
             {
                 EditorGUILayout.LabelField(
                     "MaskFramings incluye PortraitRival (asientos RivalA/B).",
                     EditorStyles.miniLabel);
-                return false;
+            }
+            else
+            {
+                EditorGUILayout.HelpBox(
+                    "Sin PortraitRival el asiento rival usa el framing Portrait (fallback).",
+                    MessageType.Info);
+                using (new EditorGUI.DisabledScope(!hasPortrait))
+                {
+                    if (GUILayout.Button(
+                            new GUIContent(
+                                "Añadir framing PortraitRival",
+                                "Copia Mask/Offset/Zoom/Flip del Portrait."),
+                            GUILayout.Height(24f)))
+                    {
+                        MaskDefinition fallbackMask = LoadMask(PortraitMaskPath);
+                        Undo.RecordObject(character, "Add PortraitRival framing");
+                        CharacterMaskFraming created;
+                        if (!CharacterArtResolve.TryAddPortraitRivalFramingFromPortrait(
+                                character, fallbackMask, out created))
+                        {
+                            EditorUtility.DisplayDialog(
+                                "Malandro",
+                                "No se pudo crear PortraitRival. Creá primero un framing Portrait.",
+                                "OK");
+                        }
+                        else
+                        {
+                            EditorUtility.SetDirty(character);
+                            framingIndex = character.MaskFramings.Length - 1;
+                            PushFramingToScene(character);
+                            Repaint();
+                            changed = true;
+                        }
+                    }
+                }
             }
 
-            EditorGUILayout.HelpBox(
-                "No hay entrada PortraitRival en Mask Framings. El dropdown solo lista lo que ya existe; "
-                + "sin esta entrada el Scene rival usa el framing Portrait (fallback).",
-                MessageType.Warning);
+            EditorGUILayout.EndVertical();
+            return changed;
+        }
 
-            if (!GUILayout.Button(
-                    new GUIContent(
-                        "Añadir framing PortraitRival",
-                        "Copia Mask/Offset/Zoom/Flip del Portrait a una nueva entrada PortraitRival."),
-                    GUILayout.Height(24f)))
-                return false;
-
-            MaskDefinition fallbackMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
-                "Assets/Malandro/Content/Masks/PortraitRoundedRect.asset");
-            Undo.RecordObject(character, "Add PortraitRival framing");
+        private bool TryAddSituationFraming(
+            CharacterDefinition character,
+            CharacterArtSituation situation,
+            string maskPath,
+            string undoLabel)
+        {
+            MaskDefinition mask = LoadMask(maskPath);
+            Undo.RecordObject(character, undoLabel);
             CharacterMaskFraming created;
-            if (!CharacterArtResolve.TryAddPortraitRivalFramingFromPortrait(
-                    character, fallbackMask, out created))
+            if (!CharacterArtResolve.TryAddDefaultSituationFraming(
+                    character, situation, mask, out created))
             {
                 EditorUtility.DisplayDialog(
                     "Malandro",
-                    "No se pudo crear PortraitRival. Asigná un Mask Framing Portrait "
-                    + "(o PortraitRoundedRect) primero.",
+                    "No se pudo crear el framing (" + situation + "). "
+                    + "¿Ya existe o falta la máscara?\n" + maskPath,
                     "OK");
                 return false;
             }
@@ -396,6 +541,11 @@ namespace Malandro.Editor
             PushFramingToScene(character);
             Repaint();
             return true;
+        }
+
+        private static MaskDefinition LoadMask(string path)
+        {
+            return AssetDatabase.LoadAssetAtPath<MaskDefinition>(path);
         }
 
         private static void PushFramingToScene(CharacterDefinition character)
