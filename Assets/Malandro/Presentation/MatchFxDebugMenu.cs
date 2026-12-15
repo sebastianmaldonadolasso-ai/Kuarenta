@@ -41,6 +41,8 @@ namespace Malandro.Presentation
         [Header("Opcional")]
         public MatchFxOverlay Overlay;
         public MatchLayoutSettings Layout;
+        [Tooltip("Para leer PreviewCharacter de cada PortraitMask (fallback asiento vacío).")]
+        public MatchUiRefs UiRefs;
 
         private bool wired;
 
@@ -129,7 +131,7 @@ namespace Malandro.Presentation
                 return;
             }
 
-            if (!TryPlayBanner(character, MatchFxDebugSeatRole.Partner))
+            if (!TryPlayBanner(character, null))
                 return;
             ClearStatus();
         }
@@ -139,36 +141,37 @@ namespace Malandro.Presentation
 #if !UNITY_EDITOR
             if (!Debug.isDebugBuild) return;
 #endif
-            CharacterDefinition character = ResolveCharacterForRole(role);
-            if (character == null)
+            CharacterDefinition character;
+            Sprite legacyPortrait;
+            MatchFxDebugBannerSource source = ResolveVisibleBanner(role, out character, out legacyPortrait);
+            if (source == MatchFxDebugBannerSource.None)
             {
                 SetStatus(MatchFxDebugMath.StatusMessage(role, false, false));
                 return;
             }
 
-            if (!TryPlayBanner(character, role))
-                return;
-            ClearStatus();
-        }
-
-        private bool TryPlayBanner(CharacterDefinition character, MatchFxDebugSeatRole role)
-        {
-            bool hasArt = MatchFxDebugMath.HasBannerArt(
+            bool characterHasArt = character != null && MatchFxDebugMath.HasBannerArt(
                 true,
                 character.SuperCaidaOverride != null,
                 character.MasterArt != null,
                 character.KnockdownBanner != null,
                 character.Portrait != null);
-            if (!hasArt)
+            bool hasLibraryVisual = legacyPortrait != null;
+            if (!MatchFxDebugMath.HasPlayableBanner(source, characterHasArt, hasLibraryVisual))
             {
                 SetStatus(MatchFxDebugMath.StatusMessage(role, true, false));
-                return false;
+                return;
             }
 
+            if (!TryPlayBanner(character, legacyPortrait))
+                return;
+            ClearStatus();
+        }
+
+        private bool TryPlayBanner(CharacterDefinition character, Sprite legacyPortrait)
+        {
             MatchFxOverlay fx = Overlay != null ? Overlay : FindAnyObjectByType<MatchFxOverlay>();
-            MatchPresentationLibrary lib = Library;
-            if (lib == null)
-                lib = Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
+            MatchPresentationLibrary lib = ResolveLibrary();
             if (fx == null || lib == null)
             {
                 SetStatus("Super caída: falta MatchFxOverlay o MatchPresentationLibrary.");
@@ -181,7 +184,7 @@ namespace Malandro.Presentation
                 lib,
                 fromHold: true,
                 character: character,
-                legacyPortrait: null,
+                legacyPortrait: legacyPortrait,
                 impactCanvasPos: Vector2.zero,
                 vfxOffset: Vector2.zero,
                 impactSfxNorm: MatchFxMath.DefaultCaidaImpactSfxNorm,
@@ -190,16 +193,98 @@ namespace Malandro.Presentation
             return true;
         }
 
-        private CharacterDefinition ResolveCharacterForRole(MatchFxDebugSeatRole role)
+        /// <summary>
+        /// Misma política que RefreshSeats / SeatPortraitResolveMath: cast → PreviewCharacter → library.
+        /// </summary>
+        private MatchFxDebugBannerSource ResolveVisibleBanner(
+            MatchFxDebugSeatRole role,
+            out CharacterDefinition character,
+            out Sprite legacyPortrait)
+        {
+            character = null;
+            legacyPortrait = null;
+
+            SeatId seat = MatchFxDebugMath.SeatForRole(role);
+            CharacterDefinition cast = ResolveCastCharacter(seat);
+            CharacterDefinition seatPreview = ResolveSeatPreviewCharacter(seat);
+            MatchPresentationLibrary lib = ResolveLibrary();
+            CharacterArtSet artSet = lib != null ? lib.GetCharacter(seat) : null;
+            Sprite librarySprite = null;
+            if (lib != null)
+            {
+                librarySprite = lib.ResolveKnockdownBanner(
+                    cast != null ? cast.ResolvedId : null, seat);
+                if (librarySprite == null && artSet != null)
+                    librarySprite = artSet.Panel != null ? artSet.Panel : artSet.PanelHold;
+            }
+
+            bool hasLibraryVisual = MatchFxDebugMath.LibraryHasVisual(
+                artSet != null && artSet.Panel != null,
+                artSet != null && artSet.PanelHold != null,
+                artSet != null && artSet.KnockdownBanner != null,
+                librarySprite != null);
+
+            bool castUsesMaster = CharacterArtResolve.UsesMasterArtPipeline(cast);
+            bool castHasArt = cast != null && SeatPortraitResolveMath.HasAnyCharacterArt(
+                cast.MasterArt != null,
+                cast.HoldArt != null,
+                cast.Portrait != null,
+                cast.PortraitHold != null);
+
+            MatchFxDebugBannerSource source = MatchFxDebugMath.ChooseBannerSource(
+                cast != null,
+                castUsesMaster,
+                castHasArt,
+                seatPreview != null,
+                hasLibraryVisual);
+
+            switch (source)
+            {
+                case MatchFxDebugBannerSource.CastCharacter:
+                    character = cast;
+                    break;
+                case MatchFxDebugBannerSource.SeatPreviewCharacter:
+                    character = seatPreview;
+                    break;
+                case MatchFxDebugBannerSource.LibraryLegacySprite:
+                    legacyPortrait = librarySprite;
+                    break;
+            }
+
+            return source;
+        }
+
+        private CharacterDefinition ResolveCastCharacter(SeatId seat)
         {
             MatchLayoutSettings layout = ResolveLayout();
             if (layout == null) return null;
-
-            SeatId seat = MatchFxDebugMath.SeatForRole(role);
-            TeamDefinition playerTeam = layout.PlayerTeam;
-            TeamDefinition rivalTeam = layout.RivalTeam;
             return MatchCastResolver.CharacterForSeat(
-                playerTeam, rivalTeam, seat, layout.TestSeat, null);
+                layout.PlayerTeam,
+                layout.RivalTeam,
+                seat,
+                layout.TestSeat,
+                layout.TestSeatCharacter);
+        }
+
+        private CharacterDefinition ResolveSeatPreviewCharacter(SeatId seat)
+        {
+            MatchUiRefs refs = UiRefs != null ? UiRefs : FindAnyObjectByType<MatchUiRefs>();
+            if (refs == null) return null;
+            CharacterPortraitMaskView mask = null;
+            switch (seat)
+            {
+                case SeatId.Partner: mask = refs.PartnerPortraitMask; break;
+                case SeatId.RivalA: mask = refs.RivalAPortraitMask; break;
+                case SeatId.RivalB: mask = refs.RivalBPortraitMask; break;
+            }
+
+            return mask != null ? mask.PreviewCharacter : null;
+        }
+
+        private MatchPresentationLibrary ResolveLibrary()
+        {
+            if (Library != null) return Library;
+            return Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
         }
 
         private MatchLayoutSettings ResolveLayout()

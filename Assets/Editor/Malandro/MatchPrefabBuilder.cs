@@ -809,6 +809,7 @@ namespace Malandro.Editor
             if (menu == null) menu = menuGo.AddComponent<MatchFxDebugMenu>();
             menu.Library = library;
             menu.PreviewCharacter = previewCharacter;
+            menu.UiRefs = refs;
             menu.Layout = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath);
 
             Transform panelT = menuGo.transform.Find("Panel");

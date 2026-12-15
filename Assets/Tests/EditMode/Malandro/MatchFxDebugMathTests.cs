@@ -50,9 +50,61 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void ChooseBannerSource_CastWinsLikePortraits()
+        {
+            Assert.That(
+                MatchFxDebugMath.ChooseBannerSource(true, true, true, true, true),
+                Is.EqualTo(MatchFxDebugBannerSource.CastCharacter));
+            Assert.That(
+                MatchFxDebugMath.ChooseBannerSource(true, false, true, true, true),
+                Is.EqualTo(MatchFxDebugBannerSource.CastCharacter));
+        }
+
+        [Test]
+        public void ChooseBannerSource_EmptySeat_PrefersPreviewThenLibrary()
+        {
+            // Rival 1 vacío + PreviewCharacter Tío → ficha visible del panel.
+            Assert.That(
+                MatchFxDebugMath.ChooseBannerSource(false, false, false, true, true),
+                Is.EqualTo(MatchFxDebugBannerSource.SeatPreviewCharacter));
+            // Sin PreviewCharacter pero con Panel de library.
+            Assert.That(
+                MatchFxDebugMath.ChooseBannerSource(false, false, false, false, true),
+                Is.EqualTo(MatchFxDebugBannerSource.LibraryLegacySprite));
+            Assert.That(
+                MatchFxDebugMath.ChooseBannerSource(false, false, false, false, false),
+                Is.EqualTo(MatchFxDebugBannerSource.None));
+        }
+
+        [Test]
+        public void ChooseBannerSource_CastWithoutArt_StillCast()
+        {
+            Assert.That(
+                MatchFxDebugMath.ChooseBannerSource(true, false, false, true, true),
+                Is.EqualTo(MatchFxDebugBannerSource.CastCharacter));
+            Assert.That(
+                SeatPortraitResolveMath.Choose(true, false, false, true),
+                Is.EqualTo(SeatPortraitArtSource.ClearFallback));
+        }
+
+        [Test]
+        public void HasPlayableBanner_LibraryLegacyUsesVisual()
+        {
+            Assert.That(
+                MatchFxDebugMath.HasPlayableBanner(MatchFxDebugBannerSource.LibraryLegacySprite, false, true),
+                Is.True);
+            Assert.That(
+                MatchFxDebugMath.HasPlayableBanner(MatchFxDebugBannerSource.SeatPreviewCharacter, true, false),
+                Is.True);
+            Assert.That(
+                MatchFxDebugMath.HasPlayableBanner(MatchFxDebugBannerSource.None, true, true),
+                Is.False);
+        }
+
+        [Test]
         public void StatusMessage_ClearWhenMissing()
         {
-            StringAssert.Contains("sin personaje", MatchFxDebugMath.StatusMessage(MatchFxDebugSeatRole.Rival1, false, false));
+            StringAssert.Contains("sin personaje visible", MatchFxDebugMath.StatusMessage(MatchFxDebugSeatRole.Rival1, false, false));
             StringAssert.Contains("sin MasterArt", MatchFxDebugMath.StatusMessage(MatchFxDebugSeatRole.Partner, true, false));
             Assert.That(MatchFxDebugMath.StatusMessage(MatchFxDebugSeatRole.Player, true, true), Is.Empty);
         }

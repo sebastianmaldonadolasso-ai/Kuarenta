@@ -6838,6 +6838,7 @@ MonoBehaviour:
   Library: {fileID: 11400000, guid: aab21cbc579821c4b9af90e99e08127e, type: 2}
   Overlay: {fileID: 0}
   Layout: {fileID: 0}
+  UiRefs: {fileID: 5022629655638547051}
 --- !u!1 &8101001001001006011
 GameObject:
   m_ObjectHideFlags: 0
