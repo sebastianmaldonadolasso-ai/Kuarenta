@@ -99,24 +99,26 @@ function Patch-ShebangInFile([string]$file, [string]$shShebang, [string]$bashShe
 }
 
 function Remove-ScheduledWatchdog {
-    $taskName = 'KuarentaEnsureGhdHooks'
-    $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-    if ($null -eq $existing) {
-        Write-Host "Scheduled task: $taskName (already absent)"
-        return
+    foreach ($taskName in @('KuarentaEnsureGhdHooks', 'KuarentaWatchGhdHooks')) {
+        $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+        if ($null -eq $existing) {
+            Write-Host "Scheduled task: $taskName (already absent)"
+            continue
+        }
+        Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
+        Write-Host "Scheduled task: $taskName removed"
     }
-    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
-    Write-Host "Scheduled task: $taskName removed"
 }
 
 function Install-ScheduledWatchdog([string]$scriptPath) {
+    $repo = 'C:\Users\Randi\Documents\ENGINE\Kuarenta'
+    $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+    $triggers = @((New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME))
+
+    # 1) One-shot repair at logon (hidden; no 5-min popup).
     $taskName = 'KuarentaEnsureGhdHooks'
-    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scriptPath`" -RepoRoot `"C:\Users\Randi\Documents\ENGINE\Kuarenta`" -SkipWatchdog"
+    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scriptPath`" -RepoRoot `"$repo`" -SkipWatchdog"
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
-    # Solo logon (sin repetición cada 5 min — esa ventana negra molestaba).
-    $triggers = @(
-        (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME)
-    )
     $settings = New-ScheduledTaskSettingsSet `
         -AllowStartIfOnBatteries `
         -DontStopIfGoingOnBatteries `
@@ -124,9 +126,36 @@ function Install-ScheduledWatchdog([string]$scriptPath) {
         -MultipleInstances IgnoreNew `
         -Hidden `
         -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-    $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Settings $settings -Principal $principal -Force | Out-Null
-    Write-Host "Scheduled task: $taskName (logon only, hidden; no 5-min popup)"
+    Write-Host "Scheduled task: $taskName (logon one-shot, hidden)"
+
+    # 2) Resident FileSystemWatcher — Cursor rewrites hooks mid-session; logon-only is not enough.
+    $watchScript = Join-Path $env:USERPROFILE '.kuarenta\watch-ghd-hooks.ps1'
+    if (Test-Path -LiteralPath $watchScript) {
+        $watchName = 'KuarentaWatchGhdHooks'
+        $watchArg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$watchScript`""
+        $watchAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $watchArg
+        $watchSettings = New-ScheduledTaskSettingsSet `
+            -AllowStartIfOnBatteries `
+            -DontStopIfGoingOnBatteries `
+            -StartWhenAvailable `
+            -MultipleInstances IgnoreNew `
+            -Hidden `
+            -ExecutionTimeLimit ([TimeSpan]::Zero)
+        Register-ScheduledTask -TaskName $watchName -Action $watchAction -Trigger $triggers -Settings $watchSettings -Principal $principal -Force | Out-Null
+        Write-Host "Scheduled task: $watchName (logon resident watcher, hidden; no popup)"
+        # Start now so mid-session Cursor rewrites are fixed without waiting for next logon.
+        try {
+            Start-ScheduledTask -TaskName $watchName -ErrorAction Stop
+            Write-Host "Scheduled task: $watchName started now"
+        } catch {
+            # Fallback: launch hidden process directly
+            Start-Process -FilePath 'powershell.exe' -ArgumentList $watchArg -WindowStyle Hidden
+            Write-Host "Watcher launched via Start-Process (task start failed: $($_.Exception.Message))"
+        }
+    } else {
+        Write-Host "WARN: missing $watchScript — only logon one-shot installed"
+    }
 }
 
 # --- resolve repo ---
@@ -190,12 +219,24 @@ Get-ChildItem -LiteralPath $agentHooks -File -ErrorAction SilentlyContinue | For
 }
 
 $ghdHooksUnix = ($ghdHooks -replace '\\', '/')
-if ($repoRoot) {
-    Push-Location $repoRoot
+function Set-HooksPathForRepo([string]$root, [string]$hooksUnix) {
+    if (-not $root -or -not (Test-Path -LiteralPath $root)) { return }
+    Push-Location $root
     try {
-        git config --local core.hooksPath $ghdHooksUnix
-        Write-Host "hooksPath => $(git config --local --get core.hooksPath)"
+        git config --local core.hooksPath $hooksUnix
+        Write-Host "hooksPath ($root) => $(git config --local --get core.hooksPath)"
     } finally { Pop-Location }
+}
+if ($repoRoot) {
+    Set-HooksPathForRepo $repoRoot $ghdHooksUnix
+    # Shared .git/config covers linked worktrees; still walk list in case of private configs.
+    $wt = & git -C $repoRoot worktree list --porcelain 2>$null
+    foreach ($line in $wt) {
+        if ($line -match '^worktree (.+)$') {
+            $p = $Matches[1]
+            if ($p -and ($p -ne $repoRoot)) { Set-HooksPathForRepo $p $ghdHooksUnix }
+        }
+    }
 }
 
 $readme = @(
@@ -208,7 +249,8 @@ $readme = @(
     "Shebang sh:   $shShebang"
     "Shebang bash: $bashShebang (co-author only)"
     ''
-    'Watchdog: Scheduled Task KuarentaEnsureGhdHooks (logon only, hidden)'
+    'Watchdog: KuarentaEnsureGhdHooks (logon one-shot) + KuarentaWatchGhdHooks (resident FileSystemWatcher)'
+    'Cause of regressions: Cursor agents reset core.hooksPath to agent-hooks and rewrite #!/bin/bash.'
     'Manual Unity: Malandro > Reparar hooks de Git (GitHub Desktop)'
     'Manual CLI: powershell -File $env:USERPROFILE\.kuarenta\ensure-ghd-hooks.ps1 -SkipWatchdog'
 )
