@@ -160,5 +160,58 @@ namespace Malandro.Tests
             Assert.That(MatchKnockdownSeatMath.KnockdownImpactUsesTableCard(true), Is.True);
             Assert.That(MatchKnockdownSeatMath.KnockdownImpactUsesTableCard(false), Is.False);
         }
+
+        [Test]
+        public void CaptureTeamForActingSeat_UsesCommandSeat_NotMessageParse()
+        {
+            // Regresión: VFX sobre portrait cuando InferActingTeam fallaba y el cartón era Us.
+            Assert.That(
+                MatchKnockdownSeatMath.CaptureTeamForActingSeat(SeatId.RivalA),
+                Is.EqualTo(TeamId.Them));
+            Assert.That(
+                MatchKnockdownSeatMath.CaptureTeamForActingSeat(SeatId.RivalB),
+                Is.EqualTo(TeamId.Them));
+            Assert.That(
+                MatchKnockdownSeatMath.CaptureTeamForActingSeat(SeatId.Player),
+                Is.EqualTo(TeamId.Us));
+            Assert.That(
+                MatchKnockdownSeatMath.CaptureTeamForActingSeat(SeatId.Partner),
+                Is.EqualTo(TeamId.Us));
+        }
+
+        [Test]
+        public void TryResolveKnockdownImpactPos_PrefersTableStop_NeverThrowOriginFallback()
+        {
+            float x, y;
+            Assert.That(
+                MatchKnockdownSeatMath.TryResolveKnockdownImpactPos(
+                    true, 120f, -40f,
+                    true, 0f, 0f,
+                    leadIsThrowOriginFallback: true,
+                    out x, out y),
+                Is.True);
+            Assert.That(x, Is.EqualTo(120f));
+            Assert.That(y, Is.EqualTo(-40f));
+
+            // Sin stop: lead real OK.
+            Assert.That(
+                MatchKnockdownSeatMath.TryResolveKnockdownImpactPos(
+                    false, 0f, 0f,
+                    true, 50f, 60f,
+                    leadIsThrowOriginFallback: false,
+                    out x, out y),
+                Is.True);
+            Assert.That(x, Is.EqualTo(50f));
+            Assert.That(y, Is.EqualTo(60f));
+
+            // Sin stop + lead sintético ThrowOrigin → rechazar (evitar VFX en portrait).
+            Assert.That(
+                MatchKnockdownSeatMath.TryResolveKnockdownImpactPos(
+                    false, 0f, 0f,
+                    true, 999f, 999f,
+                    leadIsThrowOriginFallback: true,
+                    out x, out y),
+                Is.False);
+        }
     }
 }

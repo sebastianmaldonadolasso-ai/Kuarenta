@@ -2352,7 +2352,9 @@ namespace Malandro.Presentation
             }
             if (capture)
             {
-                TeamId team = InferActingTeam(events);
+                // Equipo del cartón = asiento del comando (no InferActingTeam del mensaje:
+                // DisplayName frágil → stops vacíos → ThrowOrigin / VFX sobre portrait).
+                TeamId team = MatchKnockdownSeatMath.CaptureTeamForActingSeat(actor);
                 // Caída/supercaída: FX primero. Limpia sola: cartas primero (deferredLimpiaFx al final).
                 bool waitKnockdownFx = FxBeforeCaptureMotion
                     && MatchFxMath.CaptureWaitsForKnockdownFx(pendingFx.Count > 0);
@@ -3012,10 +3014,32 @@ namespace Malandro.Presentation
         {
             List<CardPose> stops;
             CardPose leadPose;
-            BuildCaptureStops(before, team, actor, out leadPose, out stops);
-            if (stops != null && stops.Count > 0)
+            bool leadFromThrowOrigin;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops, out leadFromThrowOrigin);
+
+            if (MatchKnockdownSeatMath.KnockdownImpactUsesTableCard(stops != null && stops.Count > 0))
                 return stops[0].CanvasPos;
-            return leadPose.CanvasPos;
+
+            float x, y;
+            if (MatchKnockdownSeatMath.TryResolveKnockdownImpactPos(
+                    false, 0f, 0f,
+                    leadPose != null, leadPose != null ? leadPose.CanvasPos.x : 0f,
+                    leadPose != null ? leadPose.CanvasPos.y : 0f,
+                    leadFromThrowOrigin,
+                    out x, out y))
+                return new Vector2(x, y);
+
+            // Último recurso: cualquier carta de mesa del snapshot (nunca ThrowOrigin).
+            if (before != null)
+            {
+                foreach (KeyValuePair<Guid, CardPose> kv in before)
+                {
+                    if (kv.Value.GridIndex.HasValue)
+                        return kv.Value.CanvasPos;
+                }
+            }
+
+            return leadPose != null ? leadPose.CanvasPos : Vector2.zero;
         }
 
         private void BuildCaptureStops(
@@ -3025,7 +3049,20 @@ namespace Malandro.Presentation
             out CardPose leadPose,
             out List<CardPose> stops)
         {
+            bool unused;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops, out unused);
+        }
+
+        private void BuildCaptureStops(
+            Dictionary<Guid, CardPose> before,
+            TeamId team,
+            SeatId actor,
+            out CardPose leadPose,
+            out List<CardPose> stops,
+            out bool leadFromThrowOrigin)
+        {
             leadPose = null;
+            leadFromThrowOrigin = false;
             stops = new List<CardPose>();
             if (simulation == null || before == null) return;
 
@@ -3053,6 +3090,7 @@ namespace Malandro.Presentation
 
             if (leadPose == null)
             {
+                leadFromThrowOrigin = true;
                 leadCard = carton.Count > 0 ? carton[carton.Count - 1] : null;
                 leadPose = new CardPose
                 {
@@ -3189,7 +3227,8 @@ namespace Malandro.Presentation
             bool queuedFx = false;
             bool playedKnockdownFx = false;
             bool playedLimpiaFx = false;
-            SeatId bannerSeat = InferActingSeat(result);
+            // Asiento del comando (lastPlaySeat), no InferActingSeat del mensaje DisplayName.
+            SeatId bannerSeat = lastPlaySeat;
 
             for (int i = 0; i < result.Count; i++)
             {

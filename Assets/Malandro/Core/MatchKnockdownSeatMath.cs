@@ -62,6 +62,49 @@ namespace Malandro.Core
             return hasTableStopPose;
         }
 
+        /// <summary>
+        /// Cartón de captura = equipo del asiento que jugó (comando), no el parseo del mensaje.
+        /// Si InferActingTeamFromEvents falla (DisplayName), stops quedan vacíos y el VFX
+        /// cae en ThrowOrigin → efecto sobre el portrait en vez de la carta.
+        /// </summary>
+        public static TeamId CaptureTeamForActingSeat(SeatId actingSeat)
+        {
+            return CartonPowerMath.TeamForSeat(actingSeat);
+        }
+
+        /// <summary>
+        /// Elige posición de impacto del VFX: stop de mesa &gt; lead real &gt; sin ThrowOrigin.
+        /// </summary>
+        public static bool TryResolveKnockdownImpactPos(
+            bool hasTableStop,
+            float tableStopX,
+            float tableStopY,
+            bool hasLeadPose,
+            float leadX,
+            float leadY,
+            bool leadIsThrowOriginFallback,
+            out float x,
+            out float y)
+        {
+            if (hasTableStop)
+            {
+                x = tableStopX;
+                y = tableStopY;
+                return true;
+            }
+
+            if (hasLeadPose && !leadIsThrowOriginFallback)
+            {
+                x = leadX;
+                y = leadY;
+                return true;
+            }
+
+            x = 0f;
+            y = 0f;
+            return false;
+        }
+
         public static bool TryInferSeatFromCardPlayed(
             string cardPlayedMessage,
             string playerDisplayName,
