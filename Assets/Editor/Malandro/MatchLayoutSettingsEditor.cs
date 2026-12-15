@@ -82,9 +82,9 @@ namespace Malandro.Editor
         {
             EditorGUILayout.Space(4f);
             EditorGUILayout.HelpBox(
-                "Edit Mode: paneles Partner/RivalA/RivalB = cast de estos equipos "
-                + "(Them SeatA→RivalA, SeatB→RivalB). Test Seat=Player no pinta panel "
-                + "(sin máscara HUD) — usá RivalA para ver a Dante.",
+                "Edit Mode: paneles = cast (Them SeatA→RivalA, SeatB→RivalB). "
+                + "Test Seat=Player no pinta panel — usá RivalA/RivalB. "
+                + "Ficha PortraitRival = encuadre en asiento rival (p. ej. Perro en RivalB).",
                 MessageType.Info);
 
             DrawCastPreviewLines(settings);

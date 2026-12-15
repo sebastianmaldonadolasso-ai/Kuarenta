@@ -502,6 +502,15 @@ namespace Malandro.Tests
                 CharacterArtMath.PreviewSituationMatchesFraming(
                     CharacterArtSituation.Portrait, CharacterArtSituation.SuperCaida),
                 Is.False);
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.PortraitRival, CharacterArtSituation.PortraitRival),
+                Is.True);
+            Assert.That(
+                CharacterArtMath.PreviewSituationMatchesFraming(
+                    CharacterArtSituation.Portrait, CharacterArtSituation.PortraitRival),
+                Is.False,
+                "Portrait aliado ≠ PortraitRival");
         }
 
         [Test]

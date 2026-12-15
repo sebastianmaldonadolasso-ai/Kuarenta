@@ -52,8 +52,9 @@ namespace Malandro.Editor
             EditorGUILayout.HelpBox(
                 "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
                 + "Valores en Mask Framings de ESTA ficha; Scene / Prefab Mode / Play usan los mismos.\n"
-                + "Situation SuperCaida → Banner Mask (SuperCaidaBanner.prefab); Portrait → asientos.\n"
-                + "Botón «VISUALIZAR» junto a Hold Art (o el checkbox de arriba) = previa Hold solo en editor.",
+                + "Portrait → Player/Partner (Us). PortraitRival → RivalA/RivalB (Them; si falta, usa Portrait).\n"
+                + "SuperCaida → Banner Mask. Para ver Perro/Dante como rival: Test Seat=RivalB/RivalA + ficha, o Rival Team=su equipo → Refrescar asientos.\n"
+                + "Botón «VISUALIZAR» junto a Hold Art = previa Hold solo en editor.",
                 MessageType.Info);
 
             DrawSeatBindingHelp(character);
@@ -363,7 +364,11 @@ namespace Malandro.Editor
             bool hold = CharacterArtMath.UseHoldArtForEditorPreview(
                 CharacterArtEditorPreview.GetHoldPreview(character),
                 Application.isPlaying);
-            testMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            CharacterArtSituation sit = layout != null
+                ? MatchCastMath.PortraitSituationForSeat(layout.TestSeat)
+                : CharacterArtSituation.Portrait;
+            testMask.Apply(character, hold, sit, 0);
         }
 
         private static CharacterPortraitMaskView FindTestSeatPortraitMask(CharacterDefinition character)
@@ -447,15 +452,30 @@ namespace Malandro.Editor
             for (int i = 0; i < views.Count; i++)
             {
                 CharacterPortraitMaskView view = views[i];
-                if (view == null || !view.UsesCharacter(character)) continue;
-                if (!CharacterArtMath.PreviewSituationMatchesFraming(view.PreviewSituation, wantSituation))
+                if (view == null) continue;
+
+                bool uses = view.UsesCharacter(character)
+                    || (!Application.isPlaying && view.ResolveEditModePreviewCharacter() == character);
+                if (!uses) continue;
+
+                CharacterArtSituation viewSit = view.ResolveApplySituation();
+                if (!CharacterArtMath.PreviewSituationMatchesFraming(viewSit, wantSituation))
                     continue;
                 return view;
             }
 
-            // Portrait + TestSeatCharacter: asiento de prueba aunque PreviewCharacter sea otro.
-            if (wantSituation == CharacterArtSituation.Portrait)
-                return FindTestSeatPortraitMask(character);
+            // Portrait / PortraitRival + TestSeatCharacter: asiento de prueba.
+            if (wantSituation == CharacterArtSituation.Portrait
+                || wantSituation == CharacterArtSituation.PortraitRival)
+            {
+                CharacterPortraitMaskView test = FindTestSeatPortraitMask(character);
+                if (test != null)
+                {
+                    CharacterArtSituation testSit = test.ResolveApplySituation();
+                    if (CharacterArtMath.PreviewSituationMatchesFraming(testSit, wantSituation))
+                        return test;
+                }
+            }
 
             return null;
         }

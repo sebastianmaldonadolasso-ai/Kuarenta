@@ -10,7 +10,9 @@ namespace Malandro.Core
         Caida = 2,
         SuperCaida = 3,
         FinPartidaVictoria = 4,
-        FinPartidaDerrota = 5
+        FinPartidaDerrota = 5,
+        /// <summary>Portrait en asiento rival (Them: RivalA/RivalB). Fallback a Portrait si no hay entrada.</summary>
+        PortraitRival = 6
     }
 
     /// <summary>Encuadre por personaje+máscara: offset, zoom, rotación y flips.</summary>

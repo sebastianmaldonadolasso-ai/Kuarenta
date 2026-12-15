@@ -111,6 +111,19 @@ namespace Malandro.Content
             MaskDefinition mask,
             CharacterArtSituation situation)
         {
+            CharacterMaskFraming exact = FindFramingExact(character, mask, situation);
+            if (exact != null) return exact;
+            // Rival sin entrada propia: mismo encuadre que Portrait de aliado.
+            if (situation == CharacterArtSituation.PortraitRival)
+                return FindFramingExact(character, mask, CharacterArtSituation.Portrait);
+            return null;
+        }
+
+        private static CharacterMaskFraming FindFramingExact(
+            CharacterDefinition character,
+            MaskDefinition mask,
+            CharacterArtSituation situation)
+        {
             if (character == null || character.MaskFramings == null) return null;
             string key = CharacterArtMath.SituationKey(situation);
             for (int i = 0; i < character.MaskFramings.Length; i++)

@@ -97,12 +97,25 @@ namespace Malandro.Presentation
         /// <summary>
         /// Edit Mode: asientos usan cast (PlayerTeam/RivalTeam/TestSeat) con PreviewCharacter
         /// como fallback; Banner Mask sigue con PreviewCharacter.
+        /// RivalA/B aplican Situation PortraitRival (framing propio o fallback Portrait).
         /// </summary>
         public void RefreshPreview()
         {
             if (suspendFramingApply && !Application.isPlaying) return;
             CharacterDefinition character = ResolveEditModePreviewCharacter();
-            Apply(character, EditorHoldPreviewActive(character), PreviewSituation, 0);
+            Apply(character, EditorHoldPreviewActive(character), ResolveApplySituation(), 0);
+        }
+
+        /// <summary>
+        /// Banner → PreviewSituation; asiento Us → Portrait; asiento Them → PortraitRival.
+        /// </summary>
+        public CharacterArtSituation ResolveApplySituation()
+        {
+            if (IsBannerMaskPreview) return PreviewSituation;
+            SeatId seat;
+            if (TryInferSeatId(out seat))
+                return MatchCastMath.PortraitSituationForSeat(seat);
+            return PreviewSituation;
         }
 
         /// <summary>
@@ -172,9 +185,9 @@ namespace Malandro.Presentation
                 bool hold = Application.isPlaying
                     ? view.lastHold
                     : EditorHoldPreviewActive(applyChar);
-                CharacterArtSituation situation = matchesApplied && view.lastApplied != null
-                    ? view.lastSituation
-                    : view.PreviewSituation;
+                CharacterArtSituation situation = view.ResolveApplySituation();
+                if (matchesApplied && view.lastApplied != null && view.IsBannerMaskPreview)
+                    situation = view.lastSituation;
                 view.Apply(applyChar, hold, situation, 0);
             }
 

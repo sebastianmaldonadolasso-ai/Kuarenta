@@ -100,5 +100,21 @@ namespace Malandro.Core
         {
             return castCharacter != null ? castCharacter : previewCharacter;
         }
+
+        /// <summary>
+        /// Us (Player/Partner) → Portrait; Them (RivalA/RivalB) → PortraitRival.
+        /// Así Perro/Dante pueden tener encuadre distinto de aliado vs rival.
+        /// </summary>
+        public static CharacterArtSituation PortraitSituationForSeat(SeatId seat)
+        {
+            return SideForSeat(seat) == TeamId.Them
+                ? CharacterArtSituation.PortraitRival
+                : CharacterArtSituation.Portrait;
+        }
+
+        public static bool IsRivalSideSeat(SeatId seat)
+        {
+            return SideForSeat(seat) == TeamId.Them;
+        }
     }
 }

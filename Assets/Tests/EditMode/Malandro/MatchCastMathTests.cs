@@ -82,5 +82,24 @@ namespace Malandro.Tests
             Assert.That(MatchCastMath.ResolveEditModeSeatArt<object>(null, preview), Is.SameAs(preview));
             Assert.That(MatchCastMath.ResolveEditModeSeatArt<object>(null, null), Is.Null);
         }
+
+        [Test]
+        public void PortraitSituationForSeat_UsPortrait_ThemPortraitRival()
+        {
+            Assert.That(
+                MatchCastMath.PortraitSituationForSeat(SeatId.Player),
+                Is.EqualTo(CharacterArtSituation.Portrait));
+            Assert.That(
+                MatchCastMath.PortraitSituationForSeat(SeatId.Partner),
+                Is.EqualTo(CharacterArtSituation.Portrait));
+            Assert.That(
+                MatchCastMath.PortraitSituationForSeat(SeatId.RivalA),
+                Is.EqualTo(CharacterArtSituation.PortraitRival));
+            Assert.That(
+                MatchCastMath.PortraitSituationForSeat(SeatId.RivalB),
+                Is.EqualTo(CharacterArtSituation.PortraitRival));
+            Assert.That(MatchCastMath.IsRivalSideSeat(SeatId.RivalB), Is.True);
+            Assert.That(MatchCastMath.IsRivalSideSeat(SeatId.Partner), Is.False);
+        }
     }
 }

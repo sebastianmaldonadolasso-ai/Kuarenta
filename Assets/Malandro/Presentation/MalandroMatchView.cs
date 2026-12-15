@@ -1448,7 +1448,10 @@ namespace Malandro.Presentation
                 {
                     // Pipeline máscara + MasterArt / HoldArt. Sin framing → ArtFraming.Default.
                     // Chrome del asiento se deja del prefab (no pisar frame de equipo).
-                    widget.PortraitMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
+                    // Them (RivalA/B) → PortraitRival; Us → Portrait.
+                    CharacterArtSituation portraitSit =
+                        MatchCastMath.PortraitSituationForSeat(seat.Id);
+                    widget.PortraitMask.Apply(character, hold, portraitSit, 0);
                     if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
                         ApplyCharacterSeatChrome(widget, character);
                 }
