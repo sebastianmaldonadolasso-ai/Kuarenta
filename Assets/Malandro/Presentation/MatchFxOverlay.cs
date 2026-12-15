@@ -328,6 +328,9 @@ namespace Malandro.Presentation
                 {
                     ShowBanner(lib, kind, character, legacyPortrait, title);
                     if (bannerSfx != null) AudioSource.PlayClipAtPoint(bannerSfx, Vector3.zero);
+                    // Un frame: Mask/UI a veces mide 0 el mismo frame que SetActive tras HideBanner.
+                    yield return null;
+                    ReinforceBannerPortraitAfterLayout(lib, kind, character, legacyPortrait);
                     yield return new WaitForSeconds(BannerDuration());
                     HideBanner();
                 }
@@ -543,7 +546,6 @@ namespace Malandro.Presentation
                 : CharacterArtSituation.Caida;
 
             // 1) Caja + capas ANTES del framing: CoverSize usa el rect real de la máscara.
-            //    Antes ShowBanner reordenaba Label sobre Portrait al final.
             if (bannerView != null)
                 bannerView.ApplyDesignSizeAndLayerOrder();
             else
@@ -554,7 +556,11 @@ namespace Malandro.Presentation
                 if (bannerFrame != null) bannerFrame.transform.SetSiblingIndex(3);
             }
 
-            Canvas.ForceUpdateCanvases();
+            // 2) Activar jerarquía ANTES de medir (HideBanner deja Portrait/Mask inactivos).
+            bool maskWasInactive = bannerPortraitMask == null
+                || !bannerPortraitMask.gameObject.activeInHierarchy;
+            PrepareBannerPortraitHierarchyActive();
+            RebuildBannerLayoutForFraming(maskWasInactive);
 
             if (bannerBg != null)
             {
@@ -572,18 +578,38 @@ namespace Malandro.Presentation
                     SetGraphicShown(bannerPortrait, true);
                     bannerPortrait.color = new Color(1f, 1f, 1f, 0f);
                 }
+
                 bannerPortraitMask.gameObject.SetActive(true);
+                if (bannerPortraitMask.ArtImage != null)
+                    bannerPortraitMask.ArtImage.enabled = true;
+
+                Vector2 maskSize = bannerPortraitMask.CurrentMaskRectSize;
+                if (MatchFxBannerShowMath.MaskRectLooksInvalid(maskSize.x, maskSize.y))
+                {
+                    Debug.LogWarning(MatchFxBannerShowMath.LogInvalidMaskRect);
+                    RebuildBannerLayoutForFraming(true);
+                }
+
                 // hold=false: MasterArt + framing SuperCaida (mismo path que Prefab Mode sin Hold toggle).
                 bannerPortraitMask.Apply(character, false, situation, 0, bannerMask);
+                WarnIfBannerArtMissing(character, situation, legacy: false);
             }
             else if (bannerPortrait != null)
             {
+                Sprite legacy = ResolveLegacyBannerSprite(character, legacyPortrait);
                 if (bannerPortraitMask != null)
                     bannerPortraitMask.Apply(null, false, situation, 0);
-                bannerPortrait.sprite = legacyPortrait;
+                bannerPortrait.sprite = legacy;
                 bannerPortrait.color = Color.white;
-                SetGraphicShown(bannerPortrait, legacyPortrait != null);
+                SetGraphicShown(bannerPortrait, legacy != null);
                 bannerPortrait.preserveAspect = false;
+                if (legacy == null)
+                {
+                    Debug.LogWarning(
+                        MatchFxBannerShowMath.LogNullLegacySprite
+                        + " character="
+                        + (character != null ? character.name : "null"));
+                }
             }
 
             if (bannerFrame != null)
@@ -596,12 +622,122 @@ namespace Malandro.Presentation
             if (bannerLabel != null)
             {
                 // Texto/fuente/color/tamaño/rect: Inspector (no pisar scale/fontSize de Randi).
-                // Solo rellenamos el string si viene título.
                 if (!string.IsNullOrEmpty(title))
                     bannerLabel.text = title;
                 bool hasTitle = !string.IsNullOrEmpty(bannerLabel.text);
                 SetGraphicShown(bannerLabel, hasTitle);
             }
+        }
+
+        /// <summary>
+        /// Segundo Apply tras un frame: corrige framing si el Mask midió mal el frame de SetActive.
+        /// </summary>
+        private void ReinforceBannerPortraitAfterLayout(
+            MatchPresentationLibrary lib,
+            MatchFxKind kind,
+            CharacterDefinition character,
+            Sprite legacyPortrait)
+        {
+            if (bannerPortraitMask == null) return;
+            RebuildBannerLayoutForFraming(false);
+
+            CharacterArtSituation situation = kind == MatchFxKind.SuperCaida
+                ? CharacterArtSituation.SuperCaida
+                : CharacterArtSituation.Caida;
+            MaskDefinition bannerMask = lib != null ? lib.ResolveBannerMask(kind) : null;
+
+            if (CharacterArtResolve.UsesMasterArtPipeline(character))
+            {
+                if (!bannerPortraitMask.gameObject.activeSelf)
+                    bannerPortraitMask.gameObject.SetActive(true);
+                bannerPortraitMask.Apply(character, false, situation, 0, bannerMask);
+                WarnIfBannerArtMissing(character, situation, legacy: false);
+                return;
+            }
+
+            if (bannerPortrait == null) return;
+            Sprite legacy = ResolveLegacyBannerSprite(character, legacyPortrait);
+            if (legacy != null && (bannerPortrait.sprite == null || !bannerPortrait.enabled))
+            {
+                bannerPortrait.sprite = legacy;
+                bannerPortrait.color = Color.white;
+                SetGraphicShown(bannerPortrait, true);
+            }
+        }
+
+        private void PrepareBannerPortraitHierarchyActive()
+        {
+            if (bannerView != null && bannerView.gameObject != null && !bannerView.gameObject.activeSelf)
+                bannerView.gameObject.SetActive(true);
+            if (bannerPortrait != null)
+                SetGraphicShown(bannerPortrait, true);
+            if (bannerPortraitMask != null && !bannerPortraitMask.gameObject.activeSelf)
+                bannerPortraitMask.gameObject.SetActive(true);
+            if (bannerPortraitMask != null && bannerPortraitMask.ArtImage != null)
+                bannerPortraitMask.ArtImage.enabled = true;
+        }
+
+        private void RebuildBannerLayoutForFraming(bool maskWasInactive)
+        {
+            // Siempre rebuild: tras HideBanner el rect suele ser 0 el mismo frame del SetActive.
+            // maskWasInactive queda documentado para tests / callers.
+            _ = maskWasInactive;
+            Canvas.ForceUpdateCanvases();
+            if (bannerView != null)
+            {
+                RectTransform root = bannerView.transform as RectTransform;
+                if (root != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(root);
+            }
+
+            if (bannerPortraitMask != null)
+            {
+                RectTransform maskRt = bannerPortraitMask.MaskRoot != null
+                    ? bannerPortraitMask.MaskRoot
+                    : bannerPortraitMask.transform as RectTransform;
+                if (maskRt != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(maskRt);
+            }
+
+            Canvas.ForceUpdateCanvases();
+        }
+
+        private static Sprite ResolveLegacyBannerSprite(CharacterDefinition character, Sprite provided)
+        {
+            if (provided != null) return provided;
+            if (character == null) return null;
+            if (character.KnockdownBanner != null) return character.KnockdownBanner;
+            return character.Portrait;
+        }
+
+        private void WarnIfBannerArtMissing(
+            CharacterDefinition character,
+            CharacterArtSituation situation,
+            bool legacy)
+        {
+            if (legacy) return;
+            if (bannerPortraitMask == null || bannerPortraitMask.ArtImage == null)
+            {
+                Debug.LogWarning(
+                    MatchFxBannerShowMath.LogNullMasterSprite
+                    + " (ArtImage null) character="
+                    + (character != null ? character.name : "null"));
+                return;
+            }
+
+            if (bannerPortraitMask.ArtImage.sprite == null)
+            {
+                Debug.LogWarning(
+                    MatchFxBannerShowMath.LogNullMasterSprite
+                    + " character="
+                    + (character != null ? character.name : "null")
+                    + " situation="
+                    + situation);
+                return;
+            }
+
+            if (!bannerPortraitMask.ArtImage.enabled)
+                bannerPortraitMask.ArtImage.enabled = true;
         }
 
         private void HideBanner()
@@ -612,11 +748,9 @@ namespace Malandro.Presentation
             SetGraphicShown(bannerLabel, false);
             if (bannerPortraitMask != null)
             {
+                // No dejar ArtImage.enabled=false de forma pegajosa: Apply/Prepare lo reactivan.
                 if (bannerPortraitMask.ArtImage != null)
-                {
                     bannerPortraitMask.ArtImage.sprite = null;
-                    bannerPortraitMask.ArtImage.enabled = false;
-                }
                 bannerPortraitMask.gameObject.SetActive(false);
             }
         }

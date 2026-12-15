@@ -369,6 +369,60 @@ namespace Malandro.Editor
                 view.BackgroundImage = view.GetComponent<Image>();
         }
 
+        [MenuItem("Malandro/Ensure FX Debug SuperCaida Seat Buttons")]
+        public static void EnsureFxDebugSuperCaidaSeatButtonsMenu()
+        {
+            EnsureFxDebugSuperCaidaSeatButtons();
+            EditorUtility.DisplayDialog(
+                "Malandro",
+                "FX Debug Menu: 4 botones Super caída por asiento + Status.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureFxDebugSuperCaidaSeatButtonsBatch</summary>
+        public static void EnsureFxDebugSuperCaidaSeatButtonsBatch()
+        {
+            try
+            {
+                EnsureFxDebugSuperCaidaSeatButtons();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void EnsureFxDebugSuperCaidaSeatButtons()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(CanvasPrefabPath);
+            try
+            {
+                MatchUiRefs refs = root.GetComponent<MatchUiRefs>();
+                if (refs == null) refs = root.GetComponentInChildren<MatchUiRefs>(true);
+                MatchPresentationLibrary library = AssetDatabase.LoadAssetAtPath<MatchPresentationLibrary>(
+                    "Assets/Resources/Malandro/MatchPresentationLibrary.asset");
+                CharacterDefinition preview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Perro/Perro.asset");
+                if (preview == null)
+                    preview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                        "Assets/Characters/Tio_borracho/Tio_borracho.asset");
+                MatchFxDebugMenu menu = EnsureFxDebugMenu(root, refs, library, preview);
+                if (refs != null)
+                {
+                    refs.FxDebugMenu = menu;
+                    EditorUtility.SetDirty(refs);
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, CanvasPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Malandro/Validate Match FX Refs")]
         public static void ValidateMatchFxRefsMenu()
         {
@@ -755,6 +809,7 @@ namespace Malandro.Editor
             if (menu == null) menu = menuGo.AddComponent<MatchFxDebugMenu>();
             menu.Library = library;
             menu.PreviewCharacter = previewCharacter;
+            menu.UiRefs = refs;
             menu.Layout = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath);
 
             Transform panelT = menuGo.transform.Find("Panel");
@@ -781,38 +836,108 @@ namespace Malandro.Editor
             if (panelImg != null)
                 panelImg.color = new Color(0.05f, 0.08f, 0.1f, 0.85f);
 
-            Transform btnT = panelGo.transform.Find("Super Caida Button");
-            GameObject btnGo;
-            if (btnT != null)
-                btnGo = btnT.gameObject;
+            if (panelT == null)
+                panelRt.sizeDelta = new Vector2(280f, 320f);
+            else if (panelRt.sizeDelta.y < 250f)
+                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 320f);
+
+            Font font = LoadHudFont();
+            menu.Panel = panelGo;
+            menu.StatusLabel = EnsureFxDebugStatusLabel(panelGo, font);
+            menu.SuperCaidaPlayerButton = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Jugador Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Player),
+                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.88f), font);
+            menu.SuperCaidaPartnerButton = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Companero Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Partner),
+                new Vector2(0.06f, 0.54f), new Vector2(0.94f, 0.70f), font);
+            menu.SuperCaidaRival1Button = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Rival1 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival1),
+                new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.52f), font);
+            menu.SuperCaidaRival2Button = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Rival2 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival2),
+                new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.34f), font);
+
+            // Legacy single button: hide if seat buttons exist (keep object for refs).
+            Transform legacyBtn = panelGo.transform.Find("Super Caida Button");
+            if (legacyBtn != null)
+            {
+                menu.SuperCaidaButton = legacyBtn.GetComponent<Button>();
+                legacyBtn.gameObject.SetActive(false);
+            }
+
+            panelGo.SetActive(false);
+            // En Edit Mode el menú root queda activo; Panel off hasta F5 en Play.
+            menuGo.SetActive(true);
+            return menu;
+        }
+
+        private static Text EnsureFxDebugStatusLabel(GameObject panelGo, Font font)
+        {
+            Transform t = panelGo.transform.Find("Status");
+            GameObject go;
+            if (t != null)
+                go = t.gameObject;
             else
             {
-                btnGo = new GameObject("Super Caida Button", typeof(RectTransform), typeof(Image), typeof(Button));
-                btnGo.transform.SetParent(panelGo.transform, false);
+                go = new GameObject("Status", typeof(RectTransform), typeof(Text));
+                go.transform.SetParent(panelGo.transform, false);
             }
 
-            RectTransform btnRt = btnGo.GetComponent<RectTransform>();
-            if (btnT == null)
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.06f, 0.02f);
+            rt.anchorMax = new Vector2(0.94f, 0.16f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            Text text = go.GetComponent<Text>();
+            if (font != null) text.font = font;
+            text.text = string.Empty;
+            text.alignment = TextAnchor.UpperLeft;
+            text.color = new Color(1f, 0.85f, 0.4f, 1f);
+            text.fontSize = 14;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static Button EnsureFxDebugSeatButton(
+            GameObject panelGo,
+            string objectName,
+            string labelText,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Font font)
+        {
+            Transform t = panelGo.transform.Find(objectName);
+            GameObject go;
+            if (t != null)
+                go = t.gameObject;
+            else
             {
-                btnRt.anchorMin = new Vector2(0.08f, 0.2f);
-                btnRt.anchorMax = new Vector2(0.92f, 0.8f);
-                btnRt.offsetMin = Vector2.zero;
-                btnRt.offsetMax = Vector2.zero;
+                go = new GameObject(objectName, typeof(RectTransform), typeof(Image), typeof(Button));
+                go.transform.SetParent(panelGo.transform, false);
             }
 
-            Image btnImg = btnGo.GetComponent<Image>();
-            if (btnImg != null)
-                btnImg.color = new Color(0.72f, 0.3f, 0.28f, 1f);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
 
-            Button button = btnGo.GetComponent<Button>();
-            Transform labelT = btnGo.transform.Find("Label");
+            Image img = go.GetComponent<Image>();
+            if (img != null)
+                img.color = new Color(0.72f, 0.3f, 0.28f, 1f);
+
+            Button button = go.GetComponent<Button>();
+            Transform labelT = go.transform.Find("Label");
             GameObject labelGo;
             if (labelT != null)
                 labelGo = labelT.gameObject;
             else
             {
                 labelGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
-                labelGo.transform.SetParent(btnGo.transform, false);
+                labelGo.transform.SetParent(go.transform, false);
             }
 
             RectTransform labelRt = labelGo.GetComponent<RectTransform>();
@@ -822,23 +947,21 @@ namespace Malandro.Editor
             labelRt.offsetMax = Vector2.zero;
 
             Text label = labelGo.GetComponent<Text>();
-            Font font = LoadHudFont();
             if (label != null)
             {
                 if (font != null) label.font = font;
-                label.text = "Super caída";
+                label.text = labelText;
                 label.alignment = TextAnchor.MiddleCenter;
                 label.color = Color.white;
-                label.fontSize = 22;
+                label.fontSize = 16;
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 11;
+                label.resizeTextMaxSize = 18;
                 label.raycastTarget = false;
             }
 
-            menu.Panel = panelGo;
-            menu.SuperCaidaButton = button;
-            panelGo.SetActive(false);
-            // En Edit Mode el menú root queda activo; Panel off hasta F5 en Play.
-            menuGo.SetActive(true);
-            return menu;
+            go.SetActive(true);
+            return button;
         }
 
         /// <summary>
@@ -870,9 +993,11 @@ namespace Malandro.Editor
 
                 CharacterDefinition tioPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
                     "Assets/Characters/Tio_borracho/Tio_borracho.asset");
-                // Preview de prueba en RivalA (retrato arriba-derecha). Partner sin preview.
+                CharacterDefinition perroPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Perro/Perro.asset");
+                // Partner = Seat B (Perro). RivalA = preview Tío. Edit Mode no debe quedar blanco.
                 refs.PartnerPortraitMask = EnsureOnePortraitMask(
-                    refs.PartnerPortrait, "Portrait Mask", defaultMask, null);
+                    refs.PartnerPortrait, "Portrait Mask", defaultMask, perroPreview);
                 refs.RivalAPortraitMask = EnsureOnePortraitMask(
                     refs.RivalAPortrait, "Portrait Mask", defaultMask, tioPreview);
                 refs.RivalBPortraitMask = EnsureOnePortraitMask(

@@ -1429,39 +1429,55 @@ namespace Malandro.Presentation
 
                 bool hold = seat.Hold.Card != null;
                 CharacterDefinition character = CharacterForSeat(seat.Id);
-                if (character != null && CharacterArtResolve.UsesMasterArtPipeline(character)
-                    && widget.PortraitMask != null)
+                bool usesMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
+                bool hasArt = character != null && SeatPortraitResolveMath.HasAnyCharacterArt(
+                    character.MasterArt != null,
+                    character.HoldArt != null,
+                    character.Portrait != null,
+                    character.PortraitHold != null);
+                SeatPortraitArtSource artSource = SeatPortraitResolveMath.Choose(
+                    character != null,
+                    usesMaster && widget.PortraitMask != null,
+                    hasArt,
+                    presentation != null);
+
+                if (artSource == SeatPortraitArtSource.MasterMask)
                 {
-                    // Pipeline máscara + MasterArt / HoldArt (Tio_borracho y futuros).
-                    // Chrome del asiento (Frame/Back/Light/Arrow) se deja del prefab:
-                    // Test Seat solo cambia el personaje, no la identidad de equipo.
+                    // Pipeline máscara + MasterArt / HoldArt. Sin framing → ArtFraming.Default.
+                    // Chrome del asiento se deja del prefab (no pisar frame de equipo).
                     widget.PortraitMask.Apply(character, hold, CharacterArtSituation.Portrait, 0);
                     if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
                         ApplyCharacterSeatChrome(widget, character);
                 }
-                else if (character != null && (character.Portrait != null || character.PortraitHold != null
-                    || character.HoldArt != null || character.MasterArt != null))
+                else if (artSource == SeatPortraitArtSource.LegacyPortrait)
                 {
-                    // Legacy / sin MaskRoot: sprite directo; HoldArt si hay hold.
                     Sprite portrait = character.ResolveArt(CharacterArtSituation.Portrait, hold, 0);
-                    if (portrait != null)
-                        widget.Portrait.sprite = portrait;
+                    ApplyLegacySeatPortraitImage(widget.Portrait, portrait);
                     if (widget.PortraitMask != null)
                         widget.PortraitMask.Apply(null, false);
                     if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
                         ApplyCharacterSeatChrome(widget, character);
                 }
-                else if (presentation != null)
+                else if (artSource == SeatPortraitArtSource.PresentationLibrary)
                 {
+                    // Asiento de equipo vacío (p. ej. PCerdos): panel de library, no cuadro blanco.
                     CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
+                    Sprite panel = null;
                     if (artSet != null)
+                        panel = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                    if (panel != null)
                     {
-                        // Fallback MatchPresentationLibrary.
-                        if (artSet.Panel != null || artSet.PanelHold != null)
-                            widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                        ApplyLegacySeatPortraitImage(widget.Portrait, panel);
+                        if (widget.PortraitMask != null)
+                            widget.PortraitMask.Apply(null, false);
                     }
-                    if (widget.PortraitMask != null)
-                        widget.PortraitMask.Apply(null, false);
+                    else
+                        ClearSeatPortraitVisual(widget);
+                }
+                else
+                {
+                    // Personaje del cast sin arte: ocultar, no blanco.
+                    ClearSeatPortraitVisual(widget);
                 }
 
                 // GM: durante turn_delay el turno visual aún no avanza (siguienteTurno al llegar a 0).
@@ -1527,6 +1543,32 @@ namespace Malandro.Presentation
                 widget.Light.sprite = character.FrameLight;
             if (widget.Arrow != null && character.FrameArrow != null)
                 widget.Arrow.sprite = character.FrameArrow;
+        }
+
+        /// <summary>Sprite legacy visible; Image sin sprite se oculta (no cuadro blanco).</summary>
+        private static void ApplyLegacySeatPortraitImage(Image portrait, Sprite sprite)
+        {
+            if (portrait == null) return;
+            portrait.sprite = sprite;
+            bool show = SeatPortraitResolveMath.LegacyPortraitShouldShow(sprite != null);
+            portrait.enabled = show;
+            if (show)
+            {
+                Color c = portrait.color;
+                if (c.a < 0.01f)
+                {
+                    c.a = 1f;
+                    portrait.color = c;
+                }
+            }
+        }
+
+        private static void ClearSeatPortraitVisual(SeatWidgets widget)
+        {
+            if (widget == null) return;
+            ApplyLegacySeatPortraitImage(widget.Portrait, null);
+            if (widget.PortraitMask != null)
+                widget.PortraitMask.Apply(null, false);
         }
 
         private void TickSeatSlides()
@@ -2360,16 +2402,10 @@ namespace Malandro.Presentation
             return UnityEngine.Random.Range(-FlightStartAngleDeg, FlightStartAngleDeg);
         }
 
-        private static TeamId InferActingTeam(List<MatchEvent> events)
+        private TeamId InferActingTeam(List<MatchEvent> events)
         {
-            for (int i = 0; i < events.Count; i++)
-            {
-                if (events[i].Kind != "CardPlayed" || string.IsNullOrEmpty(events[i].Message)) continue;
-                string msg = events[i].Message;
-                if (msg.StartsWith("Rival", StringComparison.Ordinal)) return TeamId.Them;
-                return TeamId.Us;
-            }
-            return TeamId.Us;
+            // Misma resolución que InferActingSeat (DisplayName de ficha, no solo "Rival…").
+            return CartonPowerMath.TeamForSeat(InferActingSeat(events));
         }
 
         private void BeginMotion()
@@ -3181,8 +3217,8 @@ namespace Malandro.Presentation
                         bool shakeNow = TableShakeMath.ShouldShakeForPlayerDamage(ev.Message);
                         bool shakeSuper = TableShakeMath.IsSuperCaidaDamage(ev.Message);
                         EnqueueDamageFeedbackFromEvent(ev.Message, deferFx);
-                        if (!playedKnockdownFx && ev.Message != null
-                            && ev.Message.IndexOf("supercaída", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        if (!playedKnockdownFx
+                            && MatchKnockdownSeatMath.DamageMessageIsSuperKnockdown(ev.Message))
                         {
                             pendingKnockdownTableShake = shakeNow;
                             pendingKnockdownTableShakeSuper = shakeSuper;
@@ -3192,8 +3228,8 @@ namespace Malandro.Presentation
                             lastPlayHadSuperKnockdownFx = true;
                             queuedFx = true;
                         }
-                        else if (!playedKnockdownFx && ev.Message != null
-                                 && ev.Message.IndexOf("caída", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        else if (!playedKnockdownFx
+                                 && MatchKnockdownSeatMath.DamageMessageIsNormalKnockdown(ev.Message))
                         {
                             pendingKnockdownTableShake = shakeNow;
                             pendingKnockdownTableShakeSuper = shakeSuper;
@@ -3275,34 +3311,50 @@ namespace Malandro.Presentation
 
         private SeatId InferActingSeat(List<MatchEvent> events)
         {
+            if (events == null || events.Count == 0) return SeatId.Player;
+
+            string playerName = SeatDisplayName(SeatId.Player);
+            string partnerName = SeatDisplayName(SeatId.Partner);
+            string rivalAName = SeatDisplayName(SeatId.RivalA);
+            string rivalBName = SeatDisplayName(SeatId.RivalB);
+
+            int playedCount = 0;
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i].Kind == "CardPlayed" && !string.IsNullOrEmpty(events[i].Message))
+                    playedCount++;
+            }
+
+            if (playedCount <= 0) return SeatId.Player;
+
+            string[] messages = new string[playedCount];
+            int w = 0;
             for (int i = 0; i < events.Count; i++)
             {
                 if (events[i].Kind != "CardPlayed" || string.IsNullOrEmpty(events[i].Message)) continue;
-                string msg = events[i].Message;
-                if (msg.StartsWith("Jugador", System.StringComparison.Ordinal)) return SeatId.Player;
-                if (msg.StartsWith("Compañero", System.StringComparison.Ordinal) || msg.StartsWith("Companero", System.StringComparison.Ordinal)) return SeatId.Partner;
-                if (msg.StartsWith("Rival A", System.StringComparison.Ordinal)) return SeatId.RivalA;
-                if (msg.StartsWith("Rival B", System.StringComparison.Ordinal)) return SeatId.RivalB;
+                messages[w++] = events[i].Message;
             }
-            return SeatId.Player;
+
+            return MatchKnockdownSeatMath.InferActingSeatFromEvents(
+                messages, playerName, partnerName, rivalAName, rivalBName);
+        }
+
+        private string SeatDisplayName(SeatId seat)
+        {
+            if (simulation == null || simulation.State == null) return null;
+            SeatState s = simulation.State.GetSeat(seat);
+            return s != null ? s.DisplayName : null;
         }
 
         private void QueueKnockdownFx(SeatId seat, bool fromHold)
         {
             if (presentation == null || fx == null) return;
-            // MasterArt / SuperCaidaOverride → máscara del banner; si no, sprite legacy.
-            CharacterDefinition character = CharacterForSeat(seat);
-            string characterId = character != null ? character.ResolvedId : presentation.GetCharacterId(seat);
-            Sprite legacyPortrait = null;
-            if (!CharacterArtResolve.UsesMasterArtPipeline(character))
-            {
-                if (character != null)
-                    legacyPortrait = character.KnockdownBanner != null
-                        ? character.KnockdownBanner
-                        : character.Portrait;
-                if (legacyPortrait == null)
-                    legacyPortrait = presentation.ResolveKnockdownBanner(characterId, seat);
-            }
+
+            // Misma resolución visible que F5 / portraits: cast → PreviewCharacter → library.
+            CharacterDefinition character;
+            Sprite legacyPortrait;
+            ResolveKnockdownBannerArt(seat, out character, out legacyPortrait);
+
             bool shake = pendingKnockdownTableShake;
             bool shakeSuper = pendingKnockdownTableShakeSuper;
             pendingKnockdownTableShake = false;
@@ -3329,6 +3381,90 @@ namespace Malandro.Presentation
                     OnFxFinished,
                     onFrame03);
             });
+        }
+
+        /// <summary>
+        /// Arte del banner de caída: cast del equipo, si no PreviewCharacter del mask, si no library.
+        /// </summary>
+        private void ResolveKnockdownBannerArt(
+            SeatId seat,
+            out CharacterDefinition character,
+            out Sprite legacyPortrait)
+        {
+            character = null;
+            legacyPortrait = null;
+
+            CharacterDefinition cast = CharacterForSeat(seat);
+            CharacterDefinition seatPreview = SeatPreviewCharacter(seat);
+
+            CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(seat) : null;
+            Sprite librarySprite = null;
+            if (presentation != null)
+            {
+                string characterId = cast != null
+                    ? cast.ResolvedId
+                    : presentation.GetCharacterId(seat);
+                librarySprite = presentation.ResolveKnockdownBanner(characterId, seat);
+                if (librarySprite == null && artSet != null)
+                    librarySprite = artSet.Panel != null ? artSet.Panel : artSet.PanelHold;
+            }
+
+            bool hasLibraryVisual = MatchFxDebugMath.LibraryHasVisual(
+                artSet != null && artSet.Panel != null,
+                artSet != null && artSet.PanelHold != null,
+                artSet != null && artSet.KnockdownBanner != null,
+                librarySprite != null);
+
+            bool castUsesMaster = CharacterArtResolve.UsesMasterArtPipeline(cast);
+            bool castHasArt = cast != null && SeatPortraitResolveMath.HasAnyCharacterArt(
+                cast.MasterArt != null,
+                cast.HoldArt != null,
+                cast.Portrait != null,
+                cast.PortraitHold != null);
+
+            MatchFxDebugBannerSource source = MatchFxDebugMath.ChooseBannerSource(
+                cast != null,
+                castUsesMaster,
+                castHasArt,
+                seatPreview != null,
+                hasLibraryVisual);
+
+            switch (source)
+            {
+                case MatchFxDebugBannerSource.CastCharacter:
+                    character = cast;
+                    if (!CharacterArtResolve.UsesMasterArtPipeline(character))
+                    {
+                        legacyPortrait = character != null && character.KnockdownBanner != null
+                            ? character.KnockdownBanner
+                            : character != null ? character.Portrait : null;
+                        if (legacyPortrait == null)
+                            legacyPortrait = librarySprite;
+                    }
+                    break;
+                case MatchFxDebugBannerSource.SeatPreviewCharacter:
+                    character = seatPreview;
+                    if (!CharacterArtResolve.UsesMasterArtPipeline(character))
+                    {
+                        legacyPortrait = character != null && character.KnockdownBanner != null
+                            ? character.KnockdownBanner
+                            : character != null ? character.Portrait : null;
+                        if (legacyPortrait == null)
+                            legacyPortrait = librarySprite;
+                    }
+                    break;
+                case MatchFxDebugBannerSource.LibraryLegacySprite:
+                    legacyPortrait = librarySprite;
+                    break;
+            }
+        }
+
+        private CharacterDefinition SeatPreviewCharacter(SeatId seat)
+        {
+            SeatWidgets widget = seats != null ? seats[(int)seat] : null;
+            if (widget != null && widget.PortraitMask != null)
+                return widget.PortraitMask.PreviewCharacter;
+            return null;
         }
 
         private void QueueLimpiaFx()

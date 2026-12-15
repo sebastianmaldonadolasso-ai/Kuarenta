@@ -73,8 +73,8 @@ MonoBehaviour:
     DisplayLabel: Jugador
   Partner:
     CharacterId: partner_default
-    Panel: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
-    PanelHold: {fileID: 2698284144278995298, guid: a3b2e340369da4443b42df28b1c937b6, type: 3}
+    Panel: {fileID: 0}
+    PanelHold: {fileID: 0}
     PanelBack: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
     PanelArrow: {fileID: 21300000, guid: 3a4d44aaa87f440d9dccddfa024efa03, type: 3}
     PanelLight: {fileID: 21300000, guid: 2cead674e21047b9a5b7aeeeb6fcf121, type: 3}

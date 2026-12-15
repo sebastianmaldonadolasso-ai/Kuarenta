@@ -207,9 +207,9 @@ namespace Malandro.Presentation
         public TeamDefinition RivalTeam;
 
         [Header("Prueba de arte (no modifica equipos)")]
-        [Tooltip("Asiento HUD de prueba. RivalA = retrato arriba-derecha; RivalB = abajo-derecha; Partner = grande izquierda. Ignorado si TestSeatCharacter está vacío.")]
+        [Tooltip("Asiento HUD de prueba. RivalA = arriba-derecha; RivalB = abajo-derecha; Partner = grande izquierda (SeatB del equipo). Ignorado si TestSeatCharacter está vacío.")]
         public SeatId TestSeat = SeatId.RivalA;
-        [Tooltip("Ficha forzada en TestSeat (solo arte/máscara/hold). No cambia marco/fondo/colores del asiento ni edita TeamDefinition.")]
+        [Tooltip("Ficha forzada SOLO en TestSeat (arte/máscara/hold). Vacío = cast del equipo (Us SeatB→Partner). No hardcodear el compañero aquí.")]
         public CharacterDefinition TestSeatCharacter;
 
         [Header("Mensajes fin de partida (fallback global)")]

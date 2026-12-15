@@ -15,6 +15,31 @@ MonoBehaviour:
   Id: Lombriz
   DisplayName: Lombriz
   SuperCaida: 0
+  MasterArt: {fileID: 4070131529327763853, guid: 4e5e90999726a0b4292360a0b440fe21, type: 3}
+  HoldArt: {fileID: 2698284144278995298, guid: 70809b95a42d44c478c95f1da683bdd4, type: 3}
+  PortraitOverrides: []
+  CaidaOverride: {fileID: 0}
+  SuperCaidaOverride: {fileID: 0}
+  VictoryArtOverride: {fileID: 0}
+  DefeatArtOverride: {fileID: 0}
+  SituationOverrides: []
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 0
+    CustomKey: 
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
+    Situation: 3
+    CustomKey: 
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   Portrait: {fileID: 21300000, guid: db302f2f1d729d44eb9ebb5193245cbd, type: 3}
   PortraitHold: {fileID: 21300000, guid: 26506d7bb4be91e43959d791a5ec2240, type: 3}
   PanelBack: {fileID: 21300000, guid: 370d49dc849b439b82d73457c3ad233c, type: 3}

@@ -226,10 +226,14 @@ namespace Malandro.Presentation
 
         public void Tick(float deltaTime)
         {
+            // OnArrive / OnImpactSpinDone suelen llamar DestroyAll/Clear; diferir evita
+            // ArgumentOutOfRange al seguir el for tras vaciar la lista.
+            List<Action> deferred = null;
             for (int i = flights.Count - 1; i >= 0; i--)
             {
+                if (i < 0 || i >= flights.Count) continue;
                 Flight f = flights[i];
-                if (f.Rect == null)
+                if (f == null || f.Rect == null)
                 {
                     flights.RemoveAt(i);
                     continue;
@@ -237,7 +241,12 @@ namespace Malandro.Presentation
 
                 if (f.ImpactSpinActive)
                 {
-                    TickImpactSpin(f, deltaTime);
+                    Action spinDone = TickImpactSpin(f, deltaTime);
+                    if (spinDone != null)
+                    {
+                        if (deferred == null) deferred = new List<Action>(4);
+                        deferred.Add(spinDone);
+                    }
                     continue;
                 }
 
@@ -287,13 +296,25 @@ namespace Malandro.Presentation
                         }
                         Action cb = f.OnArrive;
                         f.OnArrive = null;
-                        if (cb != null) cb();
+                        if (cb != null)
+                        {
+                            if (deferred == null) deferred = new List<Action>(4);
+                            deferred.Add(cb);
+                        }
                     }
                 }
             }
+
+            if (deferred == null) return;
+            for (int j = 0; j < deferred.Count; j++)
+            {
+                Action a = deferred[j];
+                if (a != null) a();
+            }
         }
 
-        private static void TickImpactSpin(Flight f, float deltaTime)
+        /// <summary>Avanza spin; si terminó, devuelve el callback (no lo invoca).</summary>
+        private static Action TickImpactSpin(Flight f, float deltaTime)
         {
             f.ImpactSpinTimer -= deltaTime;
             float t01 = CaptureImpactSpinMath.ProgressFromTimer(f.ImpactSpinTimer, f.ImpactSpinDuration);
@@ -310,7 +331,7 @@ namespace Malandro.Presentation
             f.Rect.localRotation = Quaternion.Euler(0, 0, angle);
             f.Rect.localScale = new Vector3(sx, sy, 1f);
 
-            if (f.ImpactSpinTimer > 0f) return;
+            if (f.ImpactSpinTimer > 0f) return null;
 
             f.ImpactSpinActive = false;
             f.ImpactSpinTimer = 0f;
@@ -324,7 +345,7 @@ namespace Malandro.Presentation
             f.Rect.localScale = new Vector3(f.Scale, f.Scale, 1f);
             Action done = f.OnImpactSpinDone;
             f.OnImpactSpinDone = null;
-            if (done != null) done();
+            return done;
         }
 
         public void DestroyFlight(Flight flight)
