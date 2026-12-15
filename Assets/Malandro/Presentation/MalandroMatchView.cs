@@ -2402,16 +2402,10 @@ namespace Malandro.Presentation
             return UnityEngine.Random.Range(-FlightStartAngleDeg, FlightStartAngleDeg);
         }
 
-        private static TeamId InferActingTeam(List<MatchEvent> events)
+        private TeamId InferActingTeam(List<MatchEvent> events)
         {
-            for (int i = 0; i < events.Count; i++)
-            {
-                if (events[i].Kind != "CardPlayed" || string.IsNullOrEmpty(events[i].Message)) continue;
-                string msg = events[i].Message;
-                if (msg.StartsWith("Rival", StringComparison.Ordinal)) return TeamId.Them;
-                return TeamId.Us;
-            }
-            return TeamId.Us;
+            // Misma resolución que InferActingSeat (DisplayName de ficha, no solo "Rival…").
+            return CartonPowerMath.TeamForSeat(InferActingSeat(events));
         }
 
         private void BeginMotion()

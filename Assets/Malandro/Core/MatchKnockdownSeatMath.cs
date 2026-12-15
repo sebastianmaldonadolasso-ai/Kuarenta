@@ -32,6 +32,36 @@ namespace Malandro.Core
             return SeatId.Player;
         }
 
+        /// <summary>
+        /// Equipo que captura: debe coincidir con el asiento del CardPlayed.
+        /// Bug: InferActingTeam solo miraba prefijo "Rival" → con DisplayName de ficha
+        /// ("Tio borracho…") devolvía Us y el VFX de caída iba al ThrowOrigin del portrait.
+        /// </summary>
+        public static TeamId InferActingTeamFromEvents(
+            string[] cardPlayedMessages,
+            string playerDisplayName,
+            string partnerDisplayName,
+            string rivalADisplayName,
+            string rivalBDisplayName)
+        {
+            SeatId seat = InferActingSeatFromEvents(
+                cardPlayedMessages,
+                playerDisplayName,
+                partnerDisplayName,
+                rivalADisplayName,
+                rivalBDisplayName);
+            return CartonPowerMath.TeamForSeat(seat);
+        }
+
+        /// <summary>
+        /// True si el objetivo de impacto de caída debe usar la carta de mesa (stops),
+        /// no el ThrowOrigin del asiento (portrait).
+        /// </summary>
+        public static bool KnockdownImpactUsesTableCard(bool hasTableStopPose)
+        {
+            return hasTableStopPose;
+        }
+
         public static bool TryInferSeatFromCardPlayed(
             string cardPlayedMessage,
             string playerDisplayName,

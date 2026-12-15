@@ -130,5 +130,35 @@ namespace Malandro.Tests
                     out seat),
                 Is.False);
         }
+
+        [Test]
+        public void InferActingTeam_UsesCharacterNames_NotRivalPrefix()
+        {
+            // Regresión: "Tio borracho juega…" no empieza por "Rival" → team Us → VFX en portrait.
+            string[] rivalMsgs = { "Tio borracho juega 9O desde hold." };
+            Assert.That(
+                MatchKnockdownSeatMath.InferActingTeamFromEvents(
+                    rivalMsgs, "Dante", "Perro", "Tio borracho", "Lombriz"),
+                Is.EqualTo(TeamId.Them));
+
+            string[] partnerMsgs = { "Perro juega AO." };
+            Assert.That(
+                MatchKnockdownSeatMath.InferActingTeamFromEvents(
+                    partnerMsgs, "Dante", "Perro", "Tio borracho", "Lombriz"),
+                Is.EqualTo(TeamId.Us));
+
+            string[] lombrizMsgs = { "Lombriz juega KO." };
+            Assert.That(
+                MatchKnockdownSeatMath.InferActingTeamFromEvents(
+                    lombrizMsgs, "Dante", "Perro", "Tio borracho", "Lombriz"),
+                Is.EqualTo(TeamId.Them));
+        }
+
+        [Test]
+        public void KnockdownImpactUsesTableCard_WhenStopPoseExists()
+        {
+            Assert.That(MatchKnockdownSeatMath.KnockdownImpactUsesTableCard(true), Is.True);
+            Assert.That(MatchKnockdownSeatMath.KnockdownImpactUsesTableCard(false), Is.False);
+        }
     }
 }
