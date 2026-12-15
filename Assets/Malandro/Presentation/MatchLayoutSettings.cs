@@ -11,6 +11,10 @@ namespace Malandro.Presentation
     [CreateAssetMenu(menuName = "Malandro/Match Layout Settings", fileName = "MatchLayoutSettings")]
     public sealed class MatchLayoutSettings : ScriptableObject
     {
+        [Header("Debug: IA")]
+        [Tooltip("Partner/Rivales (IA) intentan HOLD siempre que CanPlaceHold lo permita (1× por ronda). Apagar tras la prueba.")]
+        public bool AiAlwaysHold = true;
+
         [Header("Canvas / mesa")]
         public float GmScale = 0.5f;
         public float MesaYNorm = 0.37f;
@@ -233,8 +237,6 @@ namespace Malandro.Presentation
         public Vector2 CartonPowerBarOffsetUnderPile = new Vector2(0f, -20f);
         [Tooltip("Rival A usa el poder automáticamente en su turno apenas tenga ≥ umbral.")]
         public bool RivalAAutoUseCartonPower = true;
-        [Tooltip("DEBUG: Partner/Rivales (IA) intentan HOLD siempre que CanPlaceHold lo permita (1× por ronda). Apagar tras la prueba.")]
-        public bool AiAlwaysHold = true;
 
         [Header("Retratos / tint de turno")]
         [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]

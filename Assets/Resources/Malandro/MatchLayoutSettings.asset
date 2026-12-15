@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3b24787de3b56d44add3159da97c319, type: 3}
   m_Name: MatchLayoutSettings
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.MatchLayoutSettings
+  AiAlwaysHold: 1
   GmScale: 0.5
   MesaYNorm: 0.37
   HandYNorm: 0.85
@@ -128,7 +129,6 @@ MonoBehaviour:
   CartonPowerBarSize: {x: 220, y: 18}
   CartonPowerBarOffsetUnderPile: {x: 0, y: -20}
   RivalAAutoUseCartonPower: 1
-  AiAlwaysHold: 1
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
   SeatTurnSlideEnabled: 1
