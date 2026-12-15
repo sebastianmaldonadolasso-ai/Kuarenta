@@ -487,7 +487,7 @@ MonoBehaviour:
   ArtRect: {fileID: 81021001001005022}
   ArtImage: {fileID: 81021001001005024}
   DefaultMask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
   PreviewSituation: 3
   CoverMask: 1
   hideLegacyPortraitWhenActive: 0
@@ -518,15 +518,15 @@ RectTransform:
   m_GameObject: {fileID: 81021001001005021}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 4.750027, y: 4.750027, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 81021001001005012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -182.66663, y: -916.66675}
-  m_SizeDelta: {x: 716.8, y: 611.7999}
+  m_AnchoredPosition: {x: 0, y: -200}
+  m_SizeDelta: {x: 716.8, y: 1057.6415}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &81021001001005023
 CanvasRenderer:
@@ -556,7 +556,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
+  m_Sprite: {fileID: 5796003916156797448, guid: 6219c261d6e794a49b4b80e0d59f81e0, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
