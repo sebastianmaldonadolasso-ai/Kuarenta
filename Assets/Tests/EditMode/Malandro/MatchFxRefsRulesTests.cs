@@ -50,7 +50,8 @@ namespace Malandro.Tests
             int childrenIdx = yaml.IndexOf("m_Name: MatchCanvas", System.StringComparison.Ordinal);
             Assert.That(childrenIdx, Is.GreaterThanOrEqualTo(0));
             int listIdx = yaml.IndexOf("m_Children:", childrenIdx, System.StringComparison.Ordinal);
-            string block = yaml.Substring(listIdx, 900);
+            // Root gained more siblings (F5 seats, etc.); keep a wide window past Pile Us → FX → Cursor.
+            string block = yaml.Substring(listIdx, System.Math.Min(2000, yaml.Length - listIdx));
             int pileUs = block.IndexOf("3555042042335137434", System.StringComparison.Ordinal);
             int fx = block.IndexOf("7201001001001004002", System.StringComparison.Ordinal);
             int cursor = block.IndexOf("7020689223804168567", System.StringComparison.Ordinal);

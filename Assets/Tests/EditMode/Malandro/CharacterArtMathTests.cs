@@ -377,10 +377,11 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Banner Mask", yaml);
             StringAssert.Contains("m_AnchorMin: {x: 0.08, y: 0.12}", yaml);
             StringAssert.Contains("m_AnchorMax: {x: 0.48, y: 0.88}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 0, y: -348.1369}", yaml);
+            // Current Prefab Mode mask/Art box after Perro SuperCaida framing pass.
+            StringAssert.Contains("m_SizeDelta: {x: -51.2, y: -271.2269}", yaml);
             StringAssert.Contains("m_Name: Art", yaml);
             StringAssert.Contains("m_AnchorMin: {x: 0.5, y: 0.5}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 768, y: 655.3467}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 716.8, y: 1057.6415}", yaml);
             StringAssert.Contains("m_PreserveAspect: 0", yaml);
             StringAssert.DoesNotContain("m_SizeDelta: {x: 1023.9999, y: 873.9998}", yaml);
         }
