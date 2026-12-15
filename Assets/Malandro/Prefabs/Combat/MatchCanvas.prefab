@@ -4600,13 +4600,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6582108488148501017}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -7275,7 +7275,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &9101001001001001112
 RectTransform:
   m_ObjectHideFlags: 0
@@ -7365,7 +7365,7 @@ MonoBehaviour:
   ArtRect: {fileID: 9101001001001001122}
   ArtImage: {fileID: 9101001001001001124}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 0}
+  PreviewCharacter: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
 --- !u!1 &9101001001001001121

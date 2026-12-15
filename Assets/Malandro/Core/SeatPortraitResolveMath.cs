@@ -2,7 +2,7 @@ namespace Malandro.Core
 {
     /// <summary>
     /// Política de arte del retrato de asiento: el cast del equipo manda;
-    /// la library por SeatId no debe pintar un personaje hardcodeado (p. ej. Tío en Partner).
+    /// asiento vacío → library por SeatId; personaje sin arte → clear (sin cuadro blanco).
     /// </summary>
     public enum SeatPortraitArtSource
     {
@@ -15,14 +15,14 @@ namespace Malandro.Core
     public static class SeatPortraitResolveMath
     {
         /// <summary>
-        /// Elige origen del sprite del asiento. Con equipos configurados, nunca cae a
-        /// MatchPresentationLibrary (evita Partner=Tío u otros defaults de asiento).
+        /// Elige origen del sprite del asiento.
+        /// Cast con arte → Master/Legacy. Cast sin arte → Clear (no library, evita Tío en Partner).
+        /// Asiento vacío (p. ej. PCerdos sin fichas) → PresentationLibrary si hay panel.
         /// </summary>
         public static SeatPortraitArtSource Choose(
             bool hasCastCharacter,
             bool usesMasterArtPipeline,
             bool hasAnyCharacterArt,
-            bool teamsConfigured,
             bool presentationLibraryAvailable)
         {
             if (hasCastCharacter && usesMasterArtPipeline)
@@ -31,11 +31,24 @@ namespace Malandro.Core
                 return SeatPortraitArtSource.LegacyPortrait;
             if (hasCastCharacter)
                 return SeatPortraitArtSource.ClearFallback;
-            if (teamsConfigured)
-                return SeatPortraitArtSource.ClearFallback;
             if (presentationLibraryAvailable)
                 return SeatPortraitArtSource.PresentationLibrary;
             return SeatPortraitArtSource.ClearFallback;
+        }
+
+        /// <summary>Compat: ignora teamsConfigured; asiento vacío usa library.</summary>
+        public static SeatPortraitArtSource Choose(
+            bool hasCastCharacter,
+            bool usesMasterArtPipeline,
+            bool hasAnyCharacterArt,
+            bool teamsConfigured,
+            bool presentationLibraryAvailable)
+        {
+            return Choose(
+                hasCastCharacter,
+                usesMasterArtPipeline,
+                hasAnyCharacterArt,
+                presentationLibraryAvailable);
         }
 
         public static bool HasAnyCharacterArt(
@@ -45,6 +58,12 @@ namespace Malandro.Core
             bool hasPortraitHold)
         {
             return hasMasterArt || hasHoldArt || hasPortrait || hasPortraitHold;
+        }
+
+        /// <summary>True si el Image legacy debe verse (hay sprite). False → ocultar, no blanco.</summary>
+        public static bool LegacyPortraitShouldShow(bool hasSprite)
+        {
+            return hasSprite;
         }
     }
 }

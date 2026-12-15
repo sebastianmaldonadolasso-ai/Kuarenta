@@ -12,7 +12,7 @@ namespace Malandro.Tests
         public void Choose_MasterMask_WhenCastHasMasterArtAndMask()
         {
             Assert.That(
-                SeatPortraitResolveMath.Choose(true, true, true, true, true),
+                SeatPortraitResolveMath.Choose(true, true, true, true),
                 Is.EqualTo(SeatPortraitArtSource.MasterMask));
         }
 
@@ -20,33 +20,44 @@ namespace Malandro.Tests
         public void Choose_Legacy_WhenCastHasArtButNoMasterPipeline()
         {
             Assert.That(
-                SeatPortraitResolveMath.Choose(true, false, true, true, true),
+                SeatPortraitResolveMath.Choose(true, false, true, true),
                 Is.EqualTo(SeatPortraitArtSource.LegacyPortrait));
         }
 
         [Test]
         public void Choose_Clear_WhenCastCharacterHasNoArt_EvenIfLibraryHasPanel()
         {
-            // Evita Partner=Tío hardcodeado en MatchPresentationLibrary.
+            // Personaje asignado sin arte → clear (no library; evita Tío en Partner).
             Assert.That(
-                SeatPortraitResolveMath.Choose(true, false, false, true, true),
+                SeatPortraitResolveMath.Choose(true, false, false, true),
                 Is.EqualTo(SeatPortraitArtSource.ClearFallback));
         }
 
         [Test]
-        public void Choose_Clear_WhenSeatEmptyButTeamsConfigured_IgnoresLibrary()
+        public void Choose_Library_WhenSeatEmpty_EvenIfTeamsConfigured()
         {
+            // PCerdos SeatA/B vacíos: rivales usan library, no cuadro blanco.
             Assert.That(
                 SeatPortraitResolveMath.Choose(false, false, false, true, true),
+                Is.EqualTo(SeatPortraitArtSource.PresentationLibrary));
+            Assert.That(
+                SeatPortraitResolveMath.Choose(false, false, false, true),
+                Is.EqualTo(SeatPortraitArtSource.PresentationLibrary));
+        }
+
+        [Test]
+        public void Choose_Clear_WhenSeatEmptyAndNoLibrary()
+        {
+            Assert.That(
+                SeatPortraitResolveMath.Choose(false, false, false, false),
                 Is.EqualTo(SeatPortraitArtSource.ClearFallback));
         }
 
         [Test]
-        public void Choose_Library_OnlyWithoutTeams()
+        public void LegacyPortraitShouldShow_OnlyWithSprite()
         {
-            Assert.That(
-                SeatPortraitResolveMath.Choose(false, false, false, false, true),
-                Is.EqualTo(SeatPortraitArtSource.PresentationLibrary));
+            Assert.That(SeatPortraitResolveMath.LegacyPortraitShouldShow(true), Is.True);
+            Assert.That(SeatPortraitResolveMath.LegacyPortraitShouldShow(false), Is.False);
         }
 
         [Test]
@@ -60,7 +71,6 @@ namespace Malandro.Tests
         [Test]
         public void UsSeatB_MapsToPartner_SeatId()
         {
-            // Equivalente al cast Los Borbotones SeatB → Partner (sin Content/asmdef).
             Assert.That(MatchCastMath.SeatFor(TeamId.Us, TeamSlot.B), Is.EqualTo(SeatId.Partner));
             Assert.That(MatchCastMath.SlotForSeat(SeatId.Partner), Is.EqualTo(TeamSlot.B));
             Assert.That(

@@ -870,9 +870,11 @@ namespace Malandro.Editor
 
                 CharacterDefinition tioPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
                     "Assets/Characters/Tio_borracho/Tio_borracho.asset");
-                // Preview de prueba en RivalA (retrato arriba-derecha). Partner sin preview.
+                CharacterDefinition perroPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Perro/Perro.asset");
+                // Partner = Seat B (Perro). RivalA = preview Tío. Edit Mode no debe quedar blanco.
                 refs.PartnerPortraitMask = EnsureOnePortraitMask(
-                    refs.PartnerPortrait, "Portrait Mask", defaultMask, null);
+                    refs.PartnerPortrait, "Portrait Mask", defaultMask, perroPreview);
                 refs.RivalAPortraitMask = EnsureOnePortraitMask(
                     refs.RivalAPortrait, "Portrait Mask", defaultMask, tioPreview);
                 refs.RivalBPortraitMask = EnsureOnePortraitMask(

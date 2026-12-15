@@ -1429,7 +1429,6 @@ namespace Malandro.Presentation
 
                 bool hold = seat.Hold.Card != null;
                 CharacterDefinition character = CharacterForSeat(seat.Id);
-                bool teamsConfigured = playerTeam != null || rivalTeam != null;
                 bool usesMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
                 bool hasArt = character != null && SeatPortraitResolveMath.HasAnyCharacterArt(
                     character.MasterArt != null,
@@ -1440,7 +1439,6 @@ namespace Malandro.Presentation
                     character != null,
                     usesMaster && widget.PortraitMask != null,
                     hasArt,
-                    teamsConfigured,
                     presentation != null);
 
                 if (artSource == SeatPortraitArtSource.MasterMask)
@@ -1454,7 +1452,7 @@ namespace Malandro.Presentation
                 else if (artSource == SeatPortraitArtSource.LegacyPortrait)
                 {
                     Sprite portrait = character.ResolveArt(CharacterArtSituation.Portrait, hold, 0);
-                    widget.Portrait.sprite = portrait;
+                    ApplyLegacySeatPortraitImage(widget.Portrait, portrait);
                     if (widget.PortraitMask != null)
                         widget.PortraitMask.Apply(null, false);
                     if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
@@ -1462,20 +1460,24 @@ namespace Malandro.Presentation
                 }
                 else if (artSource == SeatPortraitArtSource.PresentationLibrary)
                 {
+                    // Asiento de equipo vacío (p. ej. PCerdos): panel de library, no cuadro blanco.
                     CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
-                    if (artSet != null && (artSet.Panel != null || artSet.PanelHold != null))
-                        widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                    Sprite panel = null;
+                    if (artSet != null)
+                        panel = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
+                    if (panel != null)
+                    {
+                        ApplyLegacySeatPortraitImage(widget.Portrait, panel);
+                        if (widget.PortraitMask != null)
+                            widget.PortraitMask.Apply(null, false);
+                    }
                     else
-                        widget.Portrait.sprite = null;
-                    if (widget.PortraitMask != null)
-                        widget.PortraitMask.Apply(null, false);
+                        ClearSeatPortraitVisual(widget);
                 }
                 else
                 {
-                    // Clear fallback: SeatB sin arte / asiento vacío con equipos → no pintar Tío ni defaults.
-                    widget.Portrait.sprite = null;
-                    if (widget.PortraitMask != null)
-                        widget.PortraitMask.Apply(null, false);
+                    // Personaje del cast sin arte: ocultar, no blanco.
+                    ClearSeatPortraitVisual(widget);
                 }
 
                 // GM: durante turn_delay el turno visual aún no avanza (siguienteTurno al llegar a 0).
@@ -1541,6 +1543,32 @@ namespace Malandro.Presentation
                 widget.Light.sprite = character.FrameLight;
             if (widget.Arrow != null && character.FrameArrow != null)
                 widget.Arrow.sprite = character.FrameArrow;
+        }
+
+        /// <summary>Sprite legacy visible; Image sin sprite se oculta (no cuadro blanco).</summary>
+        private static void ApplyLegacySeatPortraitImage(Image portrait, Sprite sprite)
+        {
+            if (portrait == null) return;
+            portrait.sprite = sprite;
+            bool show = SeatPortraitResolveMath.LegacyPortraitShouldShow(sprite != null);
+            portrait.enabled = show;
+            if (show)
+            {
+                Color c = portrait.color;
+                if (c.a < 0.01f)
+                {
+                    c.a = 1f;
+                    portrait.color = c;
+                }
+            }
+        }
+
+        private static void ClearSeatPortraitVisual(SeatWidgets widget)
+        {
+            if (widget == null) return;
+            ApplyLegacySeatPortraitImage(widget.Portrait, null);
+            if (widget.PortraitMask != null)
+                widget.PortraitMask.Apply(null, false);
         }
 
         private void TickSeatSlides()
