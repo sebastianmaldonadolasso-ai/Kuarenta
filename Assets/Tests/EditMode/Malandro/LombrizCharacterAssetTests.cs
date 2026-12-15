@@ -28,6 +28,11 @@ namespace Malandro.Tests
             StringAssert.Contains("guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071", yaml);
             StringAssert.Contains("Situation: 0", yaml);
             StringAssert.Contains("Situation: 3", yaml);
+            // Legacy panel Portrait/PortraitHold retirados (MasterArt/HoldArt + máscara).
+            StringAssert.Contains("Portrait: {fileID: 0}", yaml);
+            StringAssert.Contains("PortraitHold: {fileID: 0}", yaml);
+            Assert.That(File.Exists(Path.Combine(Application.dataPath, "Characters/Lombriz/panel.png")), Is.False);
+            Assert.That(File.Exists(Path.Combine(Application.dataPath, "Characters/Lombriz/panel_hold.png")), Is.False);
         }
 
         [Test]

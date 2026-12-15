@@ -273,15 +273,14 @@ namespace Malandro.Presentation
             Sprite librarySprite = null;
             if (lib != null)
             {
+                // Panel/PanelHold legacy retirados: solo KnockdownBanner de library.
                 librarySprite = lib.ResolveKnockdownBanner(
                     cast != null ? cast.ResolvedId : null, seat);
-                if (librarySprite == null && artSet != null)
-                    librarySprite = artSet.Panel != null ? artSet.Panel : artSet.PanelHold;
             }
 
             bool hasLibraryVisual = MatchFxDebugMath.LibraryHasVisual(
-                artSet != null && artSet.Panel != null,
-                artSet != null && artSet.PanelHold != null,
+                false,
+                false,
                 artSet != null && artSet.KnockdownBanner != null,
                 librarySprite != null);
 

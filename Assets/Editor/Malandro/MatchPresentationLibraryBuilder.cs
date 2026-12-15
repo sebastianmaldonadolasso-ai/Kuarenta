@@ -138,11 +138,9 @@ namespace Malandro.Editor
             set.PanelBack = panelBack;
             set.PanelArrow = panelArrow;
             set.PanelLight = panelLight;
-            set.Panel = LoadSprite(folder + "/panel.png");
-            if (set.Panel == null) set.Panel = LoadSprite(folder + "/normal.png");
-            set.PanelHold = LoadSprite(folder + "/panel_hold.png");
-            if (set.PanelHold == null) set.PanelHold = LoadSprite(folder + "/hold.png");
-            if (set.PanelHold == null) set.PanelHold = set.Panel;
+            // Panel/PanelHold legacy retirados: asientos usan MasterArt/HoldArt + máscara.
+            set.Panel = null;
+            set.PanelHold = null;
             return set;
         }
 

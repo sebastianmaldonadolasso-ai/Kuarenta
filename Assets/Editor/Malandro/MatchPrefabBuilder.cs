@@ -2352,8 +2352,12 @@ namespace Malandro.Editor
             Image portrait = panel.gameObject.AddComponent<Image>();
             portrait.preserveAspect = false;
             portrait.raycastTarget = false;
-            if (art != null && art.Panel != null) portrait.sprite = art.Panel;
-            else portrait.color = Ivory;
+            // Legacy Panel retirado: Image vacío/oculto; runtime pinta con MasterArt + máscara.
+            portrait.sprite = null;
+            portrait.enabled = false;
+            Color clearPortrait = portrait.color;
+            clearPortrait.a = 0f;
+            portrait.color = clearPortrait;
 
             Sprite lightSp = art != null && art.PanelLight != null
                 ? art.PanelLight

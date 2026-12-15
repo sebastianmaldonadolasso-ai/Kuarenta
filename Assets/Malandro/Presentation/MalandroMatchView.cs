@@ -1466,19 +1466,8 @@ namespace Malandro.Presentation
                 }
                 else if (artSource == SeatPortraitArtSource.PresentationLibrary)
                 {
-                    // Asiento de equipo vacío (p. ej. PCerdos): panel de library, no cuadro blanco.
-                    CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
-                    Sprite panel = null;
-                    if (artSet != null)
-                        panel = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
-                    if (panel != null)
-                    {
-                        ApplyLegacySeatPortraitImage(widget.Portrait, panel);
-                        if (widget.PortraitMask != null)
-                            widget.PortraitMask.Apply(null, false);
-                    }
-                    else
-                        ClearSeatPortraitVisual(widget);
+                    // Asiento vacío: sin Panel legacy → clear (máscara/MasterArt cubren el cast).
+                    ClearSeatPortraitVisual(widget);
                 }
                 else
                 {
@@ -3423,14 +3412,13 @@ namespace Malandro.Presentation
                 string characterId = cast != null
                     ? cast.ResolvedId
                     : presentation.GetCharacterId(seat);
+                // Panel/PanelHold legacy retirados: solo KnockdownBanner de library.
                 librarySprite = presentation.ResolveKnockdownBanner(characterId, seat);
-                if (librarySprite == null && artSet != null)
-                    librarySprite = artSet.Panel != null ? artSet.Panel : artSet.PanelHold;
             }
 
             bool hasLibraryVisual = MatchFxDebugMath.LibraryHasVisual(
-                artSet != null && artSet.Panel != null,
-                artSet != null && artSet.PanelHold != null,
+                false,
+                false,
                 artSet != null && artSet.KnockdownBanner != null,
                 librarySprite != null);
 
