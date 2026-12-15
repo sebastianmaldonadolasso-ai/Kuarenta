@@ -39,6 +39,27 @@ namespace Malandro.Core
         }
 
         /// <summary>
+        /// Color del Banner BG al mostrar: fuerza alpha opaco.
+        /// PlayLimpia dejaba a=0 pegajoso y el fondo negro (CAIDA_BG) desaparecía en el próximo banner.
+        /// </summary>
+        public static void RestoreBannerBackgroundColor(
+            float r, float g, float b, float a,
+            out float outR, out float outG, out float outB, out float outA)
+        {
+            outR = r;
+            outG = g;
+            outB = b;
+            outA = 1f;
+            if (outR <= 0f && outG <= 0f && outB <= 0f)
+            {
+                // Tras un impact flash negro, restaurar tinte blanco del prefab sobre el sprite.
+                outR = 1f;
+                outG = 1f;
+                outB = 1f;
+            }
+        }
+
+        /// <summary>
         /// Legacy path: sprite provisto, si no KnockdownBanner, si no Portrait.
         /// </summary>
         public static bool TryResolveLegacyPortrait(

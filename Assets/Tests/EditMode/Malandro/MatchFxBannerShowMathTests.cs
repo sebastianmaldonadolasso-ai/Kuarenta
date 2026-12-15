@@ -49,5 +49,27 @@ namespace Malandro.Tests
             StringAssert.Contains("legacy", MatchFxBannerShowMath.LogNullLegacySprite);
             StringAssert.Contains("rect", MatchFxBannerShowMath.LogInvalidMaskRect);
         }
+
+        [Test]
+        public void RestoreBannerBackgroundColor_ForcesOpaqueAlpha()
+        {
+            float r, g, b, a;
+            MatchFxBannerShowMath.RestoreBannerBackgroundColor(1f, 1f, 1f, 0f, out r, out g, out b, out a);
+            Assert.That(a, Is.EqualTo(1f));
+            Assert.That(r, Is.EqualTo(1f));
+            Assert.That(g, Is.EqualTo(1f));
+            Assert.That(b, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void RestoreBannerBackgroundColor_AfterBlackFlash_ReturnsWhiteTint()
+        {
+            float r, g, b, a;
+            MatchFxBannerShowMath.RestoreBannerBackgroundColor(0f, 0f, 0f, 1f, out r, out g, out b, out a);
+            Assert.That(a, Is.EqualTo(1f));
+            Assert.That(r, Is.EqualTo(1f));
+            Assert.That(g, Is.EqualTo(1f));
+            Assert.That(b, Is.EqualTo(1f));
+        }
     }
 }

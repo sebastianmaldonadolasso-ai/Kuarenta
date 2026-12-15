@@ -371,14 +371,9 @@ namespace Malandro.Presentation
             if (group.gameObject != null && !group.gameObject.activeSelf)
                 group.gameObject.SetActive(true);
             // Sin flash blanco: banner/BG ocultos antes de mostrar el grupo.
+            // No mutar bannerBg.color.a (pegajoso): HideBanner ya SetActive(false).
             HideBanner();
             SetGraphicShown(vfxImage, false);
-            if (bannerBg != null)
-            {
-                Color c = bannerBg.color;
-                c.a = 0f;
-                bannerBg.color = c;
-            }
             group.alpha = 1f;
 
             if (lib.SfxLimpia != null) AudioSource.PlayClipAtPoint(lib.SfxLimpia, Vector3.zero);
@@ -565,6 +560,12 @@ namespace Malandro.Presentation
             if (bannerBg != null)
             {
                 if (bgSprite != null) bannerBg.sprite = bgSprite;
+                // Restaura alpha/tinte: Limpia/impact flash no deben dejar el fondo negro invisible.
+                Color c = bannerBg.color;
+                float r, g, b, a;
+                MatchFxBannerShowMath.RestoreBannerBackgroundColor(
+                    c.r, c.g, c.b, c.a, out r, out g, out b, out a);
+                bannerBg.color = new Color(r, g, b, a);
                 SetGraphicShown(bannerBg, bannerBg.sprite != null);
                 bannerBg.preserveAspect = false;
             }
