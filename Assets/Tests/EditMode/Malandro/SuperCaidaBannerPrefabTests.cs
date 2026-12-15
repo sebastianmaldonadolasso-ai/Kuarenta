@@ -67,9 +67,9 @@ namespace Malandro.Tests
             StringAssert.Contains("m_SizeDelta: {x: 1920, y: 1080}", yaml);
             StringAssert.Contains("m_AnchorMin: {x: 0.5, y: 0.5}", yaml);
 
-            // Edits de Randi (texto/caja Label) deben vivir en el prefab y no pisarse en Play.
+            // Edits de Label (texto/caja) deben vivir en el prefab y no pisarse en Play.
             StringAssert.Contains("m_FontSize: 193", yaml);
-            StringAssert.Contains("m_LocalScale: {x: 2.1138, y: 2.1138, z: 2.1138}", yaml);
+            StringAssert.Contains("m_LocalScale: {x: 1.6529071, y: 1.6529071, z: 1.6529071}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 900, y: 220}", yaml);
         }
 
