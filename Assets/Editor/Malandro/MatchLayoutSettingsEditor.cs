@@ -18,34 +18,33 @@ namespace Malandro.Editor
 
         public override void OnInspectorGUI()
         {
-            EditorGUI.BeginChangeCheck();
-            DrawDefaultInspector();
-            bool changed = EditorGUI.EndChangeCheck();
-
+            serializedObject.Update();
             MatchLayoutSettings settings = (MatchLayoutSettings)target;
             if (settings == null) return;
 
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField("Edit Mode — asientos MatchCanvas", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                "En Edit Mode los paneles (Partner / RivalA / RivalB) muestran el cast de "
-                + "Player Team / Rival Team (Them SeatA→RivalA, SeatB→RivalB).\n"
-                + "Test Seat Character fuerza SOLO ese asiento.\n"
-                + "PreviewCharacter del Portrait Mask es fallback si el slot del equipo está vacío.\n"
-                + "Seat Player no tiene Portrait Mask HUD.",
-                MessageType.Info);
+            EditorGUI.BeginChangeCheck();
 
-            DrawCastPreviewLines(settings);
-
-            if (GUILayout.Button(
-                    new GUIContent(
-                        "Refrescar asientos desde equipos",
-                        "Reaplica el cast de Player/Rival/Test Seat a los Portrait Mask de Scene/Prefab Mode. "
-                        + "No modifica el campo PreviewCharacter del prefab."),
-                    GUILayout.Height(24f)))
+            SerializedProperty iterator = serializedObject.GetIterator();
+            bool enterChildren = true;
+            while (iterator.NextVisible(enterChildren))
             {
-                MatchSeatCastPreview.RefreshSeats("inspector-button", log: true);
+                enterChildren = false;
+                if (iterator.propertyPath == "m_Script")
+                {
+                    using (new EditorGUI.DisabledScope(true))
+                        EditorGUILayout.PropertyField(iterator, true);
+                    continue;
+                }
+
+                EditorGUILayout.PropertyField(iterator, true);
+
+                // Justo debajo de Rival Team (sección Equipos de esta partida).
+                if (iterator.name == "RivalTeam" || iterator.propertyPath == "RivalTeam")
+                    DrawSeatCastRefreshBlock(settings);
             }
+
+            bool changed = EditorGUI.EndChangeCheck();
+            serializedObject.ApplyModifiedProperties();
 
             if (changed
                 || settings.PlayerTeam != lastPlayer
@@ -77,6 +76,30 @@ namespace Malandro.Editor
 
             EditorGUILayout.Space(6f);
             EditorGUILayout.HelpBox(sb.ToString(), MessageType.Warning);
+        }
+
+        private static void DrawSeatCastRefreshBlock(MatchLayoutSettings settings)
+        {
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.HelpBox(
+                "Edit Mode: paneles Partner/RivalA/RivalB = cast de estos equipos "
+                + "(Them SeatA→RivalA, SeatB→RivalB). Test Seat=Player no pinta panel "
+                + "(sin máscara HUD) — usá RivalA para ver a Dante.",
+                MessageType.Info);
+
+            DrawCastPreviewLines(settings);
+
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Refrescar asientos desde equipos",
+                        "Reaplica el cast a los Portrait Mask de MatchCanvas. "
+                        + "No modifica PreviewCharacter del prefab."),
+                    GUILayout.Height(24f)))
+            {
+                MatchSeatCastPreview.RefreshSeats("inspector-button", log: true);
+            }
+
+            EditorGUILayout.Space(4f);
         }
 
         private static void DrawCastPreviewLines(MatchLayoutSettings settings)
