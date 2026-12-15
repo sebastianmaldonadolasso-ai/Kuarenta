@@ -40,8 +40,16 @@ MonoBehaviour:
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
-  Portrait: {fileID: 21300000, guid: 310e8525d90671b43a4cd8a5ba009f29, type: 3}
-  PortraitHold: {fileID: 21300000, guid: dc56da2afef9e7343af3f5429ab02a85, type: 3}
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 6
+    CustomKey: 
+    Offset: {x: -49.333313, y: -153.3335}
+    Zoom: 1.4499999
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  Portrait: {fileID: 0}
+  PortraitHold: {fileID: 0}
   PanelBack: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
   Frame: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
   FrameLight: {fileID: 21300000, guid: 2cead674e21047b9a5b7aeeeb6fcf121, type: 3}
