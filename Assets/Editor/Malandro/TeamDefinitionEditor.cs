@@ -7,58 +7,31 @@ namespace Malandro.Editor
     [CustomEditor(typeof(TeamDefinition))]
     public sealed class TeamDefinitionEditor : UnityEditor.Editor
     {
-        private SerializedProperty nameProp;
-        private SerializedProperty seatAProp;
-        private SerializedProperty seatBProp;
-        private SerializedProperty themeProp;
-        private SerializedProperty historyProp;
-        private SerializedProperty playableProp;
-
-        private void OnEnable()
-        {
-            nameProp = serializedObject.FindProperty("Name");
-            seatAProp = serializedObject.FindProperty("SeatA");
-            seatBProp = serializedObject.FindProperty("SeatB");
-            themeProp = serializedObject.FindProperty("ThemeMusic");
-            historyProp = serializedObject.FindProperty("History");
-            playableProp = serializedObject.FindProperty("IsPlayable");
-        }
-
         public override void OnInspectorGUI()
         {
-            serializedObject.Update();
-            TeamDefinition team = (TeamDefinition)target;
-
-            EditorGUILayout.PropertyField(nameProp, true);
-
-            EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField("Integrantes / asientos", EditorStyles.boldLabel);
-
             EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(seatAProp, new GUIContent("Seat A"));
-            bool seatChanged = EditorGUI.EndChangeCheck();
-            TeamMembershipLookup.DrawSeatShareHelpBox(
-                seatAProp.objectReferenceValue as CharacterDefinition,
-                team,
-                "Seat A");
+            DrawDefaultInspector();
+            bool changed = EditorGUI.EndChangeCheck();
 
-            EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(seatBProp, new GUIContent("Seat B"));
-            seatChanged = EditorGUI.EndChangeCheck() || seatChanged;
-            TeamMembershipLookup.DrawSeatShareHelpBox(
-                seatBProp.objectReferenceValue as CharacterDefinition,
-                team,
-                "Seat B");
+            EditorGUILayout.Space(8f);
+            EditorGUILayout.HelpBox(
+                "SeatA → Player (Us) o RivalA (Them).\n"
+                + "SeatB → Partner (Us) o RivalB (Them).\n"
+                + "Si este equipo es Player Team o Rival Team en MatchLayoutSettings, "
+                + "los paneles de MatchCanvas en Edit Mode se actualizan al cambiar SeatA/SeatB.",
+                MessageType.Info);
 
-            EditorGUILayout.Space(4f);
-            EditorGUILayout.PropertyField(themeProp);
-            EditorGUILayout.PropertyField(historyProp, true);
-            EditorGUILayout.PropertyField(playableProp);
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Refrescar asientos MatchCanvas",
+                        "Si este equipo está asignado en MatchLayoutSettings, reaplica el cast a Scene."),
+                    GUILayout.Height(22f)))
+            {
+                MatchSeatCastPreview.RefreshSeats("team-inspector-button", log: true);
+            }
 
-            serializedObject.ApplyModifiedProperties();
-
-            if (seatChanged)
-                Repaint();
+            if (changed)
+                MatchSeatCastPreview.RefreshSeats("team-inspector");
         }
     }
 }

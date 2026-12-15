@@ -76,5 +76,29 @@ namespace Malandro.Core
                 default: return "Seat ?";
             }
         }
+
+        /// <summary>
+        /// Parsea "Seat RivalA" / "Seat Partner" (nodos MatchCanvas) → SeatId.
+        /// </summary>
+        public static bool TryParseSeatIdFromObjectName(string objectName, out SeatId seat)
+        {
+            seat = SeatId.Player;
+            if (string.IsNullOrEmpty(objectName)) return false;
+            if (objectName == "Seat Player") { seat = SeatId.Player; return true; }
+            if (objectName == "Seat Partner") { seat = SeatId.Partner; return true; }
+            if (objectName == "Seat RivalA") { seat = SeatId.RivalA; return true; }
+            if (objectName == "Seat RivalB") { seat = SeatId.RivalB; return true; }
+            return false;
+        }
+
+        /// <summary>
+        /// Edit Mode: el cast del equipo manda; PreviewCharacter del panel es fallback
+        /// (asiento vacío o sin equipos asignados). No borra el campo PreviewCharacter.
+        /// </summary>
+        public static T ResolveEditModeSeatArt<T>(T castCharacter, T previewCharacter)
+            where T : class
+        {
+            return castCharacter != null ? castCharacter : previewCharacter;
+        }
     }
 }

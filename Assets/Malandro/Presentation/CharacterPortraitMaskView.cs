@@ -94,11 +94,47 @@ namespace Malandro.Presentation
         }
 #endif
 
-        /// <summary>Edit Mode: pinta PreviewCharacter (o Hold Art si el toggle de editor está activo).</summary>
+        /// <summary>
+        /// Edit Mode: asientos usan cast (PlayerTeam/RivalTeam/TestSeat) con PreviewCharacter
+        /// como fallback; Banner Mask sigue con PreviewCharacter.
+        /// </summary>
         public void RefreshPreview()
         {
             if (suspendFramingApply && !Application.isPlaying) return;
-            Apply(PreviewCharacter, EditorHoldPreviewActive(PreviewCharacter), PreviewSituation, 0);
+            CharacterDefinition character = ResolveEditModePreviewCharacter();
+            Apply(character, EditorHoldPreviewActive(character), PreviewSituation, 0);
+        }
+
+        /// <summary>
+        /// Personaje que debe verse en Edit Mode (cast de equipos o PreviewCharacter).
+        /// No muta el campo PreviewCharacter del prefab.
+        /// </summary>
+        public CharacterDefinition ResolveEditModePreviewCharacter()
+        {
+            if (Application.isPlaying || IsBannerMaskPreview)
+                return PreviewCharacter;
+
+            SeatId seat;
+            if (!TryInferSeatId(out seat))
+                return PreviewCharacter;
+
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout == null)
+                return PreviewCharacter;
+
+            CharacterDefinition cast = MatchCastResolver.CharacterForSeat(
+                layout.PlayerTeam,
+                layout.RivalTeam,
+                seat,
+                layout.TestSeat,
+                layout.TestSeatCharacter);
+            return MatchCastMath.ResolveEditModeSeatArt(cast, PreviewCharacter);
+        }
+
+        /// <summary>True si este Portrait Mask cuelga de Seat RivalA / Partner / etc.</summary>
+        public bool TryInferSeatId(out SeatId seat)
+        {
+            return MatchCastMath.TryParseSeatIdFromObjectName(SeatObjectNameOrParent(), out seat);
         }
 
         /// <summary>
@@ -118,13 +154,19 @@ namespace Malandro.Presentation
                 CharacterPortraitMaskView view = views[i];
                 if (view == null) continue;
 
+                CharacterDefinition editResolved = Application.isPlaying
+                    ? null
+                    : view.ResolveEditModePreviewCharacter();
                 bool matchesPreview = view.PreviewCharacter == character;
                 bool matchesApplied = view.lastApplied == character;
-                if (!matchesPreview && !matchesApplied) continue;
+                bool matchesCast = editResolved == character;
+                if (!matchesPreview && !matchesApplied && !matchesCast) continue;
 
-                CharacterDefinition applyChar = matchesApplied && view.lastApplied != null
-                    ? view.lastApplied
-                    : view.PreviewCharacter;
+                CharacterDefinition applyChar = matchesCast && editResolved != null
+                    ? editResolved
+                    : (matchesApplied && view.lastApplied != null
+                        ? view.lastApplied
+                        : view.PreviewCharacter);
                 if (applyChar == null) applyChar = character;
 
                 bool hold = Application.isPlaying
@@ -155,6 +197,28 @@ namespace Malandro.Presentation
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null) continue;
+                view.RefreshPreview();
+            }
+
+#if UNITY_EDITOR
+            UnityEditor.SceneView.RepaintAll();
+#endif
+        }
+
+        /// <summary>
+        /// Edit Mode: reaplica cast de PlayerTeam/RivalTeam/TestSeat a todos los Portrait Mask
+        /// de asiento (no toca el campo PreviewCharacter; Banner Mask no cambia).
+        /// </summary>
+        public static void EditorRefreshAllSeatCastPreviews()
+        {
+            suspendFramingApply = false;
+            if (Application.isPlaying) return;
+
+            List<CharacterPortraitMaskView> views = CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || view.IsBannerMaskPreview) continue;
                 view.RefreshPreview();
             }
 

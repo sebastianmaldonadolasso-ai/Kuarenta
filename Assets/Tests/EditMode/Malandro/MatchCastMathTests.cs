@@ -59,5 +59,28 @@ namespace Malandro.Tests
             // Test Seat (Tio en RivalA) solo cambia arte; Scene chrome (frame_rival / Back) se conserva en Play.
             Assert.That(MatchCastMath.CharacterDefinitionMayReplaceSeatChrome(), Is.False);
         }
+
+        [Test]
+        public void TryParseSeatIdFromObjectName_MatchCanvasNodes()
+        {
+            SeatId seat;
+            Assert.That(MatchCastMath.TryParseSeatIdFromObjectName("Seat RivalA", out seat), Is.True);
+            Assert.That(seat, Is.EqualTo(SeatId.RivalA));
+            Assert.That(MatchCastMath.TryParseSeatIdFromObjectName("Seat RivalB", out seat), Is.True);
+            Assert.That(seat, Is.EqualTo(SeatId.RivalB));
+            Assert.That(MatchCastMath.TryParseSeatIdFromObjectName("Seat Partner", out seat), Is.True);
+            Assert.That(seat, Is.EqualTo(SeatId.Partner));
+            Assert.That(MatchCastMath.TryParseSeatIdFromObjectName("Portrait Mask", out seat), Is.False);
+        }
+
+        [Test]
+        public void ResolveEditModeSeatArt_CastWinsPreviewIsFallback()
+        {
+            object cast = new object();
+            object preview = new object();
+            Assert.That(MatchCastMath.ResolveEditModeSeatArt(cast, preview), Is.SameAs(cast));
+            Assert.That(MatchCastMath.ResolveEditModeSeatArt<object>(null, preview), Is.SameAs(preview));
+            Assert.That(MatchCastMath.ResolveEditModeSeatArt<object>(null, null), Is.Null);
+        }
     }
 }
