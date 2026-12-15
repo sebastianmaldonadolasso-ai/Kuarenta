@@ -60,6 +60,16 @@ namespace Malandro.Tests
             Assert.That(CountName(yaml, "m_Name: Fill"), Is.GreaterThanOrEqualTo(2));
         }
 
+        [Test]
+        public void MatchCanvasPrefab_RivalBPortraitMask_PreviewIsLombriz()
+        {
+            string yaml = File.ReadAllText(PrefabPath);
+            // Rival B PortraitMask PreviewCharacter = Lombriz.asset
+            StringAssert.Contains("guid: 66c6d54ea7234266b2accfa995af8569", yaml);
+            // Rival A sigue con Tío (plantilla).
+            StringAssert.Contains("guid: 96eaf232889d46a4a02eaf38bda21aee", yaml);
+        }
+
         private static int CountName(string yaml, string token)
         {
             int count = 0;
