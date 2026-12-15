@@ -17,8 +17,8 @@ MonoBehaviour:
     French: Confrerie du Coq
     Spanish: La Hermandad del Gallo
     Portuguese: A Irmandade do Galo
-  SeatA: {fileID: 0}
-  SeatB: {fileID: 0}
+  SeatA: {fileID: 11400000, guid: b2c2a058613922f44a24fc2d7431c8ec, type: 2}
+  SeatB: {fileID: 11400000, guid: 9c8e8d89663538a45b7f33a9d50dc739, type: 2}
   ThemeMusic: {fileID: 0}
   History:
     English: 
