@@ -29,6 +29,8 @@ namespace Malandro.Presentation
         public RectTransform MaskRoot;
         public Image MaskImage;
         public Mask UiMask;
+        [Tooltip("Fondo de rareza (Assets/Items/base/{gris|azul|morado|dorado}) detrás del Art.")]
+        public Image TierBaseImage;
         public RectTransform ArtRect;
         public Image ArtImage;
         public MaskDefinition DefaultMask;
@@ -197,16 +199,22 @@ namespace Malandro.Presentation
             // Preferir siempre Mask+Art si existe (framing Zoom/Offset). Nunca dejar el Item legacy encima.
             if (MaskRoot != null && ArtImage != null)
             {
+                ApplyTierBase(item);
                 ApplyMaskedArt(item, art, applyMaskBox);
                 SetLegacyIconVisible(false);
             }
             else if (IconImage != null)
             {
+                ApplyTierBase(item);
                 SetLegacyIconVisible(true);
                 IconImage.enabled = art != null;
                 if (art != null)
                     IconImage.sprite = art;
                 IconImage.preserveAspect = true;
+            }
+            else
+            {
+                ApplyTierBase(item);
             }
 
 #if UNITY_EDITOR
@@ -354,6 +362,31 @@ namespace Malandro.Presentation
             }
         }
 
+        /// <summary>
+        /// Aplica sprite de rareza (Assets/Items/base) detrás del Art; sin relleno sólido.
+        /// </summary>
+        private void ApplyTierBase(ItemDefinition item)
+        {
+            EnsureTierBaseWired();
+            if (TierBaseImage == null) return;
+
+            ItemTier tier = item != null ? ItemMath.ClampTier(item.Tier) : ItemTier.Gris;
+            Sprite baseSprite = ItemTierBaseResolve.Resolve(tier);
+            TierBaseImage.color = Color.white;
+            TierBaseImage.raycastTarget = false;
+            TierBaseImage.preserveAspect = true;
+            if (baseSprite != null)
+            {
+                TierBaseImage.enabled = true;
+                TierBaseImage.sprite = baseSprite;
+            }
+            else
+            {
+                TierBaseImage.sprite = null;
+                TierBaseImage.enabled = false;
+            }
+        }
+
         private void ApplyMaskedArt(ItemDefinition item, Sprite art, bool applyMaskBoxFromFraming)
         {
             ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
@@ -393,6 +426,7 @@ namespace Malandro.Presentation
                 if (maskSprite != null)
                     MaskImage.sprite = maskSprite;
                 MaskImage.enabled = true;
+                // Máscara solo recorta; no relleno sólido (el fondo es Tier Base).
                 MaskImage.color = Color.white;
                 MaskImage.raycastTarget = false;
             }
@@ -472,6 +506,7 @@ namespace Malandro.Presentation
             {
                 if (MaskImage == null) MaskImage = MaskRoot.GetComponent<Image>();
                 if (UiMask == null) UiMask = MaskRoot.GetComponent<Mask>();
+                EnsureTierBaseWired();
                 Transform art = MaskRoot.Find("Art");
                 if (art != null)
                 {
@@ -480,6 +515,48 @@ namespace Malandro.Presentation
                         ArtImage = art.GetComponent<Image>();
                 }
             }
+        }
+
+        private void EnsureTierBaseWired()
+        {
+            if (MaskRoot == null) return;
+
+            Transform tierT = MaskRoot.Find("Tier Base");
+            if (tierT != null)
+            {
+                if (TierBaseImage == null)
+                    TierBaseImage = tierT.GetComponent<Image>();
+                if (TierBaseImage != null)
+                    TierBaseImage.transform.SetAsFirstSibling();
+                return;
+            }
+
+            CreateTierBaseNode();
+        }
+
+        private void CreateTierBaseNode()
+        {
+            if (MaskRoot == null) return;
+            if (MaskRoot.Find("Tier Base") != null) return;
+
+            GameObject go = new GameObject("Tier Base", typeof(RectTransform));
+            go.transform.SetParent(MaskRoot, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            Image img = go.AddComponent<Image>();
+            img.raycastTarget = false;
+            img.preserveAspect = true;
+            img.color = Color.white;
+            TierBaseImage = img;
+            go.transform.SetAsFirstSibling();
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                Undo.RegisterCreatedObjectUndo(go, "Create Item Tier Base");
+#endif
         }
 
 #if UNITY_EDITOR
@@ -554,6 +631,10 @@ namespace Malandro.Presentation
                 if (ArtImage == null)
                     ArtImage = artT.GetComponent<Image>();
             }
+
+            CreateTierBaseNode();
+            if (ArtRect != null)
+                ArtRect.SetAsLastSibling();
 
             Transform legacy = slotRt.Find("Item");
             if (legacy != null)

@@ -41,6 +41,7 @@ namespace Malandro.Editor
                 + "Rect Tool en Item Mask: el tamaño vive en Hierarchy (como Portrait). Ctrl+S lo escribe a MaskSize del asset.\n"
                 + "«Aplicar a Powerup» / sliders del Inspector sí empujan MaskSize → Scene. Tras Play/Stop se restaura desde el asset.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
+                + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -135,7 +136,7 @@ namespace Malandro.Editor
             Rect previewRect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.ExpandWidth(true));
             previewRect.height = PreviewSize;
             previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.6f);
-            DrawFramedPreview(previewRect, framing, art);
+            DrawFramedPreview(previewRect, framing, art, item.Tier);
 
             bool inputChanged = HandleArtPreviewInputSerialized(previewRect, entryProp, framing);
             if (inputChanged)
@@ -256,7 +257,11 @@ namespace Malandro.Editor
             return changed;
         }
 
-        private static void DrawFramedPreview(Rect previewRect, ItemMaskFraming framing, Sprite art)
+        private static void DrawFramedPreview(
+            Rect previewRect,
+            ItemMaskFraming framing,
+            Sprite art,
+            ItemTier tier)
         {
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
             float side = framing.ResolvedSquareMaskSize;
@@ -268,7 +273,17 @@ namespace Malandro.Editor
                 drawSide,
                 drawSide);
 
-            EditorGUI.DrawRect(maskRect, new Color(0.2f, 0.22f, 0.28f, 1f));
+            // Fondo de rareza (Assets/Items/base) — sin relleno sólido.
+            Sprite tierBase = ItemTierBaseResolve.Resolve(tier);
+            if (tierBase != null && tierBase.texture != null)
+            {
+                Rect uv = new Rect(
+                    tierBase.rect.x / tierBase.texture.width,
+                    tierBase.rect.y / tierBase.texture.height,
+                    tierBase.rect.width / tierBase.texture.width,
+                    tierBase.rect.height / tierBase.texture.height);
+                GUI.DrawTextureWithTexCoords(maskRect, tierBase.texture, uv, true);
+            }
 
             if (art != null)
             {
@@ -303,7 +318,7 @@ namespace Malandro.Editor
                 }
                 GUI.EndClip();
             }
-            else
+            else if (tierBase == null)
             {
                 EditorGUI.LabelField(maskRect, "Sin arte", EditorStyles.centeredGreyMiniLabel);
             }

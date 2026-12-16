@@ -387,6 +387,10 @@ namespace Malandro.Editor
                 view.ArtImage = artImg;
             }
 
+            EnsureItemTierBaseChild(view, maskRt);
+            if (view.ArtRect != null)
+                view.ArtRect.SetAsLastSibling();
+
             // Legacy Item icon detrás; Frame encima de la máscara.
             Transform legacyItem = slotRt.Find("Item");
             if (legacyItem != null)
@@ -396,6 +400,36 @@ namespace Malandro.Editor
             Transform frame = slotRt.Find("Frame");
             if (frame != null)
                 frame.SetAsLastSibling();
+        }
+
+        private static void EnsureItemTierBaseChild(ItemSlotView view, RectTransform maskRt)
+        {
+            if (view == null || maskRt == null) return;
+            Transform tierT = maskRt.Find("Tier Base");
+            RectTransform tierRt;
+            if (tierT == null)
+            {
+                tierRt = CreateRect(
+                    maskRt, "Tier Base",
+                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+                tierRt.offsetMin = Vector2.zero;
+                tierRt.offsetMax = Vector2.zero;
+                Image img = tierRt.gameObject.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                img.color = Color.white;
+                view.TierBaseImage = img;
+            }
+            else
+            {
+                tierRt = tierT as RectTransform;
+                if (view.TierBaseImage == null)
+                    view.TierBaseImage = tierT.GetComponent<Image>();
+            }
+
+            if (tierRt != null)
+                tierRt.SetAsFirstSibling();
         }
 
         public static void EnsureCartonPowerBarsEditable()

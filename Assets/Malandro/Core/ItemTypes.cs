@@ -136,6 +136,22 @@ namespace Malandro.Core
             }
         }
 
+        /// <summary>
+        /// Nombre de archivo en Assets/Items/base (sin extensión): gris, azul, morado, dorado.
+        /// </summary>
+        public static string TierBaseFileName(ItemTier tier)
+        {
+            switch (ClampTier(tier))
+            {
+                case ItemTier.Azul: return "azul";
+                case ItemTier.Morado: return "morado";
+                case ItemTier.Dorado: return "dorado";
+                default: return "gris";
+            }
+        }
+
+        public const string TierBaseAssetFolder = "Assets/Items/base";
+
         /// <summary>Máscara de ítem: solo cuadrada por ahora (lado = MaskSize).</summary>
         public static float ClampSquareMaskSize(float size)
         {

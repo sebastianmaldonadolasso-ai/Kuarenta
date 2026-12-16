@@ -68,5 +68,16 @@ namespace Malandro.Tests
             StringAssert.Contains("Powerup 0", yaml);
             StringAssert.Contains("Powerup 1", yaml);
         }
+
+        [Test]
+        public void ItemsBase_HasTierSpriteFiles()
+        {
+            string folder = Path.Combine(Application.dataPath, "Items/base");
+            Assert.That(Directory.Exists(folder), Is.True);
+            Assert.That(File.Exists(Path.Combine(folder, "gris.png")), Is.True);
+            Assert.That(File.Exists(Path.Combine(folder, "azul.png")), Is.True);
+            Assert.That(File.Exists(Path.Combine(folder, "morado.png")), Is.True);
+            Assert.That(File.Exists(Path.Combine(folder, "dorado.png")), Is.True);
+        }
     }
 }

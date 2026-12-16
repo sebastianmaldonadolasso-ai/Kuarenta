@@ -55,6 +55,16 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void TierBaseFileName_MatchesItemsBaseFilenames()
+        {
+            Assert.That(ItemMath.TierBaseFileName(ItemTier.Gris), Is.EqualTo("gris"));
+            Assert.That(ItemMath.TierBaseFileName(ItemTier.Azul), Is.EqualTo("azul"));
+            Assert.That(ItemMath.TierBaseFileName(ItemTier.Morado), Is.EqualTo("morado"));
+            Assert.That(ItemMath.TierBaseFileName(ItemTier.Dorado), Is.EqualTo("dorado"));
+            Assert.That(ItemMath.TierBaseAssetFolder, Is.EqualTo("Assets/Items/base"));
+        }
+
+        [Test]
         public void ClampSlot_KeepsValidIndices()
         {
             Assert.That(ItemMath.ClampSlot(ItemSlotId.Slot0), Is.EqualTo(ItemSlotId.Slot0));
