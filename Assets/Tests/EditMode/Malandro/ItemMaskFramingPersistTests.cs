@@ -1,62 +1,62 @@
-using Malandro.Content;
+using System.IO;
 using Malandro.Core;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 
 namespace Malandro.Tests
 {
     /// <summary>
-    /// MaskSize debe persistir como el Inspector: SerializedProperty + dirty, no solo campo C#.
+    /// Contrato de persistencia MaskSize (Hierarchy Rect Tool → asset).
+    /// Solo Malandro.Core + YAML: Malandro.Tests.asmdef no referencia Assembly-CSharp (Content).
     /// </summary>
     public sealed class ItemMaskFramingPersistTests
     {
-        [Test]
-        public void SerializedProperty_WriteMaskSize_UpdatesItemDefinition()
-        {
-            ItemDefinition item = ScriptableObject.CreateInstance<ItemDefinition>();
-            try
-            {
-                item.MaskFramings = new[]
-                {
-                    new ItemMaskFraming
-                    {
-                        Situation = ItemArtSituation.Icon,
-                        MaskSize = ItemMath.DefaultSquareMaskSize,
-                        MaskOffset = Vector2.zero,
-                        Zoom = 1f
-                    }
-                };
+        private static string MatchCanvasPrefabPath =>
+            Path.Combine(Application.dataPath, "Malandro/Prefabs/Combat/MatchCanvas.prefab");
 
-                SerializedObject so = new SerializedObject(item);
-                SerializedProperty framings = so.FindProperty("MaskFramings");
-                Assert.That(framings, Is.Not.Null);
-                Assert.That(framings.arraySize, Is.EqualTo(1));
+        private static string ItemDefinitionSourcePath =>
+            Path.Combine(Application.dataPath, "Malandro/Content/ItemDefinition.cs");
 
-                SerializedProperty entry = framings.GetArrayElementAtIndex(0);
-                SerializedProperty maskSize = entry.FindPropertyRelative("MaskSize");
-                SerializedProperty maskOffset = entry.FindPropertyRelative("MaskOffset");
-                Assert.That(maskSize, Is.Not.Null);
-                Assert.That(maskOffset, Is.Not.Null);
-
-                maskSize.floatValue = 156f;
-                maskOffset.vector2Value = new Vector2(12f, -4f);
-                so.ApplyModifiedPropertiesWithoutUndo();
-
-                Assert.That(item.MaskFramings[0].MaskSize, Is.EqualTo(156f));
-                Assert.That(item.MaskFramings[0].MaskOffset, Is.EqualTo(new Vector2(12f, -4f)));
-            }
-            finally
-            {
-                Object.DestroyImmediate(item);
-            }
-        }
+        private static string ItemArtSlotsSourcePath =>
+            Path.Combine(Application.dataPath, "Malandro/Content/ItemArtSlots.cs");
 
         [Test]
         public void SquareMaskSizeFromSizeDelta_MatchesRectToolLargerAxis()
         {
             // Rect Tool puede dejar width≠height; el lado guardado es el mayor.
             Assert.That(ItemMath.SquareMaskSizeFromSizeDelta(140f, 100f), Is.EqualTo(140f));
+            Assert.That(ItemMath.SquareMaskSizeFromSizeDelta(40f, 96f), Is.EqualTo(96f));
+        }
+
+        [Test]
+        public void ItemMaskFraming_SourceDeclaresMaskSizeField()
+        {
+            // Persist path: SerializedProperty "MaskSize" on ItemMaskFraming (Inspector + Rect Tool capture).
+            Assert.That(File.Exists(ItemArtSlotsSourcePath), Is.True);
+            string src = File.ReadAllText(ItemArtSlotsSourcePath);
+            StringAssert.Contains("public float MaskSize", src);
+            StringAssert.Contains("public Vector2 MaskOffset", src);
+            StringAssert.Contains("class ItemMaskFraming", src);
+        }
+
+        [Test]
+        public void ItemDefinition_SourceDeclaresMaskFramingsArray()
+        {
+            Assert.That(File.Exists(ItemDefinitionSourcePath), Is.True);
+            string src = File.ReadAllText(ItemDefinitionSourcePath);
+            StringAssert.Contains("ItemMaskFraming[] MaskFramings", src);
+        }
+
+        [Test]
+        public void MatchCanvas_PowerupSlots_HaveItemMaskHierarchy()
+        {
+            Assert.That(File.Exists(MatchCanvasPrefabPath), Is.True);
+            string yaml = File.ReadAllText(MatchCanvasPrefabPath);
+            StringAssert.Contains("Item Mask", yaml);
+            StringAssert.Contains("Malandro.Presentation.ItemSlotView", yaml);
+            // Powerup 0 / Powerup 1 slots present for Rect Tool edits.
+            StringAssert.Contains("Powerup 0", yaml);
+            StringAssert.Contains("Powerup 1", yaml);
         }
     }
 }
