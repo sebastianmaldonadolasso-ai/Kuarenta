@@ -750,6 +750,8 @@ MonoBehaviour:
   CartonPowerBarThem: {fileID: 3720433308550793721}
   ItemSlot0: {fileID: 9102002002002001001}
   ItemSlot1: {fileID: 9102002002002002001}
+  RivalItemSlot0: {fileID: 0}
+  RivalItemSlot1: {fileID: 0}
   PartnerPortrait: {fileID: 1762342148410735186}
   RivalAPortrait: {fileID: 7605028526870523995}
   RivalBPortrait: {fileID: 8725218528038054436}
@@ -1197,6 +1199,7 @@ MonoBehaviour:
   DefaultMask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
   SlotId: 0
   PreviewItem: {fileID: 0}
+  OwnerTeam: {fileID: 0}
   CoverMask: 1
 --- !u!1 &1815188086931773760
 GameObject:
@@ -1677,6 +1680,7 @@ MonoBehaviour:
   DefaultMask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
   SlotId: 1
   PreviewItem: {fileID: 0}
+  OwnerTeam: {fileID: 0}
   CoverMask: 1
 --- !u!1 &2907695851979976385
 GameObject:
