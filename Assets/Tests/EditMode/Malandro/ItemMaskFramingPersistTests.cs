@@ -67,6 +67,9 @@ namespace Malandro.Tests
             // Powerup 0 / Powerup 1 slots present for Rect Tool edits.
             StringAssert.Contains("Powerup 0", yaml);
             StringAssert.Contains("Powerup 1", yaml);
+            // Tier Base baked in prefab (no Create during OnValidate).
+            StringAssert.Contains("m_Name: Tier Base", yaml);
+            StringAssert.Contains("TierBaseImage:", yaml);
         }
 
         [Test]

@@ -74,7 +74,16 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            // Solo cablear. NO Apply/framing: eso pisa el Rect Tool al Ctrl+S.
+            // Solo cablear refs existentes. NO Create/AddComponent/SetSibling/offset
+            // (SendMessage forbidden during OnValidate) — eso va en delayCall.
+            EnsureWired();
+            EditorApplication.delayCall += EditorEnsureTierBaseIfAlive;
+        }
+
+        private void EditorEnsureTierBaseIfAlive()
+        {
+            if (this == null || Application.isPlaying) return;
+            EnsureMaskHierarchyEditor();
             EnsureWired();
         }
 #endif
@@ -506,7 +515,7 @@ namespace Malandro.Presentation
             {
                 if (MaskImage == null) MaskImage = MaskRoot.GetComponent<Image>();
                 if (UiMask == null) UiMask = MaskRoot.GetComponent<Mask>();
-                EnsureTierBaseWired();
+                BindTierBaseIfPresent();
                 Transform art = MaskRoot.Find("Art");
                 if (art != null)
                 {
@@ -517,17 +526,27 @@ namespace Malandro.Presentation
             }
         }
 
+        /// <summary>Solo asigna ref si «Tier Base» ya existe. Seguro en OnValidate.</summary>
+        private void BindTierBaseIfPresent()
+        {
+            if (MaskRoot == null) return;
+            if (TierBaseImage != null) return;
+            Transform tierT = MaskRoot.Find("Tier Base");
+            if (tierT == null) return;
+            TierBaseImage = tierT.GetComponent<Image>();
+        }
+
+        /// <summary>
+        /// Crea/ordena Tier Base. NO llamar desde OnValidate (AddComponent/offset/SetSibling).
+        /// </summary>
         private void EnsureTierBaseWired()
         {
             if (MaskRoot == null) return;
 
-            Transform tierT = MaskRoot.Find("Tier Base");
-            if (tierT != null)
+            BindTierBaseIfPresent();
+            if (TierBaseImage != null)
             {
-                if (TierBaseImage == null)
-                    TierBaseImage = tierT.GetComponent<Image>();
-                if (TierBaseImage != null)
-                    TierBaseImage.transform.SetAsFirstSibling();
+                TierBaseImage.transform.SetAsFirstSibling();
                 return;
             }
 
@@ -537,16 +556,25 @@ namespace Malandro.Presentation
         private void CreateTierBaseNode()
         {
             if (MaskRoot == null) return;
-            if (MaskRoot.Find("Tier Base") != null) return;
+            Transform existing = MaskRoot.Find("Tier Base");
+            if (existing != null)
+            {
+                TierBaseImage = existing.GetComponent<Image>();
+                if (TierBaseImage != null)
+                    TierBaseImage.transform.SetAsFirstSibling();
+                return;
+            }
 
             GameObject go = new GameObject("Tier Base", typeof(RectTransform));
             go.transform.SetParent(MaskRoot, false);
             RectTransform rt = go.GetComponent<RectTransform>();
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = Vector2.zero;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
-            rt.pivot = new Vector2(0.5f, 0.5f);
             Image img = go.AddComponent<Image>();
             img.raycastTarget = false;
             img.preserveAspect = true;
