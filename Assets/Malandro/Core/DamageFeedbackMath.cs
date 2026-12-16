@@ -38,8 +38,8 @@ namespace Malandro.Core
         public const float ScoreHitTintG = 160f / 255f;
         public const float ScoreHitTintB = 160f / 255f;
 
-        // Hitspark (GM puntaje_hitspark_speed = 15/room_speed)
-        public const float HitsparkFrameSpeedPerSec = 15f;
+        // Hitspark (reproducción del proyecto a 24 fps)
+        public const float HitsparkFrameSpeedPerSec = 24f;
 
         // Cartón +N (GM delta montón)
         public const int CartonDeltaDurationFrames = 32;

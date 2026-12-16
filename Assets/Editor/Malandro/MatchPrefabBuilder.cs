@@ -2109,31 +2109,54 @@ namespace Malandro.Editor
             RectTransform rt;
             if (existing == null)
             {
+                Vector2 size = parent.rect.size;
+                if (size.x <= 0f || size.y <= 0f)
+                    size = new Vector2(SeatHudLayoutMath.ScoreSquareW, SeatHudLayoutMath.ScoreSquareH);
                 rt = CreateRect(parent, name,
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(128f, 128f));
+                    Vector2.zero, size);
                 Image img = rt.gameObject.AddComponent<Image>();
                 img.raycastTarget = false;
                 img.preserveAspect = true;
                 rt.gameObject.SetActive(false);
                 return img;
             }
+            rt = existing as RectTransform;
+            if (rt != null) rt.sizeDelta = parent.rect.size;
             return existing.GetComponent<Image>();
         }
 
         private static Sprite[] LoadHitsparkSprites()
         {
-            string[] guids = AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/Art/VFX/Hitspark" });
-            if (guids == null || guids.Length == 0) return null;
-            System.Array.Sort(guids);
-            List<Sprite> list = new List<Sprite>(guids.Length);
-            for (int i = 0; i < guids.Length; i++)
+            string[] paths = Directory.GetFiles("Assets/Art/VFX/Hitspark", "*.png");
+            if (paths == null || paths.Length == 0) return null;
+            System.Array.Sort(paths, (left, right) =>
             {
-                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                int leftFrame = HitsparkFrameIndex(left);
+                int rightFrame = HitsparkFrameIndex(right);
+                int compare = leftFrame.CompareTo(rightFrame);
+                return compare != 0 ? compare : string.Compare(
+                    left, right, System.StringComparison.OrdinalIgnoreCase);
+            });
+
+            List<Sprite> list = new List<Sprite>(paths.Length);
+            for (int i = 0; i < paths.Length; i++)
+            {
+                string path = paths[i].Replace("\\", "/");
                 Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (s != null) list.Add(s);
             }
             return list.Count > 0 ? list.ToArray() : null;
+        }
+
+        private static int HitsparkFrameIndex(string path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            int separator = name.LastIndexOf('_');
+            int index;
+            return separator >= 0 && int.TryParse(name.Substring(separator + 1), out index)
+                ? index
+                : int.MaxValue;
         }
 
         private static Image EnsureChromaticOverlay(RectTransform root, Material mat)

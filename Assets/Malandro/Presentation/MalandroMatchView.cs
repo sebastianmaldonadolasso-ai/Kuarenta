@@ -190,6 +190,8 @@ namespace Malandro.Presentation
         private bool hpDisplayLocked;
         private int lockedHpUs;
         private int lockedHpThem;
+        private int damageParticleSequencesPending;
+        private System.Action afterDamageParticleSequences;
 
         private bool paused;
         private bool resolving;
@@ -827,10 +829,28 @@ namespace Malandro.Presentation
         private void ApplyCartonPower(SeatId seat)
         {
             if (simulation == null) return;
+            lockedHpUs = simulation.State.GetHp(TeamId.Us);
+            lockedHpThem = simulation.State.GetHp(TeamId.Them);
+            hpDisplayLocked = true;
             List<MatchEvent> events = simulation.Apply(new UseCartonPowerCommand(seat));
             ReadEvents(events, deferFx: false);
             FlushImmediateDamageFeedback();
             RefreshUI();
+            if (damageParticleSequencesPending > 0)
+            {
+                SetResolving(true, "carton-power-damage-particles");
+                afterDamageParticleSequences += CompleteCartonPowerDamage;
+                return;
+            }
+            CompleteCartonPowerDamage();
+        }
+
+        private void CompleteCartonPowerDamage()
+        {
+            UnlockHpDisplay();
+            RefreshUI();
+            RefreshSeats();
+            SetResolving(false, "carton-power-damage-complete");
         }
 
         private void UpdateCursor()
@@ -2170,6 +2190,9 @@ namespace Malandro.Presentation
             pendingKnockdownDamageFx = null;
             pendingLimpiaDamageFx = null;
             pendingImmediateDamageFx.Clear();
+            damageParticleSequencesPending = 0;
+            afterDamageParticleSequences = null;
+            if (damageFeedback != null) damageFeedback.CancelDamageParticleSequences();
             UnlockHpDisplay();
             if (flightLayer != null) flightLayer.DestroyAll();
             if (fx != null) fx.ForceStop();
@@ -2197,7 +2220,8 @@ namespace Malandro.Presentation
             List<MatchEvent> events = simulation.Apply(command);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
-                pendingKnockdownDamageFx.HasValue, pendingLimpiaDamageFx.HasValue);
+                pendingKnockdownDamageFx.HasValue || pendingImmediateDamageFx.Count > 0,
+                pendingLimpiaDamageFx.HasValue);
             if (!TryBeginCardMotion(before, events, actor))
             {
                 RefreshUI();
@@ -2359,9 +2383,9 @@ namespace Malandro.Presentation
                 bool waitKnockdownFx = FxBeforeCaptureMotion
                     && MatchFxMath.CaptureWaitsForKnockdownFx(pendingFx.Count > 0);
                 bool skipLeadTravel = MatchFxMath.KnockdownSkipsLeadTravelToFirstStop(waitKnockdownFx);
+                pendingKnockdownImpactPos = ResolvePrimaryCaptureTargetCanvas(before, team, actor);
                 if (waitKnockdownFx)
                 {
-                    pendingKnockdownImpactPos = ResolvePrimaryCaptureTargetCanvas(before, team, actor);
                     deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor, skipLeadTravel);
                     StageCaptureTableFlights(before, team, actor);
                     PumpFxQueue();
@@ -2450,6 +2474,7 @@ namespace Malandro.Presentation
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
             if (flightLayer != null) flightLayer.DestroyAll();
+            if (DeferUntilDamageParticlesFinish(FinishMotion)) return;
 
             PresentationResolveGate.AfterMotion next = PresentationResolveGate.DecideAfterMotion(
                 deferredLimpiaFx, pendingFx.Count > 0);
@@ -2482,6 +2507,7 @@ namespace Malandro.Presentation
             if (pendingLimpiaDamageFx.HasValue)
                 CommitLimpiaVisualDamage(refreshHp: false);
             FlushImmediateDamageFeedback();
+            if (DeferUntilDamageParticlesFinish(BeginTurnPause)) return;
             UnlockHpDisplay();
 
             // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
@@ -2519,15 +2545,7 @@ namespace Malandro.Presentation
             if (!pendingKnockdownDamageFx.HasValue) return;
             PendingDamageFx item = pendingKnockdownDamageFx.Value;
             pendingKnockdownDamageFx = null;
-            if (hpDisplayLocked)
-            {
-                if (item.TargetUs)
-                    lockedHpUs = HpVisualCommitMath.AfterDamage(lockedHpUs, item.Amount);
-                else
-                    lockedHpThem = HpVisualCommitMath.AfterDamage(lockedHpThem, item.Amount);
-            }
-            PlayDamageFeedback(item);
-            if (refreshHp) RefreshUI();
+            PlayDamageFeedback(item, refreshHp);
         }
 
         private void CommitLimpiaVisualDamage(bool refreshHp = true)
@@ -2535,15 +2553,7 @@ namespace Malandro.Presentation
             if (!pendingLimpiaDamageFx.HasValue) return;
             PendingDamageFx item = pendingLimpiaDamageFx.Value;
             pendingLimpiaDamageFx = null;
-            if (hpDisplayLocked)
-            {
-                if (item.TargetUs)
-                    lockedHpUs = HpVisualCommitMath.AfterDamage(lockedHpUs, item.Amount);
-                else
-                    lockedHpThem = HpVisualCommitMath.AfterDamage(lockedHpThem, item.Amount);
-            }
-            PlayDamageFeedback(item);
-            if (refreshHp) RefreshUI();
+            PlayDamageFeedback(item, refreshHp);
         }
 
         private void TickTurnPause()
@@ -2586,6 +2596,7 @@ namespace Malandro.Presentation
             else if (deferredLimpiaFx) stuck = "deferred-limpia-fx";
             else if (pendingFx.Count > 0) stuck = "pending-fx-x" + pendingFx.Count;
             else if (motionRunning) stuck = "motion-running";
+            else if (damageParticleSequencesPending > 0) stuck = "damage-particles-x" + damageParticleSequencesPending;
             else if (turnPauseTimer > 0f) stuck = "turn-pause-timer";
             else if (fx != null && fx.IsPlaying) stuck = "fx-overlay-playing";
             else if (flightLayer != null && flightLayer.Busy) stuck = "card-flight-busy";
@@ -2601,6 +2612,9 @@ namespace Malandro.Presentation
             deferredCaptureMotion = null;
             deferredLimpiaFx = false;
             pendingFx.Clear();
+            damageParticleSequencesPending = 0;
+            afterDamageParticleSequences = null;
+            if (damageFeedback != null) damageFeedback.CancelDamageParticleSequences();
             turnPauseTimer = 0f;
             if (flightLayer != null) flightLayer.DestroyAll();
             if (fx != null) fx.ForceStop();
@@ -3596,11 +3610,100 @@ namespace Malandro.Presentation
             pendingImmediateDamageFx.Clear();
         }
 
-        private void PlayDamageFeedback(PendingDamageFx item)
+        private void PlayDamageFeedback(PendingDamageFx item, bool refreshHp = true)
         {
+            RectTransform healthTarget = item.TargetUs
+                ? (hpUsLabel != null ? hpUsLabel.rectTransform : null)
+                : (hpThemLabel != null ? hpThemLabel.rectTransform : null);
+
+            if (damageFeedback != null && ShouldUseDamageParticle(item.Kind) && healthTarget != null)
+            {
+                WireDamageShakeTargets();
+                damageParticleSequencesPending++;
+                bool started = damageFeedback.PlayDamageTravel(
+                    ResolveDamageParticleSource(item.Kind), item.TargetUs, healthTarget,
+                    () => CompleteDamageParticleFeedback(item, healthTarget),
+                    ResolveDamageParticleHoldAtSource(item.Kind));
+                if (started) return;
+                damageParticleSequencesPending--;
+            }
+
+            ApplyVisualDamageValue(item);
+            if (refreshHp) RefreshUI();
             if (damageFeedback == null) return;
             WireDamageShakeTargets();
-            damageFeedback.PlayDamage(item.TargetUs, item.Amount, item.Kind, item.Breakdown);
+            damageFeedback.PlayDamage(item.TargetUs, item.Amount, item.Kind, item.Breakdown, healthTarget);
+        }
+
+        private float ResolveDamageParticleHoldAtSource(string kind)
+        {
+            if (IsKnockdownDamageKind(kind))
+                return Mathf.Max(HoldAfterImpactSeconds, CaptureImpactSpinSeconds);
+
+            return damageFeedback != null && damageFeedback.Settings != null
+                ? damageFeedback.Settings.DamageParticleHoldAtSourceSec
+                : 0.35f;
+        }
+
+        private void CompleteDamageParticleFeedback(PendingDamageFx item, RectTransform healthTarget)
+        {
+            ApplyVisualDamageValue(item);
+            RefreshUI();
+            if (damageFeedback != null)
+            {
+                WireDamageShakeTargets();
+                damageFeedback.PlayDamage(
+                    item.TargetUs, item.Amount, item.Kind, item.Breakdown, healthTarget, playHitspark: false);
+            }
+
+            damageParticleSequencesPending = Mathf.Max(0, damageParticleSequencesPending - 1);
+            if (damageParticleSequencesPending > 0) return;
+            System.Action continuation = afterDamageParticleSequences;
+            afterDamageParticleSequences = null;
+            if (continuation != null) continuation();
+        }
+
+        private void ApplyVisualDamageValue(PendingDamageFx item)
+        {
+            if (!hpDisplayLocked) return;
+            if (item.TargetUs)
+                lockedHpUs = HpVisualCommitMath.AfterDamage(lockedHpUs, item.Amount);
+            else
+                lockedHpThem = HpVisualCommitMath.AfterDamage(lockedHpThem, item.Amount);
+        }
+
+        private bool DeferUntilDamageParticlesFinish(System.Action continuation)
+        {
+            if (damageParticleSequencesPending <= 0) return false;
+            afterDamageParticleSequences += continuation;
+            return true;
+        }
+
+        private static bool ShouldUseDamageParticle(string kind)
+        {
+            return kind == HitCalloutRules.KindCaida
+                || kind == HitCalloutRules.KindCaidaHold
+                || kind == HitCalloutRules.KindCaidaYLimpia
+                || kind == HitCalloutRules.KindCaidaHoldYLimpia
+                || kind == HitCalloutRules.KindLimpia
+                || kind == HitCalloutRules.KindCartonPower;
+        }
+
+        private static bool IsKnockdownDamageKind(string kind)
+        {
+            return kind == HitCalloutRules.KindCaida
+                || kind == HitCalloutRules.KindCaidaHold
+                || kind == HitCalloutRules.KindCaidaYLimpia
+                || kind == HitCalloutRules.KindCaidaHoldYLimpia;
+        }
+
+        private Vector2 ResolveDamageParticleSource(string kind)
+        {
+            if (IsKnockdownDamageKind(kind))
+                return pendingKnockdownImpactPos;
+            if (tableGrid != null) return AnchoredInRoot(tableGrid);
+            if (arenaTable != null) return AnchoredInRoot(arenaTable.rectTransform);
+            return Vector2.zero;
         }
 
         private void WireDamageShakeTargets()
@@ -3645,11 +3748,12 @@ namespace Malandro.Presentation
             else
                 damageFeedback.SetHandShakeTargets(null);
 
-            if (damageFeedback.HitsparkFrames == null || damageFeedback.HitsparkFrames.Length == 0)
-            {
-                if (presentation != null && presentation.VfxHitspark != null && presentation.VfxHitspark.Length > 0)
-                    damageFeedback.HitsparkFrames = presentation.VfxHitspark;
-            }
+            if (presentation != null && presentation.VfxHitspark != null && presentation.VfxHitspark.Length > 0)
+                damageFeedback.HitsparkFrames = presentation.VfxHitspark;
+            damageFeedback.SetDamageParticleFrames(
+                presentation != null ? presentation.VfxDamageParticle1Hit : null,
+                presentation != null ? presentation.VfxDamageParticle2Hit : null,
+                canvasRoot);
         }
 
         private void PumpFxQueue()
@@ -3664,6 +3768,7 @@ namespace Malandro.Presentation
         {
             // Una caída con captura puede iniciar su movimiento antes de que termine el VFX.
             if (motionRunning) return;
+            if (DeferUntilDamageParticlesFinish(OnFxFinished)) return;
 
             if (pendingFx.Count > 0)
             {
@@ -3687,6 +3792,25 @@ namespace Malandro.Presentation
 
         private void StartDeferredCaptureMotionOnFrame03()
         {
+            if (pendingKnockdownDamageFx.HasValue)
+            {
+                PendingDamageFx item = pendingKnockdownDamageFx.Value;
+                pendingKnockdownDamageFx = null;
+                PlayDamageFeedback(item, refreshHp: false);
+            }
+
+            for (int i = 0; i < pendingImmediateDamageFx.Count;)
+            {
+                PendingDamageFx item = pendingImmediateDamageFx[i];
+                if (!IsKnockdownDamageKind(item.Kind))
+                {
+                    i++;
+                    continue;
+                }
+                pendingImmediateDamageFx.RemoveAt(i);
+                PlayDamageFeedback(item, refreshHp: false);
+            }
+
             if (deferredCaptureMotion == null) return;
             System.Action capture = deferredCaptureMotion;
             deferredCaptureMotion = null;

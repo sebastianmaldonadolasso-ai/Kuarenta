@@ -93,6 +93,15 @@ namespace Malandro.Presentation
             public float BaseY;
         }
 
+        private sealed class DamageParticleRequest
+        {
+            public Vector2 SourceCanvas;
+            public bool TargetUs;
+            public RectTransform HealthTarget;
+            public System.Action OnComplete;
+            public float HoldAtSourceSec;
+        }
+
         private struct ShakeSlot
         {
             public RectTransform Target;
@@ -126,6 +135,27 @@ namespace Malandro.Presentation
         private float scoreThemTintTimer;
         private float hitsparkUsFrame = -1f;
         private float hitsparkThemFrame = -1f;
+        private System.Action hitsparkUsCompleted;
+        private System.Action hitsparkThemCompleted;
+        private Sprite[] damageParticleBodyFrames;
+        private Sprite[] damageParticleHeadFrames;
+        private RectTransform damageParticleCanvasRoot;
+        private readonly Queue<DamageParticleRequest> damageParticleQueue = new Queue<DamageParticleRequest>();
+        private readonly Image[] damageParticleBody = new Image[5];
+        private Image damageParticleHead;
+        private bool damageParticlePoolReconciled;
+        private DamageParticleRequest activeDamageParticle;
+        private Vector2 damageParticleSource;
+        private Vector2 damageParticleTarget;
+        private Vector2 damageParticleControl;
+        private float damageParticleElapsed;
+        private float damageParticleHoldSec;
+        private float damageParticleDuration;
+        private float damageParticlePathLength;
+        private bool damageParticleHeadReachedTarget;
+        private bool damageParticleHitsparkFinished;
+        private const float DamageParticleSpawnDurationSec = 0.5f;
+        private const float DamageParticleSpawnStartScale = 0.05f;
         private readonly List<ShakeSlot> extraSlots = new List<ShakeSlot>(16);
         private readonly List<ShakeSlot> handSlots = new List<ShakeSlot>(8);
         private RectTransform[] handShakeTargets;
@@ -140,7 +170,13 @@ namespace Malandro.Presentation
             handShakeTargets = targets;
         }
 
-        public void PlayDamage(bool targetUs, int amount, string sublabelKind, string breakdown = null)
+        public void PlayDamage(
+            bool targetUs,
+            int amount,
+            string sublabelKind,
+            string breakdown = null,
+            RectTransform healthTarget = null,
+            bool playHitspark = true)
         {
             if (amount <= 0) return;
             DamageFeedbackSettings s = Settings != null ? Settings : null;
@@ -158,7 +194,59 @@ namespace Malandro.Presentation
             TriggerPortraitShake(targetUs);
             if (targetUs) TriggerHandShake();
             TriggerScoreTint(targetUs);
-            PlayHitspark(targetUs);
+            if (playHitspark) PlayHitspark(targetUs, healthTarget, null);
+        }
+
+        public void SetDamageParticleFrames(
+            Sprite[] bodyFrames,
+            Sprite[] headFrames,
+            RectTransform canvasCoordinateRoot)
+        {
+            damageParticleBodyFrames = bodyFrames;
+            damageParticleHeadFrames = headFrames;
+            damageParticleCanvasRoot = canvasCoordinateRoot;
+        }
+
+        public bool PlayDamageTravel(
+            Vector2 sourceCanvas,
+            bool targetUs,
+            RectTransform healthTarget,
+            System.Action onComplete,
+            float holdAtSourceSec = 0f)
+        {
+            if (healthTarget == null
+                || damageParticleBodyFrames == null || damageParticleBodyFrames.Length == 0
+                || damageParticleHeadFrames == null || damageParticleHeadFrames.Length == 0
+                || !EnsureDamageParticlePool())
+                return false;
+
+            damageParticleQueue.Enqueue(new DamageParticleRequest
+            {
+                SourceCanvas = sourceCanvas,
+                TargetUs = targetUs,
+                HealthTarget = healthTarget,
+                OnComplete = onComplete,
+                HoldAtSourceSec = Mathf.Max(0f, holdAtSourceSec)
+            });
+            if (activeDamageParticle == null)
+                StartNextDamageParticle();
+            return true;
+        }
+
+        public void CancelDamageParticleSequences()
+        {
+            damageParticleQueue.Clear();
+            activeDamageParticle = null;
+            damageParticleElapsed = 0f;
+            damageParticleHeadReachedTarget = false;
+            damageParticleHitsparkFinished = false;
+            HideDamageParticlePool();
+            hitsparkUsFrame = -1f;
+            hitsparkThemFrame = -1f;
+            hitsparkUsCompleted = null;
+            hitsparkThemCompleted = null;
+            if (HitsparkUs != null) HitsparkUs.gameObject.SetActive(false);
+            if (HitsparkThem != null) HitsparkThem.gameObject.SetActive(false);
         }
 
         public void PlayCartonDelta(bool usTeam, int cardsAdded)
@@ -215,6 +303,7 @@ namespace Malandro.Presentation
                 s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec, dt);
             TickScoreTint(dt);
             TickHitspark(dt);
+            TickDamageParticles(dt);
         }
 
         private void PlayBadge(bool targetUs, int amount, float duration, float speedY)
@@ -556,21 +645,358 @@ namespace Malandro.Presentation
             }
         }
 
-        private void PlayHitspark(bool targetUs)
+        private void PlayHitspark(bool targetUs, RectTransform healthTarget, System.Action onComplete)
         {
             DamageFeedbackSettings s = Settings;
-            if (s != null && !s.HitsparkEnabled) return;
+            if (s != null && !s.HitsparkEnabled)
+            {
+                if (onComplete != null) onComplete();
+                return;
+            }
             Image img = targetUs ? HitsparkUs : HitsparkThem;
-            if (img == null) return;
+            if (img == null)
+            {
+                if (onComplete != null) onComplete();
+                return;
+            }
             Sprite[] frames = HitsparkFrames;
-            if (frames == null || frames.Length == 0) return;
+            if (frames == null || frames.Length == 0)
+            {
+                if (onComplete != null) onComplete();
+                return;
+            }
+            if (healthTarget != null)
+            {
+                img.rectTransform.position = healthTarget.TransformPoint(healthTarget.rect.center);
+                img.rectTransform.SetAsLastSibling();
+                img.rectTransform.sizeDelta = healthTarget.rect.size;
+            }
             img.gameObject.SetActive(true);
             img.enabled = true;
             img.sprite = frames[0];
-            float scale = s != null ? s.HitsparkScale : 0.5f;
+            float scale = s != null ? s.HitsparkScale : 1.5f;
             img.rectTransform.localScale = new Vector3(scale, scale, 1f);
-            if (targetUs) hitsparkUsFrame = 0f;
-            else hitsparkThemFrame = 0f;
+            if (targetUs)
+            {
+                hitsparkUsCompleted += onComplete;
+                hitsparkUsFrame = 0f;
+            }
+            else
+            {
+                hitsparkThemCompleted += onComplete;
+                hitsparkThemFrame = 0f;
+            }
+        }
+
+        private bool EnsureDamageParticlePool()
+        {
+            RectTransform root = transform as RectTransform;
+            if (root == null) return false;
+            for (int i = 0; i < damageParticleBody.Length; i++)
+            {
+                if (damageParticleBody[i] == null)
+                    damageParticleBody[i] = FindOrCreateDamageParticleImage(root, "DamageParticleBody_" + (i + 1));
+                if (damageParticleBody[i] == null) return false;
+            }
+            if (damageParticleHead == null)
+                damageParticleHead = FindOrCreateDamageParticleImage(root, "DamageParticleHead");
+            if (damageParticleHead == null) return false;
+            if (!damageParticlePoolReconciled)
+            {
+                for (int i = 0; i < damageParticleBody.Length; i++)
+                    RemoveDuplicateDamageParticleImages(root, damageParticleBody[i]);
+                RemoveDuplicateDamageParticleImages(root, damageParticleHead);
+                damageParticlePoolReconciled = true;
+            }
+            return true;
+        }
+
+        private static void RemoveDuplicateDamageParticleImages(RectTransform parent, Image keep)
+        {
+            if (parent == null || keep == null) return;
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                Transform child = parent.GetChild(i);
+                if (child.name != keep.name || child.gameObject == keep.gameObject) continue;
+                child.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+        }
+
+        private static Image FindOrCreateDamageParticleImage(RectTransform parent, string name)
+        {
+            Image found = null;
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                Transform child = parent.GetChild(i);
+                if (child.name != name) continue;
+                Image candidate = child.GetComponent<Image>();
+                if (found == null && candidate != null)
+                    found = candidate;
+            }
+
+            if (found == null) found = CreateDamageParticleImage(parent, name);
+            if (found != null)
+            {
+                RectTransform rect = found.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.anchoredPosition = Vector2.zero;
+                rect.localScale = Vector3.one;
+                found.preserveAspect = true;
+                found.raycastTarget = false;
+                found.enabled = false;
+                found.gameObject.SetActive(false);
+            }
+            return found;
+        }
+
+        private static Image CreateDamageParticleImage(RectTransform parent, string name)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.localScale = Vector3.one;
+            Image image = go.GetComponent<Image>();
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            image.enabled = false;
+            go.SetActive(false);
+            return image;
+        }
+
+        private void StartNextDamageParticle()
+        {
+            if (activeDamageParticle != null || damageParticleQueue.Count == 0) return;
+            RectTransform root = transform as RectTransform;
+            if (root == null) return;
+
+            activeDamageParticle = damageParticleQueue.Dequeue();
+            RectTransform coordinateRoot = damageParticleCanvasRoot != null
+                ? damageParticleCanvasRoot
+                : root;
+            Vector3 sourceWorld = coordinateRoot.TransformPoint(activeDamageParticle.SourceCanvas);
+            Vector3 targetWorld = activeDamageParticle.HealthTarget.TransformPoint(
+                activeDamageParticle.HealthTarget.rect.center);
+            damageParticleSource = (Vector2)root.InverseTransformPoint(sourceWorld);
+            damageParticleTarget = (Vector2)root.InverseTransformPoint(targetWorld);
+
+            Vector2 direction = damageParticleTarget - damageParticleSource;
+            Vector2 perpendicular = new Vector2(-direction.y, direction.x).normalized;
+            if (perpendicular.y < 0f) perpendicular = -perpendicular;
+            if (Mathf.Abs(perpendicular.y) < 0.15f) perpendicular = Vector2.up;
+            float arc = Settings != null ? Settings.DamageParticleArcCanvas : 400f;
+            damageParticleControl = (damageParticleSource + damageParticleTarget) * 0.5f
+                + perpendicular * arc;
+            damageParticleDuration = Mathf.Max(0.05f,
+                Settings != null ? Settings.DamageParticleTravelSec : 0.65f);
+            damageParticleHoldSec = activeDamageParticle.HoldAtSourceSec;
+            damageParticleElapsed = 0f;
+            damageParticleHeadReachedTarget = false;
+            damageParticleHitsparkFinished = false;
+            damageParticlePathLength = EstimateDamageParticlePathLength();
+            ShowDamageParticlePool();
+            UpdateDamageParticleSpawnScale();
+            UpdateDamageParticlePool(0f);
+        }
+
+        private void TickDamageParticles(float dt)
+        {
+            if (activeDamageParticle == null) return;
+            damageParticleElapsed += dt;
+            UpdateDamageParticleSpawnScale();
+            if (damageParticleElapsed < damageParticleHoldSec)
+            {
+                UpdateDamageParticlePool(0f);
+                return;
+            }
+            float travelProgress = Mathf.Clamp01(
+                (damageParticleElapsed - damageParticleHoldSec) / damageParticleDuration);
+            float easedProgress = travelProgress * travelProgress * travelProgress;
+            UpdateDamageParticlePool(easedProgress);
+            if (travelProgress >= 1f && !damageParticleHeadReachedTarget)
+            {
+                damageParticleHeadReachedTarget = true;
+                if (damageParticleHead != null)
+                {
+                    damageParticleHead.enabled = false;
+                    damageParticleHead.gameObject.SetActive(false);
+                }
+                DamageParticleRequest arrived = activeDamageParticle;
+                PlayHitspark(arrived.TargetUs, arrived.HealthTarget, () =>
+                {
+                    damageParticleHitsparkFinished = true;
+                    TryCompleteDamageParticleSequence();
+                });
+            }
+            TryCompleteDamageParticleSequence();
+        }
+
+
+        private void ShowDamageParticlePool()
+        {
+            DamageFeedbackSettings s = Settings;
+            Vector2 bodySize = s != null ? s.DamageParticleBodySize : new Vector2(32f, 32f);
+            Vector2 headSize = s != null ? s.DamageParticleHeadSize : new Vector2(128f, 128f);
+            for (int i = 0; i < damageParticleBody.Length; i++)
+            {
+                Image image = damageParticleBody[i];
+                image.rectTransform.sizeDelta = bodySize;
+                image.enabled = false;
+                image.gameObject.SetActive(false);
+            }
+            damageParticleHead.rectTransform.sizeDelta = headSize;
+            damageParticleHead.gameObject.SetActive(true);
+            damageParticleHead.enabled = true;
+            damageParticleHead.transform.SetAsLastSibling();
+        }
+
+        private void UpdateDamageParticleSpawnScale()
+        {
+            float progress = Mathf.Clamp01(damageParticleElapsed / DamageParticleSpawnDurationSec);
+            float easedProgress = 1f - Mathf.Pow(1f - progress, 3f);
+            float scale = Mathf.Lerp(DamageParticleSpawnStartScale, 1f, easedProgress);
+            if (damageParticleHead != null)
+                damageParticleHead.rectTransform.localScale = Vector3.one * scale;
+        }
+
+        private void HideDamageParticlePool()
+        {
+            for (int i = 0; i < damageParticleBody.Length; i++)
+            {
+                if (damageParticleBody[i] != null)
+                {
+                    damageParticleBody[i].enabled = false;
+                    damageParticleBody[i].gameObject.SetActive(false);
+                }
+            }
+            if (damageParticleHead != null)
+            {
+                damageParticleHead.enabled = false;
+                damageParticleHead.gameObject.SetActive(false);
+            }
+        }
+
+        private void UpdateDamageParticlePool(float progress)
+        {
+            float frameSpeed = Settings != null ? Settings.DamageParticleFrameSpeed : 15f;
+            if (damageParticleHead != null && !damageParticleHeadReachedTarget)
+            {
+                UpdateDamageParticleSprite(
+                    damageParticleHead, damageParticleHeadFrames, frameSpeed, damageParticleElapsed);
+                Vector2 headPosition = EvaluateDamageParticleCurve(progress);
+                damageParticleHead.rectTransform.anchoredPosition = headPosition;
+            }
+
+            if (Settings == null || !Settings.DamageParticleBodyEnabled)
+            {
+                HideDamageParticleBody();
+                return;
+            }
+            float spacing = Settings.DamageParticleSegmentSpacingCanvas;
+            float rawTravelTime = Mathf.Max(0f,
+                (damageParticleElapsed - damageParticleHoldSec) / damageParticleDuration);
+            float extendedHeadProgress = rawTravelTime * rawTravelTime * rawTravelTime;
+            for (int i = 0; i < damageParticleBody.Length; i++)
+            {
+                Image image = damageParticleBody[i];
+                float segmentDistanceProgress = Mathf.Max(0f, spacing) * (i + 1)
+                    / Mathf.Max(1f, damageParticlePathLength);
+                float segmentDelay = Mathf.Pow(segmentDistanceProgress, 1f / 3f) * damageParticleDuration;
+                float segmentElapsed = damageParticleElapsed - damageParticleHoldSec - segmentDelay;
+                float segmentProgress = extendedHeadProgress - segmentDistanceProgress;
+                if (segmentElapsed < 0f || segmentProgress < 0f || segmentProgress >= 1f)
+                {
+                    image.enabled = false;
+                    image.gameObject.SetActive(false);
+                    continue;
+                }
+
+                UpdateDamageParticleSprite(image, damageParticleBodyFrames, frameSpeed, segmentElapsed);
+                image.rectTransform.anchoredPosition = EvaluateDamageParticleCurve(segmentProgress);
+                image.rectTransform.localScale = Vector3.one * EvaluateDamageParticleSpawnScale(segmentElapsed);
+                if (!image.gameObject.activeSelf) image.gameObject.SetActive(true);
+                image.enabled = true;
+            }
+        }
+
+        private void UpdateDamageParticleSprite(
+            Image image, Sprite[] frames, float framesPerSecond, float animationElapsed)
+        {
+            if (image == null || frames == null || frames.Length == 0) return;
+            int frame = Mathf.FloorToInt(animationElapsed * Mathf.Max(1f, framesPerSecond)) % frames.Length;
+            if (frames[frame] != null) image.sprite = frames[frame];
+        }
+
+        private float EvaluateDamageParticleSpawnScale(float elapsed)
+        {
+            float progress = Mathf.Clamp01(elapsed / DamageParticleSpawnDurationSec);
+            float easedProgress = 1f - Mathf.Pow(1f - progress, 3f);
+            return Mathf.Lerp(DamageParticleSpawnStartScale, 1f, easedProgress);
+        }
+
+        private void HideDamageParticleBody()
+        {
+            for (int i = 0; i < damageParticleBody.Length; i++)
+            {
+                Image image = damageParticleBody[i];
+                if (image == null) continue;
+                image.enabled = false;
+                image.gameObject.SetActive(false);
+            }
+        }
+
+        private void TryCompleteDamageParticleSequence()
+        {
+            if (activeDamageParticle == null
+                || !damageParticleHeadReachedTarget
+                || !damageParticleHitsparkFinished
+                || damageParticleElapsed < GetDamageParticleSequenceEndElapsed())
+                return;
+
+            DamageParticleRequest completed = activeDamageParticle;
+            activeDamageParticle = null;
+            HideDamageParticlePool();
+            if (completed.OnComplete != null) completed.OnComplete();
+            StartNextDamageParticle();
+        }
+
+        private float GetDamageParticleSequenceEndElapsed()
+        {
+            float endElapsed = damageParticleHoldSec + damageParticleDuration;
+            if (Settings == null || !Settings.DamageParticleBodyEnabled || damageParticleBody.Length == 0)
+                return endElapsed;
+
+            float spacing = Mathf.Max(0f, Settings.DamageParticleSegmentSpacingCanvas);
+            float lastSegmentDistanceProgress = spacing * damageParticleBody.Length
+                / Mathf.Max(1f, damageParticlePathLength);
+            return damageParticleHoldSec
+                + Mathf.Pow(1f + lastSegmentDistanceProgress, 1f / 3f) * damageParticleDuration;
+        }
+
+        private Vector2 EvaluateDamageParticleCurve(float t)
+        {
+            float inverse = 1f - t;
+            return inverse * inverse * damageParticleSource
+                + 2f * inverse * t * damageParticleControl
+                + t * t * damageParticleTarget;
+        }
+
+        private float EstimateDamageParticlePathLength()
+        {
+            Vector2 previous = damageParticleSource;
+            float length = 0f;
+            const int steps = 16;
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector2 point = EvaluateDamageParticleCurve(i / (float)steps);
+                length += Vector2.Distance(previous, point);
+                previous = point;
+            }
+            return length;
         }
 
         private void TickScreenShake(float dt)
@@ -693,21 +1119,32 @@ namespace Malandro.Presentation
         {
             DamageFeedbackSettings s = Settings;
             float speed = s != null ? s.HitsparkFrameSpeed : DamageFeedbackMath.HitsparkFrameSpeedPerSec;
-            // GM suma speed por step @60 → por segundo = speed * 60 si speed era 15/60.
-            // Settings.HitsparkFrameSpeed ya es 15/60 (avance de índice por frame a 60fps) → *60 = índices/seg.
+            // Valores menores o iguales a 1 conservan compatibilidad con ajustes antiguos normalizados a 60 fps.
             float framesPerSec = speed <= 1f ? speed * 60f : speed;
-            TickHitsparkSide(ref hitsparkUsFrame, HitsparkUs, framesPerSec, dt);
-            TickHitsparkSide(ref hitsparkThemFrame, HitsparkThem, framesPerSec, dt);
+            TickHitsparkSide(ref hitsparkUsFrame, HitsparkUs, framesPerSec, dt, ref hitsparkUsCompleted);
+            TickHitsparkSide(ref hitsparkThemFrame, HitsparkThem, framesPerSec, dt, ref hitsparkThemCompleted);
         }
 
-        private void TickHitsparkSide(ref float frame, Image img, float framesPerSec, float dt)
+        private void TickHitsparkSide(
+            ref float frame, Image img, float framesPerSec, float dt, ref System.Action onComplete)
         {
-            if (frame < 0f || img == null) return;
+            if (frame < 0f) return;
+            if (img == null)
+            {
+                frame = -1f;
+                System.Action completed = onComplete;
+                onComplete = null;
+                if (completed != null) completed();
+                return;
+            }
             Sprite[] frames = HitsparkFrames;
             if (frames == null || frames.Length == 0)
             {
                 frame = -1f;
                 img.gameObject.SetActive(false);
+                System.Action completed = onComplete;
+                onComplete = null;
+                if (completed != null) completed();
                 return;
             }
             frame += framesPerSec * dt;
@@ -716,6 +1153,9 @@ namespace Malandro.Presentation
             {
                 frame = -1f;
                 img.gameObject.SetActive(false);
+                System.Action completed = onComplete;
+                onComplete = null;
+                if (completed != null) completed();
                 return;
             }
             if (frames[idx] != null) img.sprite = frames[idx];
