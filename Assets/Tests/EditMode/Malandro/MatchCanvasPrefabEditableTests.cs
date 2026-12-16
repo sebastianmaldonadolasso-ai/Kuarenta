@@ -64,6 +64,7 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Powerup 0", yaml);
             StringAssert.Contains("m_Name: Powerup 1", yaml);
             StringAssert.Contains("Malandro.Presentation.ItemSlotView", yaml);
+            Assert.That(CountName(yaml, "m_Name: Item Mask"), Is.GreaterThanOrEqualTo(2));
         }
 
         [Test]

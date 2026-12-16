@@ -88,6 +88,9 @@ namespace Malandro.Content
                 if (f == null) continue;
                 if (f.Zoom < CharacterArtMath.MinZoom) f.Zoom = CharacterArtMath.MinZoom;
                 if (f.Zoom > CharacterArtMath.MaxZoom) f.Zoom = CharacterArtMath.MaxZoom;
+                f.MaskSize = ItemMath.ClampSquareMaskSize(f.MaskSize <= 0.01f
+                    ? ItemMath.DefaultSquareMaskSize
+                    : f.MaskSize);
             }
         }
     }

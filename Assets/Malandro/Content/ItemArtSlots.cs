@@ -12,12 +12,26 @@ namespace Malandro.Content
         public ItemArtSituation Situation = ItemArtSituation.Icon;
         [Tooltip("Clave libre opcional (situaciones futuras).")]
         public string CustomKey;
+
+        [Header("Máscara (cuadrada por ahora)")]
+        [Tooltip("Offset del rectángulo de máscara dentro del slot Powerup.")]
+        public Vector2 MaskOffset;
+        [Tooltip("Lado del cuadrado de máscara (px). Solo cuadrada por ahora.")]
+        [Min(8f)] public float MaskSize = ItemMath.DefaultSquareMaskSize;
+
+        [Header("Arte (dentro de la máscara)")]
+        [Tooltip("Pan del arte dentro de la máscara.")]
         public Vector2 Offset;
         [Min(0.1f)] public float Zoom = 1f;
         [Tooltip("Rotación Z en grados (antihorario).")]
         public float RotationDegrees;
         public bool FlipHorizontal;
         public bool FlipVertical;
+
+        public float ResolvedSquareMaskSize
+        {
+            get { return ItemMath.ClampSquareMaskSize(MaskSize); }
+        }
 
         public string ResolvedKey
         {
@@ -139,6 +153,8 @@ namespace Malandro.Content
                 Mask = mask,
                 Situation = situation,
                 CustomKey = string.Empty,
+                MaskOffset = Vector2.zero,
+                MaskSize = ItemMath.DefaultSquareMaskSize,
                 Offset = Vector2.zero,
                 Zoom = 1f,
                 RotationDegrees = 0f,
@@ -147,6 +163,12 @@ namespace Malandro.Content
             };
             AppendMaskFraming(item, created);
             return true;
+        }
+
+        /// <summary>Framing Icon de la ficha (ignora máscara exacta).</summary>
+        public static ItemMaskFraming FindIconFraming(ItemDefinition item)
+        {
+            return FindFramingExactIgnoringMask(item, ItemArtSituation.Icon);
         }
 
         private static void AppendMaskFraming(ItemDefinition item, ItemMaskFraming entry)

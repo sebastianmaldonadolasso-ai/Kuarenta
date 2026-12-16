@@ -10,7 +10,7 @@ using UnityEditor.SceneManagement;
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Slot de ítem editable en prefab/escena (Powerup 0/1).
+    /// Slot de ítem editable en prefab/escena (Powerup 0/1 = slots inferiores del HUD).
     /// No crea UI en runtime: solo enlaza datos a nodos ya existentes.
     /// </summary>
     [ExecuteAlways]
@@ -21,10 +21,10 @@ namespace Malandro.Presentation
         public RectTransform SlotRoot;
         public Image BackgroundImage;
         public Image FrameImage;
-        [Tooltip("Icono simple (hijo Item). Usado si no hay Mask/Art.")]
+        [Tooltip("Icono legacy (hijo Item). Se oculta si hay Item Mask.")]
         public Image IconImage;
 
-        [Header("Máscara opcional (pipeline como personajes)")]
+        [Header("Máscara (pipeline como personajes; cuadrada por ahora)")]
         public RectTransform MaskRoot;
         public Image MaskImage;
         public Mask UiMask;
@@ -78,7 +78,7 @@ namespace Malandro.Presentation
                 ? item.ResolveArt(ItemArtSituation.Icon, holdActive)
                 : null;
 
-            if (ArtImage != null && MaskRoot != null)
+            if (MaskRoot != null && ArtImage != null)
             {
                 ApplyMaskedArt(item, art);
                 if (IconImage != null)
@@ -98,15 +98,34 @@ namespace Malandro.Presentation
             return PreviewItem == item || lastApplied == item;
         }
 
+        public ItemDefinition LastAppliedItem
+        {
+            get { return lastApplied; }
+        }
+
         public static void EditorRefreshViewsForItem(ItemDefinition item)
+        {
+            EditorApplyItemToAllSlots(item, holdActive: false, onlyMatching: true);
+        }
+
+        /// <summary>
+        /// Editor: reaplica la ficha a slots vivos (Scene / Prefab Mode).
+        /// Si onlyMatching=false, pinta todos los Powerup (previa en vivo al editar).
+        /// </summary>
+        public static void EditorApplyItemToAllSlots(
+            ItemDefinition item,
+            bool holdActive,
+            bool onlyMatching)
         {
             if (item == null) return;
             List<ItemSlotView> views = CollectEditorSlotViews();
             for (int i = 0; i < views.Count; i++)
             {
                 ItemSlotView view = views[i];
-                if (view == null || !view.UsesItem(item)) continue;
-                view.Apply(item, view.lastHold);
+                if (view == null) continue;
+                if (onlyMatching && !view.UsesItem(item) && view.PreviewItem != null)
+                    continue;
+                view.Apply(item, holdActive);
             }
 #if UNITY_EDITOR
             UnityEditor.SceneView.RepaintAll();
@@ -151,33 +170,59 @@ namespace Malandro.Presentation
 
         private void ApplyMaskedArt(ItemDefinition item, Sprite art)
         {
-            if (MaskImage != null && DefaultMask != null && DefaultMask.ResolvedMaskSprite != null)
-                MaskImage.sprite = DefaultMask.ResolvedMaskSprite;
+            ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
+            MaskDefinition maskDef = framing != null && framing.Mask != null
+                ? framing.Mask
+                : DefaultMask;
+
+            float side = framing != null
+                ? framing.ResolvedSquareMaskSize
+                : ItemMath.DefaultSquareMaskSize;
+            Vector2 maskOffset = framing != null ? framing.MaskOffset : Vector2.zero;
+
+            if (MaskRoot != null)
+            {
+                MaskRoot.anchorMin = MaskRoot.anchorMax = new Vector2(0.5f, 0.5f);
+                MaskRoot.pivot = new Vector2(0.5f, 0.5f);
+                MaskRoot.sizeDelta = new Vector2(side, side);
+                MaskRoot.anchoredPosition = maskOffset;
+                MaskRoot.localScale = Vector3.one;
+                MaskRoot.localRotation = Quaternion.identity;
+            }
+
+            if (MaskImage != null)
+            {
+                Sprite maskSprite = maskDef != null ? maskDef.ResolvedMaskSprite : null;
+                if (maskSprite != null)
+                    MaskImage.sprite = maskSprite;
+                MaskImage.color = Color.white;
+                MaskImage.raycastTarget = false;
+            }
+
+            if (UiMask != null)
+                UiMask.showMaskGraphic = false;
 
             if (ArtImage == null) return;
             ArtImage.enabled = art != null;
             ArtImage.sprite = art;
             ArtImage.preserveAspect = true;
+            ArtImage.raycastTarget = false;
 
-            if (item == null || ArtRect == null || MaskRoot == null) return;
+            if (ArtRect == null) return;
 
-            MaskDefinition mask = DefaultMask;
-            ArtFraming framing = ItemArtResolve.GetFramingOrDefault(
-                item, mask, ItemArtSituation.Icon);
-
-            Vector2 maskSize = MaskRoot.rect.size;
-            if (maskSize.x < 1f) maskSize.x = 88f;
-            if (maskSize.y < 1f) maskSize.y = 88f;
-            float artW = art != null ? art.rect.width : 1f;
-            float artH = art != null ? art.rect.height : 1f;
+            ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
+            float artW = art != null ? Mathf.Max(1f, art.rect.width) : 1f;
+            float artH = art != null ? Mathf.Max(1f, art.rect.height) : 1f;
 
             float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
-                maskSize.x, maskSize.y, artW, artH, framing, CoverMask,
+                side, side, artW, artH, artFraming, CoverMask,
                 out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rot);
 
-            ArtRect.anchoredPosition = new Vector2(posX, posY);
+            ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
+            ArtRect.pivot = new Vector2(0.5f, 0.5f);
             ArtRect.sizeDelta = new Vector2(sizeW, sizeH);
+            ArtRect.anchoredPosition = new Vector2(posX, posY);
             ArtRect.localScale = new Vector3(scaleX, scaleY, 1f);
             ArtRect.localRotation = Quaternion.Euler(0f, 0f, rot);
         }

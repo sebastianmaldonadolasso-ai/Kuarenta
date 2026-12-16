@@ -51,5 +51,14 @@ namespace Malandro.Tests
             Assert.That(ItemMath.ClampSlot((ItemSlotId)(-1)), Is.EqualTo(ItemSlotId.Slot0));
             Assert.That(ItemMath.ClampSlot((ItemSlotId)9), Is.EqualTo(ItemSlotId.Slot1));
         }
+
+        [Test]
+        public void SquareMaskSize_ClampsAndDefaults()
+        {
+            Assert.That(ItemMath.DefaultSquareMaskSize, Is.EqualTo(88f));
+            Assert.That(ItemMath.ClampSquareMaskSize(0f), Is.EqualTo(ItemMath.MinSquareMaskSize));
+            Assert.That(ItemMath.ClampSquareMaskSize(9999f), Is.EqualTo(ItemMath.MaxSquareMaskSize));
+            Assert.That(ItemMath.ClampSquareMaskSize(88f), Is.EqualTo(88f));
+        }
     }
 }

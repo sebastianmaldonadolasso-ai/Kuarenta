@@ -348,13 +348,18 @@ namespace Malandro.Editor
             RectTransform maskRt;
             if (maskT == null)
             {
+                float side = ItemMath.DefaultSquareMaskSize;
                 maskRt = CreateRect(
                     slotRt, "Item Mask",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(88f, 88f));
+                    Vector2.zero, new Vector2(side, side));
                 Image maskImg = maskRt.gameObject.AddComponent<Image>();
                 maskImg.raycastTarget = false;
                 maskImg.color = Color.white;
+                MaskDefinition defaultMask =
+                    AssetDatabase.LoadAssetAtPath<MaskDefinition>(ItemIconMaskPath);
+                if (defaultMask != null && defaultMask.ResolvedMaskSprite != null)
+                    maskImg.sprite = defaultMask.ResolvedMaskSprite;
                 Mask uiMask = maskRt.gameObject.AddComponent<Mask>();
                 uiMask.showMaskGraphic = false;
                 view.MaskRoot = maskRt;
@@ -370,10 +375,11 @@ namespace Malandro.Editor
             Transform artT = maskRt.Find("Art");
             if (artT == null)
             {
+                float side = ItemMath.DefaultSquareMaskSize;
                 RectTransform artRt = CreateRect(
                     maskRt, "Art",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(88f, 88f));
+                    Vector2.zero, new Vector2(side, side));
                 Image artImg = artRt.gameObject.AddComponent<Image>();
                 artImg.raycastTarget = false;
                 artImg.preserveAspect = true;
@@ -381,7 +387,12 @@ namespace Malandro.Editor
                 view.ArtImage = artImg;
             }
 
-            // Frame encima de la máscara si existe.
+            // Legacy Item icon detrás; Frame encima de la máscara.
+            Transform legacyItem = slotRt.Find("Item");
+            if (legacyItem != null)
+                legacyItem.SetAsFirstSibling();
+            if (maskRt != null)
+                maskRt.SetAsLastSibling();
             Transform frame = slotRt.Find("Frame");
             if (frame != null)
                 frame.SetAsLastSibling();

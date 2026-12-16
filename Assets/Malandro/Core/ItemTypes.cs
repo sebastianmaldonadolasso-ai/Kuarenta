@@ -45,6 +45,11 @@ namespace Malandro.Core
         public const int MinTier = (int)ItemTier.Gris;
         public const int MaxTier = (int)ItemTier.Dorado;
 
+        /// <summary>Lado del cuadrado de máscara por defecto (Powerup HUD).</summary>
+        public const float DefaultSquareMaskSize = 88f;
+        public const float MinSquareMaskSize = 8f;
+        public const float MaxSquareMaskSize = 512f;
+
         public static int ClampTier(int tier)
         {
             if (tier < MinTier) return MinTier;
@@ -90,6 +95,14 @@ namespace Malandro.Core
                 case ItemTier.Dorado: return "Dorado";
                 default: return "Gris";
             }
+        }
+
+        /// <summary>Máscara de ítem: solo cuadrada por ahora (lado = MaskSize).</summary>
+        public static float ClampSquareMaskSize(float size)
+        {
+            if (size < MinSquareMaskSize) return MinSquareMaskSize;
+            if (size > MaxSquareMaskSize) return MaxSquareMaskSize;
+            return size;
         }
     }
 }
