@@ -350,29 +350,15 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
                 view.EnsureMaskHierarchyEditor();
                 view.EnsureWired();
+                view.RemoveDuplicateTierBases();
 #endif
-                Image img = view.ResolveTierBaseImage();
-                if (img == null) continue;
+                // Paint every «Tier Base» under Item Mask (wired + any leftover).
+                int painted = view.EditorPaintAllTierBaseImages(sprite);
+                if (painted <= 0) continue;
 
-#if UNITY_EDITOR
-                Undo.RecordObject(img, "Item Tier Base sprite");
-#endif
-                img.color = Color.white;
-                img.raycastTarget = false;
-                img.preserveAspect = true;
-                img.sprite = sprite;
-                img.enabled = sprite != null;
-                if (img.gameObject != null && !img.gameObject.activeSelf)
-                    img.gameObject.SetActive(true);
-
-                view.TierBaseImage = img;
                 if (item != null)
                     view.lastApplied = item;
-                applied++;
-#if UNITY_EDITOR
-                EditorUtility.SetDirty(img);
-                PrefabUtility.RecordPrefabInstancePropertyModifications(img);
-#endif
+                applied += painted;
             }
 
 #if UNITY_EDITOR
@@ -389,13 +375,58 @@ namespace Malandro.Presentation
                 Debug.Log(
                     "[Malandro] Tier Base → " + t
                     + " sprite=" + (sprite != null ? sprite.name : "NULL")
-                    + " on " + applied + " Powerup slot(s).");
+                    + " on " + applied + " image(s).");
             }
 
             Canvas.ForceUpdateCanvases();
             SceneView.RepaintAll();
 #endif
         }
+
+#if UNITY_EDITOR
+        /// <summary>Set sprite on wired TierBaseImage and every child named Tier Base.</summary>
+        public int EditorPaintAllTierBaseImages(Sprite sprite)
+        {
+            EnsureWired();
+            RemoveDuplicateTierBases();
+            Image primary = ResolveTierBaseImage();
+            int painted = 0;
+            var seen = new HashSet<EntityId>();
+
+            void Paint(Image img)
+            {
+                if (img == null) return;
+                EntityId id = img.GetEntityId();
+                if (!seen.Add(id)) return;
+                Undo.RecordObject(img, "Item Tier Base sprite");
+                img.color = Color.white;
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                img.sprite = sprite;
+                img.enabled = sprite != null;
+                if (img.gameObject != null && !img.gameObject.activeSelf)
+                    img.gameObject.SetActive(true);
+                EditorUtility.SetDirty(img);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(img);
+                painted++;
+            }
+
+            Paint(primary);
+            if (MaskRoot != null)
+            {
+                for (int i = 0; i < MaskRoot.childCount; i++)
+                {
+                    Transform child = MaskRoot.GetChild(i);
+                    if (child == null || child.name != "Tier Base") continue;
+                    Paint(child.GetComponent<Image>());
+                }
+            }
+
+            if (primary != null)
+                TierBaseImage = primary;
+            return painted;
+        }
+#endif
 
         /// <summary>TierBaseImage ref, or Find Item Mask/Tier Base.</summary>
         public Image ResolveTierBaseImage()
@@ -675,6 +706,7 @@ namespace Malandro.Presentation
             if (MaskRoot == null) return;
 
             BindTierBaseIfPresent();
+            RemoveDuplicateTierBases();
             if (TierBaseImage != null)
             {
                 TierBaseImage.transform.SetAsFirstSibling();
@@ -684,15 +716,57 @@ namespace Malandro.Presentation
             CreateTierBaseNode();
         }
 
+        /// <summary>
+        /// Scene PrefabInstance sometimes gains extra «Tier Base» under Item Mask
+        /// (covers the wired TierBaseImage and freezes rareza on gris). Keep one.
+        /// </summary>
+        private void RemoveDuplicateTierBases()
+        {
+            if (MaskRoot == null) return;
+
+            Image keep = TierBaseImage;
+            for (int i = MaskRoot.childCount - 1; i >= 0; i--)
+            {
+                Transform child = MaskRoot.GetChild(i);
+                if (child == null || child.name != "Tier Base") continue;
+                Image img = child.GetComponent<Image>();
+                if (keep == null && img != null)
+                {
+                    keep = img;
+                    TierBaseImage = img;
+                    continue;
+                }
+
+                if (img != null && img == keep) continue;
+
+#if UNITY_EDITOR
+                if (!Application.isPlaying)
+                {
+                    Undo.DestroyObjectImmediate(child.gameObject);
+                    continue;
+                }
+#endif
+                Object.Destroy(child.gameObject);
+            }
+
+            if (TierBaseImage == null && keep != null)
+                TierBaseImage = keep;
+        }
+
         private void CreateTierBaseNode()
         {
             if (MaskRoot == null) return;
-            Transform existing = MaskRoot.Find("Tier Base");
-            if (existing != null)
+
+            // Prefer the wired prefab child; never add a second «Tier Base».
+            for (int i = 0; i < MaskRoot.childCount; i++)
             {
-                TierBaseImage = existing.GetComponent<Image>();
-                if (TierBaseImage != null)
-                    TierBaseImage.transform.SetAsFirstSibling();
+                Transform child = MaskRoot.GetChild(i);
+                if (child == null || child.name != "Tier Base") continue;
+                Image existingImg = child.GetComponent<Image>();
+                if (existingImg == null) continue;
+                TierBaseImage = existingImg;
+                TierBaseImage.transform.SetAsFirstSibling();
+                RemoveDuplicateTierBases();
                 return;
             }
 
@@ -792,6 +866,9 @@ namespace Malandro.Presentation
             }
 
             CreateTierBaseNode();
+            RemoveDuplicateTierBases();
+            if (TierBaseImage != null)
+                TierBaseImage.transform.SetAsFirstSibling();
             if (ArtRect != null)
                 ArtRect.SetAsLastSibling();
 

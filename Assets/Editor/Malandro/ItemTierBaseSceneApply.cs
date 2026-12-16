@@ -149,27 +149,35 @@ namespace Malandro.Editor
                 Transform powerup = FindDeepChild(root, PowerupNames[p]);
                 if (powerup == null) continue;
 
-                Image img = null;
-                Transform tier = powerup.Find("Item Mask/Tier Base");
-                if (tier != null) img = tier.GetComponent<Image>();
-
-                if (img == null)
+                ItemSlotView view = powerup.GetComponent<ItemSlotView>();
+                if (view != null)
                 {
-                    ItemSlotView view = powerup.GetComponent<ItemSlotView>();
-                    if (view != null)
-                    {
-                        view.EnsureWired();
-                        view.EnsureMaskHierarchyEditor();
-                        img = view.ResolveTierBaseImage();
-                    }
+                    view.EnsureWired();
+                    view.EnsureMaskHierarchyEditor();
+                    view.EnsureWired();
+                    // Drops scene-added duplicate Tier Bases that cover the wired one.
+                    Image primary = view.ResolveTierBaseImage();
+                    AddImage(into, seen, primary);
                 }
 
-                if (img == null) continue;
-                // Unity 6000.6+: GetInstanceID obsolete (CS0619) → GetEntityId.
-                EntityId id = img.GetEntityId();
-                if (!seen.Add(id)) continue;
-                into.Add(img);
+                Transform mask = powerup.Find("Item Mask");
+                if (mask == null) continue;
+                for (int c = 0; c < mask.childCount; c++)
+                {
+                    Transform child = mask.GetChild(c);
+                    if (child == null || child.name != "Tier Base") continue;
+                    AddImage(into, seen, child.GetComponent<Image>());
+                }
             }
+        }
+
+        private static void AddImage(List<Image> into, HashSet<EntityId> seen, Image img)
+        {
+            if (img == null) return;
+            // Unity 6000.6+: GetInstanceID obsolete (CS0619) → GetEntityId.
+            EntityId id = img.GetEntityId();
+            if (!seen.Add(id)) return;
+            into.Add(img);
         }
 
         private static Transform FindDeepChild(Transform root, string name)

@@ -31,14 +31,27 @@ namespace Malandro.Editor
             SerializedProperty tierProp = serializedObject.FindProperty("Tier");
             int tierBefore = tierProp != null ? tierProp.intValue : 0;
 
+            // Draw Tier alone with its own change check (enum EndChangeCheck is flaky).
+            bool tierFieldChanged = false;
+            if (tierProp != null)
+            {
+                EditorGUI.BeginChangeCheck();
+                EditorGUILayout.PropertyField(
+                    tierProp,
+                    new GUIContent(
+                        "Tier / Rareza",
+                        "Gris/Azul/Morado/Dorado → Assets/Items/base → Powerup Tier Base."),
+                    true);
+                tierFieldChanged = EditorGUI.EndChangeCheck();
+            }
+
             EditorGUI.BeginChangeCheck();
-            DrawDefaultItemProperties();
+            DrawDefaultItemProperties(skipTier: true);
             bool defaultChanged = EditorGUI.EndChangeCheck();
             serializedObject.ApplyModifiedProperties();
 
-            // Int compare — nested EndChangeCheck on enums is unreliable.
             int tierAfter = tierProp != null ? tierProp.intValue : tierBefore;
-            bool tierChanged = tierAfter != tierBefore;
+            bool tierChanged = tierFieldChanged || tierAfter != tierBefore;
             if (tierChanged)
             {
                 ItemTier tier = ItemMath.ClampTier((ItemTier)tierAfter);
@@ -180,7 +193,7 @@ namespace Malandro.Editor
                 PushFramingToScene(item);
         }
 
-        private void DrawDefaultItemProperties()
+        private void DrawDefaultItemProperties(bool skipTier = false)
         {
             SerializedProperty iterator = serializedObject.GetIterator();
             bool enterChildren = true;
@@ -196,6 +209,7 @@ namespace Malandro.Editor
 
                 if (iterator.name == "Tier" || iterator.propertyPath == "Tier")
                 {
+                    if (skipTier) continue;
                     EditorGUILayout.PropertyField(
                         iterator,
                         new GUIContent(
