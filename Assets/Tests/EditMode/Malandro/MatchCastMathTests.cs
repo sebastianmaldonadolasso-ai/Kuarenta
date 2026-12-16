@@ -1,5 +1,7 @@
+using System.IO;
 using Malandro.Core;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Malandro.Tests
 {
@@ -48,13 +50,17 @@ namespace Malandro.Tests
         [Test]
         public void TestSeatOverride_PlayerPlusForeignCharacter_WouldStealBannerArt()
         {
-            // Regresión: TestSeat=Player + TestSeatCharacter=Lombriz → CharacterForSeat(Player)
-            // devolvía Lombriz y la super caída de Dante mostraba arte de Lombriz.
+            // Regresión: TestSeat=Player + TestSeatCharacter (Lombriz/Dante) → CharacterForSeat(Player)
+            // devolvía el override y la super caída del cast real (p. ej. PCerdos/Selena) mostraba Dante.
             Assert.That(
                 MatchCastMath.UseTestSeatOverride(SeatId.Player, SeatId.Player, hasCharacter: true),
                 Is.True,
                 "Override activo en Player; el banner FX no debe usar CharacterForSeat con TestSeat.");
             Assert.That(MatchCastMath.KnockdownBannerIgnoresTestSeatOverride(), Is.True);
+            // Cleared TestSeatCharacter → override inactive even if TestSeat points at Player.
+            Assert.That(
+                MatchCastMath.UseTestSeatOverride(SeatId.Player, SeatId.Player, hasCharacter: false),
+                Is.False);
             // Rival seats also must resolve actor cast, not a Player TestSeat override.
             Assert.That(
                 MatchCastMath.UseTestSeatOverride(SeatId.RivalA, SeatId.Player, hasCharacter: true),
@@ -62,6 +68,24 @@ namespace Malandro.Tests
             Assert.That(
                 MatchCastMath.UseTestSeatOverride(SeatId.RivalB, SeatId.Player, hasCharacter: true),
                 Is.False);
+        }
+
+        [Test]
+        public void Layout_PlayerTeam_IsPCerdos_WithSelenaSeatA()
+        {
+            // Cast contract for Play Super Caída: CharacterFromTeamCast(Player) → Selena.
+            string layoutPath = Path.Combine(Application.dataPath, "Resources/Malandro/MatchLayoutSettings.asset");
+            string teamPath = Path.Combine(Application.dataPath, "Teams/PCerdos/PCerdos.asset");
+            Assert.That(File.Exists(layoutPath), Is.True);
+            Assert.That(File.Exists(teamPath), Is.True);
+
+            string layout = File.ReadAllText(layoutPath);
+            StringAssert.Contains("guid: 7e61215b565343efa23abddc458cfa1f", layout,
+                "PlayerTeam = PCerdos");
+
+            string team = File.ReadAllText(teamPath);
+            StringAssert.Contains("guid: d904a3ff6ab9a6b47a96f5d0958bfd19", team,
+                "PCerdos SeatA = Selena");
         }
 
         [Test]

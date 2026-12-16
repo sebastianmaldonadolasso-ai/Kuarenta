@@ -172,23 +172,22 @@ namespace Malandro.Presentation
             return Object.FindAnyObjectByType<MalandroMatchView>();
         }
 
-        /// <summary>Legacy F5: PreviewCharacter / TestSeatCharacter.</summary>
+        /// <summary>
+        /// Legacy F5: PlayerTeam SeatA cast, then Prefab PreviewCharacter.
+        /// Never TestSeatCharacter (steals banner when TestSeat=Player).
+        /// </summary>
         public void PlaySuperCaidaBannerLegacy()
         {
 #if !UNITY_EDITOR
             if (!Debug.isDebugBuild) return;
 #endif
-            CharacterDefinition character = PreviewCharacter;
+            CharacterDefinition character = ResolveCastCharacter(SeatId.Player);
             if (character == null)
-            {
-                MatchLayoutSettings layout = ResolveLayout();
-                if (layout != null)
-                    character = layout.TestSeatCharacter;
-            }
+                character = PreviewCharacter;
 
             if (character == null)
             {
-                SetStatus("Super caída: sin PreviewCharacter ni TestSeatCharacter.");
+                SetStatus("Super caída: sin cast PlayerTeam ni PreviewCharacter.");
                 return;
             }
 
@@ -318,12 +317,12 @@ namespace Malandro.Presentation
         {
             MatchLayoutSettings layout = ResolveLayout();
             if (layout == null) return null;
-            return MatchCastResolver.CharacterForSeat(
+            // Same as Play knockdown banner: team cast only. TestSeatCharacter must not
+            // steal Super Caída art (e.g. TestSeat=Player + Dante while PlayerTeam=PCerdos/Selena).
+            return MatchCastResolver.CharacterFromTeamCast(
                 layout.PlayerTeam,
                 layout.RivalTeam,
-                seat,
-                layout.TestSeat,
-                layout.TestSeatCharacter);
+                seat);
         }
 
         private CharacterDefinition ResolveSeatPreviewCharacter(SeatId seat)

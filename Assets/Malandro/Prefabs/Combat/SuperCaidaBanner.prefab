@@ -487,7 +487,7 @@ MonoBehaviour:
   ArtRect: {fileID: 81021001001005022}
   ArtImage: {fileID: 81021001001005024}
   DefaultMask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: c1edf6f1ab1615e4d8ad0560abb5dd79, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
   PreviewSituation: 3
   CoverMask: 1
   hideLegacyPortraitWhenActive: 0
@@ -526,7 +526,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 716.8, y: 1430.16}
+  m_SizeDelta: {x: 716.8, y: 990.08026}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &81021001001005023
 CanvasRenderer:

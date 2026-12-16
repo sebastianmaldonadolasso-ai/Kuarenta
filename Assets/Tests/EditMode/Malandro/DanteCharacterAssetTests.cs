@@ -48,17 +48,29 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void Layout_TestSeatPlayer_IsDante_AndBannerPreviewIsDante()
+        public void BannerPrefab_PreviewCharacter_IsDante_ForPrefabModeOnly()
         {
-            Assert.That(File.Exists(LayoutAssetPath), Is.True);
-            string layout = File.ReadAllText(LayoutAssetPath);
-            StringAssert.Contains("TestSeat: 0", layout, "TestSeat = Player");
-            StringAssert.Contains("guid: a5475dabd4d14557af0ff5a538558da8", layout, "TestSeatCharacter = Dante");
-
+            // Prefab Mode framing edit uses PreviewCharacter. Play / F5 seat buttons must
+            // resolve via CharacterFromTeamCast (PlayerTeam), not MatchLayout TestSeat.
             Assert.That(File.Exists(BannerPrefabPath), Is.True);
             string banner = File.ReadAllText(BannerPrefabPath);
             StringAssert.Contains("guid: a5475dabd4d14557af0ff5a538558da8", banner, "Banner Mask PreviewCharacter = Dante");
             StringAssert.Contains("PreviewSituation: 3", banner);
+        }
+
+        [Test]
+        public void Layout_TestSeatCharacter_IsCleared_SoPlayUsesTeamCast()
+        {
+            // Regresión 967f2db: TestSeat=Player + Dante stole Play/F5 banners from
+            // PlayerTeam cast (PCerdos → Selena). Keep override cleared; Prefab Mode
+            // Dante lives only on SuperCaidaBanner.PreviewCharacter.
+            Assert.That(File.Exists(LayoutAssetPath), Is.True);
+            string layout = File.ReadAllText(LayoutAssetPath);
+            StringAssert.Contains("TestSeatCharacter: {fileID: 0}", layout,
+                "TestSeatCharacter must be cleared so CharacterForSeat uses team cast");
+            Assert.That(layout.Contains("TestSeatCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8"),
+                Is.False,
+                "Do not hard-wire TestSeatCharacter=Dante in MatchLayoutSettings");
         }
     }
 }
