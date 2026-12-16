@@ -542,7 +542,7 @@ namespace Malandro.Presentation
             var seen = new HashSet<ItemSlotView>();
 
             ItemSlotView[] sceneViews =
-                Object.FindObjectsByType<ItemSlotView>(FindObjectsInactive.Include);
+                UnityEngine.Object.FindObjectsByType<ItemSlotView>(FindObjectsInactive.Include);
             AddViews(list, seen, sceneViews);
 
 #if UNITY_EDITOR
@@ -564,7 +564,7 @@ namespace Malandro.Presentation
             }
 
             MatchUiRefs[] refsList =
-                Object.FindObjectsByType<MatchUiRefs>(FindObjectsInactive.Include);
+                UnityEngine.Object.FindObjectsByType<MatchUiRefs>(FindObjectsInactive.Include);
             for (int r = 0; r < refsList.Length; r++)
             {
                 MatchUiRefs refs = refsList[r];
