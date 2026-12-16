@@ -3323,9 +3323,11 @@ namespace Malandro.Presentation
                         break;
                 }
 
-                // Cooldown recarga (Por mano/ronda/…). Por turno = presupuesto: ResetAll al fin.
+                // Cooldown recarga (Por mano/ronda/…). PorTurno: Restore al TurnStarted del dueño.
                 if (ev.Kind == ItemCooldownMath.EventMatchEnded)
                     itemCooldownBoard.ResetAll();
+                else if (ev.Kind == ItemCooldownMath.EventTurnStarted)
+                    RestorePorTurnoChargesForCurrentSeat();
                 else
                     itemCooldownBoard.TickMatchEvent(ev.Kind);
             }
@@ -3333,6 +3335,28 @@ namespace Malandro.Presentation
             RefreshItemSlotUseVisuals();
             while (history.Count > 40) history.RemoveAt(0);
             if (queuedFx && !deferFx) PumpFxQueue();
+        }
+
+        private void RestorePorTurnoChargesForCurrentSeat()
+        {
+            if (simulation == null || simulation.State == null) return;
+            SeatId seat = simulation.State.CurrentSeat;
+            if (ItemCooldownMath.SeatRestoresPorTurnoForUsTeam(seat))
+            {
+                string key = TeamKeyForCooldown(playerTeam, "player");
+                itemCooldownBoard.RestorePorTurnoForTeam(key);
+            }
+            else if (ItemCooldownMath.SeatRestoresPorTurnoForThemTeam(seat))
+            {
+                string key = TeamKeyForCooldown(rivalTeam, "rival");
+                itemCooldownBoard.RestorePorTurnoForTeam(key);
+            }
+        }
+
+        private static string TeamKeyForCooldown(TeamDefinition team, string fallback)
+        {
+            if (team == null || string.IsNullOrWhiteSpace(team.name)) return fallback;
+            return team.name;
         }
 
         private void WireItemSlots()

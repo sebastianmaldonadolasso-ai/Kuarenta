@@ -2,7 +2,8 @@ namespace Malandro.Core
 {
     /// <summary>
     /// Reglas puras de cooldown / usos de ítem (sin efectos de partida).
-    /// PorTurno = presupuesto de usos en toda la pelea (no recarga cada turno).
+    /// PorTurno = hasta Cantidad usos por pelea; tras cada uso queda off hasta
+    /// el INICIO del próximo turno del dueño (no al terminar el turno actual).
     /// </summary>
     public static class ItemCooldownMath
     {
@@ -15,8 +16,7 @@ namespace Malandro.Core
         public const string EventMatchEnded = "MatchEnded";
 
         /// <summary>
-        /// True si este kind es presupuesto de usos por partida (PorTurno),
-        /// no un cooldown que recarga por evento.
+        /// PorTurno: presupuesto de usos + puerta hasta el próximo turno del dueño.
         /// </summary>
         public static bool IsMatchUseBudget(ItemCooldownKind kind)
         {
@@ -27,7 +27,7 @@ namespace Malandro.Core
         {
             if (string.IsNullOrEmpty(eventKind)) return false;
             ItemCooldownKind k = ItemMath.ClampCooldownKind(kind);
-            // PorTurno: no recarga por TurnStarted — usos totales en la pelea.
+            // PorTurno se restaura con RestorePorTurnoForTeam al TurnStarted del dueño.
             if (IsMatchUseBudget(k)) return false;
 
             switch (k)
@@ -39,11 +39,24 @@ namespace Malandro.Core
                 case ItemCooldownKind.PorPartida:
                     return eventKind == EventMatchEnded;
                 case ItemCooldownKind.PorRun:
-                    // Sin lifecycle de run aún: partida cuenta como fin de ciclo.
                     return eventKind == EventMatchEnded;
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// ¿Este asiento debe restaurar cargas PorTurno del equipo jugador / rival?
+        /// Jugador = solo Seat Player (no Partner). Rival = RivalA o RivalB.
+        /// </summary>
+        public static bool SeatRestoresPorTurnoForUsTeam(SeatId seat)
+        {
+            return seat == SeatId.Player;
+        }
+
+        public static bool SeatRestoresPorTurnoForThemTeam(SeatId seat)
+        {
+            return seat == SeatId.RivalA || seat == SeatId.RivalB;
         }
 
         public static void UnavailableRgb(out float r, out float g, out float b)
@@ -61,9 +74,14 @@ namespace Malandro.Core
             return teamKey + ":" + s;
         }
 
-        /// <summary>
-        /// Unidades al usar / presupuesto: si HasCooldown → Count; si no → 1.
-        /// </summary>
+        public static bool SlotKeyBelongsToTeam(string slotKey, string teamKey)
+        {
+            if (string.IsNullOrEmpty(slotKey) || string.IsNullOrEmpty(teamKey)) return false;
+            string prefix = teamKey + ":";
+            return slotKey.Length >= prefix.Length
+                && string.CompareOrdinal(slotKey, 0, prefix, 0, prefix.Length) == 0;
+        }
+
         public static int UnitsOnUse(bool hasCooldown, int cooldownCount)
         {
             if (!hasCooldown) return 1;
@@ -85,9 +103,9 @@ namespace Malandro.Core
             if (IsMatchUseBudget(k))
             {
                 if (n == 1)
-                    return "Resumen: 1 uso en toda la partida (no se recarga cada turno).";
+                    return "Resumen: 1 uso en la pelea; tras usar, off hasta el inicio de tu próximo turno.";
                 return "Resumen: " + n
-                    + " usos en toda la partida (no se recarga cada turno).";
+                    + " usos en la pelea; tras cada uso, off hasta el inicio de tu próximo turno.";
             }
 
             return "Resumen: tras usar, espera "

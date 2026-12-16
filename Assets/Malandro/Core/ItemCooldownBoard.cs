@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace Malandro.Core
 {
     /// <summary>
-    /// Estado de cooldown / usos por equipo+slot (jugador y rivales, misma lógica).
-    /// PorTurno = Cantidad usos en toda la pelea; otros kinds = cooldown por evento.
+    /// Estado de cooldown / usos por equipo+slot (jugador y rivales).
+    /// PorTurno: hasta Cantidad usos; tras usar queda dim hasta el TurnStarted del dueño.
     /// </summary>
     public sealed class ItemCooldownBoard
     {
@@ -44,10 +44,6 @@ namespace Malandro.Core
             return state.Remaining < 0 ? 0 : state.Remaining;
         }
 
-        /// <summary>
-        /// Usa el ítem (sin efecto de match). PorTurno gasta 1 uso del presupuesto;
-        /// otros kinds entran en cooldown hasta que el evento correspondiente recargue.
-        /// </summary>
         public bool TryBeginUse(
             string teamKey,
             int slotIndex,
@@ -60,7 +56,7 @@ namespace Malandro.Core
             int units = ItemCooldownMath.UnitsOnUse(hasCooldown, cooldownCount);
 
             if (ItemCooldownMath.IsMatchUseBudget(resolvedKind))
-                return TryBeginMatchUseBudget(key, resolvedKind, units);
+                return TryBeginPorTurnoUse(key, resolvedKind, units);
 
             if (!IsAvailable(teamKey, slotIndex)) return false;
 
@@ -73,7 +69,7 @@ namespace Malandro.Core
             return true;
         }
 
-        private bool TryBeginMatchUseBudget(string key, ItemCooldownKind kind, int totalUses)
+        private bool TryBeginPorTurnoUse(string key, ItemCooldownKind kind, int totalUses)
         {
             SlotState state;
             if (!slots.TryGetValue(key, out state) || !state.Initialized
@@ -85,19 +81,42 @@ namespace Malandro.Core
                 state.OnCooldown = false;
             }
 
+            // Ya dim (esperando próximo turno) o sin usos → no.
             if (state.OnCooldown || state.Remaining <= 0) return false;
 
             state.Remaining--;
-            // Sin usos → oscurecido hasta fin de partida (ResetAll / MatchEnded).
-            state.OnCooldown = state.Remaining <= 0;
+            // Siempre oscurecer tras el uso; la carga vuelve al inicio del próximo turno
+            // del dueño si Remaining > 0 (RestorePorTurnoForTeam).
+            state.OnCooldown = true;
             slots[key] = state;
             return true;
         }
 
         /// <summary>
-        /// Avanza cooldowns de recarga (no PorTurno). MatchEnded no restaura PorTurno aquí —
-        /// usá ResetAll al terminar / reiniciar la pelea.
+        /// Inicio de turno del dueño: si quedan usos, quita el dim (una carga disponible).
+        /// Si Remaining == 0, sigue off hasta fin de pelea.
         /// </summary>
+        public void RestorePorTurnoForTeam(string teamKey)
+        {
+            if (string.IsNullOrEmpty(teamKey) || slots.Count == 0) return;
+
+            var keys = new List<string>(slots.Keys);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string key = keys[i];
+                if (!ItemCooldownMath.SlotKeyBelongsToTeam(key, teamKey)) continue;
+
+                SlotState state = slots[key];
+                if (!state.Initialized) continue;
+                if (!ItemCooldownMath.IsMatchUseBudget(state.Kind)) continue;
+                if (!state.OnCooldown) continue;
+                if (state.Remaining <= 0) continue;
+
+                state.OnCooldown = false;
+                slots[key] = state;
+            }
+        }
+
         public void TickMatchEvent(string eventKind)
         {
             if (string.IsNullOrEmpty(eventKind) || slots.Count == 0) return;
