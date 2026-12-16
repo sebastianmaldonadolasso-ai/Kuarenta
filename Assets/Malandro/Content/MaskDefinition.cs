@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Malandro.Core;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -34,6 +36,11 @@ namespace Malandro.Content
 
         [System.NonSerialized] private Sprite runtimeSprite;
         [System.NonSerialized] private Texture2D runtimeTex;
+
+#if UNITY_EDITOR
+        /// <summary>Evita encolar el mismo rebuild varias veces desde OnValidate.</summary>
+        private static readonly HashSet<int> PendingDeferredRebuildIds = new HashSet<int>();
+#endif
 
         public Sprite ResolvedMaskSprite
         {
@@ -82,12 +89,18 @@ namespace Malandro.Content
             sprite.name = name + "_Sprite";
 
 #if UNITY_EDITOR
-            tex.hideFlags = HideFlags.None;
-            if (persistAsSubAsset)
+            // AddObjectToAsset está prohibido en import workers / mientras isUpdating.
+            bool mayPersist = persistAsSubAsset && MaskDefinitionPersistRules.MayPersistSubAsset(
+                AssetDatabase.IsAssetImportWorkerProcess(),
+                EditorApplication.isUpdating,
+                EditorApplication.isCompiling);
+
+            if (mayPersist)
             {
                 string path = AssetDatabase.GetAssetPath(this);
                 if (!string.IsNullOrEmpty(path))
                 {
+                    tex.hideFlags = HideFlags.None;
                     Object[] existing = AssetDatabase.LoadAllAssetsAtPath(path);
                     for (int i = 0; i < existing.Length; i++)
                     {
@@ -105,8 +118,13 @@ namespace Malandro.Content
                 }
             }
 
+            // Import / updating: solo caché en memoria (sin AddObjectToAsset).
+            tex.hideFlags = HideFlags.HideAndDontSave;
+            runtimeTex = tex;
+            runtimeSprite = sprite;
             generatedSprite = sprite;
-            EditorUtility.SetDirty(this);
+            if (mayPersist)
+                EditorUtility.SetDirty(this);
 #else
             // Player: solo cache en memoria (ResolvedMaskSprite usa EnsureGeneratedSprite).
             if (runtimeTex != null)
@@ -122,14 +140,57 @@ namespace Malandro.Content
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            // No SaveAssets aquí (evita bucles). Rebuild al editar o con el botón del Inspector.
-            if (SourceKind == MaskSourceKind.GeneratedRoundedRect
-                && (generatedSprite == null
-                    || generatedSprite.rect.width != Mathf.RoundToInt(GenWidth)
-                    || generatedSprite.rect.height != Mathf.RoundToInt(GenHeight)))
+            // Nunca AddObjectToAsset aquí: OnValidate corre durante import (Worker2).
+            // Diferir a delayCall / después de que termine el refresh.
+            if (SourceKind != MaskSourceKind.GeneratedRoundedRect)
+                return;
+            if (!NeedsGeneratedRebuild())
+                return;
+            // Import worker: no persistir ni encolar (el editor principal revalida al terminar).
+            if (AssetDatabase.IsAssetImportWorkerProcess())
+                return;
+            ScheduleDeferredGeneratedRebuild();
+        }
+
+        private bool NeedsGeneratedRebuild()
+        {
+            return generatedSprite == null
+                || generatedSprite.rect.width != Mathf.RoundToInt(GenWidth)
+                || generatedSprite.rect.height != Mathf.RoundToInt(GenHeight);
+        }
+
+        private void ScheduleDeferredGeneratedRebuild()
+        {
+            int id = GetInstanceID();
+            if (!PendingDeferredRebuildIds.Add(id))
+                return;
+
+            EditorApplication.delayCall += DeferredGeneratedRebuildCallback;
+        }
+
+        private void DeferredGeneratedRebuildCallback()
+        {
+            int id = GetInstanceID();
+            PendingDeferredRebuildIds.Remove(id);
+
+            if (this == null)
+                return;
+
+            // Todavía importando/compiling: re-encolar; no persistir aún.
+            if (AssetDatabase.IsAssetImportWorkerProcess()
+                || EditorApplication.isUpdating
+                || EditorApplication.isCompiling)
             {
-                RebuildGeneratedSprite(persistAsSubAsset: true);
+                ScheduleDeferredGeneratedRebuild();
+                return;
             }
+
+            if (SourceKind != MaskSourceKind.GeneratedRoundedRect)
+                return;
+            if (!NeedsGeneratedRebuild())
+                return;
+
+            RebuildGeneratedSprite(persistAsSubAsset: true);
         }
 #endif
 
