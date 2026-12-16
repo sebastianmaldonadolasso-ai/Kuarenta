@@ -121,10 +121,18 @@ namespace Malandro.Presentation
         public void RefreshPreview()
         {
             if (suspendFramingApply && !Application.isPlaying) return;
-            Apply(ResolveEditModeItem(), holdActive: false);
+            // Edit Mode: no pisar MaskRoot (Rect Tool / Hierarchy). Solo arte — como Portrait Mask.
+            Apply(ResolveEditModeItem(), holdActive: false, applyMaskBoxFromFraming: false);
         }
 
-        public void Apply(ItemDefinition item, bool holdActive = false)
+        /// <param name="applyMaskBoxFromFraming">
+        /// True: MaskRoot size/offset desde ItemDefinition (Inspector / Play / restore).
+        /// False: medir MaskRoot actual (Hierarchy es fuente; como CharacterPortraitMaskView).
+        /// </param>
+        public void Apply(
+            ItemDefinition item,
+            bool holdActive = false,
+            bool applyMaskBoxFromFraming = false)
         {
             if (suspendFramingApply && !Application.isPlaying)
                 return;
@@ -140,6 +148,9 @@ namespace Malandro.Presentation
                 lastHold = holdActive;
             }
 
+            // Play Mode: la ficha manda el tamaño. Edit Mode Refresh deja Hierarchy intacto.
+            bool applyMaskBox = applyMaskBoxFromFraming || Application.isPlaying;
+
             Sprite art = item != null
                 ? item.ResolveArt(ItemArtSituation.Icon, holdActive)
                 : null;
@@ -147,7 +158,7 @@ namespace Malandro.Presentation
             // Preferir siempre Mask+Art si existe (framing Zoom/Offset). Nunca dejar el Item legacy encima.
             if (MaskRoot != null && ArtImage != null)
             {
-                ApplyMaskedArt(item, art);
+                ApplyMaskedArt(item, art, applyMaskBox);
                 SetLegacyIconVisible(false);
             }
             else if (IconImage != null)
@@ -164,11 +175,22 @@ namespace Malandro.Presentation
             {
                 Canvas.ForceUpdateCanvases();
                 EditorUtility.SetDirty(this);
-                if (MaskRoot != null) EditorUtility.SetDirty(MaskRoot);
+                if (applyMaskBox && MaskRoot != null) EditorUtility.SetDirty(MaskRoot);
                 if (ArtRect != null) EditorUtility.SetDirty(ArtRect);
                 SceneView.RepaintAll();
             }
 #endif
+        }
+
+        /// <summary>Lado cuadrado actual del MaskRoot (Hierarchy / Prefab), no el asset.</summary>
+        public float CurrentSquareMaskSize
+        {
+            get
+            {
+                if (MaskRoot == null) return ItemMath.DefaultSquareMaskSize;
+                return ItemMath.SquareMaskSizeFromSizeDelta(
+                    MaskRoot.sizeDelta.x, MaskRoot.sizeDelta.y);
+            }
         }
 
         private void SetLegacyIconVisible(bool visible)
@@ -212,7 +234,8 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
                 view.EnsureMaskHierarchyEditor();
 #endif
-                view.RefreshPreview();
+                // Tras Play: reaplicar MaskSize del asset (Hierarchy pudo revertir al prefab).
+                view.Apply(view.ResolveEditModeItem(), holdActive: false, applyMaskBoxFromFraming: true);
             }
 #if UNITY_EDITOR
             Canvas.ForceUpdateCanvases();
@@ -223,7 +246,8 @@ namespace Malandro.Presentation
         public static void EditorApplyItemToAllSlots(
             ItemDefinition item,
             bool holdActive,
-            bool onlyMatching)
+            bool onlyMatching,
+            bool applyMaskBoxFromFraming = true)
         {
             if (item == null) return;
             suspendFramingApply = false;
@@ -234,7 +258,8 @@ namespace Malandro.Presentation
                 if (view == null) continue;
                 if (onlyMatching && !view.UsesItem(item) && view.PreviewItem != null)
                     continue;
-                view.Apply(item, holdActive);
+                // Inspector / «Aplicar»: sí escribe MaskRoot desde la ficha.
+                view.Apply(item, holdActive, applyMaskBoxFromFraming);
             }
 #if UNITY_EDITOR
             Canvas.ForceUpdateCanvases();
@@ -288,14 +313,14 @@ namespace Malandro.Presentation
             }
         }
 
-        private void ApplyMaskedArt(ItemDefinition item, Sprite art)
+        private void ApplyMaskedArt(ItemDefinition item, Sprite art, bool applyMaskBoxFromFraming)
         {
             ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
                 : DefaultMask;
 
-            float side = framing != null
+            float framingSide = framing != null
                 ? framing.ResolvedSquareMaskSize
                 : ItemMath.DefaultSquareMaskSize;
             Vector2 maskOffset = framing != null ? framing.MaskOffset : Vector2.zero;
@@ -303,12 +328,17 @@ namespace Malandro.Presentation
             if (MaskRoot != null)
             {
                 MaskRoot.gameObject.SetActive(true);
-                MaskRoot.anchorMin = MaskRoot.anchorMax = new Vector2(0.5f, 0.5f);
-                MaskRoot.pivot = new Vector2(0.5f, 0.5f);
-                MaskRoot.sizeDelta = new Vector2(side, side);
-                MaskRoot.anchoredPosition = maskOffset;
-                MaskRoot.localScale = Vector3.one;
-                MaskRoot.localRotation = Quaternion.identity;
+                if (applyMaskBoxFromFraming)
+                {
+                    // Solo Inspector / Play / restore — nunca tras Ctrl+S ni Rect Tool.
+                    MaskRoot.anchorMin = MaskRoot.anchorMax = new Vector2(0.5f, 0.5f);
+                    MaskRoot.pivot = new Vector2(0.5f, 0.5f);
+                    MaskRoot.sizeDelta = new Vector2(framingSide, framingSide);
+                    MaskRoot.anchoredPosition = maskOffset;
+                    MaskRoot.localScale = Vector3.one;
+                    MaskRoot.localRotation = Quaternion.identity;
+                }
+
                 MaskRoot.SetAsLastSibling();
             }
 
@@ -347,6 +377,13 @@ namespace Malandro.Presentation
             ArtImage.preserveAspect = true;
             ArtImage.raycastTarget = false;
             if (art == null) return;
+
+            // Como Portrait: layout de arte mide el MaskRoot vivo, no el asset.
+            float side = MaskRoot != null
+                ? ItemMath.SquareMaskSizeFromSizeDelta(MaskRoot.sizeDelta.x, MaskRoot.sizeDelta.y)
+                : framingSide;
+            if (side < ItemMath.MinSquareMaskSize)
+                side = framingSide;
 
             ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
             float artW = Mathf.Max(1f, art.rect.width);

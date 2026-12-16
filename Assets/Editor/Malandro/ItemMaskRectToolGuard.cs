@@ -8,8 +8,9 @@ using UnityEngine;
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Rect Tool en Item Mask / Art: suspende Apply para no pisar el drag.
-    /// Al guardar (Ctrl+S / Prefab Save) escribe MaskSize/MaskOffset (+ Art) al ItemDefinition.
+    /// Persistencia de máscara de ítem = mismo modelo que Portrait Mask:
+    /// Hierarchy MaskRoot es la fuente del tamaño; al guardar se escribe al ItemDefinition
+    /// vía SerializedProperty + SaveAssetIfDirty. Nunca re-Apply MaskRoot tras Ctrl+S.
     /// </summary>
     [InitializeOnLoad]
     public static class ItemMaskRectToolGuard
@@ -30,7 +31,8 @@ namespace Malandro.Editor
 
         private static void OnSceneSaving(UnityEngine.SceneManagement.Scene scene, string path)
         {
-            CaptureAllSlotsToFraming(reapplyAfter: true);
+            // Solo Hierarchy → asset. NO RefreshPreview / Apply (eso era el snap-back).
+            CaptureAllSlotsToFraming();
         }
 
         private static void OnPrefabSaving(GameObject prefabContentsRoot)
@@ -40,12 +42,7 @@ namespace Malandro.Editor
                 prefabContentsRoot.GetComponentsInChildren<ItemSlotView>(true);
             for (int i = 0; i < slots.Length; i++)
                 CaptureSlotToFraming(slots[i]);
-            ItemSlotView.SetSuspendFramingApply(false);
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (slots[i] != null)
-                    slots[i].RefreshPreview();
-            }
+            // No re-Apply: el prefab guarda el sizeDelta del Rect Tool tal cual.
         }
 
         private static void OnEditorUpdate()
@@ -65,10 +62,6 @@ namespace Malandro.Editor
             UpdateSuspendFromToolAndSelection(editing);
         }
 
-        /// <summary>
-        /// Suspende Apply solo mientras Rect tool edita Item Mask / Art.
-        /// Al soltar: escribe Hierarchy → ItemDefinition y reaplica (cuadrado limpio).
-        /// </summary>
         private static void UpdateSuspendFromToolAndSelection(bool editingItemRect)
         {
             bool wasSuspended = ItemSlotView.IsFramingApplySuspended;
@@ -77,73 +70,130 @@ namespace Malandro.Editor
             if (wasSuspended && !editingItemRect)
             {
                 ItemSlotView slot = FindItemSlotInSelection();
-                if (slot != null)
-                {
-                    CaptureSlotToFraming(slot);
-                    ItemSlotView.SetSuspendFramingApply(false);
-                    slot.RefreshPreview();
-                }
+                if (slot == null) return;
+                CaptureSlotToFraming(slot);
+                ItemSlotView.SetSuspendFramingApply(false);
+                // Solo arte (applyMaskBox=false): MaskRoot del Rect Tool se queda.
+                slot.RefreshPreview();
             }
         }
 
-        private static void CaptureAllSlotsToFraming(bool reapplyAfter)
+        private static void CaptureAllSlotsToFraming()
         {
             var views = ItemSlotView.CollectEditorSlotViews();
             for (int i = 0; i < views.Count; i++)
                 CaptureSlotToFraming(views[i]);
-
-            if (!reapplyAfter) return;
-
-            ItemSlotView.SetSuspendFramingApply(false);
-            for (int i = 0; i < views.Count; i++)
-            {
-                ItemSlotView view = views[i];
-                if (view != null)
-                    view.RefreshPreview();
-            }
         }
 
         /// <summary>
-        /// MaskRoot sizeDelta/anchoredPosition → MaskSize/MaskOffset;
-        /// Art → Offset/Zoom/Rot/Flip cuando hay ArtRect.
+        /// MaskRoot → MaskSize/MaskOffset (+ Art → Offset/Zoom) con SerializedProperty
+        /// y SaveAssetIfDirty — mismo camino de persistencia que el Inspector de ítems.
         /// </summary>
         public static bool CaptureSlotToFraming(ItemSlotView slot)
         {
             if (slot == null) return false;
             slot.EnsureWired();
 
-            ItemDefinition item = slot.ResolveEditModeItem();
+            RectTransform mask = slot.MaskRoot;
+            if (mask == null) return false;
+
+            ItemDefinition item = ResolveItemForCapture(slot);
             if (item == null) return false;
 
-            ItemMaskFraming framing = ItemArtResolve.FindIconFraming(item);
-            if (framing == null) return false;
+            int framingIndex = FindIconFramingIndex(item);
+            if (framingIndex < 0)
+            {
+                // Sin framing Icon: crear uno mínimo para no perder el tamaño del Hierarchy.
+                MaskDefinition maskDef = slot.DefaultMask;
+                if (maskDef == null)
+                {
+                    maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                        "Assets/Malandro/Content/Masks/ItemIconRoundedRect.asset");
+                }
+
+                if (maskDef == null) return false;
+                ItemMaskFraming created;
+                if (!ItemArtResolve.TryAddDefaultSituationFraming(
+                        item, ItemArtSituation.Icon, maskDef, out created))
+                    return false;
+                EditorUtility.SetDirty(item);
+                framingIndex = FindIconFramingIndex(item);
+                if (framingIndex < 0) return false;
+            }
+
+            float side = ItemMath.SquareMaskSizeFromSizeDelta(
+                mask.sizeDelta.x, mask.sizeDelta.y);
+            Vector2 maskOffset = mask.anchoredPosition;
+
+            SerializedObject so = new SerializedObject(item);
+            so.Update();
+            SerializedProperty framings = so.FindProperty("MaskFramings");
+            if (framings == null || !framings.isArray || framingIndex >= framings.arraySize)
+                return false;
+
+            SerializedProperty entry = framings.GetArrayElementAtIndex(framingIndex);
+            SerializedProperty maskSizeProp = entry.FindPropertyRelative("MaskSize");
+            SerializedProperty maskOffsetProp = entry.FindPropertyRelative("MaskOffset");
+            if (maskSizeProp == null || maskOffsetProp == null) return false;
 
             Undo.RecordObject(item, "Capture Item Mask Rect to framing");
-
-            RectTransform mask = slot.MaskRoot;
-            if (mask != null)
-            {
-                framing.MaskSize = ItemMath.SquareMaskSizeFromSizeDelta(
-                    mask.sizeDelta.x, mask.sizeDelta.y);
-                framing.MaskOffset = mask.anchoredPosition;
-            }
+            maskSizeProp.floatValue = side;
+            maskOffsetProp.vector2Value = maskOffset;
 
             RectTransform art = slot.ArtRect;
             if (art != null)
             {
-                framing.Offset = art.anchoredPosition;
-                float zoom = Mathf.Abs(art.localScale.x);
-                if (zoom < CharacterArtMath.MinZoom) zoom = CharacterArtMath.MinZoom;
-                if (zoom > CharacterArtMath.MaxZoom) zoom = CharacterArtMath.MaxZoom;
-                framing.Zoom = zoom;
-                framing.RotationDegrees =
-                    CharacterArtMath.NormalizeRotationDegrees(art.localEulerAngles.z);
-                framing.FlipHorizontal = art.localScale.x < 0f;
-                framing.FlipVertical = art.localScale.y < 0f;
+                SerializedProperty offset = entry.FindPropertyRelative("Offset");
+                SerializedProperty zoom = entry.FindPropertyRelative("Zoom");
+                SerializedProperty rot = entry.FindPropertyRelative("RotationDegrees");
+                SerializedProperty flipX = entry.FindPropertyRelative("FlipHorizontal");
+                SerializedProperty flipY = entry.FindPropertyRelative("FlipVertical");
+                if (offset != null) offset.vector2Value = art.anchoredPosition;
+                if (zoom != null)
+                {
+                    float z = Mathf.Abs(art.localScale.x);
+                    if (z < CharacterArtMath.MinZoom) z = CharacterArtMath.MinZoom;
+                    if (z > CharacterArtMath.MaxZoom) z = CharacterArtMath.MaxZoom;
+                    zoom.floatValue = z;
+                }
+
+                if (rot != null)
+                {
+                    rot.floatValue = CharacterArtMath.NormalizeRotationDegrees(
+                        art.localEulerAngles.z);
+                }
+
+                if (flipX != null) flipX.boolValue = art.localScale.x < 0f;
+                if (flipY != null) flipY.boolValue = art.localScale.y < 0f;
             }
 
+            so.ApplyModifiedProperties();
             EditorUtility.SetDirty(item);
+            AssetDatabase.SaveAssetIfDirty(item);
             return true;
+        }
+
+        private static ItemDefinition ResolveItemForCapture(ItemSlotView slot)
+        {
+            if (slot == null) return null;
+            ItemDefinition item = slot.ResolveEditModeItem();
+            if (item != null) return item;
+            return slot.LastAppliedItem;
+        }
+
+        private static int FindIconFramingIndex(ItemDefinition item)
+        {
+            if (item == null || item.MaskFramings == null) return -1;
+            for (int i = 0; i < item.MaskFramings.Length; i++)
+            {
+                ItemMaskFraming entry = item.MaskFramings[i];
+                if (entry == null) continue;
+                if (!string.IsNullOrWhiteSpace(entry.CustomKey)) continue;
+                if (entry.Situation != ItemArtSituation.Icon) continue;
+                return i;
+            }
+
+            return -1;
         }
 
         private static bool SelectionOwnsItemMaskOrArt()
