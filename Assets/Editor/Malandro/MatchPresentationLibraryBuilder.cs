@@ -103,6 +103,7 @@ namespace Malandro.Editor
                 library.FrameRival, library.ArrowRival, library.LightRival);
 
             library.VfxCaida = LoadSpritesInFolder("Assets/Art/VFX/Caida");
+            library.VfxAtaqueMeteorito = LoadSpritesInFolder("Assets/Art/VFX/AtaqueMeteorito");
             library.VfxSuperCaida = LoadSpritesInFolder("Assets/Art/VFX/SuperCaida");
             library.VfxLimpia = LoadSpritesInFolder("Assets/Art/VFX/Limpia");
             library.VfxHitspark = LoadSpritesInFolder("Assets/Art/VFX/Hitspark");

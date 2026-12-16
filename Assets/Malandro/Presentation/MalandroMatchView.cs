@@ -177,6 +177,7 @@ namespace Malandro.Presentation
         private Vector2 tableGridBasePos;
         private bool tableShakeBasesCached;
         private DamageFeedbackView damageFeedback;
+        private MeteoriteRainEffect meteoriteRain;
         private struct PendingDamageFx
         {
             public bool TargetUs;
@@ -191,6 +192,7 @@ namespace Malandro.Presentation
         private int lockedHpUs;
         private int lockedHpThem;
         private int damageParticleSequencesPending;
+        private int meteoriteSequencesPending;
         private System.Action afterDamageParticleSequences;
 
         private bool paused;
@@ -577,6 +579,10 @@ namespace Malandro.Presentation
             flightLayer = new CardFlightLayer(flightRoot, cardSize, HandShadowOffset, reuseParentAsRoot: ui.FlightLayerRoot != null);
             flightLayer.SetDefaultBack(activeCardBack);
             ConfigurePiles();
+            meteoriteRain = new MeteoriteRainEffect(
+                canvasRoot,
+                presentation != null ? presentation.VfxAtaqueMeteorito : null,
+                cardSize);
             if (pauseOverlay != null) pauseOverlay.SetActive(false);
             if (historyPanelRoot != null)
                 historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
@@ -602,6 +608,7 @@ namespace Malandro.Presentation
         private void OnDestroy()
         {
             Cursor.visible = true;
+            if (meteoriteRain != null) meteoriteRain.Dispose();
         }
 
         private void Update()
@@ -609,6 +616,7 @@ namespace Malandro.Presentation
             TickMotionDelay();
             if (flightLayer != null) flightLayer.Tick(Time.deltaTime);
             TickTableShake();
+            if (meteoriteRain != null) meteoriteRain.Tick(Time.deltaTime);
             if (damageFeedback != null) damageFeedback.Tick(Time.deltaTime);
             TickTurnPause();
             TickResolvingWatchdog();
@@ -828,7 +836,7 @@ namespace Malandro.Presentation
         /// <summary>Poder de cartón: daño inmediato (badge −N), sin pausa de turno ni motion.</summary>
         private void ApplyCartonPower(SeatId seat)
         {
-            if (simulation == null) return;
+            if (simulation == null || seat != SeatId.Player || !simulation.CanUseCartonPower(seat)) return;
             lockedHpUs = simulation.State.GetHp(TeamId.Us);
             lockedHpThem = simulation.State.GetHp(TeamId.Them);
             hpDisplayLocked = true;
@@ -836,13 +844,21 @@ namespace Malandro.Presentation
             ReadEvents(events, deferFx: false);
             FlushImmediateDamageFeedback();
             RefreshUI();
-            if (damageParticleSequencesPending > 0)
+            if (damageParticleSequencesPending > 0 || meteoriteSequencesPending > 0)
             {
-                SetResolving(true, "carton-power-damage-particles");
+                SetResolving(true, "carton-power-meteorites");
                 afterDamageParticleSequences += CompleteCartonPowerDamage;
                 return;
             }
             CompleteCartonPowerDamage();
+        }
+
+        /// <summary>Reproduce seis meteoritos para probar la animación, sin alterar la partida.</summary>
+        public bool PlayMeteoriteDebugPreview()
+        {
+            if (meteoriteRain == null) return false;
+            int meteorCount = CartonPowerMath.DamageFromCards(CartonPowerMath.MinCardsToUse);
+            return meteoriteRain.Play(meteorCount, fromRightToLeft: false, completed: null);
         }
 
         private void CompleteCartonPowerDamage()
@@ -2190,7 +2206,9 @@ namespace Malandro.Presentation
             pendingKnockdownDamageFx = null;
             pendingLimpiaDamageFx = null;
             pendingImmediateDamageFx.Clear();
+            if (meteoriteRain != null) meteoriteRain.Cancel();
             damageParticleSequencesPending = 0;
+            meteoriteSequencesPending = 0;
             afterDamageParticleSequences = null;
             if (damageFeedback != null) damageFeedback.CancelDamageParticleSequences();
             UnlockHpDisplay();
@@ -2596,6 +2614,7 @@ namespace Malandro.Presentation
             else if (deferredLimpiaFx) stuck = "deferred-limpia-fx";
             else if (pendingFx.Count > 0) stuck = "pending-fx-x" + pendingFx.Count;
             else if (motionRunning) stuck = "motion-running";
+            else if (meteoriteSequencesPending > 0) stuck = "meteorites-x" + meteoriteSequencesPending;
             else if (damageParticleSequencesPending > 0) stuck = "damage-particles-x" + damageParticleSequencesPending;
             else if (turnPauseTimer > 0f) stuck = "turn-pause-timer";
             else if (fx != null && fx.IsPlaying) stuck = "fx-overlay-playing";
@@ -2612,7 +2631,9 @@ namespace Malandro.Presentation
             deferredCaptureMotion = null;
             deferredLimpiaFx = false;
             pendingFx.Clear();
+            if (meteoriteRain != null) meteoriteRain.Cancel();
             damageParticleSequencesPending = 0;
+            meteoriteSequencesPending = 0;
             afterDamageParticleSequences = null;
             if (damageFeedback != null) damageFeedback.CancelDamageParticleSequences();
             turnPauseTimer = 0f;
@@ -3612,6 +3633,30 @@ namespace Malandro.Presentation
 
         private void PlayDamageFeedback(PendingDamageFx item, bool refreshHp = true)
         {
+            // TargetUs means the attack came from the CPU side, so the rain travels right-to-left.
+            if (item.Kind == HitCalloutRules.KindCartonPower
+                && meteoriteRain != null)
+            {
+                meteoriteSequencesPending++;
+                if (meteoriteRain.Play(
+                    item.Amount, item.TargetUs,
+                    () => CompleteMeteoriteRain(item, refreshHp)))
+                    return;
+                meteoriteSequencesPending = Mathf.Max(0, meteoriteSequencesPending - 1);
+            }
+
+            PlayDamageFeedbackAfterMeteorites(item, refreshHp);
+        }
+
+        private void CompleteMeteoriteRain(PendingDamageFx item, bool refreshHp)
+        {
+            meteoriteSequencesPending = Mathf.Max(0, meteoriteSequencesPending - 1);
+            PlayDamageFeedbackAfterMeteorites(item, refreshHp);
+            TryCompleteDamageFeedbackContinuations();
+        }
+
+        private void PlayDamageFeedbackAfterMeteorites(PendingDamageFx item, bool refreshHp)
+        {
             RectTransform healthTarget = item.TargetUs
                 ? (hpUsLabel != null ? hpUsLabel.rectTransform : null)
                 : (hpThemLabel != null ? hpThemLabel.rectTransform : null);
@@ -3657,7 +3702,12 @@ namespace Malandro.Presentation
             }
 
             damageParticleSequencesPending = Mathf.Max(0, damageParticleSequencesPending - 1);
-            if (damageParticleSequencesPending > 0) return;
+            TryCompleteDamageFeedbackContinuations();
+        }
+
+        private void TryCompleteDamageFeedbackContinuations()
+        {
+            if (damageParticleSequencesPending > 0 || meteoriteSequencesPending > 0) return;
             System.Action continuation = afterDamageParticleSequences;
             afterDamageParticleSequences = null;
             if (continuation != null) continuation();
@@ -3674,7 +3724,7 @@ namespace Malandro.Presentation
 
         private bool DeferUntilDamageParticlesFinish(System.Action continuation)
         {
-            if (damageParticleSequencesPending <= 0) return false;
+            if (damageParticleSequencesPending <= 0 && meteoriteSequencesPending <= 0) return false;
             afterDamageParticleSequences += continuation;
             return true;
         }

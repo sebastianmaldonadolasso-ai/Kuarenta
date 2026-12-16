@@ -375,7 +375,7 @@ namespace Malandro.Editor
             EnsureFxDebugSuperCaidaSeatButtons();
             EditorUtility.DisplayDialog(
                 "Malandro",
-                "FX Debug Menu: 4 botones Super caída por asiento + Status.",
+                "FX Debug Menu: 4 botones Super caída por asiento, prueba de meteoritos y Status.",
                 "OK");
         }
 
@@ -837,25 +837,28 @@ namespace Malandro.Editor
                 panelImg.color = new Color(0.05f, 0.08f, 0.1f, 0.85f);
 
             if (panelT == null)
-                panelRt.sizeDelta = new Vector2(280f, 320f);
-            else if (panelRt.sizeDelta.y < 250f)
-                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 320f);
+                panelRt.sizeDelta = new Vector2(280f, 400f);
+            else if (panelRt.sizeDelta.y < 400f)
+                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 400f);
 
             Font font = LoadHudFont();
             menu.Panel = panelGo;
             menu.StatusLabel = EnsureFxDebugStatusLabel(panelGo, font);
             menu.SuperCaidaPlayerButton = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Jugador Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Player),
-                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.88f), font);
+                new Vector2(0.06f, 0.82f), new Vector2(0.94f, 0.96f), font);
             menu.SuperCaidaPartnerButton = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Companero Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Partner),
-                new Vector2(0.06f, 0.54f), new Vector2(0.94f, 0.70f), font);
+                new Vector2(0.06f, 0.66f), new Vector2(0.94f, 0.80f), font);
             menu.SuperCaidaRival1Button = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Rival1 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival1),
-                new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.52f), font);
+                new Vector2(0.06f, 0.50f), new Vector2(0.94f, 0.64f), font);
             menu.SuperCaidaRival2Button = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Rival2 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival2),
-                new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.34f), font);
+                new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.48f), font);
+            menu.MeteoriteAttackButton = EnsureFxDebugSeatButton(
+                panelGo, "Meteorite Attack Button", "Probar Meteoritos",
+                new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.32f), font);
 
             // Legacy single button: hide if seat buttons exist (keep object for refs).
             Transform legacyBtn = panelGo.transform.Find("Super Caida Button");

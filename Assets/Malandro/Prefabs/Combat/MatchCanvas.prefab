@@ -6832,6 +6832,7 @@ MonoBehaviour:
   SuperCaidaPartnerButton: {fileID: 8101001001001006204}
   SuperCaidaRival1Button: {fileID: 8101001001001006304}
   SuperCaidaRival2Button: {fileID: 8101001001001006404}
+  MeteoriteAttackButton: {fileID: 0}
   StatusLabel: {fileID: 8101001001001006044}
   SuperCaidaButton: {fileID: 8101001001001006025}
   PreviewCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}

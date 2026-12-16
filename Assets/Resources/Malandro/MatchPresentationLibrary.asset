@@ -112,6 +112,14 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 8b4c980f170726140b1a4f92a4ba5e5a, type: 3}
   - {fileID: 21300000, guid: 58663a937fe7c1c45829ab9852cc2f3a, type: 3}
   - {fileID: 21300000, guid: db7b6d4d28252e64e91b53e2303056a8, type: 3}
+  VfxAtaqueMeteorito:
+  - {fileID: 21300000, guid: 743c1f8791a996d4cb4c0050babfad4b, type: 3}
+  - {fileID: 21300000, guid: 89b00244bdaa34943804992c9d600877, type: 3}
+  - {fileID: 21300000, guid: 44bd5dd1017727640a293fc063491a44, type: 3}
+  - {fileID: 21300000, guid: da3c483854fb98240a477b727f235cf9, type: 3}
+  - {fileID: 21300000, guid: 888ea67414690a44ea161d593c850934, type: 3}
+  - {fileID: 21300000, guid: fc8289dc4a410084589723503d6f13cc, type: 3}
+  - {fileID: 21300000, guid: 192e5b8999901044cb1b3f68dca6adde, type: 3}
   VfxSuperCaida:
   - {fileID: 21300000, guid: 66d50912c866e634c9b66358f13e089c, type: 3}
   - {fileID: 21300000, guid: 903f6df83830e5e4da4044163004c3c2, type: 3}

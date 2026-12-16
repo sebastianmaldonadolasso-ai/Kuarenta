@@ -25,6 +25,8 @@ namespace Malandro.Presentation
         public Button SuperCaidaRival1Button;
         [Tooltip("Them SeatB → Rival 2.")]
         public Button SuperCaidaRival2Button;
+        [Tooltip("Reproduce una lluvia de meteoritos de prueba sin consumir cartón ni aplicar daño.")]
+        public Button MeteoriteAttackButton;
 
         [Tooltip("Mensaje si el asiento no tiene ficha/arte (no rompe).")]
         public Text StatusLabel;
@@ -60,7 +62,10 @@ namespace Malandro.Presentation
             }
 #endif
             if (Panel != null)
+            {
                 Panel.SetActive(false);
+                EnsureMeteoriteAttackButton();
+            }
             WireButtons();
             ClearStatus();
         }
@@ -89,6 +94,11 @@ namespace Malandro.Presentation
             Wire(SuperCaidaPartnerButton, MatchFxDebugSeatRole.Partner);
             Wire(SuperCaidaRival1Button, MatchFxDebugSeatRole.Rival1);
             Wire(SuperCaidaRival2Button, MatchFxDebugSeatRole.Rival2);
+            if (MeteoriteAttackButton != null)
+            {
+                MeteoriteAttackButton.onClick.RemoveAllListeners();
+                MeteoriteAttackButton.onClick.AddListener(PlayMeteoriteAttackPreview);
+            }
             WireAiAlwaysHoldControls();
 
             // Compat: botón viejo → compañero (Us SeatB), o preview legacy si no hay botones nuevos.
@@ -131,6 +141,85 @@ namespace Malandro.Presentation
                 AiAlwaysHoldButton.onClick.RemoveAllListeners();
                 AiAlwaysHoldButton.onClick.AddListener(() => SetAiAlwaysHold(!ReadAiAlwaysHold()));
             }
+        }
+
+        private void EnsureMeteoriteAttackButton()
+        {
+            if (MeteoriteAttackButton != null || Panel == null) return;
+
+            Transform existing = Panel.transform.Find("Meteorite Attack Button");
+            if (existing != null)
+                MeteoriteAttackButton = existing.GetComponent<Button>();
+            if (MeteoriteAttackButton != null) return;
+
+            GameObject buttonObject = new GameObject(
+                "Meteorite Attack Button", typeof(RectTransform), typeof(Image), typeof(Button));
+            buttonObject.transform.SetParent(Panel.transform, false);
+            RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+            SetAnchors(buttonRect, new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.32f));
+
+            Image image = buttonObject.GetComponent<Image>();
+            image.color = new Color(0.72f, 0.3f, 0.28f, 1f);
+            MeteoriteAttackButton = buttonObject.GetComponent<Button>();
+
+            GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            labelObject.transform.SetParent(buttonObject.transform, false);
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            SetAnchors(labelRect, Vector2.zero, Vector2.one);
+
+            Text label = labelObject.GetComponent<Text>();
+            if (StatusLabel != null) label.font = StatusLabel.font;
+            label.text = "Probar Meteoritos";
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = Color.white;
+            label.fontSize = 16;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 11;
+            label.resizeTextMaxSize = 18;
+            label.raycastTarget = false;
+
+            RectTransform panelRect = Panel.GetComponent<RectTransform>();
+            if (panelRect != null)
+                panelRect.sizeDelta = new Vector2(Mathf.Max(280f, panelRect.sizeDelta.x), 400f);
+            SetButtonAnchors(SuperCaidaPlayerButton, new Vector2(0.06f, 0.82f), new Vector2(0.94f, 0.96f));
+            SetButtonAnchors(SuperCaidaPartnerButton, new Vector2(0.06f, 0.66f), new Vector2(0.94f, 0.80f));
+            SetButtonAnchors(SuperCaidaRival1Button, new Vector2(0.06f, 0.50f), new Vector2(0.94f, 0.64f));
+            SetButtonAnchors(SuperCaidaRival2Button, new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.48f));
+        }
+
+        private static void SetButtonAnchors(Button button, Vector2 min, Vector2 max)
+        {
+            if (button != null) SetAnchors(button.GetComponent<RectTransform>(), min, max);
+        }
+
+        private static void SetAnchors(RectTransform rect, Vector2 min, Vector2 max)
+        {
+            if (rect == null) return;
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        private void PlayMeteoriteAttackPreview()
+        {
+#if !UNITY_EDITOR
+            if (!Debug.isDebugBuild) return;
+#endif
+            MalandroMatchView view = FindMatchView();
+            if (view == null)
+            {
+                SetStatus("Meteoritos: no se encontró la vista de combate.");
+                return;
+            }
+
+            if (!view.PlayMeteoriteDebugPreview())
+            {
+                SetStatus("Meteoritos: no se pudo iniciar la animación.");
+                return;
+            }
+
+            SetStatus("Prueba: 6 meteoritos, sin gastar cartón ni hacer daño.");
         }
 
         private void RefreshAiAlwaysHoldUi()

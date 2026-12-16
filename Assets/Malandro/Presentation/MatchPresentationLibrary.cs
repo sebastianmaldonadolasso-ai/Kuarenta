@@ -99,6 +99,8 @@ namespace Malandro.Presentation
 
         [Header("VFX")]
         public Sprite[] VfxCaida;
+        [Tooltip("Secuencia del ataque meteorito, un disparo a 24 fps.")]
+        public Sprite[] VfxAtaqueMeteorito;
         public Sprite[] VfxSuperCaida;
         public Sprite[] VfxLimpia;
         [Tooltip("Hitspark del panel de puntaje (GM vfx_hitspark).")]

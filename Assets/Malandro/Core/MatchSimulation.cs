@@ -112,7 +112,9 @@ namespace Malandro.Core
 
         public bool CanUseCartonPower(SeatId seat)
         {
-            if (State == null) return false;
+            // El ataque de meteoritos es una acción exclusiva del jugador humano.
+            // Así la IA aliada y los rivales nunca consumen el cartón para activarlo.
+            if (seat != SeatId.Player || State == null) return false;
             SeatState seatState = State.GetSeat(seat);
             if (seatState == null) return false;
             TeamId team = CartonPowerMath.TeamForSeat(seat);
