@@ -53,26 +53,33 @@ namespace Malandro.Presentation
         private void OnValidate()
         {
             EnsureWired();
+            // Tras Save Unity revalida el prefab: reaplicar sin borrar lastApplied/PreviewItem.
             UnityEditor.EditorApplication.delayCall += EditorRefreshIfAlive;
         }
 
         private void EditorRefreshIfAlive()
         {
             if (this == null || Application.isPlaying) return;
+            // Preferir PreviewItem; si falta, lastApplied (previa del Inspector de ítem).
             RefreshPreview();
         }
 #endif
 
         public void RefreshPreview()
         {
-            Apply(PreviewItem, holdActive: false);
+            // Tras Save/OnValidate PreviewItem suele ser null: no borrar la previa del editor.
+            ItemDefinition item = PreviewItem != null ? PreviewItem : lastApplied;
+            Apply(item, lastHold);
         }
 
         public void Apply(ItemDefinition item, bool holdActive = false)
         {
             EnsureWired();
-            lastApplied = item;
-            lastHold = holdActive;
+            if (item != null)
+            {
+                lastApplied = item;
+                lastHold = holdActive;
+            }
 
             Sprite art = item != null
                 ? item.ResolveArt(ItemArtSituation.Icon, holdActive)
@@ -87,7 +94,8 @@ namespace Malandro.Presentation
             else if (IconImage != null)
             {
                 IconImage.enabled = art != null;
-                IconImage.sprite = art;
+                if (art != null)
+                    IconImage.sprite = art;
                 IconImage.preserveAspect = true;
             }
         }
@@ -192,9 +200,11 @@ namespace Malandro.Presentation
 
             if (MaskImage != null)
             {
+                // No borrar sprite si ResolvedMaskSprite es null a mitad de un rebuild.
                 Sprite maskSprite = maskDef != null ? maskDef.ResolvedMaskSprite : null;
                 if (maskSprite != null)
                     MaskImage.sprite = maskSprite;
+                MaskImage.enabled = true;
                 MaskImage.color = Color.white;
                 MaskImage.raycastTarget = false;
             }
@@ -203,16 +213,32 @@ namespace Malandro.Presentation
                 UiMask.showMaskGraphic = false;
 
             if (ArtImage == null) return;
-            ArtImage.enabled = art != null;
-            ArtImage.sprite = art;
+
+            if (art != null)
+            {
+                ArtImage.enabled = true;
+                ArtImage.sprite = art;
+            }
+            // item null / sin arte: no apagar si ya había sprite (evita flash al Save/OnValidate).
+            else if (item == null && ArtImage.sprite != null)
+            {
+                ArtImage.enabled = true;
+            }
+            else
+            {
+                ArtImage.enabled = false;
+            }
+
             ArtImage.preserveAspect = true;
             ArtImage.raycastTarget = false;
 
             if (ArtRect == null) return;
+            if (art == null && ArtImage.sprite == null) return;
 
+            Sprite layoutArt = art != null ? art : ArtImage.sprite;
             ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
-            float artW = art != null ? Mathf.Max(1f, art.rect.width) : 1f;
-            float artH = art != null ? Mathf.Max(1f, art.rect.height) : 1f;
+            float artW = layoutArt != null ? Mathf.Max(1f, layoutArt.rect.width) : 1f;
+            float artH = layoutArt != null ? Mathf.Max(1f, layoutArt.rect.height) : 1f;
 
             float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
@@ -221,7 +247,7 @@ namespace Malandro.Presentation
 
             ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
             ArtRect.pivot = new Vector2(0.5f, 0.5f);
-            ArtRect.sizeDelta = new Vector2(sizeW, sizeH);
+            ArtRect.sizeDelta = new Vector2(Mathf.Max(1f, sizeW), Mathf.Max(1f, sizeH));
             ArtRect.anchoredPosition = new Vector2(posX, posY);
             ArtRect.localScale = new Vector3(scaleX, scaleY, 1f);
             ArtRect.localRotation = Quaternion.Euler(0f, 0f, rot);
