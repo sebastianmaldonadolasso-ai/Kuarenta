@@ -718,39 +718,63 @@ namespace Malandro.Presentation
 
         /// <summary>
         /// Scene PrefabInstance sometimes gains extra «Tier Base» under Item Mask
-        /// (covers the wired TierBaseImage and freezes rareza on gris). Keep one.
+        /// (covers the wired TierBaseImage and freezes rareza on gris).
+        /// Hide extras — never Destroy (that breaks PrefabInstance / stripped refs).
         /// </summary>
         private void RemoveDuplicateTierBases()
         {
             if (MaskRoot == null) return;
 
             Image keep = TierBaseImage;
-            for (int i = MaskRoot.childCount - 1; i >= 0; i--)
+            if (keep == null)
+            {
+                for (int i = 0; i < MaskRoot.childCount; i++)
+                {
+                    Transform child = MaskRoot.GetChild(i);
+                    if (child == null || child.name != "Tier Base") continue;
+                    Image img = child.GetComponent<Image>();
+                    if (img == null) continue;
+#if UNITY_EDITOR
+                    // Prefer prefab child over scene-added override.
+                    if (!Application.isPlaying
+                        && PrefabUtility.IsAddedGameObjectOverride(child.gameObject))
+                        continue;
+#endif
+                    keep = img;
+                    break;
+                }
+
+                if (keep == null)
+                {
+                    Transform any = MaskRoot.Find("Tier Base");
+                    if (any != null)
+                        keep = any.GetComponent<Image>();
+                }
+
+                TierBaseImage = keep;
+            }
+
+            for (int i = 0; i < MaskRoot.childCount; i++)
             {
                 Transform child = MaskRoot.GetChild(i);
                 if (child == null || child.name != "Tier Base") continue;
                 Image img = child.GetComponent<Image>();
-                if (keep == null && img != null)
+                if (img != null && keep != null && img == keep)
                 {
-                    keep = img;
-                    TierBaseImage = img;
+                    if (!child.gameObject.activeSelf)
+                        child.gameObject.SetActive(true);
                     continue;
                 }
 
-                if (img != null && img == keep) continue;
-
-#if UNITY_EDITOR
-                if (!Application.isPlaying)
+                if (img != null)
                 {
-                    Undo.DestroyObjectImmediate(child.gameObject);
-                    continue;
+                    img.enabled = false;
+                    img.sprite = null;
                 }
-#endif
-                Object.Destroy(child.gameObject);
+
+                if (child.gameObject.activeSelf)
+                    child.gameObject.SetActive(false);
             }
-
-            if (TierBaseImage == null && keep != null)
-                TierBaseImage = keep;
         }
 
         private void CreateTierBaseNode()
