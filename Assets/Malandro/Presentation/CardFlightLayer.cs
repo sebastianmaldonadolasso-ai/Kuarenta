@@ -47,6 +47,7 @@ namespace Malandro.Presentation
 
         private readonly RectTransform root;
         private readonly List<Flight> flights = new List<Flight>();
+        private readonly List<Flight> tickSnapshot = new List<Flight>();
         private readonly Vector2 shadowOffset;
         private readonly float cardSize;
         private Sprite defaultBack;
@@ -226,12 +227,18 @@ namespace Malandro.Presentation
 
         public void Tick(float deltaTime)
         {
-            for (int i = flights.Count - 1; i >= 0; i--)
+            // Arrival callbacks may destroy all flights or remove other flights. Iterate a stable
+            // snapshot so those callbacks cannot invalidate the active list indices.
+            tickSnapshot.Clear();
+            tickSnapshot.AddRange(flights);
+
+            for (int i = tickSnapshot.Count - 1; i >= 0; i--)
             {
-                Flight f = flights[i];
+                Flight f = tickSnapshot[i];
+                if (f == null || !flights.Contains(f)) continue;
                 if (f.Rect == null)
                 {
-                    flights.RemoveAt(i);
+                    flights.Remove(f);
                     continue;
                 }
 
@@ -291,6 +298,8 @@ namespace Malandro.Presentation
                     }
                 }
             }
+
+            tickSnapshot.Clear();
         }
 
         private static void TickImpactSpin(Flight f, float deltaTime)
