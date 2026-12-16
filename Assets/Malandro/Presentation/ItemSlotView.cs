@@ -438,8 +438,8 @@ namespace Malandro.Presentation
             var list = new List<ItemSlotView>(8);
             var seen = new HashSet<ItemSlotView>();
 
-            ItemSlotView[] sceneViews = Object.FindObjectsByType<ItemSlotView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            ItemSlotView[] sceneViews =
+                Object.FindObjectsByType<ItemSlotView>(FindObjectsInactive.Include);
             AddViews(list, seen, sceneViews);
 
 #if UNITY_EDITOR
@@ -460,8 +460,8 @@ namespace Malandro.Presentation
                 }
             }
 
-            MatchUiRefs[] refsList = Object.FindObjectsByType<MatchUiRefs>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            MatchUiRefs[] refsList =
+                Object.FindObjectsByType<MatchUiRefs>(FindObjectsInactive.Include);
             for (int r = 0; r < refsList.Length; r++)
             {
                 MatchUiRefs refs = refsList[r];
