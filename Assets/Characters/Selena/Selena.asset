@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Selena
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: selena
+  DisplayName: Selena
+  SuperCaida: 1
+  MasterArt: {fileID: 7668724301274531232, guid: b3b807329b5ceba42a80f8091a7489c4, type: 3}
+  HoldArt: {fileID: 6035599112599525532, guid: 9405cb8eeca952a4c8fdcb94dd94daa6, type: 3}
+  PortraitOverrides: []
+  CaidaOverride: {fileID: 0}
+  SuperCaidaOverride: {fileID: 0}
+  VictoryArtOverride: {fileID: 0}
+  DefeatArtOverride: {fileID: 0}
+  SituationOverrides: []
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 6
+    CustomKey: 
+    Offset: {x: -24, y: -149.33337}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
+    Situation: 3
+    CustomKey: 
+    Offset: {x: -292.6667, y: -759.33374}
+    Zoom: 1.7499999
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  Portrait: {fileID: 0}
+  PortraitHold: {fileID: 0}
+  PanelBack: {fileID: 0}
+  Frame: {fileID: 0}
+  FrameLight: {fileID: 0}
+  FrameArrow: {fileID: 0}
+  KnockdownBanner: {fileID: 0}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryMessages: []
+  DefeatMessages: []
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

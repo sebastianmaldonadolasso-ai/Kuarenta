@@ -17,8 +17,8 @@ MonoBehaviour:
     French: Veilleurs Nocturnes
     Spanish: Vigilantes Nocturnos
     Portuguese: Vigilantes Noturnos
-  SeatA: {fileID: 0}
-  SeatB: {fileID: 0}
+  SeatA: {fileID: 11400000, guid: 1a0a6b359aeb6f5429945dec0e5450b5, type: 2}
+  SeatB: {fileID: 11400000, guid: c1edf6f1ab1615e4d8ad0560abb5dd79, type: 2}
   ThemeMusic: {fileID: 0}
   History:
     English: 

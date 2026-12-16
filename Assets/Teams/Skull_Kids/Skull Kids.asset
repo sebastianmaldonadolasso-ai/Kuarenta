@@ -17,8 +17,8 @@ MonoBehaviour:
     French: Skull Kids
     Spanish: Skull Kids
     Portuguese: Skull Kids
-  SeatA: {fileID: 0}
-  SeatB: {fileID: 0}
+  SeatA: {fileID: 11400000, guid: 2937ff975b67a6f4d814fbb141ff6f36, type: 2}
+  SeatB: {fileID: 11400000, guid: bd8617fd2c1bd354187cda09b9abb026, type: 2}
   ThemeMusic: {fileID: 0}
   History:
     English: 
