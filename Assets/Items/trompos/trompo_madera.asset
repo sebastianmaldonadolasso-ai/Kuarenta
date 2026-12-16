@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: trompo_madera
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: trompo_madera
+  DisplayName: Trompo de Madera
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: 
+    - Locale: pt
+      Text: 
+    - Locale: fr
+      Text: 
+    - Locale: es
+      Text: "Al activarse, agrega +3 a la siguiente ca\xEDda que hagas."
+  Tier: 1
+  TypeFlags: 2
+  MasterArt: {fileID: -2977265845793312643, guid: 01846d1791a99ce4e92259e57a2acb54, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: -2.1265, y: -0.8506012}
+    MaskSize: 114.368
+    Offset: {x: -10.666672, y: -7.333252}
+    Zoom: 1.7499999
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 0}
+  ExclusiveTeam: {fileID: 0}
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []
