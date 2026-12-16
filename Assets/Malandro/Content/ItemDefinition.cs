@@ -29,6 +29,12 @@ namespace Malandro.Content
         [Tooltip("Flags combinables: Consumible, Cooldown, Especial (abierto a más).")]
         public ItemTypeFlags TypeFlags = ItemTypeFlags.None;
 
+        [Header("Cooldown (si Tipo incluye Cooldown)")]
+        [Tooltip("Unidad del cooldown. Mismo dato para jugador y rivales al equipar.")]
+        public ItemCooldownKind CooldownKind = ItemCooldownKind.PorMano;
+        [Tooltip("Cantidad de unidades (manos / turnos / rondas / partidas / runs).")]
+        public int CooldownCount = ItemMath.DefaultCooldownCount;
+
         [Header("Arte maestro")]
         [Tooltip("Imagen maestra del ítem (icono / arte principal).")]
         public Sprite MasterArt;
@@ -80,12 +86,30 @@ namespace Malandro.Content
             return ItemMath.HasType(TypeFlags, flag);
         }
 
+        /// <summary>True si TypeFlags incluye Cooldown (jugador o rival, al equipar).</summary>
+        public bool HasCooldown
+        {
+            get { return HasType(ItemTypeFlags.Cooldown); }
+        }
+
+        public ItemCooldownKind ResolvedCooldownKind
+        {
+            get { return ItemMath.ClampCooldownKind(CooldownKind); }
+        }
+
+        public int ResolvedCooldownCount
+        {
+            get { return ItemMath.ClampCooldownCount(CooldownCount); }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
                 Id = name;
             Id = ContentIdRules.NormalizeId(Id, name);
             Tier = ItemMath.ClampTier(Tier);
+            CooldownKind = ItemMath.ClampCooldownKind(CooldownKind);
+            CooldownCount = ItemMath.ClampCooldownCount(CooldownCount);
 
             if (CodexDescription == null)
                 CodexDescription = LocalizedStringTable.CreateDefaultFour();

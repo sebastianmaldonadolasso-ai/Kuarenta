@@ -23,6 +23,19 @@ namespace Malandro.Core
         Special = 1 << 2
     }
 
+    /// <summary>
+    /// Unidad del cooldown del ítem (datos; runtime completo después).
+    /// Mismo asset para jugador y rivales cuando está equipado.
+    /// </summary>
+    public enum ItemCooldownKind
+    {
+        PorMano = 0,
+        PorTurno = 1,
+        PorRonda = 2,
+        PorPartida = 3,
+        PorRun = 4
+    }
+
     /// <summary>Situaciones de arte del ítem (extensible vía CustomKey).</summary>
     public enum ItemArtSituation
     {
@@ -117,6 +130,49 @@ namespace Malandro.Core
         public static bool HasType(ItemTypeFlags flags, ItemTypeFlags flag)
         {
             return (flags & flag) != 0;
+        }
+
+        public const int MinCooldownCount = 0;
+        public const int MaxCooldownCount = 999;
+        public const int DefaultCooldownCount = 1;
+
+        public static int ClampCooldownCount(int count)
+        {
+            if (count < MinCooldownCount) return MinCooldownCount;
+            if (count > MaxCooldownCount) return MaxCooldownCount;
+            return count;
+        }
+
+        public static ItemCooldownKind ClampCooldownKind(ItemCooldownKind kind)
+        {
+            int i = (int)kind;
+            if (i < (int)ItemCooldownKind.PorMano) return ItemCooldownKind.PorMano;
+            if (i > (int)ItemCooldownKind.PorRun) return ItemCooldownKind.PorRun;
+            return kind;
+        }
+
+        public static string CooldownKindDisplaySpanish(ItemCooldownKind kind)
+        {
+            switch (ClampCooldownKind(kind))
+            {
+                case ItemCooldownKind.PorMano: return "Por mano";
+                case ItemCooldownKind.PorTurno: return "Por turno";
+                case ItemCooldownKind.PorRonda: return "Por ronda";
+                case ItemCooldownKind.PorPartida: return "Por partida";
+                case ItemCooldownKind.PorRun: return "Por run";
+                default: return "Por mano";
+            }
+        }
+
+        public static string TypeFlagDisplaySpanish(ItemTypeFlags flag)
+        {
+            switch (flag)
+            {
+                case ItemTypeFlags.Consumable: return "Consumible";
+                case ItemTypeFlags.Cooldown: return "Cooldown";
+                case ItemTypeFlags.Special: return "Especial";
+                default: return flag.ToString();
+            }
         }
 
         public static string SituationKey(ItemArtSituation situation)

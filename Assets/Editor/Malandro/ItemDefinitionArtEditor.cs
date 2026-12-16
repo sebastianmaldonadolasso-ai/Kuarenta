@@ -72,6 +72,7 @@ namespace Malandro.Editor
                 + "«Aplicar a Powerup» / sliders del Inspector sí empujan MaskSize → Scene. Tras Play/Stop se restaura desde el asset.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
+                + "Tipo + Cooldown: si Tipo incluye Cooldown → Unidad (Por mano/turno/…) + Cantidad (datos; sin runtime aún).\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -219,6 +220,17 @@ namespace Malandro.Editor
                     continue;
                 }
 
+                if (iterator.name == "TypeFlags" || iterator.propertyPath == "TypeFlags")
+                {
+                    DrawTypeFlagsAndCooldown(iterator);
+                    continue;
+                }
+
+                // Cooldown fields: solo vía DrawTypeFlagsAndCooldown (si Tipo incluye Cooldown).
+                if (iterator.name == "CooldownKind" || iterator.propertyPath == "CooldownKind"
+                    || iterator.name == "CooldownCount" || iterator.propertyPath == "CooldownCount")
+                    continue;
+
                 if (iterator.name == "MaskFramings" || iterator.propertyPath == "MaskFramings")
                 {
                     EditorGUILayout.HelpBox(
@@ -249,6 +261,63 @@ namespace Malandro.Editor
 
                 EditorGUILayout.PropertyField(iterator, true);
             }
+        }
+
+        private void DrawTypeFlagsAndCooldown(SerializedProperty typeFlagsProp)
+        {
+            EditorGUILayout.PropertyField(
+                typeFlagsProp,
+                new GUIContent(
+                    "Tipo",
+                    "Flags: Consumible / Cooldown / Especial. Mismo asset al equipar (jugador o rival)."),
+                true);
+
+            ItemTypeFlags flags = (ItemTypeFlags)typeFlagsProp.intValue;
+            if (!ItemMath.HasType(flags, ItemTypeFlags.Cooldown))
+                return;
+
+            SerializedProperty kindProp = serializedObject.FindProperty("CooldownKind");
+            SerializedProperty countProp = serializedObject.FindProperty("CooldownCount");
+            if (kindProp == null || countProp == null) return;
+
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Cooldown", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Datos de cooldown (sin runtime aún). Aplica al ítem equipado en Powerup 0/1 "
+                + "del jugador o de rivales.",
+                MessageType.None);
+
+            ItemCooldownKind kind = ItemMath.ClampCooldownKind((ItemCooldownKind)kindProp.enumValueIndex);
+            string[] kindLabels =
+            {
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorMano),
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorTurno),
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorRonda),
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorPartida),
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorRun)
+            };
+            int kindIndex = (int)kind;
+            int nextKind = EditorGUILayout.Popup(
+                new GUIContent(
+                    "Unidad",
+                    "Por mano / turno / ronda / partida / run."),
+                kindIndex,
+                kindLabels);
+            kindProp.enumValueIndex = nextKind;
+
+            countProp.intValue = ItemMath.ClampCooldownCount(
+                EditorGUILayout.IntField(
+                    new GUIContent(
+                        "Cantidad",
+                        "Cuántas unidades de cooldown (p. ej. 2 manos, 1 partida)."),
+                    countProp.intValue));
+
+            EditorGUILayout.LabelField(
+                "Resumen: "
+                + countProp.intValue + " × "
+                + ItemMath.CooldownKindDisplaySpanish((ItemCooldownKind)kindProp.enumValueIndex).ToLowerInvariant(),
+                EditorStyles.miniLabel);
+            EditorGUILayout.EndVertical();
         }
 
         private static bool DrawMaskControlsSerialized(SerializedProperty entryProp)

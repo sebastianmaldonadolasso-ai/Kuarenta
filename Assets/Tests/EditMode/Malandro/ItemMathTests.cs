@@ -36,6 +36,36 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void CooldownKind_ClampAndSpanishLabels()
+        {
+            Assert.That(
+                ItemMath.ClampCooldownKind((ItemCooldownKind)(-1)),
+                Is.EqualTo(ItemCooldownKind.PorMano));
+            Assert.That(
+                ItemMath.ClampCooldownKind((ItemCooldownKind)99),
+                Is.EqualTo(ItemCooldownKind.PorRun));
+            Assert.That(
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorMano),
+                Is.EqualTo("Por mano"));
+            Assert.That(
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorTurno),
+                Is.EqualTo("Por turno"));
+            Assert.That(
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorRonda),
+                Is.EqualTo("Por ronda"));
+            Assert.That(
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorPartida),
+                Is.EqualTo("Por partida"));
+            Assert.That(
+                ItemMath.CooldownKindDisplaySpanish(ItemCooldownKind.PorRun),
+                Is.EqualTo("Por run"));
+            Assert.That(ItemMath.ClampCooldownCount(-3), Is.EqualTo(0));
+            Assert.That(ItemMath.ClampCooldownCount(50), Is.EqualTo(50));
+            Assert.That(ItemMath.ClampCooldownCount(9999), Is.EqualTo(999));
+            Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.Consumable), Is.EqualTo("Consumible"));
+        }
+
+        [Test]
         public void SituationKey_MatchesEnumName()
         {
             Assert.That(ItemMath.SituationKey(ItemArtSituation.Icon), Is.EqualTo("Icon"));
