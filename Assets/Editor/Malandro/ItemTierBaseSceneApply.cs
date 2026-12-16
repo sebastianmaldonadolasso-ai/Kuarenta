@@ -116,7 +116,7 @@ namespace Malandro.Editor
         public static void CollectPowerupTierBaseImages(List<Image> into)
         {
             if (into == null) return;
-            var seen = new HashSet<int>();
+            var seen = new HashSet<EntityId>();
 
             // Prefab Mode MatchCanvas
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
@@ -141,7 +141,7 @@ namespace Malandro.Editor
             }
         }
 
-        private static void CollectFromRoot(Transform root, List<Image> into, HashSet<int> seen)
+        private static void CollectFromRoot(Transform root, List<Image> into, HashSet<EntityId> seen)
         {
             if (root == null) return;
             for (int p = 0; p < PowerupNames.Length; p++)
@@ -165,7 +165,8 @@ namespace Malandro.Editor
                 }
 
                 if (img == null) continue;
-                int id = img.GetInstanceID();
+                // Unity 6000.6+: GetInstanceID obsolete (CS0619) → GetEntityId.
+                EntityId id = img.GetEntityId();
                 if (!seen.Add(id)) continue;
                 into.Add(img);
             }
