@@ -37,6 +37,10 @@ namespace Malandro.Presentation
         public ItemSlotView ItemSlot0;
         [Tooltip("Slot 1 del jugador (nodo Powerup 1).")]
         public ItemSlotView ItemSlot1;
+        [Tooltip("Opcional: slot 0 rivales (misma lógica de uso/cooldown).")]
+        public ItemSlotView RivalItemSlot0;
+        [Tooltip("Opcional: slot 1 rivales (misma lógica de uso/cooldown).")]
+        public ItemSlotView RivalItemSlot1;
 
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
         public Image PartnerPortrait;

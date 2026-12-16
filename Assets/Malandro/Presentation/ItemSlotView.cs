@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -13,10 +15,11 @@ namespace Malandro.Presentation
     /// <summary>
     /// Slot de ítem editable (Powerup 0/1). Framing desde ItemDefinition (asset),
     /// aplicado a Mask/Art en Scene como CharacterPortraitMaskView.
+    /// Play: click = usar (oscurece); cooldown restaura color.
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    public sealed class ItemSlotView : MonoBehaviour
+    public sealed class ItemSlotView : MonoBehaviour, IPointerClickHandler
     {
         [Header("Editable en prefab")]
         public RectTransform SlotRoot;
@@ -37,12 +40,18 @@ namespace Malandro.Presentation
 
         [Header("Slot / preview")]
         public ItemSlotId SlotId = ItemSlotId.Slot0;
-        [Tooltip("Ítem de preview. Si vacío: PlayerTeam.ItemSlot, luego live-preview del Inspector.")]
+        [Tooltip("Ítem de preview. Si vacío: equipo dueño (Player/Rival), luego live-preview.")]
         public ItemDefinition PreviewItem;
+        [Tooltip("Equipo dueño del slot (jugador o rival). Vacío → PlayerTeam del layout.")]
+        public TeamDefinition OwnerTeam;
         [Tooltip("Si true, el arte cubre la máscara antes de offset/zoom.")]
         public bool CoverMask = true;
 
+        /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>
+        public event Action<ItemSlotView> UseClicked;
+
         private ItemDefinition lastApplied;
+        private bool useUnavailable;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -67,8 +76,69 @@ namespace Malandro.Presentation
         private void OnEnable()
         {
             EnsureWired();
+            EnablePlayClickTarget();
             if (!Application.isPlaying)
                 RefreshPreview();
+            else
+                ApplyUseVisual();
+        }
+
+        /// <summary>Clave de equipo para ItemCooldownBoard (jugador y rivales).</summary>
+        public string ResolveTeamKey()
+        {
+            TeamDefinition team = ResolveOwnerTeam();
+            if (team == null) return "player";
+            return string.IsNullOrWhiteSpace(team.name) ? "team" : team.name;
+        }
+
+        public TeamDefinition ResolveOwnerTeam()
+        {
+            if (OwnerTeam != null) return OwnerTeam;
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            return layout != null ? layout.PlayerTeam : null;
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (!Application.isPlaying) return;
+            if (eventData != null && eventData.button != PointerEventData.InputButton.Left)
+                return;
+            if (UseClicked != null)
+                UseClicked.Invoke(this);
+        }
+
+        /// <summary>Oscurece / restaura icono según disponibilidad de uso.</summary>
+        public void SetUseAvailable(bool available)
+        {
+            useUnavailable = !available;
+            ApplyUseVisual();
+        }
+
+        public bool IsUseUnavailable
+        {
+            get { return useUnavailable; }
+        }
+
+        public void ApplyUseVisual()
+        {
+            Color color = Color.white;
+            if (useUnavailable)
+            {
+                float r, g, b;
+                ItemCooldownMath.UnavailableRgb(out r, out g, out b);
+                color = new Color(r, g, b, 1f);
+            }
+
+            if (ArtImage != null) ArtImage.color = color;
+            if (IconImage != null && IconImage.enabled) IconImage.color = color;
+            if (TierBaseImage != null && TierBaseImage.enabled) TierBaseImage.color = color;
+        }
+
+        private void EnablePlayClickTarget()
+        {
+            if (!Application.isPlaying) return;
+            if (BackgroundImage != null)
+                BackgroundImage.raycastTarget = true;
         }
 
 #if UNITY_EDITOR
@@ -155,10 +225,9 @@ namespace Malandro.Presentation
 
         private ItemDefinition ResolveTeamItem()
         {
-            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
-            if (layout == null || layout.PlayerTeam == null)
-                return null;
-            return layout.PlayerTeam.GetItemSlot(SlotId);
+            TeamDefinition team = ResolveOwnerTeam();
+            if (team == null) return null;
+            return team.GetItemSlot(SlotId);
         }
 
         public void RefreshPreview()
@@ -225,6 +294,9 @@ namespace Malandro.Presentation
             {
                 ApplyTierBase(item);
             }
+
+            // Apply fuerza blanco en TierBase — reaplicar tint de uso/cooldown.
+            ApplyUseVisual();
 
 #if UNITY_EDITOR
             if (!Application.isPlaying)

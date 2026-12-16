@@ -117,6 +117,7 @@ namespace Malandro.Presentation
         private CardArtLibrary art;
         private DeckArtCatalog deckArt;
         private MatchPresentationLibrary presentation;
+        private readonly ItemCooldownBoard itemCooldownBoard = new ItemCooldownBoard();
         private TeamDefinition playerTeam;
         private TeamDefinition rivalTeam;
         private CardPileView pileUs;
@@ -551,6 +552,7 @@ namespace Malandro.Presentation
             WireButtonHover(ui.HistoryToggleButton);
             WireButtonHover(ui.RestartButton);
             WireButtonHover(ui.ResumeButton);
+            WireItemSlots();
 
             // Marker de hold: guía de edición; runtime usa fórmula de layout.
             if (ui.HoldSlotMarker != null)
@@ -2198,6 +2200,7 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
             simulation.StartNewMatch();
+            itemCooldownBoard.ResetAll();
             ApplyConfiguredCast();
             lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
@@ -2205,6 +2208,7 @@ namespace Malandro.Presentation
             handVisuals.Clear();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
+            RefreshItemSlotUseVisuals();
             RefreshUI();
         }
 
@@ -3314,10 +3318,94 @@ namespace Malandro.Presentation
                     case "DealOccurred":
                         if (sfx != null) sfx.PlayDeal();
                         break;
+                    case "TurnStarted":
+                    case "RoundEnded":
+                        break;
                 }
+
+                // Cooldown de ítems (jugador + rivales): mano/turno/ronda/partida.
+                itemCooldownBoard.TickMatchEvent(ev.Kind);
             }
+
+            RefreshItemSlotUseVisuals();
             while (history.Count > 40) history.RemoveAt(0);
             if (queuedFx && !deferFx) PumpFxQueue();
+        }
+
+        private void WireItemSlots()
+        {
+            itemCooldownBoard.ResetAll();
+            WireOneItemSlot(ui != null ? ui.ItemSlot0 : null, playerTeam, ItemSlotId.Slot0);
+            WireOneItemSlot(ui != null ? ui.ItemSlot1 : null, playerTeam, ItemSlotId.Slot1);
+            // Misma API para rivales si hay HUD de ítems cableado.
+            WireOneItemSlot(ui != null ? ui.RivalItemSlot0 : null, rivalTeam, ItemSlotId.Slot0);
+            WireOneItemSlot(ui != null ? ui.RivalItemSlot1 : null, rivalTeam, ItemSlotId.Slot1);
+            RefreshItemSlotUseVisuals();
+        }
+
+        private void WireOneItemSlot(ItemSlotView slot, TeamDefinition team, ItemSlotId slotId)
+        {
+            if (slot == null) return;
+            slot.OwnerTeam = team;
+            slot.SlotId = slotId;
+            slot.UseClicked -= OnItemSlotUseClicked;
+            slot.UseClicked += OnItemSlotUseClicked;
+            ItemDefinition item = team != null ? team.GetItemSlot(slotId) : null;
+            if (item != null)
+                slot.Apply(item, applyMaskBoxFromFraming: true);
+            slot.SetUseAvailable(true);
+        }
+
+        private void OnItemSlotUseClicked(ItemSlotView slot)
+        {
+            if (slot == null || simulation == null) return;
+            if (paused || resolving) return;
+
+            ItemDefinition item = slot.LastAppliedItem;
+            if (item == null)
+                item = slot.ResolveEditModeItem();
+            if (item == null)
+            {
+                feedback = "Sin ítem en este Powerup.";
+                return;
+            }
+
+            string teamKey = slot.ResolveTeamKey();
+            int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
+            if (!itemCooldownBoard.TryBeginUse(
+                    teamKey,
+                    slotIndex,
+                    item.HasCooldown,
+                    item.ResolvedCooldownKind,
+                    item.ResolvedCooldownCount))
+            {
+                feedback = "Ítem no disponible (cooldown).";
+                RefreshItemSlotUseVisuals();
+                return;
+            }
+
+            slot.SetUseAvailable(false);
+            feedback = "Ítem usado (sin efecto de partida aún).";
+            history.Add(item.ResolvedDisplayName + " — usado.");
+            while (history.Count > 40) history.RemoveAt(0);
+            RefreshUI();
+        }
+
+        private void RefreshItemSlotUseVisuals()
+        {
+            RefreshOneItemSlotUseVisual(ui != null ? ui.ItemSlot0 : null);
+            RefreshOneItemSlotUseVisual(ui != null ? ui.ItemSlot1 : null);
+            RefreshOneItemSlotUseVisual(ui != null ? ui.RivalItemSlot0 : null);
+            RefreshOneItemSlotUseVisual(ui != null ? ui.RivalItemSlot1 : null);
+        }
+
+        private void RefreshOneItemSlotUseVisual(ItemSlotView slot)
+        {
+            if (slot == null) return;
+            bool available = itemCooldownBoard.IsAvailable(
+                slot.ResolveTeamKey(),
+                (int)ItemMath.ClampSlot(slot.SlotId));
+            slot.SetUseAvailable(available);
         }
 
         /// <summary>
