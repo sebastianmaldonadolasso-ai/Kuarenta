@@ -10,6 +10,8 @@ namespace Malandro.Content
     {
         public CharacterDefinition[] Characters;
         public TeamDefinition[] Teams;
+        [Tooltip("Catálogo de ítems (pool futuro de combate / tienda).")]
+        public ItemDefinition[] Items;
 
         public IList<string> CollectCharacterIds()
         {
@@ -29,6 +31,24 @@ namespace Malandro.Content
             return ContentIdRules.FindDuplicateIds(CollectCharacterIds());
         }
 
+        public IList<string> CollectItemIds()
+        {
+            var ids = new List<string>();
+            if (Items == null) return ids;
+            for (int i = 0; i < Items.Length; i++)
+            {
+                ItemDefinition item = Items[i];
+                if (item == null) continue;
+                ids.Add(item.ResolvedId);
+            }
+            return ids;
+        }
+
+        public IList<string> FindDuplicateItemIds()
+        {
+            return ContentIdRules.FindDuplicateIds(CollectItemIds());
+        }
+
 #if UNITY_EDITOR
         private void OnValidate()
         {
@@ -37,6 +57,14 @@ namespace Malandro.Content
             {
                 Debug.LogWarning(
                     "[ContentRoster] Character Id duplicado(s): " + string.Join(", ", dupes),
+                    this);
+            }
+
+            IList<string> itemDupes = FindDuplicateItemIds();
+            if (itemDupes != null && itemDupes.Count > 0)
+            {
+                Debug.LogWarning(
+                    "[ContentRoster] Item Id duplicado(s): " + string.Join(", ", itemDupes),
                     this);
             }
 

@@ -213,6 +213,180 @@ namespace Malandro.Editor
             }
         }
 
+        [MenuItem("Malandro/Ensure Item Slots Editable")]
+        public static void EnsureItemSlotsEditableMenu()
+        {
+            EnsureItemSlotsEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Powerup 0/1 cableados con ItemSlotView + máscara ItemIconRoundedRect.\n"
+                + "NO se movieron los slots existentes.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureItemSlotsEditableBatch</summary>
+        public static void EnsureItemSlotsEditableBatch()
+        {
+            try
+            {
+                EnsureItemSlotsEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void EnsureItemSlotsEditable()
+        {
+            EnsureItemIconMaskAsset();
+
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                BuildAll(forceFullCanvasRegen: false);
+                canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+                if (canvasPrefab == null) return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null && refs.CanvasRoot != null
+                    ? refs.CanvasRoot
+                    : rootGo.GetComponent<RectTransform>();
+                MatchPresentationLibrary presentation =
+                    Resources.Load<MatchPresentationLibrary>("Malandro/MatchPresentationLibrary");
+
+                // Solo crea Powerup 0/1 si faltan; nunca mueve existentes.
+                EnsurePowerupsExist(root, presentation);
+
+                refs.ItemSlot0 = EnsureOneItemSlot(root, refs.ItemSlot0, "Powerup 0", ItemSlotId.Slot0);
+                refs.ItemSlot1 = EnsureOneItemSlot(root, refs.ItemSlot1, "Powerup 1", ItemSlotId.Slot1);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private const string ItemIconMaskPath =
+            "Assets/Malandro/Content/Masks/ItemIconRoundedRect.asset";
+
+        private static void EnsureItemIconMaskAsset()
+        {
+            MaskDefinition existing = AssetDatabase.LoadAssetAtPath<MaskDefinition>(ItemIconMaskPath);
+            if (existing != null) return;
+
+            MaskDefinition mask = ScriptableObject.CreateInstance<MaskDefinition>();
+            mask.SourceKind = MaskSourceKind.GeneratedRoundedRect;
+            mask.GenWidth = 88f;
+            mask.GenHeight = 88f;
+            mask.GenCornerRadius = 16f;
+            mask.GenPixelsPerUnit = 1f;
+            AssetDatabase.CreateAsset(mask, ItemIconMaskPath);
+            mask.RebuildGeneratedSprite(persistAsSubAsset: true);
+            EditorUtility.SetDirty(mask);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static ItemSlotView EnsureOneItemSlot(
+            RectTransform root,
+            ItemSlotView existingRef,
+            string nodeName,
+            ItemSlotId slotId)
+        {
+            if (root == null) return existingRef;
+
+            if (existingRef != null)
+            {
+                WireItemSlotView(existingRef, slotId);
+                return existingRef;
+            }
+
+            Transform found = root.Find(nodeName);
+            if (found == null) return null;
+
+            ItemSlotView view = found.GetComponent<ItemSlotView>();
+            if (view == null) view = found.gameObject.AddComponent<ItemSlotView>();
+            WireItemSlotView(view, slotId);
+            return view;
+        }
+
+        private static void WireItemSlotView(ItemSlotView view, ItemSlotId slotId)
+        {
+            if (view == null) return;
+            view.SlotId = slotId;
+            view.EnsureWired();
+            view.DefaultMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(ItemIconMaskPath);
+
+            // Añadir Item Mask + Art solo si faltan (no mueve Background/Frame/Item existentes).
+            EnsureItemMaskChildren(view);
+            view.EnsureWired();
+            EditorUtility.SetDirty(view);
+        }
+
+        /// <summary>
+        /// Crea hijo «Item Mask» + «Art» si faltan. No reposiciona Powerup ni Frame.
+        /// </summary>
+        private static void EnsureItemMaskChildren(ItemSlotView view)
+        {
+            if (view == null) return;
+            RectTransform slotRt = view.SlotRoot != null
+                ? view.SlotRoot
+                : view.transform as RectTransform;
+            if (slotRt == null) return;
+
+            Transform maskT = slotRt.Find("Item Mask");
+            RectTransform maskRt;
+            if (maskT == null)
+            {
+                maskRt = CreateRect(
+                    slotRt, "Item Mask",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(88f, 88f));
+                Image maskImg = maskRt.gameObject.AddComponent<Image>();
+                maskImg.raycastTarget = false;
+                maskImg.color = Color.white;
+                Mask uiMask = maskRt.gameObject.AddComponent<Mask>();
+                uiMask.showMaskGraphic = false;
+                view.MaskRoot = maskRt;
+                view.MaskImage = maskImg;
+                view.UiMask = uiMask;
+            }
+            else
+            {
+                maskRt = maskT as RectTransform;
+            }
+
+            if (maskRt == null) return;
+            Transform artT = maskRt.Find("Art");
+            if (artT == null)
+            {
+                RectTransform artRt = CreateRect(
+                    maskRt, "Art",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(88f, 88f));
+                Image artImg = artRt.gameObject.AddComponent<Image>();
+                artImg.raycastTarget = false;
+                artImg.preserveAspect = true;
+                view.ArtRect = artRt;
+                view.ArtImage = artImg;
+            }
+
+            // Frame encima de la máscara si existe.
+            Transform frame = slotRt.Find("Frame");
+            if (frame != null)
+                frame.SetAsLastSibling();
+        }
+
         public static void EnsureCartonPowerBarsEditable()
         {
             GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);

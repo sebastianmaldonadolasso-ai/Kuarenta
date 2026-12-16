@@ -32,6 +32,12 @@ namespace Malandro.Presentation
         public CartonPowerBarView CartonPowerBarUs;
         public CartonPowerBarView CartonPowerBarThem;
 
+        [Header("Slots de ítem (Powerup 0/1; editables en Hierarchy)")]
+        [Tooltip("Slot 0 del jugador (nodo Powerup 0).")]
+        public ItemSlotView ItemSlot0;
+        [Tooltip("Slot 1 del jugador (nodo Powerup 1).")]
+        public ItemSlotView ItemSlot1;
+
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
         public Image PartnerPortrait;
         public Image RivalAPortrait;

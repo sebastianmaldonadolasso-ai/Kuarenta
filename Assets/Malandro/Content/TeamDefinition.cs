@@ -19,6 +19,12 @@ namespace Malandro.Content
         [Tooltip("Asiento B = segundo asiento del equipo (Us→Partner, Them→RivalB).")]
         public CharacterDefinition SeatB;
 
+        [Header("Ítems (2 slots por equipo)")]
+        [Tooltip("Slot 0 de ítem (HUD Powerup 0 / Item Slot 0).")]
+        public ItemDefinition ItemSlot0;
+        [Tooltip("Slot 1 de ítem (HUD Powerup 1 / Item Slot 1).")]
+        public ItemDefinition ItemSlot1;
+
         [Header("Meta")]
         public AudioClip ThemeMusic;
         [Tooltip("Historia del equipo (idealmente por idioma).")]
@@ -29,6 +35,23 @@ namespace Malandro.Content
         public CharacterDefinition GetSlot(TeamSlot slot)
         {
             return slot == TeamSlot.A ? SeatA : SeatB;
+        }
+
+        public ItemDefinition GetItemSlot(ItemSlotId slot)
+        {
+            return slot == ItemSlotId.Slot1 ? ItemSlot1 : ItemSlot0;
+        }
+
+        public ItemDefinition GetItemSlot(int index)
+        {
+            if (!ItemMath.IsValidSlotIndex(index)) return null;
+            return GetItemSlot((ItemSlotId)index);
+        }
+
+        public void SetItemSlot(ItemSlotId slot, ItemDefinition item)
+        {
+            if (slot == ItemSlotId.Slot1) ItemSlot1 = item;
+            else ItemSlot0 = item;
         }
 
         public string ResolvedDisplayName()

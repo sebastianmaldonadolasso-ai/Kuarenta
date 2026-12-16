@@ -1,0 +1,95 @@
+using System;
+
+namespace Malandro.Core
+{
+    /// <summary>Rareza visual del ítem (1 gris → 4 dorado).</summary>
+    public enum ItemTier
+    {
+        Gris = 1,
+        Azul = 2,
+        Morado = 3,
+        Dorado = 4
+    }
+
+    /// <summary>
+    /// Flags de tipo (abierto a más). Un ítem puede combinar varios.
+    /// </summary>
+    [Flags]
+    public enum ItemTypeFlags
+    {
+        None = 0,
+        Consumable = 1 << 0,
+        Cooldown = 1 << 1,
+        Special = 1 << 2
+    }
+
+    /// <summary>Situaciones de arte del ítem (extensible vía CustomKey).</summary>
+    public enum ItemArtSituation
+    {
+        Icon = 0,
+        Hold = 1,
+        Codex = 2
+    }
+
+    /// <summary>Índice de slot de ítem por equipo (siempre 2 en fase 1).</summary>
+    public enum ItemSlotId
+    {
+        Slot0 = 0,
+        Slot1 = 1
+    }
+
+    /// <summary>Reglas puras de ítems (sin UnityEngine).</summary>
+    public static class ItemMath
+    {
+        public const int SlotsPerTeam = 2;
+        public const int MinTier = (int)ItemTier.Gris;
+        public const int MaxTier = (int)ItemTier.Dorado;
+
+        public static int ClampTier(int tier)
+        {
+            if (tier < MinTier) return MinTier;
+            if (tier > MaxTier) return MaxTier;
+            return tier;
+        }
+
+        public static ItemTier ClampTier(ItemTier tier)
+        {
+            return (ItemTier)ClampTier((int)tier);
+        }
+
+        public static bool IsValidSlotIndex(int index)
+        {
+            return index >= 0 && index < SlotsPerTeam;
+        }
+
+        public static ItemSlotId ClampSlot(ItemSlotId slot)
+        {
+            int i = (int)slot;
+            if (i < 0) return ItemSlotId.Slot0;
+            if (i >= SlotsPerTeam) return ItemSlotId.Slot1;
+            return slot;
+        }
+
+        public static bool HasType(ItemTypeFlags flags, ItemTypeFlags flag)
+        {
+            return (flags & flag) != 0;
+        }
+
+        public static string SituationKey(ItemArtSituation situation)
+        {
+            return situation.ToString();
+        }
+
+        public static string TierDisplayNameSpanish(ItemTier tier)
+        {
+            switch (ClampTier(tier))
+            {
+                case ItemTier.Gris: return "Gris";
+                case ItemTier.Azul: return "Azul";
+                case ItemTier.Morado: return "Morado";
+                case ItemTier.Dorado: return "Dorado";
+                default: return "Gris";
+            }
+        }
+    }
+}

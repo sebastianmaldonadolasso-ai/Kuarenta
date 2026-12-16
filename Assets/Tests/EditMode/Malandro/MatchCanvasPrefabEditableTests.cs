@@ -58,6 +58,12 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Carton Power Bar Them", yaml);
             // Hijo Fill (relleno celeste/rojo) editable bajo cada barra.
             Assert.That(CountName(yaml, "m_Name: Fill"), Is.GreaterThanOrEqualTo(2));
+            // Slots de ítem (Powerup 0/1 + ItemSlotView).
+            StringAssert.Contains("ItemSlot0:", yaml);
+            StringAssert.Contains("ItemSlot1:", yaml);
+            StringAssert.Contains("m_Name: Powerup 0", yaml);
+            StringAssert.Contains("m_Name: Powerup 1", yaml);
+            StringAssert.Contains("Malandro.Presentation.ItemSlotView", yaml);
         }
 
         [Test]
