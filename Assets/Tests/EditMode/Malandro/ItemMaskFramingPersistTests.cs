@@ -48,6 +48,16 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void ItemDefinition_HasNoHoldArt_AndLocalizedCodexDescription()
+        {
+            Assert.That(File.Exists(ItemDefinitionSourcePath), Is.True);
+            string src = File.ReadAllText(ItemDefinitionSourcePath);
+            StringAssert.DoesNotContain("HoldArt", src);
+            StringAssert.Contains("LocalizedStringTable CodexDescription", src);
+            StringAssert.DoesNotContain("bool holdActive", src);
+        }
+
+        [Test]
         public void MatchCanvas_PowerupSlots_HaveItemMaskHierarchy()
         {
             Assert.That(File.Exists(MatchCanvasPrefabPath), Is.True);

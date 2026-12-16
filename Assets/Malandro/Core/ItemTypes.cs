@@ -27,8 +27,47 @@ namespace Malandro.Core
     public enum ItemArtSituation
     {
         Icon = 0,
-        Hold = 1,
-        Codex = 2
+        Codex = 1
+    }
+
+    /// <summary>Códigos de locale para textos de ítem (códex, etc.).</summary>
+    public static class LocaleCodes
+    {
+        public const string English = "en";
+        public const string Portuguese = "pt";
+        public const string French = "fr";
+        public const string Spanish = "es";
+
+        /// <summary>Orden de pestañas por defecto en Inspector.</summary>
+        public static readonly string[] DefaultFour =
+        {
+            English, Portuguese, French, Spanish
+        };
+
+        public static string Normalize(string locale)
+        {
+            if (string.IsNullOrWhiteSpace(locale)) return string.Empty;
+            return locale.Trim().ToLowerInvariant();
+        }
+
+        public static bool IsDefaultFour(string locale)
+        {
+            string n = Normalize(locale);
+            return n == English || n == Portuguese || n == French || n == Spanish;
+        }
+
+        public static string DisplayLabel(string locale)
+        {
+            switch (Normalize(locale))
+            {
+                case English: return "English";
+                case Portuguese: return "Portuguese";
+                case French: return "French";
+                case Spanish: return "Spanish";
+                default:
+                    return string.IsNullOrEmpty(locale) ? "?" : locale.Trim().ToUpperInvariant();
+            }
+        }
     }
 
     /// <summary>Índice de slot de ítem por equipo (siempre 2 en fase 1).</summary>

@@ -20,9 +20,8 @@ namespace Malandro.Content
         [TextArea(3, 12)]
         [Tooltip("Historia / lore del ítem.")]
         public string CodexStory;
-        [TextArea(2, 8)]
-        [Tooltip("Descripción de uso o efecto (texto; lógica de habilidad viene después).")]
-        public string CodexDescription;
+        [Tooltip("Qué hace el ítem (efecto / uso). Multi-idioma: en, pt, fr, es + locales extra.")]
+        public LocalizedStringTable CodexDescription = LocalizedStringTable.CreateDefaultFour();
 
         [Header("Rareza / tipo")]
         [Tooltip("1 Gris, 2 Azul, 3 Morado, 4 Dorado.")]
@@ -33,8 +32,6 @@ namespace Malandro.Content
         [Header("Arte maestro")]
         [Tooltip("Imagen maestra del ítem (icono / arte principal).")]
         public Sprite MasterArt;
-        [Tooltip("Arte de HOLD / variante. Si vacío, se usa MasterArt.")]
-        public Sprite HoldArt;
 
         [Header("Encuadre por máscara (offset + zoom propios del ítem)")]
         public ItemMaskFraming[] MaskFramings;
@@ -64,9 +61,18 @@ namespace Malandro.Content
             }
         }
 
-        public Sprite ResolveArt(ItemArtSituation situation, bool holdActive)
+        public string ResolvedCodexDescription
         {
-            return ItemArtResolve.ResolveSprite(this, situation, holdActive);
+            get
+            {
+                if (CodexDescription == null) return string.Empty;
+                return CodexDescription.ResolveSpanishOrAny();
+            }
+        }
+
+        public Sprite ResolveArt(ItemArtSituation situation)
+        {
+            return ItemArtResolve.ResolveSprite(this, situation);
         }
 
         public bool HasType(ItemTypeFlags flag)
@@ -80,6 +86,11 @@ namespace Malandro.Content
                 Id = name;
             Id = ContentIdRules.NormalizeId(Id, name);
             Tier = ItemMath.ClampTier(Tier);
+
+            if (CodexDescription == null)
+                CodexDescription = LocalizedStringTable.CreateDefaultFour();
+            else
+                CodexDescription.EnsureDefaultLocales();
 
             if (MaskFramings == null) return;
             for (int i = 0; i < MaskFramings.Length; i++)

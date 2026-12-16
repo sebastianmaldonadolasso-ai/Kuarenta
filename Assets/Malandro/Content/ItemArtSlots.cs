@@ -68,19 +68,12 @@ namespace Malandro.Content
     /// <summary>Resolución de sprites de ítem (testable vía wrappers).</summary>
     public static class ItemArtResolve
     {
-        public static Sprite ResolveSprite(ItemDefinition item, ItemArtSituation situation, bool holdActive)
+        public static Sprite ResolveSprite(ItemDefinition item, ItemArtSituation situation)
         {
             if (item == null) return null;
-
-            if (holdActive && item.HoldArt != null)
-                return item.HoldArt;
-
-            if (situation == ItemArtSituation.Hold && item.HoldArt != null)
-                return item.HoldArt;
-
+            // Ítems no usan Hold: siempre MasterArt (situación solo afecta framing).
             if (item.MasterArt != null)
                 return item.MasterArt;
-
             return null;
         }
 

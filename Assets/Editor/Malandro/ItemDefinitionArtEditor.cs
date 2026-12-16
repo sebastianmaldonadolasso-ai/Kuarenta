@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Inspector de ítem: mover/escalar máscara (cuadrada) + arte, previa en vivo en Powerup 0/1.
+    /// Inspector de ítem: códex multi-idioma, máscara + arte, previa en Powerup 0/1.
     /// Edita MaskFramings vía SerializedProperty para que Save persista MaskSize/Offset.
     /// </summary>
     [CustomEditor(typeof(ItemDefinition))]
@@ -29,31 +29,18 @@ namespace Malandro.Editor
 
             serializedObject.Update();
             EditorGUI.BeginChangeCheck();
-            bool holdPreviewChanged = DrawPropertiesWithHoldPreviewToggle(item);
-            bool defaultChanged = EditorGUI.EndChangeCheck() || holdPreviewChanged;
+            DrawDefaultItemProperties();
+            bool defaultChanged = EditorGUI.EndChangeCheck();
             serializedObject.ApplyModifiedProperties();
 
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("Encuadre — máscara + arte (como personajes)", EditorStyles.boldLabel);
 
-            EditorGUI.BeginChangeCheck();
-            bool framingHold = EditorGUILayout.ToggleLeft(
-                new GUIContent(
-                    "Previsualizar Hold Art (editor)",
-                    "Muestra Hold Art en esta previa y en Powerup 0/1. Solo editor."),
-                GetHoldPreview(item));
-            if (EditorGUI.EndChangeCheck())
-            {
-                SetHoldPreview(item, framingHold);
-                holdPreviewChanged = true;
-                defaultChanged = true;
-                PushFramingToScene(item);
-            }
-
             EditorGUILayout.HelpBox(
                 "Powerup 0 / Powerup 1 = slots inferiores del HUD.\n"
                 + "Rect Tool en Item Mask: el tamaño vive en Hierarchy (como Portrait). Ctrl+S lo escribe a MaskSize del asset.\n"
                 + "«Aplicar a Powerup» / sliders del Inspector sí empujan MaskSize → Scene. Tras Play/Stop se restaura desde el asset.\n"
+                + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -139,12 +126,9 @@ namespace Malandro.Editor
                 EditorUtility.SetDirty(item);
             }
 
-            // Releer framing tras ApplyModifiedProperties.
             framing = item.MaskFramings[framingIndex];
 
-            bool previewHold = CharacterArtMath.UseHoldArtForEditorPreview(
-                GetHoldPreview(item), Application.isPlaying);
-            Sprite art = item.ResolveArt(framing.Situation, previewHold);
+            Sprite art = item.ResolveArt(framing.Situation);
             if (art == null)
                 art = item.MasterArt;
 
@@ -171,129 +155,12 @@ namespace Malandro.Editor
             EditorGUILayout.EndHorizontal();
 
             if (defaultChanged || maskChanged || artChanged || framingSelectionChanged
-                || buttonChanged || inputChanged || holdPreviewChanged)
+                || buttonChanged || inputChanged)
                 PushFramingToScene(item);
         }
 
-        private static bool DrawMaskControlsSerialized(SerializedProperty entryProp)
+        private void DrawDefaultItemProperties()
         {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Máscara (mover / escalar — cuadrada)", EditorStyles.boldLabel);
-
-            SerializedProperty maskOffset = entryProp.FindPropertyRelative("MaskOffset");
-            SerializedProperty maskSize = entryProp.FindPropertyRelative("MaskSize");
-
-            EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(maskOffset, new GUIContent("Posición máscara"));
-            float size = ItemMath.ClampSquareMaskSize(
-                maskSize.floatValue <= 0.01f ? ItemMath.DefaultSquareMaskSize : maskSize.floatValue);
-            float nextSize = EditorGUILayout.Slider(
-                "Tamaño (lado □)",
-                size,
-                ItemMath.MinSquareMaskSize,
-                ItemMath.MaxSquareMaskSize);
-            bool changed = EditorGUI.EndChangeCheck();
-            if (changed)
-                maskSize.floatValue = ItemMath.ClampSquareMaskSize(nextSize);
-
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Reset máscara", GUILayout.Height(20f)))
-            {
-                maskOffset.vector2Value = Vector2.zero;
-                maskSize.floatValue = ItemMath.DefaultSquareMaskSize;
-                changed = true;
-            }
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.EndVertical();
-            return changed;
-        }
-
-        private static bool DrawArtControlsSerialized(SerializedProperty entryProp)
-        {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Arte (mover / escalar dentro de la máscara)", EditorStyles.boldLabel);
-
-            SerializedProperty offset = entryProp.FindPropertyRelative("Offset");
-            SerializedProperty zoom = entryProp.FindPropertyRelative("Zoom");
-            SerializedProperty rot = entryProp.FindPropertyRelative("RotationDegrees");
-            SerializedProperty flipX = entryProp.FindPropertyRelative("FlipHorizontal");
-            SerializedProperty flipY = entryProp.FindPropertyRelative("FlipVertical");
-
-            EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(offset, new GUIContent("Offset arte"));
-            zoom.floatValue = EditorGUILayout.Slider(
-                "Zoom arte", zoom.floatValue, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
-            rot.floatValue = CharacterArtMath.NormalizeRotationDegrees(
-                EditorGUILayout.FloatField("Rotación (°)", rot.floatValue));
-            flipX.boolValue = EditorGUILayout.Toggle("Flip horizontal", flipX.boolValue);
-            flipY.boolValue = EditorGUILayout.Toggle("Flip vertical", flipY.boolValue);
-            bool changed = EditorGUI.EndChangeCheck();
-
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Reset arte", GUILayout.Height(20f)))
-            {
-                offset.vector2Value = Vector2.zero;
-                zoom.floatValue = 1f;
-                rot.floatValue = 0f;
-                flipX.boolValue = false;
-                flipY.boolValue = false;
-                changed = true;
-            }
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.EndVertical();
-            return changed;
-        }
-
-        private static void DrawFramedPreview(Rect previewRect, ItemMaskFraming framing, Sprite art)
-        {
-            EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
-
-            float side = framing.ResolvedSquareMaskSize;
-            float pad = 12f;
-            float avail = Mathf.Min(previewRect.width, previewRect.height) - pad * 2f;
-            float scale = avail / Mathf.Max(side, 1f);
-            float drawSide = side * scale;
-            Rect maskRect = new Rect(
-                previewRect.x + (previewRect.width - drawSide) * 0.5f + framing.MaskOffset.x * scale * 0.15f,
-                previewRect.y + (previewRect.height - drawSide) * 0.5f - framing.MaskOffset.y * scale * 0.15f,
-                drawSide,
-                drawSide);
-            EditorGUI.DrawRect(maskRect, new Color(0.22f, 0.24f, 0.28f, 1f));
-
-            if (art != null && art.texture != null)
-            {
-                float zoom = Mathf.Max(0.1f, framing.Zoom);
-                float aspect = art.rect.width / Mathf.Max(1f, art.rect.height);
-                float artW = maskRect.width * zoom;
-                float artH = maskRect.height * zoom;
-                if (aspect >= 1f) artH = artW / aspect;
-                else artW = artH * aspect;
-                Rect artRect = new Rect(
-                    maskRect.x + (maskRect.width - artW) * 0.5f + framing.Offset.x * scale,
-                    maskRect.y + (maskRect.height - artH) * 0.5f - framing.Offset.y * scale,
-                    artW,
-                    artH);
-                GUI.BeginClip(maskRect);
-                Rect clipped = new Rect(
-                    artRect.x - maskRect.x, artRect.y - maskRect.y, artRect.width, artRect.height);
-                GUI.DrawTexture(clipped, art.texture, ScaleMode.ScaleAndCrop, true);
-                GUI.EndClip();
-            }
-            else
-            {
-                EditorGUI.LabelField(maskRect, "Sin arte", EditorStyles.centeredGreyMiniLabel);
-            }
-
-            Handles.BeginGUI();
-            Handles.color = new Color(0.85f, 0.85f, 0.9f, 0.9f);
-            Handles.DrawSolidRectangleWithOutline(
-                maskRect, new Color(0, 0, 0, 0), new Color(0.9f, 0.9f, 1f, 0.7f));
-            Handles.EndGUI();
-        }
-
-        private bool DrawPropertiesWithHoldPreviewToggle(ItemDefinition item)
-        {
-            bool holdPreviewChanged = false;
             SerializedProperty iterator = serializedObject.GetIterator();
             bool enterChildren = true;
             while (iterator.NextVisible(enterChildren))
@@ -306,7 +173,6 @@ namespace Malandro.Editor
                     continue;
                 }
 
-                // MaskFramings se edita abajo con SerializedProperty (evita stomping al Save).
                 if (iterator.name == "MaskFramings" || iterator.propertyPath == "MaskFramings")
                 {
                     EditorGUILayout.HelpBox(
@@ -315,44 +181,138 @@ namespace Malandro.Editor
                     continue;
                 }
 
-                if (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt")
+                if (iterator.name == "CodexDescription" || iterator.propertyPath == "CodexDescription")
                 {
-                    bool on = GetHoldPreview(item);
-                    const float toggleW = 96f;
-                    Rect line = EditorGUILayout.GetControlRect(true);
-                    Rect propRect = new Rect(line.x, line.y, Mathf.Max(40f, line.width - toggleW - 6f), line.height);
-                    Rect togRect = new Rect(propRect.xMax + 4f, line.y, toggleW, line.height);
-                    EditorGUI.BeginProperty(propRect, new GUIContent("Hold Art"), iterator);
-                    EditorGUI.PropertyField(propRect, iterator, new GUIContent("Hold Art"), true);
-                    EditorGUI.EndProperty();
+                    EditorGUILayout.PropertyField(
+                        iterator,
+                        new GUIContent(
+                            "Codex Description",
+                            "Qué hace el ítem. Pestañas EN / PT / FR / ES (+ locale)."),
+                        true);
+                    continue;
+                }
 
-                    bool next = GUI.Toggle(
-                        togRect,
-                        on,
-                        new GUIContent("VISUALIZAR", "VISUALIZAR Hold Art en Inspector y Powerup 0/1"),
-                        EditorStyles.miniButton);
-                    if (next != on)
-                    {
-                        SetHoldPreview(item, next);
-                        holdPreviewChanged = true;
-                        PushFramingToScene(item);
-                        Repaint();
-                    }
-
-                    if (next && item.HoldArt == null)
-                    {
-                        EditorGUILayout.HelpBox(
-                            "Hold Art vacío: la previa usa Master Art.",
-                            MessageType.Info);
-                    }
-
+                if (iterator.name == "CodexStory" || iterator.propertyPath == "CodexStory")
+                {
+                    EditorGUILayout.PropertyField(
+                        iterator,
+                        new GUIContent("Codex Story", "Historia / lore del ítem."),
+                        true);
                     continue;
                 }
 
                 EditorGUILayout.PropertyField(iterator, true);
             }
+        }
 
-            return holdPreviewChanged;
+        private static bool DrawMaskControlsSerialized(SerializedProperty entryProp)
+        {
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Máscara (cuadrada)", EditorStyles.boldLabel);
+            SerializedProperty maskOffset = entryProp.FindPropertyRelative("MaskOffset");
+            SerializedProperty maskSize = entryProp.FindPropertyRelative("MaskSize");
+
+            EditorGUI.BeginChangeCheck();
+            float size = ItemMath.ClampSquareMaskSize(
+                maskSize.floatValue <= 0.01f ? ItemMath.DefaultSquareMaskSize : maskSize.floatValue);
+            EditorGUILayout.PropertyField(maskOffset, new GUIContent("Mask Offset"));
+            float nextSize = EditorGUILayout.Slider(
+                new GUIContent("Mask Size", "Lado del cuadrado (px)."),
+                size,
+                ItemMath.MinSquareMaskSize,
+                ItemMath.MaxSquareMaskSize);
+            bool changed = EditorGUI.EndChangeCheck();
+            if (changed)
+                maskSize.floatValue = ItemMath.ClampSquareMaskSize(nextSize);
+
+            if (GUILayout.Button("Reset mask size (88)", GUILayout.Height(18f)))
+            {
+                maskSize.floatValue = ItemMath.DefaultSquareMaskSize;
+                changed = true;
+            }
+
+            EditorGUILayout.EndVertical();
+            return changed;
+        }
+
+        private static bool DrawArtControlsSerialized(SerializedProperty entryProp)
+        {
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Arte (dentro de la máscara)", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.PropertyField(entryProp.FindPropertyRelative("Offset"), new GUIContent("Art Offset"));
+            EditorGUILayout.PropertyField(entryProp.FindPropertyRelative("Zoom"), new GUIContent("Zoom"));
+            EditorGUILayout.PropertyField(
+                entryProp.FindPropertyRelative("RotationDegrees"),
+                new GUIContent("Rotation"));
+            EditorGUILayout.PropertyField(
+                entryProp.FindPropertyRelative("FlipHorizontal"),
+                new GUIContent("Flip H"));
+            EditorGUILayout.PropertyField(
+                entryProp.FindPropertyRelative("FlipVertical"),
+                new GUIContent("Flip V"));
+            bool changed = EditorGUI.EndChangeCheck();
+            EditorGUILayout.EndVertical();
+            return changed;
+        }
+
+        private static void DrawFramedPreview(Rect previewRect, ItemMaskFraming framing, Sprite art)
+        {
+            EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
+            float side = framing.ResolvedSquareMaskSize;
+            float scale = Mathf.Min(previewRect.width, previewRect.height) / Mathf.Max(side, 1f) * 0.72f;
+            float drawSide = side * scale;
+            Rect maskRect = new Rect(
+                previewRect.x + (previewRect.width - drawSide) * 0.5f + framing.MaskOffset.x * scale * 0.15f,
+                previewRect.y + (previewRect.height - drawSide) * 0.5f - framing.MaskOffset.y * scale * 0.15f,
+                drawSide,
+                drawSide);
+
+            EditorGUI.DrawRect(maskRect, new Color(0.2f, 0.22f, 0.28f, 1f));
+
+            if (art != null)
+            {
+                ArtFraming af = framing.ToFraming();
+                float artW = Mathf.Max(1f, art.rect.width);
+                float artH = Mathf.Max(1f, art.rect.height);
+                float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
+                CharacterArtMath.ComputeMaskedArtLayout(
+                    side, side, artW, artH, af, coverMask: true,
+                    out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rot);
+
+                Rect artRect = new Rect(
+                    maskRect.x + maskRect.width * 0.5f + posX * scale - sizeW * scale * 0.5f * Mathf.Abs(scaleX),
+                    maskRect.y + maskRect.height * 0.5f - posY * scale - sizeH * scale * 0.5f * Mathf.Abs(scaleY),
+                    sizeW * scale * Mathf.Abs(scaleX),
+                    sizeH * scale * Mathf.Abs(scaleY));
+
+                GUI.BeginClip(maskRect);
+                Rect clipped = new Rect(
+                    artRect.x - maskRect.x,
+                    artRect.y - maskRect.y,
+                    artRect.width,
+                    artRect.height);
+                if (art.texture != null)
+                {
+                    Rect uv = new Rect(
+                        art.rect.x / art.texture.width,
+                        art.rect.y / art.texture.height,
+                        art.rect.width / art.texture.width,
+                        art.rect.height / art.texture.height);
+                    GUI.DrawTextureWithTexCoords(clipped, art.texture, uv, true);
+                }
+                GUI.EndClip();
+            }
+            else
+            {
+                EditorGUI.LabelField(maskRect, "Sin arte", EditorStyles.centeredGreyMiniLabel);
+            }
+
+            Handles.BeginGUI();
+            Handles.color = new Color(0.85f, 0.85f, 0.9f, 0.9f);
+            Handles.DrawSolidRectangleWithOutline(
+                maskRect, new Color(0, 0, 0, 0), new Color(0.9f, 0.9f, 1f, 0.7f));
+            Handles.EndGUI();
         }
 
         private bool DrawAddDefaultFramingButtons(ItemDefinition item)
@@ -510,32 +470,13 @@ namespace Malandro.Editor
         private static void PushFramingToScene(ItemDefinition item)
         {
             if (item == null) return;
-            // SessionState: RefreshPreview/OnValidate resuelven este ítem aunque PreviewItem esté vacío.
             ItemArtEditorPreview.SetLivePreview(item);
-            bool hold = GetHoldPreview(item);
-            ItemSlotView.EditorApplyItemToAllSlots(item, hold, onlyMatching: false);
-            // Segunda pasada tras layout UI (Scene debe coincidir con la previa del Inspector).
+            ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: false);
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
-                ItemSlotView.EditorApplyItemToAllSlots(item, hold, onlyMatching: false);
+                ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: false);
             };
-        }
-
-        private static bool GetHoldPreview(ItemDefinition item)
-        {
-            string path = AssetDatabase.GetAssetPath(item);
-            if (string.IsNullOrEmpty(path)) return false;
-            string guid = AssetDatabase.AssetPathToGUID(path);
-            return SessionState.GetBool("Malandro.ItemHoldArtPreview." + guid, false);
-        }
-
-        private static void SetHoldPreview(ItemDefinition item, bool value)
-        {
-            string path = AssetDatabase.GetAssetPath(item);
-            if (string.IsNullOrEmpty(path)) return;
-            string guid = AssetDatabase.AssetPathToGUID(path);
-            SessionState.SetBool("Malandro.ItemHoldArtPreview." + guid, value);
         }
     }
 }

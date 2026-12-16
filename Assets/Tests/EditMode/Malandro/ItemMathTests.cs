@@ -39,8 +39,19 @@ namespace Malandro.Tests
         public void SituationKey_MatchesEnumName()
         {
             Assert.That(ItemMath.SituationKey(ItemArtSituation.Icon), Is.EqualTo("Icon"));
-            Assert.That(ItemMath.SituationKey(ItemArtSituation.Hold), Is.EqualTo("Hold"));
             Assert.That(ItemMath.SituationKey(ItemArtSituation.Codex), Is.EqualTo("Codex"));
+        }
+
+        [Test]
+        public void LocaleCodes_DefaultFour_AreEnPtFrEs()
+        {
+            Assert.That(LocaleCodes.DefaultFour, Is.EqualTo(new[] { "en", "pt", "fr", "es" }));
+            Assert.That(LocaleCodes.DisplayLabel("en"), Is.EqualTo("English"));
+            Assert.That(LocaleCodes.DisplayLabel("pt"), Is.EqualTo("Portuguese"));
+            Assert.That(LocaleCodes.DisplayLabel("fr"), Is.EqualTo("French"));
+            Assert.That(LocaleCodes.DisplayLabel("es"), Is.EqualTo("Spanish"));
+            Assert.That(LocaleCodes.IsDefaultFour("EN"), Is.True);
+            Assert.That(LocaleCodes.Normalize(" PT "), Is.EqualTo("pt"));
         }
 
         [Test]

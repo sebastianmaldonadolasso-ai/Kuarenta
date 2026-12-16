@@ -41,7 +41,6 @@ namespace Malandro.Presentation
         public bool CoverMask = true;
 
         private ItemDefinition lastApplied;
-        private bool lastHold;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -155,7 +154,7 @@ namespace Malandro.Presentation
         {
             if (suspendFramingApply && !Application.isPlaying) return;
             // Edit Mode: no pisar MaskRoot (Rect Tool / Hierarchy). Solo arte — como Portrait Mask.
-            Apply(ResolveEditModeItem(), holdActive: false, applyMaskBoxFromFraming: false);
+            Apply(ResolveEditModeItem(), applyMaskBoxFromFraming: false);
         }
 
         /// <param name="applyMaskBoxFromFraming">
@@ -164,7 +163,6 @@ namespace Malandro.Presentation
         /// </param>
         public void Apply(
             ItemDefinition item,
-            bool holdActive = false,
             bool applyMaskBoxFromFraming = false)
         {
             if (suspendFramingApply && !Application.isPlaying)
@@ -178,7 +176,6 @@ namespace Malandro.Presentation
             if (item != null)
             {
                 lastApplied = item;
-                lastHold = holdActive;
 #if UNITY_EDITOR
                 // SessionState: tras Play/Stop lastApplied se pierde; el GUID sobrevive.
                 RememberAppliedItem(SlotId, item);
@@ -194,7 +191,7 @@ namespace Malandro.Presentation
             bool applyMaskBox = applyMaskBoxFromFraming || Application.isPlaying;
 
             Sprite art = item != null
-                ? item.ResolveArt(ItemArtSituation.Icon, holdActive)
+                ? item.ResolveArt(ItemArtSituation.Icon)
                 : null;
 
             // Preferir siempre Mask+Art si existe (framing Zoom/Offset). Nunca dejar el Item legacy encima.
@@ -259,7 +256,7 @@ namespace Malandro.Presentation
         public static void EditorRefreshViewsForItem(ItemDefinition item)
         {
             suspendFramingApply = false;
-            EditorApplyItemToAllSlots(item, holdActive: false, onlyMatching: true);
+            EditorApplyItemToAllSlots(item, onlyMatching: true);
         }
 
         public static void EditorRestoreAllViewsFromFraming()
@@ -280,7 +277,7 @@ namespace Malandro.Presentation
                 ItemDefinition item = view.ResolveEditModeItem();
                 if (item == null) continue;
                 // Tras Play: sprite + framing (+ MaskSize) desde PreviewItem / Team / SessionState.
-                view.Apply(item, holdActive: false, applyMaskBoxFromFraming: true);
+                view.Apply(item, applyMaskBoxFromFraming: true);
             }
 #if UNITY_EDITOR
             Canvas.ForceUpdateCanvases();
@@ -290,7 +287,6 @@ namespace Malandro.Presentation
 
         public static void EditorApplyItemToAllSlots(
             ItemDefinition item,
-            bool holdActive,
             bool onlyMatching,
             bool applyMaskBoxFromFraming = true)
         {
@@ -304,7 +300,7 @@ namespace Malandro.Presentation
                 if (onlyMatching && !view.UsesItem(item) && view.PreviewItem != null)
                     continue;
                 // Inspector / «Aplicar»: sí escribe MaskRoot desde la ficha.
-                view.Apply(item, holdActive, applyMaskBoxFromFraming);
+                view.Apply(item, applyMaskBoxFromFraming);
             }
 #if UNITY_EDITOR
             Canvas.ForceUpdateCanvases();
