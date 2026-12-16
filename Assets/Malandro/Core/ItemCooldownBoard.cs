@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace Malandro.Core
 {
     /// <summary>
-    /// Estado de cooldown por equipo+slot (jugador y rivales, misma lógica).
+    /// Estado de cooldown / usos por equipo+slot (jugador y rivales, misma lógica).
+    /// PorTurno = Cantidad usos en toda la pelea; otros kinds = cooldown por evento.
     /// </summary>
     public sealed class ItemCooldownBoard
     {
@@ -12,6 +13,7 @@ namespace Malandro.Core
             public bool OnCooldown;
             public int Remaining;
             public ItemCooldownKind Kind;
+            public bool Initialized;
         }
 
         private readonly Dictionary<string, SlotState> slots =
@@ -26,7 +28,10 @@ namespace Malandro.Core
         {
             string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);
             SlotState state;
-            if (!slots.TryGetValue(key, out state)) return true;
+            if (!slots.TryGetValue(key, out state) || !state.Initialized)
+                return true;
+            if (ItemCooldownMath.IsMatchUseBudget(state.Kind))
+                return !state.OnCooldown && state.Remaining > 0;
             return !state.OnCooldown;
         }
 
@@ -34,12 +39,14 @@ namespace Malandro.Core
         {
             string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);
             SlotState state;
-            if (!slots.TryGetValue(key, out state) || !state.OnCooldown) return 0;
+            if (!slots.TryGetValue(key, out state) || !state.Initialized)
+                return 0;
             return state.Remaining < 0 ? 0 : state.Remaining;
         }
 
         /// <summary>
-        /// Marca el slot en cooldown tras un «uso» (sin efecto de match).
+        /// Usa el ítem (sin efecto de match). PorTurno gasta 1 uso del presupuesto;
+        /// otros kinds entran en cooldown hasta que el evento correspondiente recargue.
         /// </summary>
         public bool TryBeginUse(
             string teamKey,
@@ -48,31 +55,60 @@ namespace Malandro.Core
             ItemCooldownKind kind,
             int cooldownCount)
         {
+            string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);
+            ItemCooldownKind resolvedKind = ItemCooldownMath.KindOnUse(hasCooldown, kind);
+            int units = ItemCooldownMath.UnitsOnUse(hasCooldown, cooldownCount);
+
+            if (ItemCooldownMath.IsMatchUseBudget(resolvedKind))
+                return TryBeginMatchUseBudget(key, resolvedKind, units);
+
             if (!IsAvailable(teamKey, slotIndex)) return false;
 
-            string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);
             SlotState state;
+            state.Initialized = true;
             state.OnCooldown = true;
-            state.Remaining = ItemCooldownMath.UnitsOnUse(hasCooldown, cooldownCount);
-            state.Kind = ItemCooldownMath.KindOnUse(hasCooldown, kind);
+            state.Remaining = units;
+            state.Kind = resolvedKind;
+            slots[key] = state;
+            return true;
+        }
+
+        private bool TryBeginMatchUseBudget(string key, ItemCooldownKind kind, int totalUses)
+        {
+            SlotState state;
+            if (!slots.TryGetValue(key, out state) || !state.Initialized
+                || !ItemCooldownMath.IsMatchUseBudget(state.Kind))
+            {
+                state.Initialized = true;
+                state.Kind = kind;
+                state.Remaining = totalUses;
+                state.OnCooldown = false;
+            }
+
+            if (state.OnCooldown || state.Remaining <= 0) return false;
+
+            state.Remaining--;
+            // Sin usos → oscurecido hasta fin de partida (ResetAll / MatchEnded).
+            state.OnCooldown = state.Remaining <= 0;
             slots[key] = state;
             return true;
         }
 
         /// <summary>
-        /// Avanza cooldowns cuyo ItemCooldownKind responde a este MatchEvent.Kind.
+        /// Avanza cooldowns de recarga (no PorTurno). MatchEnded no restaura PorTurno aquí —
+        /// usá ResetAll al terminar / reiniciar la pelea.
         /// </summary>
         public void TickMatchEvent(string eventKind)
         {
             if (string.IsNullOrEmpty(eventKind) || slots.Count == 0) return;
 
-            // Copiar claves: podemos mutar el diccionario.
             var keys = new List<string>(slots.Keys);
             for (int i = 0; i < keys.Count; i++)
             {
                 string key = keys[i];
                 SlotState state = slots[key];
-                if (!state.OnCooldown) continue;
+                if (!state.Initialized || !state.OnCooldown) continue;
+                if (ItemCooldownMath.IsMatchUseBudget(state.Kind)) continue;
                 if (!ItemCooldownMath.EventTicksKind(eventKind, state.Kind)) continue;
 
                 state.Remaining--;

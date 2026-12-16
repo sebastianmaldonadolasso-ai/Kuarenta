@@ -72,7 +72,7 @@ namespace Malandro.Editor
                 + "«Aplicar a Powerup» / sliders del Inspector sí empujan MaskSize → Scene. Tras Play/Stop se restaura desde el asset.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
-                + "Tipo + Cooldown: si Tipo incluye Cooldown → Unidad (Por mano/turno/…) + Cantidad (datos; sin runtime aún).\n"
+                + "Tipo + Cooldown: Unidad + Cantidad. «Por turno» = usos en toda la pelea (no recarga cada turno).\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -283,9 +283,11 @@ namespace Malandro.Editor
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Cooldown", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Datos de cooldown (sin runtime aún). Aplica al ítem equipado en Powerup 0/1 "
-                + "del jugador o de rivales.",
-                MessageType.None);
+                "Jugador y rivales (mismo asset al equipar).\n"
+                + "• Por turno = cuántas veces podés usar el ítem en toda la pelea "
+                + "(Cantidad=1 → un solo uso; no se recarga cada turno).\n"
+                + "• Por mano / ronda / partida / run = tras usar, espera esa unidad × Cantidad.",
+                MessageType.Info);
 
             ItemCooldownKind kind = ItemMath.ClampCooldownKind((ItemCooldownKind)kindProp.enumValueIndex);
             string[] kindLabels =
@@ -300,22 +302,22 @@ namespace Malandro.Editor
             int nextKind = EditorGUILayout.Popup(
                 new GUIContent(
                     "Unidad",
-                    "Por mano / turno / ronda / partida / run."),
+                    "Por turno = usos totales en la pelea. Otros = recarga tras mano/ronda/partida/run."),
                 kindIndex,
                 kindLabels);
             kindProp.enumValueIndex = nextKind;
+            kind = ItemMath.ClampCooldownKind((ItemCooldownKind)kindProp.enumValueIndex);
 
+            string countTip = ItemCooldownMath.IsMatchUseBudget(kind)
+                ? "Usos permitidos en toda la partida (1 = una sola vez en el fight)."
+                : "Cuántas unidades esperar tras usar (p. ej. 2 manos, 1 ronda).";
             countProp.intValue = ItemMath.ClampCooldownCount(
                 EditorGUILayout.IntField(
-                    new GUIContent(
-                        "Cantidad",
-                        "Cuántas unidades de cooldown (p. ej. 2 manos, 1 partida)."),
+                    new GUIContent("Cantidad", countTip),
                     countProp.intValue));
 
             EditorGUILayout.LabelField(
-                "Resumen: "
-                + countProp.intValue + " × "
-                + ItemMath.CooldownKindDisplaySpanish((ItemCooldownKind)kindProp.enumValueIndex).ToLowerInvariant(),
+                ItemCooldownMath.CooldownResumenSpanish(kind, countProp.intValue),
                 EditorStyles.miniLabel);
             EditorGUILayout.EndVertical();
         }

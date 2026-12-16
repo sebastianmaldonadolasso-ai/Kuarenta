@@ -1,8 +1,8 @@
 namespace Malandro.Core
 {
     /// <summary>
-    /// Reglas puras de cooldown de ítem (uso → no disponible; evento → resta unidades).
-    /// Sin efectos de partida aún — solo disponibilidad / visual.
+    /// Reglas puras de cooldown / usos de ítem (sin efectos de partida).
+    /// PorTurno = presupuesto de usos en toda la pelea (no recarga cada turno).
     /// </summary>
     public static class ItemCooldownMath
     {
@@ -14,15 +14,26 @@ namespace Malandro.Core
         public const string EventRoundEnded = "RoundEnded";
         public const string EventMatchEnded = "MatchEnded";
 
+        /// <summary>
+        /// True si este kind es presupuesto de usos por partida (PorTurno),
+        /// no un cooldown que recarga por evento.
+        /// </summary>
+        public static bool IsMatchUseBudget(ItemCooldownKind kind)
+        {
+            return ItemMath.ClampCooldownKind(kind) == ItemCooldownKind.PorTurno;
+        }
+
         public static bool EventTicksKind(string eventKind, ItemCooldownKind kind)
         {
             if (string.IsNullOrEmpty(eventKind)) return false;
-            switch (ItemMath.ClampCooldownKind(kind))
+            ItemCooldownKind k = ItemMath.ClampCooldownKind(kind);
+            // PorTurno: no recarga por TurnStarted — usos totales en la pelea.
+            if (IsMatchUseBudget(k)) return false;
+
+            switch (k)
             {
                 case ItemCooldownKind.PorMano:
                     return eventKind == EventDealOccurred;
-                case ItemCooldownKind.PorTurno:
-                    return eventKind == EventTurnStarted;
                 case ItemCooldownKind.PorRonda:
                     return eventKind == EventRoundEnded;
                 case ItemCooldownKind.PorPartida:
@@ -51,7 +62,7 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Unidades al usar: si HasCooldown → Count; si no → 1 (queda off hasta fin de partida).
+        /// Unidades al usar / presupuesto: si HasCooldown → Count; si no → 1.
         /// </summary>
         public static int UnitsOnUse(bool hasCooldown, int cooldownCount)
         {
@@ -64,6 +75,25 @@ namespace Malandro.Core
         {
             if (!hasCooldown) return ItemCooldownKind.PorPartida;
             return ItemMath.ClampCooldownKind(kind);
+        }
+
+        public static string CooldownResumenSpanish(ItemCooldownKind kind, int count)
+        {
+            int n = ItemMath.ClampCooldownCount(count);
+            if (n < 1) n = 1;
+            ItemCooldownKind k = ItemMath.ClampCooldownKind(kind);
+            if (IsMatchUseBudget(k))
+            {
+                if (n == 1)
+                    return "Resumen: 1 uso en toda la partida (no se recarga cada turno).";
+                return "Resumen: " + n
+                    + " usos en toda la partida (no se recarga cada turno).";
+            }
+
+            return "Resumen: tras usar, espera "
+                + n + " × "
+                + ItemMath.CooldownKindDisplaySpanish(k).ToLowerInvariant()
+                + ".";
         }
     }
 }

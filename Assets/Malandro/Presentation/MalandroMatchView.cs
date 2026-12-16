@@ -3323,8 +3323,11 @@ namespace Malandro.Presentation
                         break;
                 }
 
-                // Cooldown de ítems (jugador + rivales): mano/turno/ronda/partida.
-                itemCooldownBoard.TickMatchEvent(ev.Kind);
+                // Cooldown recarga (Por mano/ronda/…). Por turno = presupuesto: ResetAll al fin.
+                if (ev.Kind == ItemCooldownMath.EventMatchEnded)
+                    itemCooldownBoard.ResetAll();
+                else
+                    itemCooldownBoard.TickMatchEvent(ev.Kind);
             }
 
             RefreshItemSlotUseVisuals();
