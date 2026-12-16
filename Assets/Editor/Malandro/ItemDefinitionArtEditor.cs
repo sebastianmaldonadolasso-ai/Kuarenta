@@ -52,8 +52,8 @@ namespace Malandro.Editor
 
             EditorGUILayout.HelpBox(
                 "Powerup 0 / Powerup 1 = slots inferiores del HUD (MatchCanvas).\n"
-                + "Máscara: solo cuadrada por ahora (tamaño = lado). Los cambios se serializan al Save.\n"
-                + "Arte: arrastrá = pan, rueda = zoom. Previa en vivo en Powerup 0/1.\n"
+                + "El encuadre vive en ESTE asset (MaskSize/Offset, Zoom/Offset arte); tras Play/Stop se reaplica solo.\n"
+                + "Asigná Preview Item en el Powerup o ItemSlot0/1 en el Player Team para que sobreviva Stop.\n"
                 + "Arte fuente: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -510,6 +510,7 @@ namespace Malandro.Editor
         private static void PushFramingToScene(ItemDefinition item)
         {
             bool hold = GetHoldPreview(item);
+            // Previa en vivo al editar; tras Play/Stop ItemArtEditorPreview reaplica desde el asset.
             ItemSlotView.EditorApplyItemToAllSlots(item, hold, onlyMatching: false);
         }
 

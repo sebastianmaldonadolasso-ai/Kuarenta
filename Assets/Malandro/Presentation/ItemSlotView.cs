@@ -11,7 +11,8 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// Slot de ítem editable en prefab/escena (Powerup 0/1 = slots inferiores del HUD).
-    /// No crea UI en runtime: solo enlaza datos a nodos ya existentes.
+    /// El encuadre vive en ItemDefinition (asset); Mask/Art en Scene se reaplican desde ahí
+    /// (como CharacterPortraitMaskView), sobre todo tras Play/Stop.
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -34,7 +35,7 @@ namespace Malandro.Presentation
 
         [Header("Slot / preview")]
         public ItemSlotId SlotId = ItemSlotId.Slot0;
-        [Tooltip("Ítem mostrado en Edit Mode (y fallback si el equipo no asigna).")]
+        [Tooltip("Ítem de preview (Inspector). Si vacío, usa PlayerTeam.ItemSlot del MatchLayoutSettings.")]
         public ItemDefinition PreviewItem;
         [Tooltip("Si true, el arte cubre la máscara antes de aplicar offset/zoom.")]
         public bool CoverMask = true;
@@ -53,23 +54,48 @@ namespace Malandro.Presentation
         private void OnValidate()
         {
             EnsureWired();
-            // Tras Save Unity revalida el prefab: reaplicar sin borrar lastApplied/PreviewItem.
             UnityEditor.EditorApplication.delayCall += EditorRefreshIfAlive;
         }
 
         private void EditorRefreshIfAlive()
         {
             if (this == null || Application.isPlaying) return;
-            // Preferir PreviewItem; si falta, lastApplied (previa del Inspector de ítem).
             RefreshPreview();
         }
 #endif
 
+        /// <summary>
+        /// Ítem que debe verse: PreviewItem → PlayerTeam slot → lastApplied (sesión).
+        /// Framing siempre se lee del asset ItemDefinition, no del RectTransform de Scene.
+        /// </summary>
+        public ItemDefinition ResolveEditModeItem()
+        {
+            if (PreviewItem != null)
+                return PreviewItem;
+
+            ItemDefinition fromTeam = ResolveTeamItem();
+            if (fromTeam != null)
+                return fromTeam;
+
+            return lastApplied;
+        }
+
+        private static ItemDefinition ResolveTeamItemForSlot(ItemSlotId slotId)
+        {
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout == null || layout.PlayerTeam == null)
+                return null;
+            return layout.PlayerTeam.GetItemSlot(slotId);
+        }
+
+        private ItemDefinition ResolveTeamItem()
+        {
+            return ResolveTeamItemForSlot(SlotId);
+        }
+
         public void RefreshPreview()
         {
-            // Tras Save/OnValidate PreviewItem suele ser null: no borrar la previa del editor.
-            ItemDefinition item = PreviewItem != null ? PreviewItem : lastApplied;
-            Apply(item, lastHold);
+            Apply(ResolveEditModeItem(), holdActive: false);
         }
 
         public void Apply(ItemDefinition item, bool holdActive = false)
@@ -103,7 +129,8 @@ namespace Malandro.Presentation
         public bool UsesItem(ItemDefinition item)
         {
             if (item == null) return false;
-            return PreviewItem == item || lastApplied == item;
+            if (PreviewItem == item || lastApplied == item) return true;
+            return ResolveTeamItem() == item;
         }
 
         public ItemDefinition LastAppliedItem
@@ -117,8 +144,28 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
+        /// Tras Play/Stop o al editar ficha: reaplicar framing desde cada ItemDefinition resuelto.
+        /// </summary>
+        public static void EditorRestoreAllViewsFromFraming()
+        {
+            if (Application.isPlaying) return;
+
+            List<ItemSlotView> views = CollectEditorSlotViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                ItemSlotView view = views[i];
+                if (view == null) continue;
+                view.EnsureWired();
+                view.RefreshPreview();
+            }
+#if UNITY_EDITOR
+            UnityEditor.SceneView.RepaintAll();
+#endif
+        }
+
+        /// <summary>
         /// Editor: reaplica la ficha a slots vivos (Scene / Prefab Mode).
-        /// Si onlyMatching=false, pinta todos los Powerup (previa en vivo al editar).
+        /// Si onlyMatching=false, pinta todos los Powerup (previa en vivo al editar la ficha).
         /// </summary>
         public static void EditorApplyItemToAllSlots(
             ItemDefinition item,
@@ -178,6 +225,7 @@ namespace Malandro.Presentation
 
         private void ApplyMaskedArt(ItemDefinition item, Sprite art)
         {
+            // Framing siempre desde el asset (MaskSize / MaskOffset / Zoom / Offset).
             ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
@@ -200,7 +248,6 @@ namespace Malandro.Presentation
 
             if (MaskImage != null)
             {
-                // No borrar sprite si ResolvedMaskSprite es null a mitad de un rebuild.
                 Sprite maskSprite = maskDef != null ? maskDef.ResolvedMaskSprite : null;
                 if (maskSprite != null)
                     MaskImage.sprite = maskSprite;
@@ -219,7 +266,6 @@ namespace Malandro.Presentation
                 ArtImage.enabled = true;
                 ArtImage.sprite = art;
             }
-            // item null / sin arte: no apagar si ya había sprite (evita flash al Save/OnValidate).
             else if (item == null && ArtImage.sprite != null)
             {
                 ArtImage.enabled = true;
