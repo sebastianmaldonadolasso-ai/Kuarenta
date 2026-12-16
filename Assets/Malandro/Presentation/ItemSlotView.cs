@@ -79,7 +79,8 @@ namespace Malandro.Presentation
 #endif
 
         /// <summary>
-        /// PreviewItem → PlayerTeam slot → live Inspector preview → lastApplied.
+        /// PreviewItem → PlayerTeam slot → SessionState last-applied (sobrevive Play) →
+        /// live Inspector preview → lastApplied en memoria.
         /// </summary>
         public ItemDefinition ResolveEditModeItem()
         {
@@ -91,6 +92,10 @@ namespace Malandro.Presentation
                 return fromTeam;
 
 #if UNITY_EDITOR
+            ItemDefinition remembered = ResolveRememberedItem(SlotId);
+            if (remembered != null)
+                return remembered;
+
             ItemDefinition live = ResolveLivePreviewItem();
             if (live != null)
                 return live;
@@ -99,10 +104,38 @@ namespace Malandro.Presentation
         }
 
 #if UNITY_EDITOR
+        private const string LastAppliedGuidKeyPrefix = "Malandro.ItemSlotLastApplied.";
+
         private static ItemDefinition ResolveLivePreviewItem()
         {
             // Evitar dependencia compile-time circular Editor↔Runtime: SessionState + AssetDatabase.
             string guid = SessionState.GetString("Malandro.ItemLivePreview.Guid", string.Empty);
+            return LoadItemByGuid(guid);
+        }
+
+        private static ItemDefinition ResolveRememberedItem(ItemSlotId slot)
+        {
+            string guid = SessionState.GetString(LastAppliedGuidKey(slot), string.Empty);
+            return LoadItemByGuid(guid);
+        }
+
+        private static void RememberAppliedItem(ItemSlotId slot, ItemDefinition item)
+        {
+            if (item == null) return;
+            string path = AssetDatabase.GetAssetPath(item);
+            if (string.IsNullOrEmpty(path)) return;
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            if (string.IsNullOrEmpty(guid)) return;
+            SessionState.SetString(LastAppliedGuidKey(slot), guid);
+        }
+
+        private static string LastAppliedGuidKey(ItemSlotId slot)
+        {
+            return LastAppliedGuidKeyPrefix + ((int)ItemMath.ClampSlot(slot)).ToString();
+        }
+
+        private static ItemDefinition LoadItemByGuid(string guid)
+        {
             if (string.IsNullOrEmpty(guid)) return null;
             string path = AssetDatabase.GUIDToAssetPath(guid);
             if (string.IsNullOrEmpty(path)) return null;
@@ -146,6 +179,15 @@ namespace Malandro.Presentation
             {
                 lastApplied = item;
                 lastHold = holdActive;
+#if UNITY_EDITOR
+                // SessionState: tras Play/Stop lastApplied se pierde; el GUID sobrevive.
+                RememberAppliedItem(SlotId, item);
+#endif
+            }
+            else if (!Application.isPlaying)
+            {
+                // No borrar sprite tras Stop si aún no resolvimos ítem (carrera OnEnable vs restore).
+                return;
             }
 
             // Play Mode: la ficha manda el tamaño. Edit Mode Refresh deja Hierarchy intacto.
@@ -233,9 +275,12 @@ namespace Malandro.Presentation
                 view.EnsureWired();
 #if UNITY_EDITOR
                 view.EnsureMaskHierarchyEditor();
+                view.EnsureWired();
 #endif
-                // Tras Play: reaplicar MaskSize del asset (Hierarchy pudo revertir al prefab).
-                view.Apply(view.ResolveEditModeItem(), holdActive: false, applyMaskBoxFromFraming: true);
+                ItemDefinition item = view.ResolveEditModeItem();
+                if (item == null) continue;
+                // Tras Play: sprite + framing (+ MaskSize) desde PreviewItem / Team / SessionState.
+                view.Apply(item, holdActive: false, applyMaskBoxFromFraming: true);
             }
 #if UNITY_EDITOR
             Canvas.ForceUpdateCanvases();

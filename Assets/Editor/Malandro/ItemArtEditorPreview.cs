@@ -6,7 +6,8 @@ using UnityEngine;
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Live preview + restore tras Play/Stop: framing siempre desde ItemDefinition (asset).
+    /// Live preview + restore tras Play/Stop: art+framing desde ItemDefinition
+    /// (PreviewItem / Team ItemSlot / SessionState last-applied).
     /// </summary>
     [InitializeOnLoad]
     public static class ItemArtEditorPreview
@@ -23,6 +24,7 @@ namespace Malandro.Editor
             if (state == PlayModeStateChange.ExitingEditMode
                 || state == PlayModeStateChange.EnteredPlayMode)
             {
+                // Solo live Inspector — no borrar last-applied por slot (restore tras Stop).
                 ClearLivePreview();
                 return;
             }
@@ -30,7 +32,8 @@ namespace Malandro.Editor
             if (state == PlayModeStateChange.ExitingPlayMode
                 || state == PlayModeStateChange.EnteredEditMode)
             {
-                // delayCall: RectTransforms ya restaurados al estado pre-Play.
+                ItemSlotView.SetSuspendFramingApply(false);
+                // delayCall anidado: RectTransforms + canvas layout ya estables tras Stop.
                 EditorApplication.delayCall += RestoreFramingAfterPlayMode;
             }
         }
@@ -40,6 +43,14 @@ namespace Malandro.Editor
             if (Application.isPlaying) return;
             ItemSlotView.EditorRestoreAllViewsFromFraming();
             SceneView.RepaintAll();
+            // Segunda pasada: ArtImage.sprite a veces queda vacío si el primer Apply
+            // corre antes de que Unity termine de restaurar la jerarquía Mask/Art.
+            EditorApplication.delayCall += () =>
+            {
+                if (Application.isPlaying) return;
+                ItemSlotView.EditorRestoreAllViewsFromFraming();
+                SceneView.RepaintAll();
+            };
         }
 
         /// <summary>
