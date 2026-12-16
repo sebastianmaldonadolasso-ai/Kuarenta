@@ -42,6 +42,10 @@ namespace Malandro.Editor
             if (tierChanged)
             {
                 ItemTier tier = ItemMath.ClampTier((ItemTier)tierAfter);
+                Debug.Log(
+                    "[Malandro] Tier SerializedProperty change: "
+                    + (ItemTier)tierBefore + " → " + tier
+                    + " (int " + tierBefore + " → " + tierAfter + ")");
                 PushTierBaseToScene(item, tier);
                 Repaint();
             }
@@ -71,10 +75,11 @@ namespace Malandro.Editor
             if (GUILayout.Button(
                     new GUIContent(
                         "Aplicar a Powerup 0/1",
-                        "Reaplica máscara/arte a los ItemSlotView vivos."),
+                        "Reaplica máscara/arte + Tier Base a Powerup 0/1."),
                     GUILayout.Height(22f)))
             {
                 PushFramingToScene(item);
+                PushTierBaseToScene(item, item.Tier);
                 defaultChanged = true;
             }
             EditorGUILayout.EndHorizontal();
@@ -524,12 +529,21 @@ namespace Malandro.Editor
         {
             if (item == null) return;
             ItemArtEditorPreview.SetLivePreview(item);
+            // Hard path: MatchCanvas/Powerup 0|1/Item Mask/Tier Base (not only FindObjects).
+            int n = ItemTierBaseSceneApply.ApplyTier(tier);
             ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
+                ItemTierBaseSceneApply.ApplyTier(tier);
                 ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
             };
+            if (n == 0)
+            {
+                Debug.LogWarning(
+                    "[Malandro] PushTierBaseToScene: path apply got 0 images. "
+                    + "Try «Abrir MatchCanvas» or open MalandroMatch, then Tier / Aplicar again.");
+            }
         }
     }
 }

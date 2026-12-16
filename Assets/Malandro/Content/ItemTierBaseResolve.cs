@@ -17,18 +17,17 @@ namespace Malandro.Content
         {
             ItemTier t = ItemMath.ClampTier(tier);
 
-            // Prefer library (Resources) — same sprites as Assets/Items/base.
+#if UNITY_EDITOR
+            // Editor: disk Assets/Items/base first (authoritative for Azul↔Gris swaps).
+            Sprite fromEditor = LoadFromEditorFolder(t);
+            if (fromEditor != null) return fromEditor;
+#endif
             ItemTierBaseLibrary lib = ItemTierBaseLibrary.Load();
             if (lib != null)
             {
                 Sprite fromLib = lib.Get(t);
                 if (fromLib != null) return fromLib;
             }
-
-#if UNITY_EDITOR
-            Sprite fromEditor = LoadFromEditorFolder(t);
-            if (fromEditor != null) return fromEditor;
-#endif
 
             return Resources.Load<Sprite>("Malandro/ItemBases/" + ItemMath.TierBaseFileName(t));
         }
