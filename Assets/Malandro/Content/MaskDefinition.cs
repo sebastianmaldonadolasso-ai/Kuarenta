@@ -38,8 +38,8 @@ namespace Malandro.Content
         [System.NonSerialized] private Texture2D runtimeTex;
 
 #if UNITY_EDITOR
-        /// <summary>Evita encolar el mismo rebuild varias veces desde OnValidate.</summary>
-        private static readonly HashSet<int> PendingDeferredRebuildIds = new HashSet<int>();
+        /// <summary>Evita encolar el mismo rebuild varias veces desde OnValidate (Unity 6000.6+: EntityId).</summary>
+        private static readonly HashSet<EntityId> PendingDeferredRebuildIds = new HashSet<EntityId>();
 #endif
 
         public Sprite ResolvedMaskSprite
@@ -161,7 +161,7 @@ namespace Malandro.Content
 
         private void ScheduleDeferredGeneratedRebuild()
         {
-            int id = GetInstanceID();
+            EntityId id = GetEntityId();
             if (!PendingDeferredRebuildIds.Add(id))
                 return;
 
@@ -170,7 +170,7 @@ namespace Malandro.Content
 
         private void DeferredGeneratedRebuildCallback()
         {
-            int id = GetInstanceID();
+            EntityId id = GetEntityId();
             PendingDeferredRebuildIds.Remove(id);
 
             if (this == null)
