@@ -52,7 +52,7 @@ namespace Malandro.Editor
 
             EditorGUILayout.HelpBox(
                 "Powerup 0 / Powerup 1 = slots inferiores del HUD.\n"
-                + "Al editar Zoom/Offset/MaskSize, Scene se actualiza en vivo (Mask+Art; el Item legacy se oculta).\n"
+                + "Inspector Zoom/Offset/MaskSize → Scene en vivo. Rect Tool en Item Mask: Ctrl+S escribe MaskSize al asset.\n"
                 + "Framing vive en ESTE asset; tras Play/Stop se reaplica. Opcional: Preview Item o Team ItemSlot.\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);

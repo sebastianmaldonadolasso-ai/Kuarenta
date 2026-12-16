@@ -104,5 +104,15 @@ namespace Malandro.Core
             if (size > MaxSquareMaskSize) return MaxSquareMaskSize;
             return size;
         }
+
+        /// <summary>
+        /// Lado cuadrado desde sizeDelta del Rect Tool (toma el eje mayor).
+        /// </summary>
+        public static float SquareMaskSizeFromSizeDelta(float width, float height)
+        {
+            float w = width < 0f ? -width : width;
+            float h = height < 0f ? -height : height;
+            return ClampSquareMaskSize(w > h ? w : h);
+        }
     }
 }

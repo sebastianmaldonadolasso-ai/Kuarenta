@@ -60,5 +60,19 @@ namespace Malandro.Tests
             Assert.That(ItemMath.ClampSquareMaskSize(9999f), Is.EqualTo(ItemMath.MaxSquareMaskSize));
             Assert.That(ItemMath.ClampSquareMaskSize(88f), Is.EqualTo(88f));
         }
+
+        [Test]
+        public void SquareMaskSizeFromSizeDelta_UsesLargerAxisAndClamps()
+        {
+            Assert.That(ItemMath.SquareMaskSizeFromSizeDelta(120f, 80f), Is.EqualTo(120f));
+            Assert.That(ItemMath.SquareMaskSizeFromSizeDelta(40f, 96f), Is.EqualTo(96f));
+            Assert.That(ItemMath.SquareMaskSizeFromSizeDelta(-150f, 90f), Is.EqualTo(150f));
+            Assert.That(
+                ItemMath.SquareMaskSizeFromSizeDelta(1f, 1f),
+                Is.EqualTo(ItemMath.MinSquareMaskSize));
+            Assert.That(
+                ItemMath.SquareMaskSizeFromSizeDelta(900f, 900f),
+                Is.EqualTo(ItemMath.MaxSquareMaskSize));
+        }
     }
 }

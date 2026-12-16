@@ -43,6 +43,26 @@ namespace Malandro.Presentation
         private ItemDefinition lastApplied;
         private bool lastHold;
 
+        /// <summary>
+        /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
+        /// Presente siempre en el DLL (no solo #if UNITY_EDITOR) para Editor↔Runtime.
+        /// </summary>
+        private static bool suspendFramingApply;
+
+        /// <summary>
+        /// Pausa Apply mientras se edita Mask/Art con Rect tool.
+        /// PushFramingToScene / capture-on-save lo desactivan.
+        /// </summary>
+        public static void SetSuspendFramingApply(bool suspend)
+        {
+            suspendFramingApply = suspend;
+        }
+
+        public static bool IsFramingApplySuspended
+        {
+            get { return suspendFramingApply; }
+        }
+
         private void OnEnable()
         {
             EnsureWired();
@@ -53,14 +73,8 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            // Solo cablear. NO Apply/framing: eso pisa el Rect Tool al Ctrl+S.
             EnsureWired();
-            EditorApplication.delayCall += EditorRefreshIfAlive;
-        }
-
-        private void EditorRefreshIfAlive()
-        {
-            if (this == null || Application.isPlaying) return;
-            RefreshPreview();
         }
 #endif
 
@@ -106,11 +120,15 @@ namespace Malandro.Presentation
 
         public void RefreshPreview()
         {
+            if (suspendFramingApply && !Application.isPlaying) return;
             Apply(ResolveEditModeItem(), holdActive: false);
         }
 
         public void Apply(ItemDefinition item, bool holdActive = false)
         {
+            if (suspendFramingApply && !Application.isPlaying)
+                return;
+
             EnsureWired();
 #if UNITY_EDITOR
             EnsureMaskHierarchyEditor();
@@ -176,11 +194,13 @@ namespace Malandro.Presentation
 
         public static void EditorRefreshViewsForItem(ItemDefinition item)
         {
+            suspendFramingApply = false;
             EditorApplyItemToAllSlots(item, holdActive: false, onlyMatching: true);
         }
 
         public static void EditorRestoreAllViewsFromFraming()
         {
+            suspendFramingApply = false;
             if (Application.isPlaying) return;
 
             List<ItemSlotView> views = CollectEditorSlotViews();
@@ -206,6 +226,7 @@ namespace Malandro.Presentation
             bool onlyMatching)
         {
             if (item == null) return;
+            suspendFramingApply = false;
             List<ItemSlotView> views = CollectEditorSlotViews();
             for (int i = 0; i < views.Count; i++)
             {
