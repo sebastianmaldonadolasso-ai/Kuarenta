@@ -117,7 +117,7 @@ MonoBehaviour:
   CaptureFlipMinSquash: 0.07
   PileFrameSize: {x: 268, y: 266}
   PlayerTeam: {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
-  RivalTeam: {fileID: 11400000, guid: 90377ad487964d49b4523e732642fed0, type: 2}
+  RivalTeam: {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
   TestSeat: 1
   TestSeatCharacter: {fileID: 0}
   ResultMessages: {fileID: 11400000, guid: d9a4e6c13b8f4a0c9e1f2a3b4c5d6e7f, type: 2}
