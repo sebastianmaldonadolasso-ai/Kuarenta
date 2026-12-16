@@ -325,6 +325,34 @@ namespace Malandro.Presentation
 #endif
         }
 
+        /// <summary>
+        /// Inspector Tier → Scene: solo actualiza Tier Base (sprite de rareza) en Powerup 0/1.
+        /// </summary>
+        public static void EditorApplyTierBaseToAllSlots(ItemDefinition item)
+        {
+            if (item == null) return;
+            suspendFramingApply = false;
+            List<ItemSlotView> views = CollectEditorSlotViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                ItemSlotView view = views[i];
+                if (view == null) continue;
+                view.EnsureWired();
+#if UNITY_EDITOR
+                view.EnsureMaskHierarchyEditor();
+                view.EnsureWired();
+#endif
+                // Live preview del ítem inspeccionado (aunque PreviewItem/Team apunten a otro).
+                view.ApplyTierBase(item);
+                if (view.lastApplied == null)
+                    view.lastApplied = item;
+            }
+#if UNITY_EDITOR
+            Canvas.ForceUpdateCanvases();
+            SceneView.RepaintAll();
+#endif
+        }
+
         public static List<ItemSlotView> CollectEditorSlotViews()
         {
             var list = new List<ItemSlotView>(8);
@@ -374,7 +402,7 @@ namespace Malandro.Presentation
         /// <summary>
         /// Aplica sprite de rareza (Assets/Items/base) detrás del Art; sin relleno sólido.
         /// </summary>
-        private void ApplyTierBase(ItemDefinition item)
+        public void ApplyTierBase(ItemDefinition item)
         {
             EnsureTierBaseWired();
             if (TierBaseImage == null) return;
