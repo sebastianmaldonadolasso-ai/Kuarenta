@@ -1,3 +1,4 @@
+using Malandro.Content;
 using Malandro.Presentation;
 using UnityEditor;
 using UnityEngine;
@@ -5,12 +6,13 @@ using UnityEngine;
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Tras Play/Stop: reaplicar framing de ItemDefinition (asset) a Powerup 0/1.
-    /// El layout de Mask/Art en Scene no debe quedar con valores de Play ni defaults del prefab.
+    /// Live preview + restore tras Play/Stop: framing siempre desde ItemDefinition (asset).
     /// </summary>
     [InitializeOnLoad]
     public static class ItemArtEditorPreview
     {
+        private const string LivePreviewGuidKey = "Malandro.ItemLivePreview.Guid";
+
         static ItemArtEditorPreview()
         {
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
@@ -18,10 +20,17 @@ namespace Malandro.Editor
 
         private static void OnPlayModeStateChanged(PlayModeStateChange state)
         {
+            if (state == PlayModeStateChange.ExitingEditMode
+                || state == PlayModeStateChange.EnteredPlayMode)
+            {
+                ClearLivePreview();
+                return;
+            }
+
             if (state == PlayModeStateChange.ExitingPlayMode
                 || state == PlayModeStateChange.EnteredEditMode)
             {
-                // delayCall: Unity ya restauró RectTransforms al estado pre-Play.
+                // delayCall: RectTransforms ya restaurados al estado pre-Play.
                 EditorApplication.delayCall += RestoreFramingAfterPlayMode;
             }
         }
@@ -31,6 +40,38 @@ namespace Malandro.Editor
             if (Application.isPlaying) return;
             ItemSlotView.EditorRestoreAllViewsFromFraming();
             SceneView.RepaintAll();
+        }
+
+        /// <summary>
+        /// Ítem que el Inspector está editando: los Powerup lo resuelven si no hay PreviewItem/Team.
+        /// </summary>
+        public static void SetLivePreview(ItemDefinition item)
+        {
+            if (item == null)
+            {
+                ClearLivePreview();
+                return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(item);
+            if (string.IsNullOrEmpty(path)) return;
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            if (string.IsNullOrEmpty(guid)) return;
+            SessionState.SetString(LivePreviewGuidKey, guid);
+        }
+
+        public static void ClearLivePreview()
+        {
+            SessionState.EraseString(LivePreviewGuidKey);
+        }
+
+        public static ItemDefinition GetLivePreviewItem()
+        {
+            string guid = SessionState.GetString(LivePreviewGuidKey, string.Empty);
+            if (string.IsNullOrEmpty(guid)) return null;
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.IsNullOrEmpty(path)) return null;
+            return AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
         }
     }
 }

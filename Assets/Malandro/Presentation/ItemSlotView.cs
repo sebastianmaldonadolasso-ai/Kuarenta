@@ -4,15 +4,15 @@ using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
 #if UNITY_EDITOR
+using UnityEditor;
 using UnityEditor.SceneManagement;
 #endif
 
 namespace Malandro.Presentation
 {
     /// <summary>
-    /// Slot de ítem editable en prefab/escena (Powerup 0/1 = slots inferiores del HUD).
-    /// El encuadre vive en ItemDefinition (asset); Mask/Art en Scene se reaplican desde ahí
-    /// (como CharacterPortraitMaskView), sobre todo tras Play/Stop.
+    /// Slot de ítem editable (Powerup 0/1). Framing desde ItemDefinition (asset),
+    /// aplicado a Mask/Art en Scene como CharacterPortraitMaskView.
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -22,10 +22,10 @@ namespace Malandro.Presentation
         public RectTransform SlotRoot;
         public Image BackgroundImage;
         public Image FrameImage;
-        [Tooltip("Icono legacy (hijo Item). Se oculta si hay Item Mask.")]
+        [Tooltip("Icono legacy (hijo Item). Se oculta cuando hay Item Mask + Art.")]
         public Image IconImage;
 
-        [Header("Máscara (pipeline como personajes; cuadrada por ahora)")]
+        [Header("Máscara (cuadrada; como personajes)")]
         public RectTransform MaskRoot;
         public Image MaskImage;
         public Mask UiMask;
@@ -35,9 +35,9 @@ namespace Malandro.Presentation
 
         [Header("Slot / preview")]
         public ItemSlotId SlotId = ItemSlotId.Slot0;
-        [Tooltip("Ítem de preview (Inspector). Si vacío, usa PlayerTeam.ItemSlot del MatchLayoutSettings.")]
+        [Tooltip("Ítem de preview. Si vacío: PlayerTeam.ItemSlot, luego live-preview del Inspector.")]
         public ItemDefinition PreviewItem;
-        [Tooltip("Si true, el arte cubre la máscara antes de aplicar offset/zoom.")]
+        [Tooltip("Si true, el arte cubre la máscara antes de offset/zoom.")]
         public bool CoverMask = true;
 
         private ItemDefinition lastApplied;
@@ -54,7 +54,7 @@ namespace Malandro.Presentation
         private void OnValidate()
         {
             EnsureWired();
-            UnityEditor.EditorApplication.delayCall += EditorRefreshIfAlive;
+            EditorApplication.delayCall += EditorRefreshIfAlive;
         }
 
         private void EditorRefreshIfAlive()
@@ -65,8 +65,7 @@ namespace Malandro.Presentation
 #endif
 
         /// <summary>
-        /// Ítem que debe verse: PreviewItem → PlayerTeam slot → lastApplied (sesión).
-        /// Framing siempre se lee del asset ItemDefinition, no del RectTransform de Scene.
+        /// PreviewItem → PlayerTeam slot → live Inspector preview → lastApplied.
         /// </summary>
         public ItemDefinition ResolveEditModeItem()
         {
@@ -77,20 +76,32 @@ namespace Malandro.Presentation
             if (fromTeam != null)
                 return fromTeam;
 
+#if UNITY_EDITOR
+            ItemDefinition live = ResolveLivePreviewItem();
+            if (live != null)
+                return live;
+#endif
             return lastApplied;
         }
 
-        private static ItemDefinition ResolveTeamItemForSlot(ItemSlotId slotId)
+#if UNITY_EDITOR
+        private static ItemDefinition ResolveLivePreviewItem()
+        {
+            // Evitar dependencia compile-time circular Editor↔Runtime: SessionState + AssetDatabase.
+            string guid = SessionState.GetString("Malandro.ItemLivePreview.Guid", string.Empty);
+            if (string.IsNullOrEmpty(guid)) return null;
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.IsNullOrEmpty(path)) return null;
+            return AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+        }
+#endif
+
+        private ItemDefinition ResolveTeamItem()
         {
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             if (layout == null || layout.PlayerTeam == null)
                 return null;
-            return layout.PlayerTeam.GetItemSlot(slotId);
-        }
-
-        private ItemDefinition ResolveTeamItem()
-        {
-            return ResolveTeamItemForSlot(SlotId);
+            return layout.PlayerTeam.GetItemSlot(SlotId);
         }
 
         public void RefreshPreview()
@@ -101,6 +112,10 @@ namespace Malandro.Presentation
         public void Apply(ItemDefinition item, bool holdActive = false)
         {
             EnsureWired();
+#if UNITY_EDITOR
+            EnsureMaskHierarchyEditor();
+            EnsureWired();
+#endif
             if (item != null)
             {
                 lastApplied = item;
@@ -111,19 +126,40 @@ namespace Malandro.Presentation
                 ? item.ResolveArt(ItemArtSituation.Icon, holdActive)
                 : null;
 
+            // Preferir siempre Mask+Art si existe (framing Zoom/Offset). Nunca dejar el Item legacy encima.
             if (MaskRoot != null && ArtImage != null)
             {
                 ApplyMaskedArt(item, art);
-                if (IconImage != null)
-                    IconImage.enabled = false;
+                SetLegacyIconVisible(false);
             }
             else if (IconImage != null)
             {
+                SetLegacyIconVisible(true);
                 IconImage.enabled = art != null;
                 if (art != null)
                     IconImage.sprite = art;
                 IconImage.preserveAspect = true;
             }
+
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                Canvas.ForceUpdateCanvases();
+                EditorUtility.SetDirty(this);
+                if (MaskRoot != null) EditorUtility.SetDirty(MaskRoot);
+                if (ArtRect != null) EditorUtility.SetDirty(ArtRect);
+                SceneView.RepaintAll();
+            }
+#endif
+        }
+
+        private void SetLegacyIconVisible(bool visible)
+        {
+            if (IconImage == null) return;
+            IconImage.enabled = visible;
+            // Desactivar el GO evita que se vea el trompo centrado sin framing detrás de la máscara.
+            if (IconImage.gameObject != null && IconImage.gameObject != gameObject)
+                IconImage.gameObject.SetActive(visible);
         }
 
         public bool UsesItem(ItemDefinition item)
@@ -143,9 +179,6 @@ namespace Malandro.Presentation
             EditorApplyItemToAllSlots(item, holdActive: false, onlyMatching: true);
         }
 
-        /// <summary>
-        /// Tras Play/Stop o al editar ficha: reaplicar framing desde cada ItemDefinition resuelto.
-        /// </summary>
         public static void EditorRestoreAllViewsFromFraming()
         {
             if (Application.isPlaying) return;
@@ -156,17 +189,17 @@ namespace Malandro.Presentation
                 ItemSlotView view = views[i];
                 if (view == null) continue;
                 view.EnsureWired();
+#if UNITY_EDITOR
+                view.EnsureMaskHierarchyEditor();
+#endif
                 view.RefreshPreview();
             }
 #if UNITY_EDITOR
-            UnityEditor.SceneView.RepaintAll();
+            Canvas.ForceUpdateCanvases();
+            SceneView.RepaintAll();
 #endif
         }
 
-        /// <summary>
-        /// Editor: reaplica la ficha a slots vivos (Scene / Prefab Mode).
-        /// Si onlyMatching=false, pinta todos los Powerup (previa en vivo al editar la ficha).
-        /// </summary>
         public static void EditorApplyItemToAllSlots(
             ItemDefinition item,
             bool holdActive,
@@ -183,13 +216,14 @@ namespace Malandro.Presentation
                 view.Apply(item, holdActive);
             }
 #if UNITY_EDITOR
-            UnityEditor.SceneView.RepaintAll();
+            Canvas.ForceUpdateCanvases();
+            SceneView.RepaintAll();
 #endif
         }
 
         public static List<ItemSlotView> CollectEditorSlotViews()
         {
-            var list = new List<ItemSlotView>(4);
+            var list = new List<ItemSlotView>(8);
             var seen = new HashSet<ItemSlotView>();
 
             ItemSlotView[] sceneViews =
@@ -203,6 +237,16 @@ namespace Malandro.Presentation
                 ItemSlotView[] stageViews =
                     stage.prefabContentsRoot.GetComponentsInChildren<ItemSlotView>(true);
                 AddViews(list, seen, stageViews);
+            }
+
+            // MatchUiRefs en escena / prefab (por si FindObjects falla con instancias raras).
+            MatchUiRefs[] refsList = Object.FindObjectsByType<MatchUiRefs>(FindObjectsInactive.Include);
+            for (int r = 0; r < refsList.Length; r++)
+            {
+                MatchUiRefs refs = refsList[r];
+                if (refs == null) continue;
+                if (refs.ItemSlot0 != null) AddViews(list, seen, new[] { refs.ItemSlot0 });
+                if (refs.ItemSlot1 != null) AddViews(list, seen, new[] { refs.ItemSlot1 });
             }
 #endif
             return list;
@@ -225,7 +269,6 @@ namespace Malandro.Presentation
 
         private void ApplyMaskedArt(ItemDefinition item, Sprite art)
         {
-            // Framing siempre desde el asset (MaskSize / MaskOffset / Zoom / Offset).
             ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
@@ -238,13 +281,19 @@ namespace Malandro.Presentation
 
             if (MaskRoot != null)
             {
+                MaskRoot.gameObject.SetActive(true);
                 MaskRoot.anchorMin = MaskRoot.anchorMax = new Vector2(0.5f, 0.5f);
                 MaskRoot.pivot = new Vector2(0.5f, 0.5f);
                 MaskRoot.sizeDelta = new Vector2(side, side);
                 MaskRoot.anchoredPosition = maskOffset;
                 MaskRoot.localScale = Vector3.one;
                 MaskRoot.localRotation = Quaternion.identity;
+                MaskRoot.SetAsLastSibling();
             }
+
+            // Frame siempre encima de la máscara.
+            if (FrameImage != null && FrameImage.transform != null)
+                FrameImage.transform.SetAsLastSibling();
 
             if (MaskImage != null)
             {
@@ -257,18 +306,17 @@ namespace Malandro.Presentation
             }
 
             if (UiMask != null)
+            {
+                UiMask.enabled = true;
                 UiMask.showMaskGraphic = false;
+            }
 
-            if (ArtImage == null) return;
+            if (ArtImage == null || ArtRect == null) return;
 
             if (art != null)
             {
                 ArtImage.enabled = true;
                 ArtImage.sprite = art;
-            }
-            else if (item == null && ArtImage.sprite != null)
-            {
-                ArtImage.enabled = true;
             }
             else
             {
@@ -277,14 +325,11 @@ namespace Malandro.Presentation
 
             ArtImage.preserveAspect = true;
             ArtImage.raycastTarget = false;
+            if (art == null) return;
 
-            if (ArtRect == null) return;
-            if (art == null && ArtImage.sprite == null) return;
-
-            Sprite layoutArt = art != null ? art : ArtImage.sprite;
             ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
-            float artW = layoutArt != null ? Mathf.Max(1f, layoutArt.rect.width) : 1f;
-            float artH = layoutArt != null ? Mathf.Max(1f, layoutArt.rect.height) : 1f;
+            float artW = Mathf.Max(1f, art.rect.width);
+            float artH = Mathf.Max(1f, art.rect.height);
 
             float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
@@ -319,24 +364,106 @@ namespace Malandro.Presentation
                 if (item != null) IconImage = item.GetComponent<Image>();
             }
 
-            if (MaskRoot == null)
-            {
-                Transform mask = transform.Find("Item Mask");
-                if (mask != null) MaskRoot = mask as RectTransform;
-            }
+            // Re-buscar siempre por nombre (refs de prefab instance a veces quedan null).
+            Transform maskT = transform.Find("Item Mask");
+            if (maskT != null)
+                MaskRoot = maskT as RectTransform;
 
             if (MaskRoot != null)
             {
                 if (MaskImage == null) MaskImage = MaskRoot.GetComponent<Image>();
                 if (UiMask == null) UiMask = MaskRoot.GetComponent<Mask>();
-                if (ArtRect == null)
+                Transform art = MaskRoot.Find("Art");
+                if (art != null)
                 {
-                    Transform art = MaskRoot.Find("Art");
-                    if (art != null) ArtRect = art as RectTransform;
+                    ArtRect = art as RectTransform;
+                    if (ArtImage == null)
+                        ArtImage = art.GetComponent<Image>();
                 }
-                if (ArtImage == null && ArtRect != null)
-                    ArtImage = ArtRect.GetComponent<Image>();
             }
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Crea Item Mask + Art si faltan (Scene/Prefab Mode), sin mover el Powerup.
+        /// </summary>
+        public void EnsureMaskHierarchyEditor()
+        {
+            if (Application.isPlaying) return;
+            RectTransform slotRt = SlotRoot != null ? SlotRoot : transform as RectTransform;
+            if (slotRt == null) return;
+
+            const string maskPath = "Assets/Malandro/Content/Masks/ItemIconRoundedRect.asset";
+            if (DefaultMask == null)
+                DefaultMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(maskPath);
+
+            Transform maskT = slotRt.Find("Item Mask");
+            RectTransform maskRt;
+            if (maskT == null)
+            {
+                float side = ItemMath.DefaultSquareMaskSize;
+                GameObject maskGo = new GameObject("Item Mask", typeof(RectTransform));
+                maskGo.transform.SetParent(slotRt, false);
+                maskRt = maskGo.GetComponent<RectTransform>();
+                maskRt.anchorMin = maskRt.anchorMax = new Vector2(0.5f, 0.5f);
+                maskRt.pivot = new Vector2(0.5f, 0.5f);
+                maskRt.sizeDelta = new Vector2(side, side);
+                maskRt.anchoredPosition = Vector2.zero;
+
+                Image maskImg = maskGo.AddComponent<Image>();
+                maskImg.raycastTarget = false;
+                maskImg.color = Color.white;
+                if (DefaultMask != null && DefaultMask.ResolvedMaskSprite != null)
+                    maskImg.sprite = DefaultMask.ResolvedMaskSprite;
+
+                Mask uiMask = maskGo.AddComponent<Mask>();
+                uiMask.showMaskGraphic = false;
+
+                MaskRoot = maskRt;
+                MaskImage = maskImg;
+                UiMask = uiMask;
+                Undo.RegisterCreatedObjectUndo(maskGo, "Create Item Mask");
+            }
+            else
+            {
+                maskRt = maskT as RectTransform;
+                MaskRoot = maskRt;
+            }
+
+            if (maskRt == null) return;
+
+            Transform artT = maskRt.Find("Art");
+            if (artT == null)
+            {
+                float side = ItemMath.DefaultSquareMaskSize;
+                GameObject artGo = new GameObject("Art", typeof(RectTransform));
+                artGo.transform.SetParent(maskRt, false);
+                RectTransform artRt = artGo.GetComponent<RectTransform>();
+                artRt.anchorMin = artRt.anchorMax = new Vector2(0.5f, 0.5f);
+                artRt.pivot = new Vector2(0.5f, 0.5f);
+                artRt.sizeDelta = new Vector2(side, side);
+                Image artImg = artGo.AddComponent<Image>();
+                artImg.raycastTarget = false;
+                artImg.preserveAspect = true;
+                ArtRect = artRt;
+                ArtImage = artImg;
+                Undo.RegisterCreatedObjectUndo(artGo, "Create Item Art");
+            }
+            else
+            {
+                ArtRect = artT as RectTransform;
+                if (ArtImage == null)
+                    ArtImage = artT.GetComponent<Image>();
+            }
+
+            Transform legacy = slotRt.Find("Item");
+            if (legacy != null)
+                legacy.SetAsFirstSibling();
+            maskRt.SetAsLastSibling();
+            Transform frame = slotRt.Find("Frame");
+            if (frame != null)
+                frame.SetAsLastSibling();
+        }
+#endif
     }
 }

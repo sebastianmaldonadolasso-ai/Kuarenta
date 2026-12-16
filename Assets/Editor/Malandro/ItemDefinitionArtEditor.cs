@@ -51,10 +51,10 @@ namespace Malandro.Editor
             }
 
             EditorGUILayout.HelpBox(
-                "Powerup 0 / Powerup 1 = slots inferiores del HUD (MatchCanvas).\n"
-                + "El encuadre vive en ESTE asset (MaskSize/Offset, Zoom/Offset arte); tras Play/Stop se reaplica solo.\n"
-                + "Asigná Preview Item en el Powerup o ItemSlot0/1 en el Player Team para que sobreviva Stop.\n"
-                + "Arte fuente: Assets/Items/<categoría>/resources/.",
+                "Powerup 0 / Powerup 1 = slots inferiores del HUD.\n"
+                + "Al editar Zoom/Offset/MaskSize, Scene se actualiza en vivo (Mask+Art; el Item legacy se oculta).\n"
+                + "Framing vive en ESTE asset; tras Play/Stop se reaplica. Opcional: Preview Item o Team ItemSlot.\n"
+                + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
             EditorGUILayout.BeginHorizontal();
@@ -509,9 +509,17 @@ namespace Malandro.Editor
 
         private static void PushFramingToScene(ItemDefinition item)
         {
+            if (item == null) return;
+            // SessionState: RefreshPreview/OnValidate resuelven este ítem aunque PreviewItem esté vacío.
+            ItemArtEditorPreview.SetLivePreview(item);
             bool hold = GetHoldPreview(item);
-            // Previa en vivo al editar; tras Play/Stop ItemArtEditorPreview reaplica desde el asset.
             ItemSlotView.EditorApplyItemToAllSlots(item, hold, onlyMatching: false);
+            // Segunda pasada tras layout UI (Scene debe coincidir con la previa del Inspector).
+            EditorApplication.delayCall += () =>
+            {
+                if (item == null) return;
+                ItemSlotView.EditorApplyItemToAllSlots(item, hold, onlyMatching: false);
+            };
         }
 
         private static bool GetHoldPreview(ItemDefinition item)
