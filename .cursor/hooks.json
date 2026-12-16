@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/ensure-ghd-hooks.ps1",
+        "timeout": 30
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/ensure-ghd-hooks.ps1",
+        "timeout": 30
+      }
+    ],
+    "stop": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/ensure-ghd-hooks.ps1",
+        "timeout": 30
+      }
+    ]
+  }
+}

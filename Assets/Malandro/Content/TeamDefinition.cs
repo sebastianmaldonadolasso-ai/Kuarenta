@@ -1,0 +1,47 @@
+using Malandro.Core;
+using UnityEngine;
+
+namespace Malandro.Content
+{
+    /// <summary>
+    /// Equipo = pareja fija (Asiento A + Asiento B). Sin personajes embebidos como dueños del equipo.
+    /// Mapeo mesa: Us A→Player, Us B→Partner, Them A→RivalA, Them B→RivalB.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Malandro/Team Definition", fileName = "Team")]
+    public sealed class TeamDefinition : ScriptableObject
+    {
+        [Header("Nombre (4 idiomas)")]
+        public LocalizedText4 Name = new LocalizedText4();
+
+        [Header("Integrantes / asientos (pueden quedar vacíos)")]
+        [Tooltip("Asiento A = primer asiento del equipo (Us→Player, Them→RivalA).")]
+        public CharacterDefinition SeatA;
+        [Tooltip("Asiento B = segundo asiento del equipo (Us→Partner, Them→RivalB).")]
+        public CharacterDefinition SeatB;
+
+        [Header("Meta")]
+        public AudioClip ThemeMusic;
+        [Tooltip("Historia del equipo (idealmente por idioma).")]
+        public LocalizedText4 History = new LocalizedText4();
+        [Tooltip("Si true, puede elegirse como equipo jugable en campaña futura.")]
+        public bool IsPlayable;
+
+        public CharacterDefinition GetSlot(TeamSlot slot)
+        {
+            return slot == TeamSlot.A ? SeatA : SeatB;
+        }
+
+        public string ResolvedDisplayName()
+        {
+            if (Name == null) return name;
+            string n = Name.ResolveSpanishOrAny();
+            return string.IsNullOrWhiteSpace(n) ? name : n;
+        }
+
+        private void OnValidate()
+        {
+            if (Name == null) Name = new LocalizedText4();
+            if (History == null) History = new LocalizedText4();
+        }
+    }
+}

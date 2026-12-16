@@ -23,10 +23,10 @@ namespace Malandro.Core
         public void StartNewMatch()
         {
             State = new MatchState();
-            State.Seats[0] = NewSeat(SeatId.Player, TeamId.Us, "Jugador", ControllerKind.Human);
-            State.Seats[1] = NewSeat(SeatId.RivalA, TeamId.Them, "Rival A", ControllerKind.Ai);
-            State.Seats[2] = NewSeat(SeatId.Partner, TeamId.Us, "Compañero", ControllerKind.Ai);
-            State.Seats[3] = NewSeat(SeatId.RivalB, TeamId.Them, "Rival B", ControllerKind.Ai);
+            State.Seats[0] = NewSeat(SeatId.Player, TeamId.Us, "Jugador", ControllerKind.Human, true);
+            State.Seats[1] = NewSeat(SeatId.RivalA, TeamId.Them, "Rival A", ControllerKind.Ai, true);
+            State.Seats[2] = NewSeat(SeatId.Partner, TeamId.Us, "Compañero", ControllerKind.Ai, false);
+            State.Seats[3] = NewSeat(SeatId.RivalB, TeamId.Them, "Rival B", ControllerKind.Ai, false);
             State.RoundFirstSeat = State.CurrentSeat = SeatId.Player;
             State.RoundNumber = 1;
             events.Clear();
@@ -34,9 +34,29 @@ namespace Malandro.Core
             State.Version++;
         }
 
-        private static SeatState NewSeat(SeatId id, TeamId team, string name, ControllerKind controller)
+        private static SeatState NewSeat(
+            SeatId id, TeamId team, string name, ControllerKind controller, bool superCaida)
         {
-            return new SeatState { Id = id, Team = team, DisplayName = name, Controller = controller };
+            return new SeatState
+            {
+                Id = id,
+                Team = team,
+                DisplayName = name,
+                Controller = controller,
+                SuperCaida = superCaida
+            };
+        }
+
+        /// <summary>Aplica nombre visible y SuperCaída desde fichas de equipo (presentación / config).</summary>
+        public void ApplySeatLoadout(SeatId seat, string displayName, bool superCaida)
+        {
+            if (State == null) return;
+            SeatState s = State.GetSeat(seat);
+            if (s == null) return;
+            if (!string.IsNullOrWhiteSpace(displayName))
+                s.DisplayName = displayName;
+            s.SuperCaida = superCaida;
+            State.Version++;
         }
 
         public List<MatchEvent> Apply(MatchCommand command)
@@ -47,6 +67,7 @@ namespace Malandro.Core
             PlaceHoldCommand hold = command as PlaceHoldCommand;
             PlayCardCommand play = command as PlayCardCommand;
             ChooseCaptureCommand choose = command as ChooseCaptureCommand;
+            UseCartonPowerCommand power = command as UseCartonPowerCommand;
 
             if (hold != null)
             {
@@ -62,6 +83,11 @@ namespace Malandro.Core
             {
                 if (!ChooseCapture(choose.OptionIndex))
                     Add("IllegalCommand", "Esa opción de captura ya no está disponible.");
+            }
+            else if (power != null)
+            {
+                if (!UseCartonPower(power.Seat))
+                    Add("IllegalCommand", "No se puede usar el poder de cartón ahora.");
             }
 
             State.Version++;
@@ -82,6 +108,37 @@ namespace Malandro.Core
             if (State.MatchOver || State.Phase != MatchPhase.AwaitingPlay || State.CurrentSeat != seat) return false;
             Card card = FindCard(State.GetSeat(seat), cardId);
             return card != null && (!card.InHold || card.HoldReady);
+        }
+
+        public bool CanUseCartonPower(SeatId seat)
+        {
+            if (State == null) return false;
+            SeatState seatState = State.GetSeat(seat);
+            if (seatState == null) return false;
+            TeamId team = CartonPowerMath.TeamForSeat(seat);
+            int count = State.GetCarton(team).Count;
+            return CartonPowerMath.CanUse(
+                State.Phase, State.MatchOver, State.CurrentSeat, seat, count, seatState.SuperCaida);
+        }
+
+        /// <summary>
+        /// Consume todo el cartón del equipo del asiento y aplica daño al rival.
+        /// No cambia de turno ni de fase (el poder no termina el turno).
+        /// </summary>
+        public bool UseCartonPower(SeatId seat)
+        {
+            if (!CanUseCartonPower(seat)) return false;
+            TeamId team = CartonPowerMath.TeamForSeat(seat);
+            TeamId other = team == TeamId.Us ? TeamId.Them : TeamId.Us;
+            List<Card> carton = State.GetCarton(team);
+            int count = carton.Count;
+            int damage = CartonPowerMath.DamageFromCards(count);
+            carton.Clear();
+            Add("CartonPowerUsed", TeamName(team) + " usa poder de cartón (" + count + " cartas → −" + damage + ").");
+            ApplyDamage(other, damage, "poder de cartón");
+            if (State.GetHp(other) <= 0)
+                EndMatch(team == TeamId.Us ? MatchResult.Victory : MatchResult.Defeat);
+            return true;
         }
 
         public List<CaptureOption> GetCaptureOptions(Card card, TeamId team)
@@ -223,6 +280,7 @@ namespace Malandro.Core
             }
             played.GridIndex = null;
             State.GetCarton(team).Add(played);
+            TrimCartonToMax(team);
 
             string kind = option.IsKnockdown ? "Caída" : option.Kind == CaptureKind.Equal ? "Igual" : "Suma";
             string details = option.IsKnockdown ? " ¡Caída!" : "";
@@ -299,34 +357,11 @@ namespace Malandro.Core
 
         private void EndRound()
         {
-            State.Phase = MatchPhase.RoundEndCount;
+            // El daño por conteo de cartón al fin de ronda ya no existe:
+            // el cartón alimenta la barra de poder y persiste entre rondas hasta usarse.
             int cartonUs = State.GetCarton(TeamId.Us).Count;
             int cartonThem = State.GetCarton(TeamId.Them).Count;
-            int damageToThem = CaptureRules.DamageFromCarton(cartonUs);
-            int damageToUs = CaptureRules.DamageFromCarton(cartonThem);
-            Add("RoundEnded", "Fin de ronda. Cartón: nosotros " + cartonUs + ", rivales " + cartonThem + ".");
-            State.Phase = MatchPhase.RoundEndDamage;
-            ApplyDamage(TeamId.Them, damageToThem, "cartón");
-            ApplyDamage(TeamId.Us, damageToUs, "cartón");
-
-            if (State.GetHp(TeamId.Us) <= 0 && State.GetHp(TeamId.Them) <= 0)
-            {
-                EndMatch(MatchResult.Defeat);
-                return;
-            }
-            if (State.GetHp(TeamId.Them) <= 0)
-            {
-                EndMatch(MatchResult.Victory);
-                return;
-            }
-            if (State.GetHp(TeamId.Us) <= 0)
-            {
-                EndMatch(MatchResult.Defeat);
-                return;
-            }
-
-            State.GetCarton(TeamId.Us).Clear();
-            State.GetCarton(TeamId.Them).Clear();
+            Add("RoundEnded", "Fin de ronda. Cartón acumulado: nosotros " + cartonUs + ", rivales " + cartonThem + ".");
             State.Table.Clear();
             State.LastUncapturedCard = null;
             State.LastUncapturedTeam = null;
@@ -378,14 +413,19 @@ namespace Malandro.Core
                 }
         }
 
+        private void TrimCartonToMax(TeamId team)
+        {
+            List<Card> carton = State.GetCarton(team);
+            while (carton.Count > CartonPowerMath.MaxCards)
+                carton.RemoveAt(0);
+        }
+
         private void EndMatch(MatchResult result)
         {
             State.Result = result;
             State.MatchOver = true;
             State.Phase = MatchPhase.MatchOver;
-            Add("MatchEnded", result == MatchResult.Victory
-                ? "¡Victoria! Los rivales se quedaron sin vida."
-                : "Derrota. Tu equipo se quedó sin vida.");
+            Add("MatchEnded", MatchResultMessageMath.FallbackFor(result));
         }
 
         private static TeamId Opposite(TeamId team)

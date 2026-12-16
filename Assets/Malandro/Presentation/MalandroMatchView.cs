@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Malandro.App;
+using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -116,13 +117,28 @@ namespace Malandro.Presentation
         private CardArtLibrary art;
         private DeckArtCatalog deckArt;
         private MatchPresentationLibrary presentation;
+        private TeamDefinition playerTeam;
+        private TeamDefinition rivalTeam;
         private CardPileView pileUs;
         private CardPileView pileThem;
+        private CartonPowerBarView cartonPowerBarUs;
+        private CartonPowerBarView cartonPowerBarThem;
+        private bool rivalAAutoUseCartonPower = true;
+        private bool aiAlwaysHold;
+        private Color cartonPowerBarBackgroundColor = Color.white;
+        private Color cartonPowerBarFillColor = new Color(0.45f, 0.82f, 0.95f, 1f);
+        private Color cartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
+        private int cartonPowerMaxCards = CartonPowerMath.MaxCards;
+        private int cartonPowerMinCardsToUse = CartonPowerMath.MinCardsToUse;
         private Sprite activeCardBack;
         private MatchSfxPlayer sfx;
         private MatchFxOverlay fx;
         private Font uiFont;
         private readonly System.Random aiRandom = new System.Random();
+        private MatchResultMessages resultMessages;
+        private int lastVictoryMessageIndex = -1;
+        private int lastDefeatMessageIndex = -1;
+        private string lastResultMessageCharacterId;
         private readonly List<string> history = new List<string>();
         private readonly Queue<System.Action> pendingFx = new Queue<System.Action>();
         private readonly Queue<System.Action> motionSteps = new Queue<System.Action>();
@@ -142,6 +158,9 @@ namespace Malandro.Presentation
         private bool lastPlayHadLimpiaFx;
         private Vector2 pendingKnockdownImpactPos;
         private Vector2 caidaVfxOffsetCanvas;
+        private Vector2 superCaidaVfxOffsetCanvas;
+        private readonly Dictionary<Guid, CardFlightLayer.Flight> stagedCaptureTableFlights =
+            new Dictionary<Guid, CardFlightLayer.Flight>();
         private float caidaImpactSfxNorm = MatchFxMath.DefaultCaidaImpactSfxNorm;
         private bool pendingKnockdownTableShake;
         private bool pendingKnockdownTableShakeSuper;
@@ -220,6 +239,7 @@ namespace Malandro.Presentation
             public Image Arrow;
             public Image Light;
             public Image ThinkBubble;
+            public CharacterPortraitMaskView PortraitMask;
             public SeatId Seat;
             public RectTransform Root;
             public Vector2 RestAnchoredPos;
@@ -280,6 +300,7 @@ namespace Malandro.Presentation
             if (uiFont == null)
                 Debug.LogError("MalandroMatchView: falta Bangers-Custom (HudFont / Resources/Malandro).");
             simulation = new MatchSimulation();
+            ApplyConfiguredCast();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
             sfx = gameObject.GetComponent<MatchSfxPlayer>();
@@ -304,6 +325,9 @@ namespace Malandro.Presentation
             if (layout == null)
                 layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             if (layout == null) return;
+            resultMessages = layout.ResultMessages;
+            if (resultMessages == null)
+                resultMessages = Resources.Load<MatchResultMessages>("Malandro/MatchResultMessages");
             GmScale = layout.GmScale;
             MesaYNorm = layout.MesaYNorm;
             HandYNorm = layout.HandYNorm;
@@ -340,6 +364,7 @@ namespace Malandro.Presentation
             ThrowFallbackRivalB = layout.ThrowFallbackRivalB;
             FxBeforeCaptureMotion = layout.FxBeforeCaptureMotion;
             caidaVfxOffsetCanvas = layout.CaidaVfxOffsetCanvas;
+            superCaidaVfxOffsetCanvas = layout.SuperCaidaVfxOffsetCanvas;
             caidaImpactSfxNorm = layout.CaidaImpactSfxNorm >= 0f
                 ? layout.CaidaImpactSfxNorm
                 : MatchFxMath.DefaultCaidaImpactSfxNorm;
@@ -404,6 +429,19 @@ namespace Malandro.Presentation
             RivalTurnOffsetX = layout.RivalTurnOffsetX;
             LightOnlyWhenCurrentTurn = layout.LightOnlyWhenCurrentTurn;
             ThinkDuringAiDecide = layout.ThinkDuringAiDecide;
+            rivalAAutoUseCartonPower = layout.RivalAAutoUseCartonPower;
+            aiAlwaysHold = layout.AiAlwaysHold;
+            playerTeam = layout.PlayerTeam;
+            rivalTeam = layout.RivalTeam;
+            cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
+            cartonPowerBarFillColor = layout.CartonPowerBarFillColor;
+            cartonPowerBarReadyColor = layout.CartonPowerBarReadyColor;
+            cartonPowerMaxCards = layout.CartonPowerMaxCards > 0
+                ? layout.CartonPowerMaxCards
+                : CartonPowerMath.MaxCards;
+            cartonPowerMinCardsToUse = layout.CartonPowerMinCardsToUse > 0
+                ? layout.CartonPowerMinCardsToUse
+                : CartonPowerMath.MinCardsToUse;
             for (int i = 0; i < seatPortraitMul.Length; i++)
             {
                 seatPortraitMul[i] = PortraitDimFactor;
@@ -453,6 +491,8 @@ namespace Malandro.Presentation
             cartonThemAnchor = ui.CartonThemAnchor;
             pileUs = ui.PileUs;
             pileThem = ui.PileThem;
+            cartonPowerBarUs = ui.CartonPowerBarUs;
+            cartonPowerBarThem = ui.CartonPowerBarThem;
             tableGrid = ui.TableGrid;
             tableSlots = ui.TableSlots;
             handContent = ui.HandContent;
@@ -465,11 +505,14 @@ namespace Malandro.Presentation
             cursorImage = ui.CursorImage;
 
             seats[(int)SeatId.Partner] = BindSeatWidgets(
-                SeatId.Partner, ui.PartnerPortrait, ui.PartnerFrame, ui.PartnerArrow, ui.PartnerThinkBubble, ui.PartnerLight);
+                SeatId.Partner, ui.PartnerPortrait, ui.PartnerFrame, ui.PartnerArrow, ui.PartnerThinkBubble, ui.PartnerLight,
+                ui.PartnerPortraitMask);
             seats[(int)SeatId.RivalA] = BindSeatWidgets(
-                SeatId.RivalA, ui.RivalAPortrait, ui.RivalAFrame, ui.RivalAArrow, ui.RivalAThinkBubble, ui.RivalALight);
+                SeatId.RivalA, ui.RivalAPortrait, ui.RivalAFrame, ui.RivalAArrow, ui.RivalAThinkBubble, ui.RivalALight,
+                ui.RivalAPortraitMask);
             seats[(int)SeatId.RivalB] = BindSeatWidgets(
-                SeatId.RivalB, ui.RivalBPortrait, ui.RivalBFrame, ui.RivalBArrow, ui.RivalBThinkBubble, ui.RivalBLight);
+                SeatId.RivalB, ui.RivalBPortrait, ui.RivalBFrame, ui.RivalBArrow, ui.RivalBThinkBubble, ui.RivalBLight,
+                ui.RivalBPortraitMask);
 
             throwOriginPlayer = ui.ThrowOriginPlayer;
             throwOriginPartner = ui.ThrowOriginPartner;
@@ -581,7 +624,13 @@ namespace Malandro.Presentation
         /// Solo enlaza nodos ya presentes en el prefab/escena. No crea ni mueve transforms de reposo.
         /// </summary>
         private static SeatWidgets BindSeatWidgets(
-            SeatId seat, Image portrait, Image frame, Image arrow, Image think, Image light)
+            SeatId seat,
+            Image portrait,
+            Image frame,
+            Image arrow,
+            Image think,
+            Image light,
+            CharacterPortraitMaskView portraitMask = null)
         {
             RectTransform root = null;
             if (portrait != null)
@@ -590,12 +639,15 @@ namespace Malandro.Presentation
                 Transform p = portrait.transform.parent;
                 root = p != null ? p as RectTransform : portrait.rectTransform;
             }
+            if (portraitMask != null)
+                portraitMask.BindLegacyPortrait(portrait);
             return new SeatWidgets
             {
                 Seat = seat,
                 Portrait = portrait,
                 Frame = frame,
                 Arrow = arrow,
+                PortraitMask = portraitMask,
                 Root = root,
                 RestCached = false,
                 TurnActive = false,
@@ -650,6 +702,15 @@ namespace Malandro.Presentation
 
             MatchInputMode mode = CurrentMode();
             Vector2 screen = mouse.position.ReadValue();
+
+            // Poder de cartón: botón medio, solo jugador humano, no termina el turno.
+            if (mouse.middleButton.wasPressedThisFrame
+                && InputGate.AllowsCardPlay(mode)
+                && simulation.CanUseCartonPower(SeatId.Player))
+            {
+                ApplyCartonPower(SeatId.Player);
+                return;
+            }
 
             if (mouse.rightButton.wasPressedThisFrame)
             {
@@ -739,15 +800,37 @@ namespace Malandro.Presentation
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
 
-            MatchCommand command = EasyAiAgent.Decide(simulation, current.Id, aiRandom);
+            MatchCommand command = EasyAiAgent.Decide(
+                simulation, current.Id, aiRandom, rivalAAutoUseCartonPower,
+                holdRollOverride: null, aiAlwaysHold: aiAlwaysHold);
             if (command != null)
             {
-                ApplyCommandWithMotion(command);
-                // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
-                aiTimer = 0f;
+                UseCartonPowerCommand power = command as UseCartonPowerCommand;
+                if (power != null)
+                {
+                    // Poder primero; luego la IA decide la carta en el siguiente tick (mismo turno).
+                    ApplyCartonPower(power.Seat);
+                    aiTimer = 0.05f;
+                }
+                else
+                {
+                    ApplyCommandWithMotion(command);
+                    // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
+                    aiTimer = 0f;
+                }
             }
             else
                 aiTimer = Mathf.Max(0.35f, SettingsStore.CpuTurnDelaySeconds);
+        }
+
+        /// <summary>Poder de cartón: daño inmediato (badge −N), sin pausa de turno ni motion.</summary>
+        private void ApplyCartonPower(SeatId seat)
+        {
+            if (simulation == null) return;
+            List<MatchEvent> events = simulation.Apply(new UseCartonPowerCommand(seat));
+            ReadEvents(events, deferFx: false);
+            FlushImmediateDamageFeedback();
+            RefreshUI();
         }
 
         private void UpdateCursor()
@@ -1221,6 +1304,7 @@ namespace Malandro.Presentation
             RefreshHistory();
             RefreshSeats();
             RefreshPiles();
+            RefreshCartonPowerBars();
             RefreshTable();
             RefreshHand(CurrentMode());
         }
@@ -1256,6 +1340,27 @@ namespace Malandro.Presentation
             if (pileThem != null) pileThem.SetCount(them);
         }
 
+        private void RefreshCartonPowerBars()
+        {
+            if (simulation == null) return;
+            int us = simulation.State.GetCarton(TeamId.Us).Count;
+            int them = simulation.State.GetCarton(TeamId.Them).Count;
+            if (cartonPowerBarUs != null)
+            {
+                cartonPowerBarUs.FillFromRight = false;
+                cartonPowerBarUs.Apply(
+                    us, cartonPowerMaxCards, cartonPowerMinCardsToUse,
+                    cartonPowerBarBackgroundColor, cartonPowerBarFillColor, cartonPowerBarReadyColor);
+            }
+            if (cartonPowerBarThem != null)
+            {
+                cartonPowerBarThem.FillFromRight = true;
+                cartonPowerBarThem.Apply(
+                    them, cartonPowerMaxCards, cartonPowerMinCardsToUse,
+                    cartonPowerBarBackgroundColor, cartonPowerBarFillColor, cartonPowerBarReadyColor);
+            }
+        }
+
         private void OnHistoryTogglePressed()
         {
             SettingsStore.Current.Gameplay.ShowMatchHistory = !SettingsStore.Current.Gameplay.ShowMatchHistory;
@@ -1285,6 +1390,35 @@ namespace Malandro.Presentation
             historyLabel.text = sb.Length == 0 ? "—" : sb.ToString();
         }
 
+        private void ApplyConfiguredCast()
+        {
+            if (simulation == null) return;
+            SeatId testSeat;
+            CharacterDefinition testCharacter;
+            ReadTestSeatOverride(out testSeat, out testCharacter);
+            MatchCastResolver.ApplyToSimulation(
+                simulation, playerTeam, rivalTeam, testSeat, testCharacter);
+        }
+
+        private void ReadTestSeatOverride(out SeatId testSeat, out CharacterDefinition testCharacter)
+        {
+            // Default alineado al retrato arriba-derecha (Seat RivalA).
+            testSeat = SeatId.RivalA;
+            testCharacter = null;
+            if (layout == null) return;
+            testSeat = layout.TestSeat;
+            testCharacter = layout.TestSeatCharacter;
+        }
+
+        private CharacterDefinition CharacterForSeat(SeatId seat)
+        {
+            SeatId testSeat;
+            CharacterDefinition testCharacter;
+            ReadTestSeatOverride(out testSeat, out testCharacter);
+            return MatchCastResolver.CharacterForSeat(
+                playerTeam, rivalTeam, seat, testSeat, testCharacter);
+        }
+
         private void RefreshSeats()
         {
             MatchState state = simulation.State;
@@ -1296,16 +1430,49 @@ namespace Malandro.Presentation
                 SeatWidgets widget = seats[i];
                 if (widget == null || widget.Portrait == null) continue;
 
-                if (presentation != null)
+                bool hold = seat.Hold.Card != null;
+                CharacterDefinition character = CharacterForSeat(seat.Id);
+                bool usesMaster = CharacterArtResolve.UsesMasterArtPipeline(character);
+                bool hasArt = character != null && SeatPortraitResolveMath.HasAnyCharacterArt(
+                    character.MasterArt != null,
+                    character.HoldArt != null,
+                    character.Portrait != null,
+                    character.PortraitHold != null);
+                SeatPortraitArtSource artSource = SeatPortraitResolveMath.Choose(
+                    character != null,
+                    usesMaster && widget.PortraitMask != null,
+                    hasArt,
+                    presentation != null);
+
+                if (artSource == SeatPortraitArtSource.MasterMask)
                 {
-                    CharacterArtSet artSet = presentation.GetCharacter(seat.Id);
-                    if (artSet != null)
-                    {
-                        bool hold = seat.Hold.Card != null;
-                        // Solo sprites / enable: transforms viven en el prefab (editables).
-                        if (artSet.Panel != null || artSet.PanelHold != null)
-                            widget.Portrait.sprite = hold && artSet.PanelHold != null ? artSet.PanelHold : artSet.Panel;
-                    }
+                    // Pipeline máscara + MasterArt / HoldArt. Sin framing → ArtFraming.Default.
+                    // Chrome del asiento se deja del prefab (no pisar frame de equipo).
+                    // Them (RivalA/B) → PortraitRival; Us → Portrait.
+                    CharacterArtSituation portraitSit =
+                        MatchCastMath.PortraitSituationForSeat(seat.Id);
+                    widget.PortraitMask.Apply(character, hold, portraitSit, 0);
+                    if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
+                        ApplyCharacterSeatChrome(widget, character);
+                }
+                else if (artSource == SeatPortraitArtSource.LegacyPortrait)
+                {
+                    Sprite portrait = character.ResolveArt(CharacterArtSituation.Portrait, hold, 0);
+                    ApplyLegacySeatPortraitImage(widget.Portrait, portrait);
+                    if (widget.PortraitMask != null)
+                        widget.PortraitMask.Apply(null, false);
+                    if (MatchCastMath.CharacterDefinitionMayReplaceSeatChrome())
+                        ApplyCharacterSeatChrome(widget, character);
+                }
+                else if (artSource == SeatPortraitArtSource.PresentationLibrary)
+                {
+                    // Asiento vacío: sin Panel legacy → clear (máscara/MasterArt cubren el cast).
+                    ClearSeatPortraitVisual(widget);
+                }
+                else
+                {
+                    // Personaje del cast sin arte: ocultar, no blanco.
+                    ClearSeatPortraitVisual(widget);
                 }
 
                 // GM: durante turn_delay el turno visual aún no avanza (siguienteTurno al llegar a 0).
@@ -1357,6 +1524,48 @@ namespace Malandro.Presentation
             }
         }
 
+        /// <summary>
+        /// Solo si <see cref="MatchCastMath.CharacterDefinitionMayReplaceSeatChrome"/> es true.
+        /// En MatchCanvas, RivalAFrame está cableado a "Seat RivalA Back" (chrome del equipo);
+        /// pisarlo con CharacterDefinition.Frame (p. ej. frame_ally de Tio) rompe Play vs Scene.
+        /// </summary>
+        private static void ApplyCharacterSeatChrome(SeatWidgets widget, CharacterDefinition character)
+        {
+            if (widget == null || character == null) return;
+            if (widget.Frame != null && character.Frame != null)
+                widget.Frame.sprite = character.Frame;
+            if (widget.Light != null && character.FrameLight != null)
+                widget.Light.sprite = character.FrameLight;
+            if (widget.Arrow != null && character.FrameArrow != null)
+                widget.Arrow.sprite = character.FrameArrow;
+        }
+
+        /// <summary>Sprite legacy visible; Image sin sprite se oculta (no cuadro blanco).</summary>
+        private static void ApplyLegacySeatPortraitImage(Image portrait, Sprite sprite)
+        {
+            if (portrait == null) return;
+            portrait.sprite = sprite;
+            bool show = SeatPortraitResolveMath.LegacyPortraitShouldShow(sprite != null);
+            portrait.enabled = show;
+            if (show)
+            {
+                Color c = portrait.color;
+                if (c.a < 0.01f)
+                {
+                    c.a = 1f;
+                    portrait.color = c;
+                }
+            }
+        }
+
+        private static void ClearSeatPortraitVisual(SeatWidgets widget)
+        {
+            if (widget == null) return;
+            ApplyLegacySeatPortraitImage(widget.Portrait, null);
+            if (widget.PortraitMask != null)
+                widget.PortraitMask.Apply(null, false);
+        }
+
         private void TickSeatSlides()
         {
             if (!SeatTurnSlideEnabled || seats == null) return;
@@ -1381,14 +1590,21 @@ namespace Malandro.Presentation
             for (int i = 0; i < seats.Length; i++)
             {
                 SeatWidgets widget = seats[i];
-                if (widget == null || widget.Portrait == null) continue;
+                if (widget == null) continue;
                 float next = SeatPortraitTintMath.StepMultiplier(
                     seatPortraitMul[i], seatPortraitTarget[i], PortraitTintSeconds, Time.deltaTime);
                 seatPortraitMul[i] = next;
                 float r, g, b;
                 SeatPortraitTintMath.ToRgb(next, out r, out g, out b);
-                Color c = widget.Portrait.color;
-                widget.Portrait.color = new Color(r, g, b, c.a);
+                Image target = null;
+                if (widget.PortraitMask != null && widget.PortraitMask.ArtImage != null
+                    && widget.PortraitMask.ArtImage.enabled)
+                    target = widget.PortraitMask.ArtImage;
+                else if (widget.Portrait != null)
+                    target = widget.Portrait;
+                if (target == null) continue;
+                Color c = target.color;
+                target.color = new Color(r, g, b, c.a);
             }
         }
 
@@ -1649,6 +1865,19 @@ namespace Malandro.Presentation
         }
 
         /// <summary>Inyecta semilla determinista (EditMode / replay). Limpia poses cacheadas.</summary>
+        /// <summary>DEBUG: Partner/Rivales intentan HOLD siempre que la regla lo permita.</summary>
+        public void SetAiAlwaysHold(bool enabled)
+        {
+            aiAlwaysHold = enabled;
+            if (layout != null)
+                layout.AiAlwaysHold = enabled;
+        }
+
+        public bool AiAlwaysHoldEnabled
+        {
+            get { return aiAlwaysHold; }
+        }
+
         public void SetTableJitterSeed(int seed)
         {
             TableJitterSeed = seed;
@@ -1926,6 +2155,7 @@ namespace Malandro.Presentation
             pendingFx.Clear();
             hiddenFromHand.Clear();
             hiddenFromTable.Clear();
+            stagedCaptureTableFlights.Clear();
             tablePoses.Clear();
             tableArrivalCounter = 0;
             tableShakeTimer = 0f;
@@ -1945,6 +2175,7 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
             simulation.StartNewMatch();
+            ApplyConfiguredCast();
             lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
             handFingerprint = "";
@@ -2121,7 +2352,9 @@ namespace Malandro.Presentation
             }
             if (capture)
             {
-                TeamId team = InferActingTeam(events);
+                // Equipo del cartón = asiento del comando (no InferActingTeam del mensaje:
+                // DisplayName frágil → stops vacíos → ThrowOrigin / VFX sobre portrait).
+                TeamId team = MatchKnockdownSeatMath.CaptureTeamForActingSeat(actor);
                 // Caída/supercaída: FX primero. Limpia sola: cartas primero (deferredLimpiaFx al final).
                 bool waitKnockdownFx = FxBeforeCaptureMotion
                     && MatchFxMath.CaptureWaitsForKnockdownFx(pendingFx.Count > 0);
@@ -2130,6 +2363,7 @@ namespace Malandro.Presentation
                 {
                     pendingKnockdownImpactPos = ResolvePrimaryCaptureTargetCanvas(before, team, actor);
                     deferredCaptureMotion = () => QueueCaptureMotion(before, team, actor, skipLeadTravel);
+                    StageCaptureTableFlights(before, team, actor);
                     PumpFxQueue();
                     return true;
                 }
@@ -2178,16 +2412,10 @@ namespace Malandro.Presentation
             return UnityEngine.Random.Range(-FlightStartAngleDeg, FlightStartAngleDeg);
         }
 
-        private static TeamId InferActingTeam(List<MatchEvent> events)
+        private TeamId InferActingTeam(List<MatchEvent> events)
         {
-            for (int i = 0; i < events.Count; i++)
-            {
-                if (events[i].Kind != "CardPlayed" || string.IsNullOrEmpty(events[i].Message)) continue;
-                string msg = events[i].Message;
-                if (msg.StartsWith("Rival", StringComparison.Ordinal)) return TeamId.Them;
-                return TeamId.Us;
-            }
-            return TeamId.Us;
+            // Misma resolución que InferActingSeat (DisplayName de ficha, no solo "Rival…").
+            return CartonPowerMath.TeamForSeat(InferActingSeat(events));
         }
 
         private void BeginMotion()
@@ -2568,8 +2796,27 @@ namespace Malandro.Presentation
                 : leadPose.CanvasPos;
             Vector2 cartonDest = CartonCanvas(team);
 
+            List<CardFlightLayer.Flight> stopFlights = new List<CardFlightLayer.Flight>(stops.Count);
             for (int i = 0; i < stops.Count; i++)
+            {
                 hiddenFromTable.Add(stops[i].Id);
+                CardFlightLayer.Flight stopFlight;
+                if (!stagedCaptureTableFlights.TryGetValue(stops[i].Id, out stopFlight)
+                    || stopFlight == null || stopFlight.Rect == null)
+                {
+                    stopFlight = flightLayer.Spawn(
+                        stops[i].Sprite,
+                        stops[i].CanvasPos,
+                        stops[i].Angle,
+                        stops[i].CanvasPos,
+                        stops[i].Angle,
+                        null,
+                        CardMotionMath.MoveLerpPerFrame,
+                        CardMotionMath.ArriveTablePx);
+                }
+                stopFlights.Add(stopFlight);
+            }
+            stagedCaptureTableFlights.Clear();
             hiddenFromHand.Add(leadPose.Id);
 
             BeginMotion();
@@ -2660,10 +2907,14 @@ namespace Malandro.Presentation
                 int arrivedStop = stopIndex;
                 flightLayer.Retarget(lead, target, () =>
                 {
-                    Vector2 off = new Vector2(
-                        UnityEngine.Random.Range(-10f, 10f) * GmScale,
-                        UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                    pack.Add(flightLayer.SpawnFollower(stop.Sprite, stop.CanvasPos, stop.Angle, lead, off));
+                    Vector2 off = arrivedStop == 0
+                        ? Vector2.zero
+                        : new Vector2(
+                            UnityEngine.Random.Range(-10f, 10f) * GmScale,
+                            UnityEngine.Random.Range(-10f, 10f) * GmScale);
+                    CardFlightLayer.Flight gathered = stopFlights[arrivedStop];
+                    flightLayer.AttachFollower(gathered, lead, off);
+                    pack.Add(gathered);
                     if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(arrivedStop, stops.Count))
                         PlayCollectSfxAtStop();
                     afterStopPause(() => goToStop(stopIndex + 1));
@@ -2714,11 +2965,9 @@ namespace Malandro.Presentation
                 }
 
                 // Primera parada: la carta sobre la que “cayó”.
-                CardPose first = stops[0];
-                Vector2 off0 = new Vector2(
-                    UnityEngine.Random.Range(-10f, 10f) * GmScale,
-                    UnityEngine.Random.Range(-10f, 10f) * GmScale);
-                pack.Add(flightLayer.SpawnFollower(first.Sprite, first.CanvasPos, first.Angle, lead, off0));
+                CardFlightLayer.Flight firstTableCard = stopFlights[0];
+                flightLayer.AttachFollower(firstTableCard, lead, Vector2.zero);
+                pack.Add(firstTableCard);
                 if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(0, stops.Count))
                     PlayCollectSfxAtStop();
 
@@ -2735,16 +2984,62 @@ namespace Malandro.Presentation
             }, leadStartScale, 1f);
         }
 
+        private void StageCaptureTableFlights(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
+        {
+            if (flightLayer == null || before == null) return;
+            CardPose leadPose;
+            List<CardPose> stops;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops);
+            if (leadPose == null) return;
+            for (int i = 0; i < stops.Count; i++)
+            {
+                CardPose stop = stops[i];
+                hiddenFromTable.Add(stop.Id);
+                if (stagedCaptureTableFlights.ContainsKey(stop.Id)) continue;
+                stagedCaptureTableFlights[stop.Id] = flightLayer.Spawn(
+                    stop.Sprite,
+                    stop.CanvasPos,
+                    stop.Angle,
+                    stop.CanvasPos,
+                    stop.Angle,
+                    null,
+                    CardMotionMath.MoveLerpPerFrame,
+                    CardMotionMath.ArriveTablePx);
+            }
+        }
+
         /// <summary>Centro canvas de la primera carta de mesa a recoger (objetivo de la caída).</summary>
         private Vector2 ResolvePrimaryCaptureTargetCanvas(
             Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
         {
             List<CardPose> stops;
             CardPose leadPose;
-            BuildCaptureStops(before, team, actor, out leadPose, out stops);
-            if (stops != null && stops.Count > 0)
+            bool leadFromThrowOrigin;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops, out leadFromThrowOrigin);
+
+            if (MatchKnockdownSeatMath.KnockdownImpactUsesTableCard(stops != null && stops.Count > 0))
                 return stops[0].CanvasPos;
-            return leadPose.CanvasPos;
+
+            float x, y;
+            if (MatchKnockdownSeatMath.TryResolveKnockdownImpactPos(
+                    false, 0f, 0f,
+                    leadPose != null, leadPose != null ? leadPose.CanvasPos.x : 0f,
+                    leadPose != null ? leadPose.CanvasPos.y : 0f,
+                    leadFromThrowOrigin,
+                    out x, out y))
+                return new Vector2(x, y);
+
+            // Último recurso: cualquier carta de mesa del snapshot (nunca ThrowOrigin).
+            if (before != null)
+            {
+                foreach (KeyValuePair<Guid, CardPose> kv in before)
+                {
+                    if (kv.Value.GridIndex.HasValue)
+                        return kv.Value.CanvasPos;
+                }
+            }
+
+            return leadPose != null ? leadPose.CanvasPos : Vector2.zero;
         }
 
         private void BuildCaptureStops(
@@ -2754,7 +3049,20 @@ namespace Malandro.Presentation
             out CardPose leadPose,
             out List<CardPose> stops)
         {
+            bool unused;
+            BuildCaptureStops(before, team, actor, out leadPose, out stops, out unused);
+        }
+
+        private void BuildCaptureStops(
+            Dictionary<Guid, CardPose> before,
+            TeamId team,
+            SeatId actor,
+            out CardPose leadPose,
+            out List<CardPose> stops,
+            out bool leadFromThrowOrigin)
+        {
             leadPose = null;
+            leadFromThrowOrigin = false;
             stops = new List<CardPose>();
             if (simulation == null || before == null) return;
 
@@ -2782,6 +3090,7 @@ namespace Malandro.Presentation
 
             if (leadPose == null)
             {
+                leadFromThrowOrigin = true;
                 leadCard = carton.Count > 0 ? carton[carton.Count - 1] : null;
                 leadPose = new CardPose
                 {
@@ -2918,11 +3227,20 @@ namespace Malandro.Presentation
             bool queuedFx = false;
             bool playedKnockdownFx = false;
             bool playedLimpiaFx = false;
-            SeatId bannerSeat = InferActingSeat(result);
+            // Asiento del comando (lastPlaySeat), no InferActingSeat del mensaje DisplayName.
+            SeatId bannerSeat = lastPlaySeat;
 
             for (int i = 0; i < result.Count; i++)
             {
                 MatchEvent ev = result[i];
+                if (ev.Kind == "MatchEnded")
+                {
+                    string resolved = ResolveMatchEndedMessage();
+                    feedback = resolved;
+                    history.Add(resolved);
+                    continue;
+                }
+
                 if (!string.IsNullOrEmpty(ev.Message))
                 {
                     feedback = ev.Message;
@@ -2946,8 +3264,8 @@ namespace Malandro.Presentation
                         bool shakeNow = TableShakeMath.ShouldShakeForPlayerDamage(ev.Message);
                         bool shakeSuper = TableShakeMath.IsSuperCaidaDamage(ev.Message);
                         EnqueueDamageFeedbackFromEvent(ev.Message, deferFx);
-                        if (!playedKnockdownFx && ev.Message != null
-                            && ev.Message.IndexOf("supercaída", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        if (!playedKnockdownFx
+                            && MatchKnockdownSeatMath.DamageMessageIsSuperKnockdown(ev.Message))
                         {
                             pendingKnockdownTableShake = shakeNow;
                             pendingKnockdownTableShakeSuper = shakeSuper;
@@ -2957,8 +3275,8 @@ namespace Malandro.Presentation
                             lastPlayHadSuperKnockdownFx = true;
                             queuedFx = true;
                         }
-                        else if (!playedKnockdownFx && ev.Message != null
-                                 && ev.Message.IndexOf("caída", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        else if (!playedKnockdownFx
+                                 && MatchKnockdownSeatMath.DamageMessageIsNormalKnockdown(ev.Message))
                         {
                             pendingKnockdownTableShake = shakeNow;
                             pendingKnockdownTableShakeSuper = shakeSuper;
@@ -2988,26 +3306,102 @@ namespace Malandro.Presentation
             if (queuedFx && !deferFx) PumpFxQueue();
         }
 
+        /// <summary>
+        /// Criterio: mensajes del personaje en Seat Player (jugador local humano).
+        /// Victoria → sus Victory Messages; derrota → sus Defeat Messages.
+        /// Así la línea es la voz del personaje que controla el jugador, no del rival.
+        /// </summary>
+        private string ResolveMatchEndedMessage()
+        {
+            MatchResult result = simulation != null ? simulation.State.Result : MatchResult.None;
+            CharacterDefinition localCharacter = CharacterForSeat(SeatId.Player);
+            string characterId = localCharacter != null ? localCharacter.ResolvedId : null;
+            if (characterId != lastResultMessageCharacterId)
+            {
+                lastResultMessageCharacterId = characterId;
+                lastVictoryMessageIndex = -1;
+                lastDefeatMessageIndex = -1;
+            }
+
+            IList<string> characterPool = null;
+            IList<string> globalPool = null;
+            int lastIndex = -1;
+            if (result == MatchResult.Victory)
+            {
+                characterPool = localCharacter != null ? localCharacter.ResolvedVictoryMessages() : null;
+                globalPool = resultMessages != null ? resultMessages.VictoryMessages : null;
+                lastIndex = lastVictoryMessageIndex;
+            }
+            else if (result == MatchResult.Defeat)
+            {
+                characterPool = localCharacter != null ? localCharacter.ResolvedDefeatMessages() : null;
+                globalPool = resultMessages != null ? resultMessages.DefeatMessages : null;
+                lastIndex = lastDefeatMessageIndex;
+            }
+            else
+                return string.Empty;
+
+            System.Random rng = aiRandom;
+            string text = MatchResultMessageMath.PickWithFallbacks(
+                result,
+                characterPool,
+                globalPool,
+                lastIndex,
+                max => rng.Next(max),
+                out int chosen);
+            if (result == MatchResult.Victory)
+                lastVictoryMessageIndex = chosen;
+            else
+                lastDefeatMessageIndex = chosen;
+            return text;
+        }
+
         private SeatId InferActingSeat(List<MatchEvent> events)
         {
+            if (events == null || events.Count == 0) return SeatId.Player;
+
+            string playerName = SeatDisplayName(SeatId.Player);
+            string partnerName = SeatDisplayName(SeatId.Partner);
+            string rivalAName = SeatDisplayName(SeatId.RivalA);
+            string rivalBName = SeatDisplayName(SeatId.RivalB);
+
+            int playedCount = 0;
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i].Kind == "CardPlayed" && !string.IsNullOrEmpty(events[i].Message))
+                    playedCount++;
+            }
+
+            if (playedCount <= 0) return SeatId.Player;
+
+            string[] messages = new string[playedCount];
+            int w = 0;
             for (int i = 0; i < events.Count; i++)
             {
                 if (events[i].Kind != "CardPlayed" || string.IsNullOrEmpty(events[i].Message)) continue;
-                string msg = events[i].Message;
-                if (msg.StartsWith("Jugador", System.StringComparison.Ordinal)) return SeatId.Player;
-                if (msg.StartsWith("Compañero", System.StringComparison.Ordinal) || msg.StartsWith("Companero", System.StringComparison.Ordinal)) return SeatId.Partner;
-                if (msg.StartsWith("Rival A", System.StringComparison.Ordinal)) return SeatId.RivalA;
-                if (msg.StartsWith("Rival B", System.StringComparison.Ordinal)) return SeatId.RivalB;
+                messages[w++] = events[i].Message;
             }
-            return SeatId.Player;
+
+            return MatchKnockdownSeatMath.InferActingSeatFromEvents(
+                messages, playerName, partnerName, rivalAName, rivalBName);
+        }
+
+        private string SeatDisplayName(SeatId seat)
+        {
+            if (simulation == null || simulation.State == null) return null;
+            SeatState s = simulation.State.GetSeat(seat);
+            return s != null ? s.DisplayName : null;
         }
 
         private void QueueKnockdownFx(SeatId seat, bool fromHold)
         {
             if (presentation == null || fx == null) return;
-            // Retrato = personaje que hizo la jugada (character_id GM / asiento).
-            string characterId = presentation.GetCharacterId(seat);
-            Sprite portrait = presentation.ResolveKnockdownBanner(characterId, seat);
+
+            // Misma resolución visible que F5 / portraits: cast → PreviewCharacter → library.
+            CharacterDefinition character;
+            Sprite legacyPortrait;
+            ResolveKnockdownBannerArt(seat, out character, out legacyPortrait);
+
             bool shake = pendingKnockdownTableShake;
             bool shakeSuper = pendingKnockdownTableShakeSuper;
             pendingKnockdownTableShake = false;
@@ -3020,17 +3414,106 @@ namespace Malandro.Presentation
                     // Solo mesa shake al impacto. Daño UI / HP visual al llegar al montón.
                     if (shake) TriggerTableShake(shakeSuper);
                 };
+                System.Action onFrame03 = StartDeferredCaptureMotionOnFrame03;
                 // Posición: carta objetivo (+ offset editable). SFX de caída en el impacto del VFX.
                 fx.PlayKnockdown(
                     presentation,
                     fromHold,
-                    portrait,
+                    character,
+                    legacyPortrait,
                     pendingKnockdownImpactPos,
-                    caidaVfxOffsetCanvas,
+                    fromHold ? superCaidaVfxOffsetCanvas : caidaVfxOffsetCanvas,
                     caidaImpactSfxNorm,
                     onImpact,
-                    OnFxFinished);
+                    OnFxFinished,
+                    onFrame03);
             });
+        }
+
+        /// <summary>
+        /// Arte del banner de caída: cast del equipo del actor (sin TestSeat override),
+        /// si no PreviewCharacter del mask, si no library.
+        /// </summary>
+        private void ResolveKnockdownBannerArt(
+            SeatId seat,
+            out CharacterDefinition character,
+            out Sprite legacyPortrait)
+        {
+            character = null;
+            legacyPortrait = null;
+
+            // Sin TestSeatCharacter: evita que TestSeat=Player + Lombriz pinte el banner de Dante.
+            CharacterDefinition cast = MatchCastResolver.CharacterFromTeamCast(
+                playerTeam, rivalTeam, seat);
+            CharacterDefinition seatPreview = SeatPreviewCharacter(seat);
+
+            CharacterArtSet artSet = presentation != null ? presentation.GetCharacter(seat) : null;
+            Sprite librarySprite = null;
+            if (presentation != null)
+            {
+                string characterId = cast != null
+                    ? cast.ResolvedId
+                    : presentation.GetCharacterId(seat);
+                // Panel/PanelHold legacy retirados: solo KnockdownBanner de library.
+                librarySprite = presentation.ResolveKnockdownBanner(characterId, seat);
+            }
+
+            bool hasLibraryVisual = MatchFxDebugMath.LibraryHasVisual(
+                false,
+                false,
+                artSet != null && artSet.KnockdownBanner != null,
+                librarySprite != null);
+
+            bool castUsesMaster = CharacterArtResolve.UsesMasterArtPipeline(cast);
+            bool castHasArt = cast != null && SeatPortraitResolveMath.HasAnyCharacterArt(
+                cast.MasterArt != null,
+                cast.HoldArt != null,
+                cast.Portrait != null,
+                cast.PortraitHold != null);
+
+            MatchFxDebugBannerSource source = MatchFxDebugMath.ChooseBannerSource(
+                cast != null,
+                castUsesMaster,
+                castHasArt,
+                seatPreview != null,
+                hasLibraryVisual);
+
+            switch (source)
+            {
+                case MatchFxDebugBannerSource.CastCharacter:
+                    character = cast;
+                    if (!CharacterArtResolve.UsesMasterArtPipeline(character))
+                    {
+                        legacyPortrait = character != null && character.KnockdownBanner != null
+                            ? character.KnockdownBanner
+                            : character != null ? character.Portrait : null;
+                        if (legacyPortrait == null)
+                            legacyPortrait = librarySprite;
+                    }
+                    break;
+                case MatchFxDebugBannerSource.SeatPreviewCharacter:
+                    character = seatPreview;
+                    if (!CharacterArtResolve.UsesMasterArtPipeline(character))
+                    {
+                        legacyPortrait = character != null && character.KnockdownBanner != null
+                            ? character.KnockdownBanner
+                            : character != null ? character.Portrait : null;
+                        if (legacyPortrait == null)
+                            legacyPortrait = librarySprite;
+                    }
+                    break;
+                case MatchFxDebugBannerSource.LibraryLegacySprite:
+                    legacyPortrait = librarySprite;
+                    break;
+            }
+        }
+
+        private CharacterDefinition SeatPreviewCharacter(SeatId seat)
+        {
+            SeatWidgets widget = seats != null ? seats[(int)seat] : null;
+            if (widget != null && widget.PortraitMask != null)
+                return widget.PortraitMask.PreviewCharacter;
+            return null;
         }
 
         private void QueueLimpiaFx()
@@ -3179,6 +3662,9 @@ namespace Malandro.Presentation
 
         private void OnFxFinished()
         {
+            // Una caída con captura puede iniciar su movimiento antes de que termine el VFX.
+            if (motionRunning) return;
+
             if (pendingFx.Count > 0)
             {
                 SetResolving(false, "fx-chain-next");
@@ -3197,6 +3683,14 @@ namespace Malandro.Presentation
             }
 
             BeginTurnPause();
+        }
+
+        private void StartDeferredCaptureMotionOnFrame03()
+        {
+            if (deferredCaptureMotion == null) return;
+            System.Action capture = deferredCaptureMotion;
+            deferredCaptureMotion = null;
+            capture();
         }
 
         private void CacheTableShakeBases()

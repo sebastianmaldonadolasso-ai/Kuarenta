@@ -73,3 +73,10 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Local Unity batchmode / agent test artifacts (keep outside repo when possible)
+/TestLog*
+/TestResults*
+/TestLog-*.txt
+/TestLog-*.json
+/TestResults-*.xml

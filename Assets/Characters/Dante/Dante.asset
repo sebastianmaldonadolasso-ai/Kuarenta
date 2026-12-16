@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Dante
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: Dante
+  DisplayName: Dante
+  SuperCaida: 1
+  MasterArt: {fileID: -7960608948029356370, guid: 619e1a0558b2cf04892f2ba94ff43f89, type: 3}
+  HoldArt: {fileID: 2698284144278995298, guid: 55011978df7b5544d96798d637fc6844, type: 3}
+  PortraitOverrides: []
+  CaidaOverride: {fileID: 0}
+  SuperCaidaOverride: {fileID: 0}
+  VictoryArtOverride: {fileID: 0}
+  DefeatArtOverride: {fileID: 0}
+  SituationOverrides: []
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 0
+    CustomKey: 
+    Offset: {x: -49.333313, y: -153.3335}
+    Zoom: 1.4499999
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
+    Situation: 3
+    CustomKey: 
+    Offset: {x: -523.3335, y: -925.33325}
+    Zoom: 2.8000004
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 6
+    CustomKey: 
+    Offset: {x: -49.333313, y: -153.3335}
+    Zoom: 1.4499999
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  Portrait: {fileID: 0}
+  PortraitHold: {fileID: 0}
+  PanelBack: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
+  Frame: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
+  FrameLight: {fileID: 21300000, guid: 2cead674e21047b9a5b7aeeeb6fcf121, type: 3}
+  FrameArrow: {fileID: 21300000, guid: 3a4d44aaa87f440d9dccddfa024efa03, type: 3}
+  KnockdownBanner: {fileID: 21300000, guid: 2a96fcf46f8644744830744a1a3cd58d, type: 3}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryMessages: []
+  DefeatMessages: []
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

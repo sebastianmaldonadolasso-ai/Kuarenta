@@ -46,8 +46,42 @@ namespace Malandro.Tests
             StringAssert.Contains("PartnerLight:", yaml);
             StringAssert.Contains("PartnerArrow:", yaml);
             StringAssert.Contains("PartnerThinkBubble:", yaml);
+            StringAssert.Contains("PartnerPortraitMask:", yaml);
+            StringAssert.Contains("RivalAPortraitMask:", yaml);
+            StringAssert.Contains("RivalBPortraitMask:", yaml);
             StringAssert.Contains("RivalALight:", yaml);
             StringAssert.Contains("RivalBLight:", yaml);
+            Assert.That(CountName(yaml, "m_Name: Portrait Mask"), Is.GreaterThanOrEqualTo(3));
+            StringAssert.Contains("CartonPowerBarUs:", yaml);
+            StringAssert.Contains("CartonPowerBarThem:", yaml);
+            StringAssert.Contains("m_Name: Carton Power Bar Us", yaml);
+            StringAssert.Contains("m_Name: Carton Power Bar Them", yaml);
+            // Hijo Fill (relleno celeste/rojo) editable bajo cada barra.
+            Assert.That(CountName(yaml, "m_Name: Fill"), Is.GreaterThanOrEqualTo(2));
+        }
+
+        [Test]
+        public void MatchCanvasPrefab_RivalBPortraitMask_PreviewIsLombriz()
+        {
+            string yaml = File.ReadAllText(PrefabPath);
+            // Rival B PortraitMask PreviewCharacter = Lombriz.asset
+            StringAssert.Contains("guid: 66c6d54ea7234266b2accfa995af8569", yaml);
+            // Rival A sigue con Tío (plantilla).
+            StringAssert.Contains("guid: 96eaf232889d46a4a02eaf38bda21aee", yaml);
+        }
+
+        private static int CountName(string yaml, string token)
+        {
+            int count = 0;
+            int idx = 0;
+            while (idx >= 0 && idx < yaml.Length)
+            {
+                idx = yaml.IndexOf(token, idx, System.StringComparison.Ordinal);
+                if (idx < 0) break;
+                count++;
+                idx += token.Length;
+            }
+            return count;
         }
 
         [Test]

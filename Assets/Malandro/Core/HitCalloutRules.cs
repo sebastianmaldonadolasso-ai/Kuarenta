@@ -11,6 +11,7 @@ namespace Malandro.Core
         public const string KindCaidaHold = "caidaHold";
         public const string KindLimpia = "limpia";
         public const string KindCarton = "carton";
+        public const string KindCartonPower = "poderCarton";
         public const string KindCaidaYLimpia = "caidaYlimpia";
         public const string KindCaidaHoldYLimpia = "caidaHoldYlimpia";
 
@@ -50,6 +51,8 @@ namespace Malandro.Core
                 return KindCaidaHold;
             if (reason.IndexOf("limpia", StringComparison.OrdinalIgnoreCase) >= 0)
                 return KindLimpia;
+            if (reason.IndexOf("poder", StringComparison.OrdinalIgnoreCase) >= 0)
+                return KindCartonPower;
             if (reason.IndexOf("cartón", StringComparison.OrdinalIgnoreCase) >= 0
                 || reason.IndexOf("carton", StringComparison.OrdinalIgnoreCase) >= 0)
                 return KindCarton;
@@ -72,6 +75,7 @@ namespace Malandro.Core
                 case KindCaidaHold: return "SUPER CAÍDA";
                 case KindLimpia: return "LIMPIA";
                 case KindCarton: return "CARTÓN";
+                case KindCartonPower: return "PODER";
                 case KindCaidaYLimpia: return "CAÍDA Y LIMPIA";
                 case KindCaidaHoldYLimpia: return "SUPER CAÍDA Y LIMPIA";
                 default: return "CAÍDA";

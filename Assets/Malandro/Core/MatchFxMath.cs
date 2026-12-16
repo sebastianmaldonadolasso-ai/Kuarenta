@@ -38,11 +38,19 @@ namespace Malandro.Core
         public const float RefWidth = 1920f;
         public const float RefHeight = 1080f;
 
+        /// <summary>
+        /// Sorting Order del Canvas de FX Overlay (Override Sorting).
+        /// Por encima de Pile Us/Them / HUD del MatchCanvas (sorting 0).
+        /// </summary>
+        public const int DefaultFxOverlaySortingOrder = 100;
+
         /// <summary>GM <c>fin_ronda_banner_duracion * 2/3</c> = 80 frames @ 60 fps.</summary>
         public const float DefaultBannerDurationSec = 80f / 60f;
 
-        /// <summary>GM sprite <c>playbackSpeed</c> 30 fps.</summary>
-        public const float DefaultCaidaFrameFps = 30f;
+        /// <summary>Playback speed for the normal fall effect.</summary>
+        public const float DefaultCaidaFrameFps = 24f;
+        /// <summary>Playback speed for the super fall effect.</summary>
+        public const float DefaultSuperCaidaFrameFps = 24f;
 
         /// <summary>GM <c>limpia_vfx_duracion = room_speed * 1.5</c>.</summary>
         public const float DefaultLimpiaDurationSec = 1.5f;
@@ -68,8 +76,27 @@ namespace Malandro.Core
         public const float GmLimpiaParticleScaleMax = 0.52f;
         public const float GmLimpiaSpriteSize = 800f;
 
-        public const string TitleSuperCaida = "¡SUPER CAÍDA!";
+        /// <summary>Título default del banner de Super caída (editable en Banner Label / BannerSet).</summary>
+        public const string TitleSuperCaida = "Super caída!";
         public const string TitleLimpia = "LIMPIA";
+
+        /// <summary>
+        /// Título a mostrar: el del set (Inspector) gana; si vacío, constante de Super caída.
+        /// </summary>
+        public static string ResolveBannerTitle(MatchFxKind kind, string configuredTitle)
+        {
+            if (!string.IsNullOrEmpty(configuredTitle))
+                return configuredTitle;
+            return kind == MatchFxKind.SuperCaida ? TitleSuperCaida : string.Empty;
+        }
+
+        /// <summary>Banner solo en Super caída salvo que layout pida banner en caída normal.</summary>
+        public static bool ShowsBanner(MatchFxKind kind, bool bannerOnNormalCaida)
+        {
+            if (kind == MatchFxKind.SuperCaida) return true;
+            if (kind == MatchFxKind.Caida) return bannerOnNormalCaida;
+            return false;
+        }
 
         public const string IdPlayerDefault = "player_default";
         public const string IdPartnerDefault = "partner_default";
@@ -250,6 +277,62 @@ namespace Malandro.Core
             if (characterId == IdRivalTopDefault) return SeatId.RivalA;
             if (characterId == IdRivalBottomDefault) return SeatId.RivalB;
             return null;
+        }
+
+        /// <summary>
+        /// Orden de hermanos del banner (atrás→adelante). Portrait encima del texto.
+        /// Prefab Mode y Play deben coincidir; no poner Label sobre Portrait.
+        /// </summary>
+        public static readonly string[] BannerLayerOrderBackToFront =
+        {
+            "Banner BG",
+            "Banner Label",
+            "Banner Portrait",
+            "Banner Frame"
+        };
+
+        /// <summary>
+        /// Tamaño efectivo de Banner Mask con anchors Rect-tool del prefab
+        /// (min 0.08/0.12, max 0.48/0.88, sizeDelta y=-348.1369).
+        /// </summary>
+        public static void BannerMaskSizeForParent(
+            float parentWidth,
+            float parentHeight,
+            out float maskWidth,
+            out float maskHeight)
+        {
+            maskWidth = (0.48f - 0.08f) * parentWidth;
+            maskHeight = (0.88f - 0.12f) * parentHeight - 348.1369f;
+        }
+
+        /// <summary>
+        /// True si el orden de nombres (atrás→adelante) coincide con BannerLayerOrderBackToFront.
+        /// </summary>
+        public static bool BannerLayerOrderMatches(string[] siblingNamesBackToFront)
+        {
+            if (siblingNamesBackToFront == null
+                || siblingNamesBackToFront.Length != BannerLayerOrderBackToFront.Length)
+                return false;
+            for (int i = 0; i < BannerLayerOrderBackToFront.Length; i++)
+            {
+                if (siblingNamesBackToFront[i] != BannerLayerOrderBackToFront[i])
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Orden incorrecto que ShowBanner aplicaba antes (Label sobre Portrait).
+        /// </summary>
+        public static bool BannerLayerOrderPutsLabelOverPortrait(string[] siblingNamesBackToFront)
+        {
+            if (siblingNamesBackToFront == null || siblingNamesBackToFront.Length < 3)
+                return false;
+            // BG, Portrait, Label, Frame
+            return siblingNamesBackToFront[0] == "Banner BG"
+                   && siblingNamesBackToFront[1] == "Banner Portrait"
+                   && siblingNamesBackToFront[2] == "Banner Label";
         }
     }
 }

@@ -1,3 +1,4 @@
+using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 
@@ -10,6 +11,10 @@ namespace Malandro.Presentation
     [CreateAssetMenu(menuName = "Malandro/Match Layout Settings", fileName = "MatchLayoutSettings")]
     public sealed class MatchLayoutSettings : ScriptableObject
     {
+        [Header("Debug: IA")]
+        [Tooltip("Partner/Rivales (IA) intentan HOLD siempre que CanPlaceHold lo permita (1× por ronda). Apagar tras la prueba.")]
+        public bool AiAlwaysHold = true;
+
         [Header("Canvas / mesa")]
         public float GmScale = 0.5f;
         public float MesaYNorm = 0.37f;
@@ -108,8 +113,10 @@ namespace Malandro.Presentation
         [Header("VFX / banners (paridad GM obj_vfx_caida + limpia)")]
         [Tooltip("Duración del banner de super caída (GM fin_ronda_banner_duracion×2/3 = 80/60 s).")]
         public float FxBannerDurationSec = 80f / 60f;
-        [Tooltip("FPS del sprite de caída / super caída (GM playbackSpeed 30).")]
-        public float FxCaidaFrameFps = 30f;
+        [Tooltip("FPS del sprite de caída.")]
+        public float FxCaidaFrameFps = 24f;
+        [Tooltip("FPS del sprite de super caída.")]
+        public float FxSuperCaidaFrameFps = 24f;
         [Tooltip("Duración limpia (GM room_speed×1.5).")]
         public float FxLimpiaDurationSec = 1.5f;
         [Tooltip("Escala del texto del banner (GM draw_text_transformed ×2).")]
@@ -135,7 +142,9 @@ namespace Malandro.Presentation
         [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
         public bool FxBeforeCaptureMotion = true;
         [Tooltip("Offset canvas del VFX de caída respecto al centro de la carta objetivo.")]
-        public Vector2 CaidaVfxOffsetCanvas = Vector2.zero;
+        public Vector2 CaidaVfxOffsetCanvas = new Vector2(-80f, -209f);
+        [Tooltip("Offset canvas del VFX de super caída respecto al centro de la carta objetivo.")]
+        public Vector2 SuperCaidaVfxOffsetCanvas = new Vector2(-80f, -209f);
         [Tooltip("Cuándo suena el SFX de caída dentro del VFX (0=inicio, 1=fin). Default 0.4 ≈ impacto.")]
         public float CaidaImpactSfxNorm = 0.4f;
 
@@ -194,6 +203,40 @@ namespace Malandro.Presentation
         public float CaptureFlipMinSquash = 0.07f;
         [Tooltip("Tamaño del marco/montón en canvas. GM bg_carton 535×533 @ half ≈ 268×266; debe envolver la carta (CardSize≈225).")]
         public Vector2 PileFrameSize = new Vector2(268f, 266f);
+
+        [Header("Equipos de esta partida (arrastrar TeamDefinition)")]
+        [Tooltip("Equipo Nosotros (Us): SeatA→Player, SeatB→Partner.")]
+        public TeamDefinition PlayerTeam;
+        [Tooltip("Equipo Ellos (Them): SeatA→RivalA, SeatB→RivalB.")]
+        public TeamDefinition RivalTeam;
+
+        [Header("Prueba de arte (no modifica equipos)")]
+        [Tooltip("Asiento HUD de prueba. RivalA = arriba-derecha; RivalB = abajo-derecha; Partner = grande izquierda (SeatB del equipo). Ignorado si TestSeatCharacter está vacío.")]
+        public SeatId TestSeat = SeatId.RivalA;
+        [Tooltip("Ficha forzada SOLO en TestSeat (arte/máscara/hold). Vacío = cast del equipo (Us SeatB→Partner). No hardcodear el compañero aquí.")]
+        public CharacterDefinition TestSeatCharacter;
+
+        [Header("Mensajes fin de partida (fallback global)")]
+        [Tooltip("Solo si el CharacterDefinition del Seat Player no tiene Victory/Defeat Messages. Preferir editar cada ficha.")]
+        public MatchResultMessages ResultMessages;
+
+        [Header("Poder de cartón (barra bajo montón)")]
+        [Tooltip("Cartas para 100% de barra / tope de acumulación.")]
+        public int CartonPowerMaxCards = 40;
+        [Tooltip("Mínimo de cartas para poder usar.")]
+        public int CartonPowerMinCardsToUse = 20;
+        [Tooltip("Color del fondo/contenedor blanco (fijo; no cambia con el cartón).")]
+        public Color CartonPowerBarBackgroundColor = Color.white;
+        [Tooltip("Color del relleno mientras carga (&lt; umbral). Celeste por defecto.")]
+        public Color CartonPowerBarFillColor = new Color(0.45f, 0.82f, 0.95f, 1f);
+        [Tooltip("Color del relleno listo para usar (≥ umbral). Rojo.")]
+        public Color CartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
+        [Tooltip("Tamaño default al crear la barra (Ensure); Randi puede moverla en el prefab.")]
+        public Vector2 CartonPowerBarSize = new Vector2(220f, 18f);
+        [Tooltip("Offset local bajo el montón al crear (solo Ensure si no existe).")]
+        public Vector2 CartonPowerBarOffsetUnderPile = new Vector2(0f, -20f);
+        [Tooltip("Rival A usa el poder automáticamente en su turno apenas tenga ≥ umbral.")]
+        public bool RivalAAutoUseCartonPower = true;
 
         [Header("Retratos / tint de turno")]
         [Tooltip("Multiplicador de color cuando NO es el turno del asiento (0.5 = 50% más oscuro).")]

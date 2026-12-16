@@ -392,11 +392,12 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void CartonDamage_Formula()
+        public void CartonDamage_Formula_IsCardsMinusFourteen()
         {
+            // Poder de cartón (reemplaza conteo por ronda): daño = cartas − 14.
             Assert.AreEqual(0, CaptureRules.DamageFromCarton(19));
             Assert.AreEqual(6, CaptureRules.DamageFromCarton(20));
-            Assert.AreEqual(6, CaptureRules.DamageFromCarton(21));
+            Assert.AreEqual(7, CaptureRules.DamageFromCarton(21));
             Assert.AreEqual(8, CaptureRules.DamageFromCarton(22));
             Assert.AreEqual(26, CaptureRules.DamageFromCarton(40));
         }

@@ -43,4 +43,17 @@ namespace Malandro.Core
             OptionIndex = optionIndex;
         }
     }
+
+    /// <summary>
+    /// Poder de cartón: consume todo el montón del equipo y aplica daño. No termina el turno.
+    /// </summary>
+    public sealed class UseCartonPowerCommand : MatchCommand
+    {
+        public SeatId Seat;
+
+        public UseCartonPowerCommand(SeatId seat)
+        {
+            Seat = seat;
+        }
+    }
 }

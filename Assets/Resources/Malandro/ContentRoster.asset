@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c866e54d30e049f68705adbba1f66860, type: 3}
+  m_Name: ContentRoster
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ContentRoster
+  Characters:
+  - {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
+  - {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  - {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
+  - {fileID: 11400000, guid: 66c6d54ea7234266b2accfa995af8569, type: 2}
+  Teams:
+  - {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
+  - {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
+  - {fileID: 11400000, guid: e5c953a6f9894141add9827cb815aa32, type: 2}
+  - {fileID: 11400000, guid: a71af71b76d24de78f78c24cc0842653, type: 2}
+  - {fileID: 11400000, guid: 5a2636c875e244ff92b4921a368fc3fa, type: 2}
+  - {fileID: 11400000, guid: 90377ad487964d49b4523e732642fed0, type: 2}

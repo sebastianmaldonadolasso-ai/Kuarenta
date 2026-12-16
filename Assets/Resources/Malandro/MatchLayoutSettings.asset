@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a3b24787de3b56d44add3159da97c319, type: 3}
   m_Name: MatchLayoutSettings
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.MatchLayoutSettings
+  AiAlwaysHold: 1
   GmScale: 0.5
   MesaYNorm: 0.37
   HandYNorm: 0.85
@@ -54,7 +55,7 @@ MonoBehaviour:
   AngleLerpPerFrame: 0.1
   ArriveTablePx: 5
   ArriveHandPx: 13
-  CaptureStopDelaySec: 0.053333336
+  CaptureStopDelaySec: 0.053333335
   CaptureImpactDelaySec: 0.13333334
   CaptureArriveOffsetGm: {x: -14, y: -12}
   DealStaggerDelaySec: 0.44
@@ -72,7 +73,8 @@ MonoBehaviour:
   ThrowFallbackRivalA: {x: 860, y: 180}
   ThrowFallbackRivalB: {x: 860, y: -40}
   FxBannerDurationSec: 1.3333334
-  FxCaidaFrameFps: 30
+  FxCaidaFrameFps: 24
+  FxSuperCaidaFrameFps: 24
   FxLimpiaDurationSec: 1.5
   FxBannerTextScale: 2
   FxLimpiaTextScale: 1.5
@@ -85,7 +87,8 @@ MonoBehaviour:
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
   FxBeforeCaptureMotion: 1
-  CaidaVfxOffsetCanvas: {x: 0, y: 0}
+  CaidaVfxOffsetCanvas: {x: -80, y: -209}
+  SuperCaidaVfxOffsetCanvas: {x: -80, y: -209}
   CaidaImpactSfxNorm: 0.4
   TurnPauseSeconds: 0.8333333
   TurnPauseExtraKnockdownSec: 0.14
@@ -113,6 +116,19 @@ MonoBehaviour:
   CaptureFlipDurationSec: 0.36666667
   CaptureFlipMinSquash: 0.07
   PileFrameSize: {x: 268, y: 266}
+  PlayerTeam: {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
+  RivalTeam: {fileID: 11400000, guid: 90377ad487964d49b4523e732642fed0, type: 2}
+  TestSeat: 1
+  TestSeatCharacter: {fileID: 0}
+  ResultMessages: {fileID: 11400000, guid: d9a4e6c13b8f4a0c9e1f2a3b4c5d6e7f, type: 2}
+  CartonPowerMaxCards: 40
+  CartonPowerMinCardsToUse: 20
+  CartonPowerBarBackgroundColor: {r: 1, g: 1, b: 1, a: 1}
+  CartonPowerBarFillColor: {r: 0.45, g: 0.82, b: 0.95, a: 1}
+  CartonPowerBarReadyColor: {r: 0.85, g: 0.12, b: 0.12, a: 1}
+  CartonPowerBarSize: {x: 220, y: 18}
+  CartonPowerBarOffsetUnderPile: {x: 0, y: -20}
+  RivalAAutoUseCartonPower: 1
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
   SeatTurnSlideEnabled: 1

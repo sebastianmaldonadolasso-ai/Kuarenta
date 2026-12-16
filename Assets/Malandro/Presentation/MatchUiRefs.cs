@@ -28,6 +28,10 @@ namespace Malandro.Presentation
         public CardPileView PileUs;
         public CardPileView PileThem;
 
+        [Header("Barras de poder de cartón (bajo montón; editables)")]
+        public CartonPowerBarView CartonPowerBarUs;
+        public CartonPowerBarView CartonPowerBarThem;
+
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
         public Image PartnerPortrait;
         public Image RivalAPortrait;
@@ -45,6 +49,11 @@ namespace Malandro.Presentation
         public Image PartnerLight;
         public Image RivalALight;
         public Image RivalBLight;
+
+        [Header("Portrait mask (arte maestro detrás del marco; editable)")]
+        public CharacterPortraitMaskView PartnerPortraitMask;
+        public CharacterPortraitMaskView RivalAPortraitMask;
+        public CharacterPortraitMaskView RivalBPortraitMask;
 
         [Header("Orígenes de lanzamiento (editables)")]
         [Tooltip("Jugador: por defecto cerca de la mano. CPU/compañero: cerca del panel.")]
@@ -78,13 +87,21 @@ namespace Malandro.Presentation
 
         [Header("FX Overlay (editable; no crear en Play)")]
         public RectTransform FxOverlayRoot;
+        [Tooltip("Canvas Override Sorting del FX Overlay (banner sobre Pile/HUD). Editable en FX Overlay.")]
+        public MatchFxOverlayRootView FxOverlayLayer;
+        [Tooltip("Instancia anidada de SuperCaidaBanner.prefab bajo FX Overlay.")]
+        public SuperCaidaBannerView FxSuperCaidaBanner;
         public Image FxBannerBg;
         public Image FxBannerPortrait;
+        public CharacterPortraitMaskView FxBannerPortraitMask;
         public Image FxBannerFrame;
         public Text FxBannerLabel;
         public Image FxCaidaImage;
         public RectTransform FxLimpiaRoot;
         public Text FxLimpiaLabel;
+
+        [Header("FX Debug (Editor / Development only)")]
+        public MatchFxDebugMenu FxDebugMenu;
 
         [Header("Damage feedback (badge −N, HIT callout, screen FX)")]
         public DamageFeedbackView DamageFeedback;

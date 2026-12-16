@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2172b3415142e897e89294678b5987, type: 3}
+  m_Name: PCerdos
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.TeamDefinition
+  Name:
+    English: PCerdos
+    French: PCerdos
+    Spanish: PCerdos
+    Portuguese: PCerdos
+  SeatA: {fileID: 11400000, guid: d904a3ff6ab9a6b47a96f5d0958bfd19, type: 2}
+  SeatB: {fileID: 11400000, guid: a16910477e682e44f94ec742984fe19b, type: 2}
+  ThemeMusic: {fileID: 0}
+  History:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  IsPlayable: 1

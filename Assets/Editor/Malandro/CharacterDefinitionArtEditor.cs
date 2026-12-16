@@ -1,0 +1,1003 @@
+using System.Collections.Generic;
+using System.Text;
+using Malandro.Content;
+using Malandro.Core;
+using Malandro.Presentation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Malandro.Editor
+{
+    /// <summary>
+    /// Inspector: ficha + pan/zoom/rotar/flip de MaskFramings con refresh en vivo a Scene.
+    /// </summary>
+    [CustomEditor(typeof(CharacterDefinition))]
+    public sealed class CharacterDefinitionArtEditor : UnityEditor.Editor
+    {
+        private const float PreviewSize = 240f;
+        private int framingIndex;
+        private bool dragging;
+        private Vector2 lastMouse;
+
+        public override void OnInspectorGUI()
+        {
+            CharacterDefinition character = (CharacterDefinition)target;
+
+            serializedObject.Update();
+            EditorGUI.BeginChangeCheck();
+            bool holdPreviewChanged = DrawPropertiesWithHoldPreviewToggle(character);
+            bool defaultChanged = EditorGUI.EndChangeCheck() || holdPreviewChanged;
+            serializedObject.ApplyModifiedProperties();
+
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom / rotar / flip)", EditorStyles.boldLabel);
+
+            // Respaldo visible si el botón de la fila Hold Art no se nota.
+            EditorGUI.BeginChangeCheck();
+            bool framingHold = EditorGUILayout.ToggleLeft(
+                new GUIContent(
+                    "Previsualizar Hold Art (editor)",
+                    "Muestra Hold Art en esta previa y en Scene. Solo editor; no se guarda en el asset ni afecta Play."),
+                CharacterArtEditorPreview.GetHoldPreview(character));
+            if (EditorGUI.EndChangeCheck())
+            {
+                CharacterArtEditorPreview.SetHoldPreview(character, framingHold);
+                holdPreviewChanged = true;
+                defaultChanged = true;
+                PushFramingToScene(character);
+            }
+
+            EditorGUILayout.HelpBox(
+                "Arrastrá = pan. Rueda = zoom. Botones = rotar 90° / flip.\n"
+                + "Valores en Mask Framings de ESTA ficha; Scene / Prefab Mode / Play usan los mismos.\n"
+                + "Portrait → Player/Partner (Us). PortraitRival → RivalA/RivalB (Them; si falta, usa Portrait).\n"
+                + "SuperCaida → Banner Mask. Para ver Perro/Dante como rival: Test Seat=RivalB/RivalA + ficha, o Rival Team=su equipo → Refrescar asientos.\n"
+                + "Botón «VISUALIZAR» junto a Hold Art = previa Hold solo en editor.",
+                MessageType.Info);
+
+            DrawSeatBindingHelp(character);
+            DrawPreviewContextButtons(character);
+
+            if (character.MasterArt == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Master Art vacío: asigná el Sprite (p. ej. Resources/Nombre.png) arriba. "
+                    + "Sin Master Art la previa y Scene no muestran el personaje.",
+                    MessageType.Warning);
+            }
+
+            bool addedFraming = DrawAddDefaultFramingButtons(character);
+            if (addedFraming)
+                defaultChanged = true;
+
+            if (character.MaskFramings == null || character.MaskFramings.Length == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Mask Framings vacío: usá los botones de arriba "
+                    + "(«Crear framings por defecto» o «Añadir framing Portrait / SuperCaida»). "
+                    + "También podés expandir la lista Mask Framings del Inspector y subir Size, "
+                    + "pero los botones ya asignan las máscaras correctas.",
+                    MessageType.Warning);
+                if (defaultChanged)
+                    PushFramingToScene(character);
+                return;
+            }
+
+            framingIndex = Mathf.Clamp(framingIndex, 0, character.MaskFramings.Length - 1);
+            string[] labels = new string[character.MaskFramings.Length];
+            for (int i = 0; i < labels.Length; i++)
+            {
+                CharacterMaskFraming f = character.MaskFramings[i];
+                string maskName = f != null && f.Mask != null ? f.Mask.name : "(sin máscara)";
+                string sit = f != null ? f.ResolvedKey : "?";
+                labels[i] = i + ": " + sit + " / " + maskName;
+            }
+
+            EditorGUI.BeginChangeCheck();
+            framingIndex = EditorGUILayout.Popup("Framing", framingIndex, labels);
+            bool framingSelectionChanged = EditorGUI.EndChangeCheck();
+
+            CharacterMaskFraming framing = character.MaskFramings[framingIndex];
+            if (framing == null)
+            {
+                EditorGUILayout.HelpBox("Entrada de framing nula.", MessageType.Warning);
+                return;
+            }
+
+            EditorGUILayout.LabelField(
+                "Máscara: " + (framing.Mask != null ? framing.Mask.name : "(ninguna)")
+                + "   |   Situación: " + framing.ResolvedKey,
+                EditorStyles.boldLabel);
+
+            EditorGUI.BeginChangeCheck();
+            Vector2 newOffset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara)", framing.Offset);
+            float newZoom = EditorGUILayout.Slider("Zoom", framing.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float newRot = EditorGUILayout.FloatField("Rotación (°)", framing.RotationDegrees);
+            bool newFlipX = EditorGUILayout.Toggle("Flip horizontal", framing.FlipHorizontal);
+            bool newFlipY = EditorGUILayout.Toggle("Flip vertical", framing.FlipVertical);
+            bool numericChanged = EditorGUI.EndChangeCheck();
+            if (numericChanged)
+            {
+                Undo.RecordObject(character, "Edit framing fields");
+                framing.Offset = newOffset;
+                framing.Zoom = newZoom;
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(newRot);
+                framing.FlipHorizontal = newFlipX;
+                framing.FlipVertical = newFlipY;
+                EditorUtility.SetDirty(character);
+            }
+
+            bool buttonChanged = DrawTransformButtons(character, framing);
+
+            bool previewHold = CharacterArtMath.UseHoldArtForEditorPreview(
+                CharacterArtEditorPreview.GetHoldPreview(character),
+                Application.isPlaying);
+            Sprite art = character.ResolveArt(framing.Situation, previewHold, 0);
+            if (art == null)
+                art = character.MasterArt != null ? character.MasterArt : character.Portrait;
+            if (previewHold)
+            {
+                EditorGUILayout.LabelField(
+                    "Previa: Hold Art" + (character.HoldArt != null ? "" : " (fallback — Hold Art vacío)"),
+                    EditorStyles.miniBoldLabel);
+            }
+
+            Vector2 previewMaskSize;
+            string previewSource;
+            ResolvePreviewMaskSize(character, framing, out previewMaskSize, out previewSource);
+            EditorGUILayout.LabelField(
+                string.Format("Previa proporción máscara: {0:0.#}×{1:0.#} ({2})",
+                    previewMaskSize.x, previewMaskSize.y, previewSource),
+                EditorStyles.miniLabel);
+
+            // Sincronizar Scene → Art ANTES de dibujar (antes el Push iba después y la
+            // previa usaba framing mientras Scene podía tener Art del Rect tool).
+            bool shouldPush = defaultChanged || numericChanged || framingSelectionChanged || buttonChanged;
+            if (shouldPush || !CharacterPortraitMaskView.IsFramingApplySuspended)
+                PushFramingToScene(character);
+
+            // SuperCaida: pintar el Banner Mask vivo con ESTA ficha (sin pisar PreviewCharacter
+            // serializado) para que la captura RT no diga «Abrí SuperCaidaBanner…» en vacío.
+            if (framing.Situation == CharacterArtSituation.SuperCaida)
+                EnsureBannerMaskShowsCharacter(character, framing);
+
+            bool coverMask = ResolvePreviewCoverMask(character, framing);
+            float layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy, layoutRot;
+            string layoutSource;
+            ResolvePreviewArtLayout(
+                character, framing, art, previewMaskSize, coverMask,
+                out layoutSizeW, out layoutSizeH, out layoutPosX, out layoutPosY,
+                out layoutSx, out layoutSy, out layoutRot, out layoutSource);
+
+            float expectW, expectH, expectX, expectY, expectSx, expectSy, expectRot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                Mathf.Max(1f, previewMaskSize.x), Mathf.Max(1f, previewMaskSize.y),
+                art != null ? art.rect.width : 1f, art != null ? art.rect.height : 1f,
+                framing.ToFraming(), coverMask,
+                out expectW, out expectH, out expectX, out expectY,
+                out expectSx, out expectSy, out expectRot);
+            bool liveDiffers = CharacterArtMath.ArtLayoutDiffersFromFraming(
+                layoutSizeW, layoutSizeH, layoutPosX, layoutPosY, layoutSx, layoutSy,
+                expectW, expectH, expectX, expectY, expectSx, expectSy);
+            if (liveDiffers)
+            {
+                EditorGUILayout.HelpBox(
+                    string.Format(
+                        "Scene Art ≠ framing.\nArt vivo: pos ({0:0.#},{1:0.#}) size {2:0.#}×{3:0.#} scale {4:0.##}\n"
+                        + "Framing: pos ({5:0.#},{6:0.#}) size {7:0.#}×{8:0.#} scale {9:0.##}\n"
+                        + "Fuente previa: {10}. Usá «Aplicar framing a Scene Art» o editá pan/zoom; "
+                        + "tras Stop el Art de Play no debe mandar sobre la previa.",
+                        layoutPosX, layoutPosY, layoutSizeW, layoutSizeH, layoutSx,
+                        expectX, expectY, expectW, expectH, expectSx, layoutSource),
+                    MessageType.Warning);
+            }
+            else
+            {
+                EditorGUILayout.LabelField(
+                    string.Format("Previa = {0}: pos ({1:0.#},{2:0.#}) size {3:0.#}×{4:0.#} ×{5:0.##}",
+                        layoutSource, layoutPosX, layoutPosY, layoutSizeW, layoutSizeH, layoutSx),
+                    EditorStyles.miniLabel);
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Aplicar framing a Scene Art",
+                        "Reaplica Offset/Zoom/Rot/Flip de ESTA entrada al Mask/Art de Scene "
+                        + "(asiento Portrait o Banner SuperCaida). Limpia Art residual tras Play/Stop."),
+                    GUILayout.Height(22f)))
+            {
+                PushFramingToScene(character);
+                buttonChanged = true;
+                GUI.FocusControl(null);
+                Repaint();
+            }
+            EditorGUILayout.EndHorizontal();
+
+            Rect previewRect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.ExpandWidth(true));
+            previewRect.height = PreviewSize;
+            previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.8f);
+            EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
+
+            bool inputChanged = HandlePreviewInput(previewRect, character, framing);
+            CharacterPortraitMaskView previewView = FindMatchingMaskView(character, framing);
+            // Captura literal Mask+Art → RenderTexture (sin fórmulas UV).
+            MaskFramingPreviewDrawer.Draw(previewRect, previewView, art, previewMaskSize);
+
+            if (MaskFramingPreviewDrawer.LastCaptureOk)
+            {
+                EditorGUILayout.LabelField(
+                    "Previa = captura RT del Mask+Art (idéntica a Scene por construcción)",
+                    EditorStyles.miniLabel);
+            }
+            else if (!string.IsNullOrEmpty(MaskFramingPreviewDrawer.LastCaptureError))
+            {
+                EditorGUILayout.HelpBox(
+                    "Captura RT falló: " + MaskFramingPreviewDrawer.LastCaptureError,
+                    MessageType.Warning);
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(
+                string.Format("Off ({0:0.#},{1:0.#})  Z {2:0.##}  Rot {3:0}°  Flip {4}/{5}",
+                    framing.Offset.x, framing.Offset.y, framing.Zoom,
+                    framing.RotationDegrees,
+                    framing.FlipHorizontal ? "H" : "-",
+                    framing.FlipVertical ? "V" : "-"));
+            if (GUILayout.Button("Reset", GUILayout.Width(64f)))
+            {
+                Undo.RecordObject(character, "Reset framing");
+                framing.Offset = Vector2.zero;
+                framing.Zoom = 1f;
+                framing.RotationDegrees = 0f;
+                framing.FlipHorizontal = false;
+                framing.FlipVertical = false;
+                EditorUtility.SetDirty(character);
+                inputChanged = true;
+            }
+            EditorGUILayout.EndHorizontal();
+
+            if (GUI.changed)
+                EditorUtility.SetDirty(character);
+
+            if (inputChanged)
+                PushFramingToScene(character);
+        }
+
+        /// <summary>
+        /// Dibuja el inspector por defecto, con un toggle de ojo al lado de Hold Art
+        /// (SessionState; no serializa en el asset).
+        /// </summary>
+        private bool DrawPropertiesWithHoldPreviewToggle(CharacterDefinition character)
+        {
+            bool holdPreviewChanged = false;
+            SerializedProperty iterator = serializedObject.GetIterator();
+            bool enterChildren = true;
+            while (iterator.NextVisible(enterChildren))
+            {
+                enterChildren = false;
+                if (iterator.propertyPath == "m_Script")
+                {
+                    using (new EditorGUI.DisabledScope(true))
+                        EditorGUILayout.PropertyField(iterator, true);
+                    continue;
+                }
+
+                if (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt")
+                {
+                    // PropertyField a ancho completo empuja/oculta un Toggle en Horizontal:
+                    // reservar ancho a la derecha con GetControlRect + GUI.Toggle etiquetado.
+                    bool on = CharacterArtEditorPreview.GetHoldPreview(character);
+                    const float toggleW = 96f;
+                    Rect line = EditorGUILayout.GetControlRect(true);
+                    Rect propRect = new Rect(line.x, line.y, Mathf.Max(40f, line.width - toggleW - 6f), line.height);
+                    Rect togRect = new Rect(propRect.xMax + 4f, line.y, toggleW, line.height);
+                    EditorGUI.BeginProperty(propRect, new GUIContent("Hold Art"), iterator);
+                    EditorGUI.PropertyField(propRect, iterator, new GUIContent("Hold Art"), true);
+                    EditorGUI.EndProperty();
+
+                    bool next = GUI.Toggle(
+                        togRect,
+                        on,
+                        new GUIContent(
+                            "VISUALIZAR",
+                            "VISUALIZAR Hold Art en Inspector y Scene (solo editor; no se guarda ni afecta Play)"),
+                        EditorStyles.miniButton);
+                    if (next != on)
+                    {
+                        CharacterArtEditorPreview.SetHoldPreview(character, next);
+                        holdPreviewChanged = true;
+                        PushFramingToScene(character);
+                        Repaint();
+                    }
+
+                    if (next && character.HoldArt == null)
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Hold Art vacío: la previa usa el fallback del pipeline (Master Art / legacy).",
+                            MessageType.Info);
+                    }
+
+                    continue;
+                }
+
+                EditorGUILayout.PropertyField(iterator, true);
+            }
+
+            return holdPreviewChanged;
+        }
+
+        private static bool DrawTransformButtons(CharacterDefinition character, CharacterMaskFraming framing)
+        {
+            bool changed = false;
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Rotar 90° ↺", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Rotate framing CCW");
+                framing.ApplyFraming(CharacterArtMath.WithRotationDelta(framing.ToFraming(), 90f));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            if (GUILayout.Button("Rotar 90° ↻", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Rotate framing CW");
+                framing.ApplyFraming(CharacterArtMath.WithRotationDelta(framing.ToFraming(), -90f));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            if (GUILayout.Button("Flip H", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Flip framing H");
+                framing.ApplyFraming(CharacterArtMath.WithFlipX(framing.ToFraming()));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            if (GUILayout.Button("Flip V", GUILayout.Height(22f)))
+            {
+                Undo.RecordObject(character, "Flip framing V");
+                framing.ApplyFraming(CharacterArtMath.WithFlipY(framing.ToFraming()));
+                EditorUtility.SetDirty(character);
+                changed = true;
+            }
+            EditorGUILayout.EndHorizontal();
+            return changed;
+        }
+
+        private const string PortraitMaskPath =
+            "Assets/Malandro/Content/Masks/PortraitRoundedRect.asset";
+        private const string SuperCaidaMaskPath =
+            "Assets/Malandro/Content/Masks/SuperCaidaBannerMask.asset";
+
+        /// <summary>
+        /// Botones para crear MaskFramings desde el Inspector (ficha nueva no tiene lista usable).
+        /// El dropdown Framing solo lista entradas existentes.
+        /// </summary>
+        private bool DrawAddDefaultFramingButtons(CharacterDefinition character)
+        {
+            bool hasPortrait = CharacterArtResolve.HasExactSituationFraming(
+                character, CharacterArtSituation.Portrait);
+            bool hasSuper = CharacterArtResolve.HasExactSituationFraming(
+                character, CharacterArtSituation.SuperCaida);
+            bool hasRival = CharacterArtResolve.HasExactSituationFraming(
+                character, CharacterArtSituation.PortraitRival);
+
+            if (hasPortrait && hasSuper && hasRival)
+            {
+                EditorGUILayout.LabelField(
+                    "MaskFramings: Portrait + PortraitRival + SuperCaida OK.",
+                    EditorStyles.miniLabel);
+                return false;
+            }
+
+            bool changed = false;
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Añadir Mask Framings", EditorStyles.boldLabel);
+
+            if (!hasPortrait || !hasSuper)
+            {
+                if (GUILayout.Button(
+                        new GUIContent(
+                            "Crear framings por defecto (Portrait + SuperCaida)",
+                            "Crea Portrait (PortraitRoundedRect) y SuperCaida (SuperCaidaBannerMask) si faltan."),
+                        GUILayout.Height(26f)))
+                {
+                    Undo.RecordObject(character, "Create default MaskFramings");
+                    MaskDefinition portraitMask = LoadMask(PortraitMaskPath);
+                    MaskDefinition bannerMask = LoadMask(SuperCaidaMaskPath);
+                    CharacterMaskFraming created;
+                    bool ok = false;
+                    if (!hasPortrait
+                        && CharacterArtResolve.TryAddDefaultSituationFraming(
+                            character, CharacterArtSituation.Portrait, portraitMask, out created))
+                        ok = true;
+                    if (!CharacterArtResolve.HasExactSituationFraming(
+                            character, CharacterArtSituation.SuperCaida)
+                        && CharacterArtResolve.TryAddDefaultSituationFraming(
+                            character, CharacterArtSituation.SuperCaida, bannerMask, out created))
+                        ok = true;
+                    if (!ok)
+                    {
+                        EditorUtility.DisplayDialog(
+                            "Malandro",
+                            "No se pudieron crear los framings. Revisá que existan:\n"
+                            + PortraitMaskPath + "\n" + SuperCaidaMaskPath,
+                            "OK");
+                    }
+                    else
+                    {
+                        EditorUtility.SetDirty(character);
+                        framingIndex = 0;
+                        PushFramingToScene(character);
+                        Repaint();
+                        changed = true;
+                        hasPortrait = CharacterArtResolve.HasExactSituationFraming(
+                            character, CharacterArtSituation.Portrait);
+                        hasSuper = CharacterArtResolve.HasExactSituationFraming(
+                            character, CharacterArtSituation.SuperCaida);
+                    }
+                }
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            using (new EditorGUI.DisabledScope(hasPortrait))
+            {
+                if (GUILayout.Button(
+                        new GUIContent(
+                            "Añadir framing Portrait",
+                            "Situation Portrait + máscara PortraitRoundedRect."),
+                        GUILayout.Height(24f)))
+                {
+                    if (TryAddSituationFraming(
+                            character,
+                            CharacterArtSituation.Portrait,
+                            PortraitMaskPath,
+                            "Add Portrait framing"))
+                        changed = true;
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(hasSuper))
+            {
+                if (GUILayout.Button(
+                        new GUIContent(
+                            "Añadir framing SuperCaida",
+                            "Situation SuperCaida + máscara SuperCaidaBannerMask."),
+                        GUILayout.Height(24f)))
+                {
+                    if (TryAddSituationFraming(
+                            character,
+                            CharacterArtSituation.SuperCaida,
+                            SuperCaidaMaskPath,
+                            "Add SuperCaida framing"))
+                        changed = true;
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+
+            if (hasRival)
+            {
+                EditorGUILayout.LabelField(
+                    "MaskFramings incluye PortraitRival (asientos RivalA/B).",
+                    EditorStyles.miniLabel);
+            }
+            else
+            {
+                EditorGUILayout.HelpBox(
+                    "Sin PortraitRival el asiento rival usa el framing Portrait (fallback).",
+                    MessageType.Info);
+                using (new EditorGUI.DisabledScope(!hasPortrait))
+                {
+                    if (GUILayout.Button(
+                            new GUIContent(
+                                "Añadir framing PortraitRival",
+                                "Copia Mask/Offset/Zoom/Flip del Portrait."),
+                            GUILayout.Height(24f)))
+                    {
+                        MaskDefinition fallbackMask = LoadMask(PortraitMaskPath);
+                        Undo.RecordObject(character, "Add PortraitRival framing");
+                        CharacterMaskFraming created;
+                        if (!CharacterArtResolve.TryAddPortraitRivalFramingFromPortrait(
+                                character, fallbackMask, out created))
+                        {
+                            EditorUtility.DisplayDialog(
+                                "Malandro",
+                                "No se pudo crear PortraitRival. Creá primero un framing Portrait.",
+                                "OK");
+                        }
+                        else
+                        {
+                            EditorUtility.SetDirty(character);
+                            framingIndex = character.MaskFramings.Length - 1;
+                            PushFramingToScene(character);
+                            Repaint();
+                            changed = true;
+                        }
+                    }
+                }
+            }
+
+            EditorGUILayout.EndVertical();
+            return changed;
+        }
+
+        private bool TryAddSituationFraming(
+            CharacterDefinition character,
+            CharacterArtSituation situation,
+            string maskPath,
+            string undoLabel)
+        {
+            MaskDefinition mask = LoadMask(maskPath);
+            Undo.RecordObject(character, undoLabel);
+            CharacterMaskFraming created;
+            if (!CharacterArtResolve.TryAddDefaultSituationFraming(
+                    character, situation, mask, out created))
+            {
+                EditorUtility.DisplayDialog(
+                    "Malandro",
+                    "No se pudo crear el framing (" + situation + "). "
+                    + "¿Ya existe o falta la máscara?\n" + maskPath,
+                    "OK");
+                return false;
+            }
+
+            EditorUtility.SetDirty(character);
+            framingIndex = character.MaskFramings.Length - 1;
+            PushFramingToScene(character);
+            Repaint();
+            return true;
+        }
+
+        private static MaskDefinition LoadMask(string path)
+        {
+            return AssetDatabase.LoadAssetAtPath<MaskDefinition>(path);
+        }
+
+        private static void PushFramingToScene(CharacterDefinition character)
+        {
+            // Reanuda Apply (Rect tool pudo haberlo suspendido) y sincroniza Scene/Prefab Mode.
+            CharacterPortraitMaskView.SetSuspendFramingApply(false);
+            CharacterPortraitMaskView.EditorRefreshViewsForCharacter(character);
+            // Test Seat: aplicar Portrait aunque PreviewCharacter del asiento sea otro.
+            ApplyFramingToTestSeatMask(character);
+        }
+
+        /// <summary>
+        /// Si TestSeatCharacter es esta ficha y el asiento tiene Portrait Mask, aplica Portrait.
+        /// (Seat Player no tiene máscara HUD; RivalA/Partner/RivalB sí.)
+        /// </summary>
+        private static void ApplyFramingToTestSeatMask(CharacterDefinition character)
+        {
+            CharacterPortraitMaskView testMask = FindTestSeatPortraitMask(character);
+            if (testMask == null) return;
+            bool hold = CharacterArtMath.UseHoldArtForEditorPreview(
+                CharacterArtEditorPreview.GetHoldPreview(character),
+                Application.isPlaying);
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            CharacterArtSituation sit = layout != null
+                ? MatchCastMath.PortraitSituationForSeat(layout.TestSeat)
+                : CharacterArtSituation.Portrait;
+            testMask.Apply(character, hold, sit, 0);
+        }
+
+        private static CharacterPortraitMaskView FindTestSeatPortraitMask(CharacterDefinition character)
+        {
+            if (character == null) return null;
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout == null || layout.TestSeatCharacter != character) return null;
+
+            // Player no tiene Portrait Mask en MatchCanvas; solo Partner/RivalA/RivalB.
+            if (layout.TestSeat == SeatId.Player) return null;
+
+            MatchUiRefs refs = Object.FindAnyObjectByType<MatchUiRefs>();
+#if UNITY_EDITOR
+            if (refs == null)
+            {
+                PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+                if (stage != null && stage.prefabContentsRoot != null)
+                    refs = stage.prefabContentsRoot.GetComponent<MatchUiRefs>();
+            }
+#endif
+            if (refs == null) return null;
+
+            switch (layout.TestSeat)
+            {
+                case SeatId.Partner: return refs.PartnerPortraitMask;
+                case SeatId.RivalA: return refs.RivalAPortraitMask;
+                case SeatId.RivalB: return refs.RivalBPortraitMask;
+                default: return null;
+            }
+        }
+
+        private static void ResolvePreviewMaskSize(
+            CharacterDefinition character,
+            CharacterMaskFraming framing,
+            out Vector2 size,
+            out string source)
+        {
+            // Solo la vista cuya PreviewSituation coincide (Portrait ≠ Banner SuperCaida).
+            CharacterPortraitMaskView view = FindMatchingMaskView(character, framing);
+            if (view != null)
+            {
+                Vector2 seat = view.CurrentMaskRectSize;
+                if (seat.x >= 1f && seat.y >= 1f)
+                {
+                    size = seat;
+                    source = view.IsBannerMaskPreview
+                        ? "Banner Mask (Prefab/Scene)"
+                        : "Portrait Mask en " + view.SeatObjectNameOrParent();
+                    return;
+                }
+            }
+
+            if (framing != null && framing.Mask != null)
+            {
+                Vector2 def = framing.Mask.ResolvedSize;
+                size = def.x >= 1f ? def : new Vector2(220f, 320f);
+                source = "MaskDefinition (" + framing.Mask.name + ")";
+                return;
+            }
+
+            size = new Vector2(220f, 320f);
+            source = "fallback 220×320";
+        }
+
+        private static bool ResolvePreviewCoverMask(
+            CharacterDefinition character,
+            CharacterMaskFraming framing)
+        {
+            CharacterPortraitMaskView view = FindMatchingMaskView(character, framing);
+            return view != null ? view.CoverMask : true;
+        }
+
+        private static CharacterPortraitMaskView FindMatchingMaskView(
+            CharacterDefinition character,
+            CharacterMaskFraming framing)
+        {
+            CharacterArtSituation wantSituation = framing != null
+                ? framing.Situation
+                : CharacterArtSituation.Portrait;
+            // RivalA/B aplican PortraitRival; sin entrada propia usan framing Portrait (runtime).
+            bool allowRivalFallbackToPortrait = wantSituation == CharacterArtSituation.Portrait
+                && !CharacterArtResolve.HasExactSituationFraming(
+                    character, CharacterArtSituation.PortraitRival);
+
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null) continue;
+
+                bool uses = view.UsesCharacter(character)
+                    || (!Application.isPlaying && view.ResolveEditModePreviewCharacter() == character);
+                if (!uses) continue;
+
+                CharacterArtSituation viewSit = view.ResolveApplySituation();
+                if (!CharacterArtMath.PreviewSituationMatchesFraming(
+                        viewSit, wantSituation, allowRivalFallbackToPortrait))
+                    continue;
+                return view;
+            }
+
+            // Portrait / PortraitRival + TestSeatCharacter: asiento de prueba.
+            if (wantSituation == CharacterArtSituation.Portrait
+                || wantSituation == CharacterArtSituation.PortraitRival)
+            {
+                CharacterPortraitMaskView test = FindTestSeatPortraitMask(character);
+                if (test != null)
+                {
+                    CharacterArtSituation testSit = test.ResolveApplySituation();
+                    if (CharacterArtMath.PreviewSituationMatchesFraming(
+                            testSit, wantSituation, allowRivalFallbackToPortrait))
+                        return test;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Prefiere Art vivo solo de la misma situación (Portrait≠Banner). Si no hay vista, framing.
+        /// </summary>
+        private static void ResolvePreviewArtLayout(
+            CharacterDefinition character,
+            CharacterMaskFraming framing,
+            Sprite art,
+            Vector2 maskPixelSize,
+            bool coverMask,
+            out float sizeW,
+            out float sizeH,
+            out float posX,
+            out float posY,
+            out float scaleX,
+            out float scaleY,
+            out float rotationDegrees,
+            out string source)
+        {
+            CharacterPortraitMaskView view = FindMatchingMaskView(character, framing);
+            if (view != null
+                && view.TryGetLiveArtLayout(
+                    out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rotationDegrees))
+            {
+                source = view.IsBannerMaskPreview
+                    ? "Scene Art (Banner Mask)"
+                    : "Scene Art (" + view.SeatObjectNameOrParent() + ")";
+                return;
+            }
+
+            float artW = art != null ? art.rect.width : 1f;
+            float artH = art != null ? art.rect.height : 1f;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                Mathf.Max(1f, maskPixelSize.x), Mathf.Max(1f, maskPixelSize.y),
+                artW, artH, framing.ToFraming(), coverMask,
+                out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rotationDegrees);
+            source = "framing (sin vista Scene de esta situación)";
+        }
+
+        private const string MatchCanvasPrefabPath =
+            "Assets/Malandro/Prefabs/Combat/MatchCanvas.prefab";
+        private const string SuperCaidaBannerPrefabPath =
+            "Assets/Malandro/Prefabs/Combat/SuperCaidaBanner.prefab";
+        private const string MalandroMatchScenePath =
+            "Assets/Scenes/MalandroMatch.unity";
+
+        private static void DrawSeatBindingHelp(CharacterDefinition character)
+        {
+            List<string> lines = BuildSeatBindingLines(character);
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            bool hasLiveViews = views != null && views.Count > 0;
+
+            if (!hasLiveViews)
+            {
+                EditorGUILayout.HelpBox(
+                    "No hay Portrait Mask vivos en Editor.\n"
+                    + "1) Abrí la escena Assets/Scenes/MalandroMatch.unity O el prefab MatchCanvas "
+                    + "(doble clic / botón abajo).\n"
+                    + "2) En MatchLayoutSettings: este personaje debe estar en Player Team o Rival Team "
+                    + "(SeatA→Player/RivalA, SeatB→Partner/RivalB).\n"
+                    + "3) Pulsá «Refrescar asientos desde equipos» (layout) o «Refrescar previa» abajo.\n"
+                    + "Seat Player no tiene máscara HUD. SuperCaida → abrí SuperCaidaBanner.prefab.",
+                    MessageType.Warning);
+            }
+            else if (lines.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Aplica a: (ningún asiento muestra esta ficha todavía).\n"
+                    + "• Metela en SeatA/SeatB del Team que sea Player/Rival Team en MatchLayoutSettings.\n"
+                    + "• Pulsá «Refrescar previa desde equipos» abajo (o Refrescar en el Team/Layout).\n"
+                    + "• Opcional: Test Seat = RivalA/B/Partner + Test Seat Character = esta ficha.\n"
+                    + "Seat Player no tiene Portrait Mask. SuperCaida → SuperCaidaBanner.prefab.",
+                    MessageType.Warning);
+            }
+            else
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine("Aplica a:");
+                for (int i = 0; i < lines.Count; i++)
+                    sb.AppendLine("• " + lines[i]);
+                EditorGUILayout.HelpBox(sb.ToString().TrimEnd(), MessageType.None);
+            }
+        }
+
+        private void DrawPreviewContextButtons(CharacterDefinition character)
+        {
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Refrescar previa desde equipos",
+                        "Reaplica Player/Rival Team + Test Seat a los Portrait Mask vivos."),
+                    GUILayout.Height(22f)))
+            {
+                MatchSeatCastPreview.RefreshSeats("character-inspector", log: true);
+                PushFramingToScene(character);
+                GUI.FocusControl(null);
+                Repaint();
+            }
+
+            if (GUILayout.Button(
+                    new GUIContent("Abrir MatchCanvas", "Prefab Mode — Portrait Masks de asiento."),
+                    GUILayout.Height(22f)))
+            {
+                OpenPrefabOrScene(MatchCanvasPrefabPath, MalandroMatchScenePath);
+            }
+
+            if (GUILayout.Button(
+                    new GUIContent(
+                        "Abrir SuperCaidaBanner",
+                        "Prefab Mode — Banner Mask para framing SuperCaida."),
+                    GUILayout.Height(22f)))
+            {
+                OpenPrefabOrScene(SuperCaidaBannerPrefabPath, null);
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private static void OpenPrefabOrScene(string prefabPath, string sceneFallback)
+        {
+            Object prefab = AssetDatabase.LoadAssetAtPath<Object>(prefabPath);
+            if (prefab != null)
+            {
+                AssetDatabase.OpenAsset(prefab);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(sceneFallback)
+                && System.IO.File.Exists(sceneFallback))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                    sceneFallback, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                return;
+            }
+
+            EditorUtility.DisplayDialog("Malandro", "No se encontró:\n" + prefabPath, "OK");
+        }
+
+        /// <summary>
+        /// Aplica la ficha al Banner Mask vivo (Prefab Mode / Scene) sin cambiar PreviewCharacter.
+        /// </summary>
+        private static void EnsureBannerMaskShowsCharacter(
+            CharacterDefinition character,
+            CharacterMaskFraming framing)
+        {
+            if (character == null || framing == null) return;
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            MaskDefinition bannerMask = framing.Mask != null
+                ? framing.Mask
+                : AssetDatabase.LoadAssetAtPath<MaskDefinition>(SuperCaidaMaskPath);
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || !view.IsBannerMaskPreview) continue;
+                bool hold = CharacterArtEditorPreview.GetHoldPreview(character);
+                view.Apply(character, hold, CharacterArtSituation.SuperCaida, 0, bannerMask);
+            }
+        }
+
+        private static List<string> BuildSeatBindingLines(CharacterDefinition character)
+        {
+            var lines = new List<string>();
+            if (character == null) return lines;
+
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (layout != null && layout.TestSeatCharacter == character)
+            {
+                if (layout.TestSeat == SeatId.Player)
+                {
+                    lines.Add(
+                        "Test Seat = Player (sin Portrait Mask HUD). "
+                        + "Previa Portrait = framing de la ficha; usá RivalA/Partner/RivalB para Art vivo.");
+                }
+                else
+                {
+                    lines.Add(string.Format(
+                        "{0} / SeatId.{1} (Test Seat → Portrait Mask)",
+                        MatchCastMath.SeatObjectName(layout.TestSeat),
+                        layout.TestSeat));
+                }
+            }
+
+            // Cast en layout aunque aún no haya vistas vivas (ayuda a diagnosticar).
+            if (layout != null)
+            {
+                SeatId[] seats = { SeatId.Partner, SeatId.RivalA, SeatId.RivalB };
+                for (int s = 0; s < seats.Length; s++)
+                {
+                    CharacterDefinition cast = MatchCastResolver.CharacterFromTeamCast(
+                        layout.PlayerTeam, layout.RivalTeam, seats[s]);
+                    if (cast != character) continue;
+                    string castLine = string.Format(
+                        "Cast {0} ← {1} Seat{2} (MatchLayoutSettings)",
+                        MatchCastMath.SeatObjectName(seats[s]),
+                        MatchCastMath.SideForSeat(seats[s]) == TeamId.Us ? "Player Team" : "Rival Team",
+                        MatchCastMath.SlotForSeat(seats[s]) == TeamSlot.A ? "A" : "B");
+                    bool alreadyCast = false;
+                    for (int j = 0; j < lines.Count; j++)
+                    {
+                        if (lines[j].Contains(MatchCastMath.SeatObjectName(seats[s])))
+                        {
+                            alreadyCast = true;
+                            break;
+                        }
+                    }
+                    if (!alreadyCast)
+                        lines.Add(castLine);
+                }
+            }
+
+            List<CharacterPortraitMaskView> views = CharacterPortraitMaskView.CollectEditorMaskViews();
+            for (int i = 0; i < views.Count; i++)
+            {
+                CharacterPortraitMaskView view = views[i];
+                if (view == null || !view.UsesCharacter(character)) continue;
+                string seatName = view.IsBannerMaskPreview
+                    ? "Banner Mask / SuperCaida"
+                    : view.SeatObjectNameOrParent();
+                string how = view.PreviewCharacter == character
+                    ? "PreviewCharacter"
+                    : (!Application.isPlaying
+                        && view.ResolveEditModePreviewCharacter() == character
+                            ? "cast equipos"
+                            : "Apply");
+                Vector2 seatSize = view.CurrentMaskRectSize;
+                string line = seatName + " (" + how + ", " + view.ResolveApplySituation() + ")";
+                if (seatSize.x >= 1f && seatSize.y >= 1f)
+                    line += string.Format(" — máscara {0:0}×{1:0}", seatSize.x, seatSize.y);
+
+                if (view.DefaultMask != null)
+                {
+                    Vector2 def = view.DefaultMask.ResolvedSize;
+                    if (CharacterArtMath.MaskAspectDiffers(seatSize.x, seatSize.y, def.x, def.y))
+                    {
+                        // Dato de layout vivo (anchors) vs tamaño de referencia del MaskDefinition;
+                        // no implica asset roto — la previa usa el rect de Scene/Prefab.
+                        line += string.Format(
+                            " (rect vivo {0:0}×{1:0} ≠ ref MaskDefinition {2:0}×{3:0})",
+                            seatSize.x, seatSize.y, def.x, def.y);
+                    }
+                }
+
+                bool already = false;
+                for (int j = 0; j < lines.Count; j++)
+                {
+                    if (lines[j].StartsWith(seatName, System.StringComparison.Ordinal)
+                        || lines[j].Contains(seatName + " "))
+                    {
+                        already = true;
+                        break;
+                    }
+                }
+                if (!already)
+                    lines.Add(line);
+            }
+
+            return lines;
+        }
+
+        private bool HandlePreviewInput(Rect previewRect, CharacterDefinition character, CharacterMaskFraming framing)
+        {
+            bool changed = false;
+            Event e = Event.current;
+            if (!previewRect.Contains(e.mousePosition) && e.type != EventType.MouseDrag && e.type != EventType.MouseUp)
+                return false;
+
+            if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
+            {
+                Undo.RecordObject(character, "Zoom framing");
+                framing.ApplyFraming(CharacterArtMath.WithZoom(framing.ToFraming(), -e.delta.y * 0.05f));
+                EditorUtility.SetDirty(character);
+                e.Use();
+                Repaint();
+                changed = true;
+            }
+
+            if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
+            {
+                dragging = true;
+                lastMouse = e.mousePosition;
+                e.Use();
+            }
+
+            if (e.type == EventType.MouseDrag && dragging)
+            {
+                Undo.RecordObject(character, "Pan framing");
+                Vector2 delta = e.mousePosition - lastMouse;
+                lastMouse = e.mousePosition;
+                framing.ApplyFraming(CharacterArtMath.WithPan(framing.ToFraming(), delta.x, -delta.y));
+                EditorUtility.SetDirty(character);
+                e.Use();
+                Repaint();
+                changed = true;
+            }
+
+            if (e.type == EventType.MouseUp && e.button == 0)
+            {
+                dragging = false;
+                e.Use();
+            }
+
+            return changed;
+        }
+
+    }
+}

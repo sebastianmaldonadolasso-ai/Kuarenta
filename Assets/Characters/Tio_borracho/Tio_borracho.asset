@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Tio_borracho
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: Tio_borracho
+  DisplayName: Tio borracho
+  SuperCaida: 1
+  MasterArt: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
+  HoldArt: {fileID: 2698284144278995298, guid: a3b2e340369da4443b42df28b1c937b6, type: 3}
+  PortraitOverrides: []
+  CaidaOverride: {fileID: 0}
+  SuperCaidaOverride: {fileID: 0}
+  VictoryArtOverride: {fileID: 0}
+  DefeatArtOverride: {fileID: 0}
+  SituationOverrides: []
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 0
+    CustomKey: 
+    Offset: {x: -13.333359, y: -140.66638}
+    Zoom: 2.0500002
+    RotationDegrees: 0
+    FlipHorizontal: 1
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
+    Situation: 3
+    CustomKey: 
+    Offset: {x: -182.66663, y: -916.66675}
+    Zoom: 4.750027
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  Portrait: {fileID: 0}
+  PortraitHold: {fileID: 0}
+  PanelBack: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
+  Frame: {fileID: 21300000, guid: 5aad303c7f094d66a075f7c091c357e0, type: 3}
+  FrameLight: {fileID: 21300000, guid: 2cead674e21047b9a5b7aeeeb6fcf121, type: 3}
+  FrameArrow: {fileID: 21300000, guid: 3a4d44aaa87f440d9dccddfa024efa03, type: 3}
+  KnockdownBanner: {fileID: 0}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryMessages:
+  - "Est\xE1s muy joven como para ganarnos..."
+  DefeatMessages:
+  - "Vaya, hace mucho que no perd\xEDa de esta manera."
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

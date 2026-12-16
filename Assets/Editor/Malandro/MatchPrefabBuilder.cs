@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Malandro.App;
+using Malandro.Content;
 using Malandro.Core;
 using Malandro.Presentation;
 using UnityEditor;
@@ -99,6 +100,45 @@ namespace Malandro.Editor
                 "OK");
         }
 
+        [MenuItem("Malandro/Ensure Portrait Mask Roots Editable")]
+        public static void EnsurePortraitMaskRootsEditableMenu()
+        {
+            EnsurePortraitMaskRootsEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Portrait Mask + Art creados bajo cada asiento si faltaban.\n"
+                + "Quedan detrás de Light y delante del Back.\n"
+                + "NO se mueven posiciones existentes de asientos/marco.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsurePortraitMaskRootsEditableBatch</summary>
+        public static void EnsurePortraitMaskRootsEditableBatch()
+        {
+            try
+            {
+                EnsurePortraitMaskRootsEditable();
+            }
+            finally
+            {
+                EditorApplication.Exit(0);
+            }
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureSuperCaidaBannerEditableBatch</summary>
+        public static void EnsureSuperCaidaBannerEditableBatch()
+        {
+            try
+            {
+                EnsureSuperCaidaBannerEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
         [MenuItem("Malandro/Ensure Card Piles Editable")]
         public static void EnsureCardPilesEditableMenu()
         {
@@ -146,6 +186,241 @@ namespace Malandro.Editor
                 Debug.LogException(ex);
                 EditorApplication.Exit(1);
             }
+        }
+
+        [MenuItem("Malandro/Ensure Carton Power Bars Editable")]
+        public static void EnsureCartonPowerBarsEditableMenu()
+        {
+            EnsureCartonPowerBarsEditable();
+            EditorUtility.DisplayDialog("Malandro",
+                "Carton Power Bar Us/Them creadas o cableadas bajo los montones.\n"
+                + "NO se movieron barras ni piles existentes.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureCartonPowerBarsEditableBatch</summary>
+        public static void EnsureCartonPowerBarsEditableBatch()
+        {
+            try
+            {
+                EnsureCartonPowerBarsEditable();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogException(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void EnsureCartonPowerBarsEditable()
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                BuildAll(forceFullCanvasRegen: false);
+                canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+                if (canvasPrefab == null) return;
+            }
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                RectTransform root = refs != null && refs.CanvasRoot != null
+                    ? refs.CanvasRoot
+                    : rootGo.GetComponent<RectTransform>();
+                MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+                refs.CartonPowerBarUs = EnsureOneCartonPowerBar(
+                    root, refs, "Carton Power Bar Us", true, layout);
+                refs.CartonPowerBarThem = EnsureOneCartonPowerBar(
+                    root, refs, "Carton Power Bar Them", false, layout);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private static CartonPowerBarView EnsureOneCartonPowerBar(
+            RectTransform root,
+            MatchUiRefs refs,
+            string name,
+            bool usTeam,
+            MatchLayoutSettings layout)
+        {
+            if (root == null) return null;
+            Color bgColor = layout != null ? layout.CartonPowerBarBackgroundColor : Color.white;
+            Color fillColor = layout != null
+                ? layout.CartonPowerBarFillColor
+                : new Color(0.45f, 0.82f, 0.95f, 1f);
+
+            CartonPowerBarView existing = usTeam ? refs.CartonPowerBarUs : refs.CartonPowerBarThem;
+            if (existing != null)
+            {
+                existing.FillFromRight = !usTeam;
+                EnsureCartonPowerBarFillChild(existing.transform as RectTransform, fillColor, emptyAtStart: true);
+                WireCartonPowerBarImages(existing);
+                if (existing.BackgroundImage != null) existing.BackgroundImage.color = bgColor;
+                return existing;
+            }
+
+            Transform found = root.Find(name);
+            if (found != null)
+            {
+                CartonPowerBarView view = found.GetComponent<CartonPowerBarView>();
+                if (view == null) view = found.gameObject.AddComponent<CartonPowerBarView>();
+                view.FillFromRight = !usTeam;
+                // No reposicionar root: solo garantizar hijo Fill vacío y cableado.
+                EnsureCartonPowerBarFillChild(found as RectTransform, fillColor, emptyAtStart: true);
+                WireCartonPowerBarImages(view);
+                if (view.BackgroundImage != null) view.BackgroundImage.color = bgColor;
+                return view;
+            }
+
+            RectTransform pileRt = null;
+            if (usTeam && refs.PileUs != null) pileRt = refs.PileUs.Root;
+            if (!usTeam && refs.PileThem != null) pileRt = refs.PileThem.Root;
+            if (pileRt == null)
+            {
+                Transform t = root.Find(usTeam ? "Pile Us" : "Pile Them");
+                if (t != null) pileRt = t as RectTransform;
+            }
+
+            Vector2 size = layout != null ? layout.CartonPowerBarSize : new Vector2(220f, 18f);
+            Vector2 offset = layout != null ? layout.CartonPowerBarOffsetUnderPile : new Vector2(0f, -20f);
+            Vector2 pos = Vector2.zero;
+            if (pileRt != null)
+            {
+                // Debajo del montón: misma X, Y = pile bottom − offset.
+                pos = pileRt.anchoredPosition + new Vector2(0f, -pileRt.sizeDelta.y * 0.5f) + offset;
+            }
+
+            RectTransform barRt = CreateRect(
+                root, name,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                pos, size);
+            Image bg = barRt.gameObject.AddComponent<Image>();
+            bg.raycastTarget = false;
+            bg.color = bgColor;
+
+            Image fill = EnsureCartonPowerBarFillChild(barRt, fillColor, emptyAtStart: true);
+
+            CartonPowerBarView created = barRt.gameObject.AddComponent<CartonPowerBarView>();
+            created.BackgroundImage = bg;
+            created.FillImage = fill;
+            created.FillFromRight = !usTeam;
+            return created;
+        }
+
+        /// <summary>Crea hijo Fill si falta; no mueve el root de la barra. Arranca vacío (ancho 0).</summary>
+        private static Image EnsureCartonPowerBarFillChild(RectTransform barRt, Color fillColor, bool emptyAtStart)
+        {
+            if (barRt == null) return null;
+            Transform fillT = barRt.Find("Fill");
+            RectTransform fillRt;
+            Image fill;
+            if (fillT == null)
+            {
+                // Anclas iniciales en 0 (vacío); runtime ajusta con CartonPowerBarView.Apply.
+                fillRt = CreateRect(
+                    barRt, "Fill",
+                    new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+                fill = fillRt.gameObject.AddComponent<Image>();
+            }
+            else
+            {
+                fillRt = fillT as RectTransform;
+                fill = fillT.GetComponent<Image>();
+                if (fill == null) fill = fillT.gameObject.AddComponent<Image>();
+            }
+
+            fill.raycastTarget = false;
+            // Sin sprite, Filled no recorta: Simple + anchors en runtime.
+            fill.type = Image.Type.Simple;
+            fill.fillAmount = 0f;
+            fill.color = fillColor;
+            if (emptyAtStart && fillRt != null)
+            {
+                fillRt.anchorMin = new Vector2(0f, 0f);
+                fillRt.anchorMax = new Vector2(0f, 1f);
+                fillRt.offsetMin = Vector2.zero;
+                fillRt.offsetMax = Vector2.zero;
+                fillRt.pivot = new Vector2(0f, 0.5f);
+            }
+            return fill;
+        }
+
+        private static void WireCartonPowerBarImages(CartonPowerBarView view)
+        {
+            if (view == null) return;
+            if (view.FillImage == null)
+            {
+                Transform fillT = view.transform.Find("Fill");
+                if (fillT != null) view.FillImage = fillT.GetComponent<Image>();
+            }
+            if (view.BackgroundImage == null)
+                view.BackgroundImage = view.GetComponent<Image>();
+        }
+
+        [MenuItem("Malandro/Ensure FX Debug SuperCaida Seat Buttons")]
+        public static void EnsureFxDebugSuperCaidaSeatButtonsMenu()
+        {
+            EnsureFxDebugSuperCaidaSeatButtons();
+            EditorUtility.DisplayDialog(
+                "Malandro",
+                "FX Debug Menu: 4 botones Super caída por asiento + Status.",
+                "OK");
+        }
+
+        /// <summary>Batch: -executeMethod Malandro.Editor.MatchPrefabBuilder.EnsureFxDebugSuperCaidaSeatButtonsBatch</summary>
+        public static void EnsureFxDebugSuperCaidaSeatButtonsBatch()
+        {
+            try
+            {
+                EnsureFxDebugSuperCaidaSeatButtons();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError(ex);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        public static void EnsureFxDebugSuperCaidaSeatButtons()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(CanvasPrefabPath);
+            try
+            {
+                MatchUiRefs refs = root.GetComponent<MatchUiRefs>();
+                if (refs == null) refs = root.GetComponentInChildren<MatchUiRefs>(true);
+                MatchPresentationLibrary library = AssetDatabase.LoadAssetAtPath<MatchPresentationLibrary>(
+                    "Assets/Resources/Malandro/MatchPresentationLibrary.asset");
+                CharacterDefinition preview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Perro/Perro.asset");
+                if (preview == null)
+                    preview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                        "Assets/Characters/Tio_borracho/Tio_borracho.asset");
+                MatchFxDebugMenu menu = EnsureFxDebugMenu(root, refs, library, preview);
+                if (refs != null)
+                {
+                    refs.FxDebugMenu = menu;
+                    EditorUtility.SetDirty(refs);
+                }
+                PrefabUtility.SaveAsPrefabAsset(root, CanvasPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            AssetDatabase.SaveAssets();
         }
 
         [MenuItem("Malandro/Validate Match FX Refs")]
@@ -279,6 +554,554 @@ namespace Malandro.Editor
             // No reinstanciar escena (MatchUiPersistenceRules.ResetLayoutMayReinstantiateScene = false).
             AssetDatabase.SaveAssets();
             Debug.Log("MatchPrefabBuilder: Reset layout to GM defaults (prefab only; scene preserved).");
+        }
+
+        private const string SuperCaidaBannerMaskPath =
+            "Assets/Malandro/Content/Masks/SuperCaidaBannerMask.asset";
+        private const string CaidaBgPath = "Assets/Art/VFX/Banners/caida/CAIDA_BG.png";
+        private const string CaidaFramePath = "Assets/Art/VFX/Banners/caida/CAIDA_FRAME.png";
+        private const string TioCharacterPath = "Assets/Characters/Tio_borracho/Tio_borracho.asset";
+
+        /// <summary>
+        /// Super caída: prefab propio SuperCaidaBanner + instancia anidada en MatchCanvas.
+        /// </summary>
+        public static void EnsureSuperCaidaBannerEditable()
+        {
+            SuperCaidaBannerBuilder.EnsureEditable();
+        }
+
+        private static void ConfigureCaidaBannerSprites()
+        {
+            string[] paths = { CaidaBgPath, CaidaFramePath };
+            for (int i = 0; i < paths.Length; i++)
+            {
+                TextureImporter importer = AssetImporter.GetAtPath(paths[i]) as TextureImporter;
+                if (importer == null) continue;
+                bool changed = false;
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    changed = true;
+                }
+                if (importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    changed = true;
+                }
+                if (importer.mipmapEnabled)
+                {
+                    importer.mipmapEnabled = false;
+                    changed = true;
+                }
+                if (importer.maxTextureSize < 4096)
+                {
+                    importer.maxTextureSize = 4096;
+                    changed = true;
+                }
+                if (changed) importer.SaveAndReimport();
+            }
+        }
+
+        private static MaskDefinition EnsureSuperCaidaBannerMaskAsset()
+        {
+            MaskDefinition mask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(SuperCaidaBannerMaskPath);
+            if (mask == null)
+            {
+                mask = ScriptableObject.CreateInstance<MaskDefinition>();
+                mask.SourceKind = MaskSourceKind.GeneratedRoundedRect;
+                mask.GenWidth = 720f;
+                mask.GenHeight = 900f;
+                mask.GenCornerRadius = 48f;
+                mask.GenPixelsPerUnit = 1f;
+                AssetDatabase.CreateAsset(mask, SuperCaidaBannerMaskPath);
+            }
+
+            mask.RebuildGeneratedSprite(persistAsSubAsset: true);
+            EditorUtility.SetDirty(mask);
+            return mask;
+        }
+
+        private static MatchPresentationLibrary WireSuperCaidaBannerLibrary(MaskDefinition bannerMask)
+        {
+            MatchPresentationLibrary library =
+                AssetDatabase.LoadAssetAtPath<MatchPresentationLibrary>(
+                    "Assets/Resources/Malandro/MatchPresentationLibrary.asset");
+            if (library == null) return null;
+
+            Sprite bg = AssetDatabase.LoadAssetAtPath<Sprite>(CaidaBgPath);
+            Sprite frame = AssetDatabase.LoadAssetAtPath<Sprite>(CaidaFramePath);
+
+            if (library.SuperCaidaBanner == null)
+                library.SuperCaidaBanner = new MatchBannerSet();
+            library.SuperCaidaBanner.Background = bg;
+            library.SuperCaidaBanner.Frame = frame;
+            library.SuperCaidaBanner.Mask = bannerMask;
+            if (string.IsNullOrEmpty(library.SuperCaidaBanner.DefaultTitle))
+                library.SuperCaidaBanner.DefaultTitle = MatchFxMath.TitleSuperCaida;
+
+            if (library.CaidaBanner == null)
+                library.CaidaBanner = new MatchBannerSet();
+
+            // Desenganchar banner_* viejos del set activo (assets se conservan en disco).
+            library.BannerBg = null;
+            library.BannerFrame = null;
+            library.BannerPlayer = null;
+            library.BannerPartner = null;
+            library.BannerRivalA = null;
+            library.BannerRivalB = null;
+            library.BannerGeneric = null;
+            if (library.Player != null) library.Player.KnockdownBanner = null;
+            if (library.Partner != null) library.Partner.KnockdownBanner = null;
+            if (library.RivalA != null) library.RivalA.KnockdownBanner = null;
+            if (library.RivalB != null) library.RivalB.KnockdownBanner = null;
+            library.CharacterBanners = System.Array.Empty<CharacterBannerEntry>();
+
+            EditorUtility.SetDirty(library);
+            return library;
+        }
+
+        private static void EnsureTioSuperCaidaFraming(MaskDefinition bannerMask)
+        {
+            CharacterDefinition tio = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(TioCharacterPath);
+            if (tio == null || bannerMask == null) return;
+
+            // Desenganchar KnockdownBanner legacy del pipeline Super caída (Tio usa MasterArt).
+            tio.KnockdownBanner = null;
+
+            CharacterMaskFraming existing = CharacterArtResolve.FindFraming(
+                tio, bannerMask, CharacterArtSituation.SuperCaida);
+            if (existing != null)
+            {
+                EditorUtility.SetDirty(tio);
+                return;
+            }
+
+            List<CharacterMaskFraming> list = new List<CharacterMaskFraming>();
+            if (tio.MaskFramings != null)
+                list.AddRange(tio.MaskFramings);
+            list.Add(new CharacterMaskFraming
+            {
+                Mask = bannerMask,
+                Situation = CharacterArtSituation.SuperCaida,
+                Offset = Vector2.zero,
+                Zoom = 1f,
+                RotationDegrees = 0f,
+                FlipHorizontal = false,
+                FlipVertical = false
+            });
+            tio.MaskFramings = list.ToArray();
+            EditorUtility.SetDirty(tio);
+        }
+
+        private static CharacterPortraitMaskView EnsureBannerPortraitMask(
+            Image bannerPortrait,
+            MaskDefinition bannerMask,
+            CharacterDefinition previewCharacter)
+        {
+            if (bannerPortrait == null) return null;
+            RectTransform portraitRt = bannerPortrait.rectTransform;
+
+            const string maskName = "Banner Mask";
+            Transform existing = portraitRt.Find(maskName);
+            GameObject maskGo;
+            if (existing != null)
+                maskGo = existing.gameObject;
+            else
+            {
+                maskGo = new GameObject(maskName, typeof(RectTransform));
+                maskGo.transform.SetParent(portraitRt, false);
+                maskGo.transform.SetSiblingIndex(0);
+            }
+
+            RectTransform maskRt = maskGo.GetComponent<RectTransform>();
+            if (existing == null)
+            {
+                // Randi posiciona desde la escena; defaults centrados ~mitad izquierda.
+                maskRt.anchorMin = new Vector2(0.08f, 0.12f);
+                maskRt.anchorMax = new Vector2(0.48f, 0.88f);
+                maskRt.pivot = new Vector2(0.5f, 0.5f);
+                maskRt.offsetMin = Vector2.zero;
+                maskRt.offsetMax = Vector2.zero;
+            }
+
+            Image maskImage = maskGo.GetComponent<Image>();
+            if (maskImage == null) maskImage = maskGo.AddComponent<Image>();
+            maskImage.raycastTarget = false;
+            maskImage.color = Color.white;
+            maskImage.preserveAspect = false;
+            if (bannerMask != null && bannerMask.ResolvedMaskSprite != null)
+                maskImage.sprite = bannerMask.ResolvedMaskSprite;
+
+            Mask uiMask = maskGo.GetComponent<Mask>();
+            if (uiMask == null) uiMask = maskGo.AddComponent<Mask>();
+            uiMask.showMaskGraphic = false;
+
+            CharacterPortraitMaskView view = maskGo.GetComponent<CharacterPortraitMaskView>();
+            if (view == null) view = maskGo.AddComponent<CharacterPortraitMaskView>();
+            view.MaskRoot = maskRt;
+            view.MaskImage = maskImage;
+            view.UiMask = uiMask;
+            view.DefaultMask = bannerMask;
+            view.PreviewCharacter = previewCharacter;
+            view.PreviewSituation = CharacterArtSituation.SuperCaida;
+            view.CoverMask = true;
+            // No tocar el Image del Banner Portrait como "legacy seat".
+            SerializedObject so = new SerializedObject(view);
+            so.FindProperty("hideLegacyPortraitWhenActive").boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            Transform artT = maskRt.Find("Art");
+            GameObject artGo;
+            if (artT != null)
+                artGo = artT.gameObject;
+            else
+            {
+                artGo = new GameObject("Art", typeof(RectTransform));
+                artGo.transform.SetParent(maskRt, false);
+            }
+
+            RectTransform artRt = artGo.GetComponent<RectTransform>();
+            if (artT == null)
+            {
+                artRt.anchorMin = artRt.anchorMax = new Vector2(0.5f, 0.5f);
+                artRt.pivot = new Vector2(0.5f, 0.5f);
+                artRt.anchoredPosition = Vector2.zero;
+                artRt.sizeDelta = new Vector2(720f, 900f);
+                artRt.localScale = Vector3.one;
+            }
+
+            Image artImage = artGo.GetComponent<Image>();
+            if (artImage == null) artImage = artGo.AddComponent<Image>();
+            artImage.raycastTarget = false;
+            artImage.preserveAspect = true;
+            artImage.maskable = true;
+
+            view.ArtRect = artRt;
+            view.ArtImage = artImage;
+            view.RefreshPreview();
+            return view;
+        }
+
+        private static MatchFxDebugMenu EnsureFxDebugMenu(
+            GameObject canvasRoot,
+            MatchUiRefs refs,
+            MatchPresentationLibrary library,
+            CharacterDefinition previewCharacter)
+        {
+            Transform existing = canvasRoot.transform.Find("FX Debug Menu");
+            GameObject menuGo;
+            if (existing != null)
+                menuGo = existing.gameObject;
+            else
+            {
+                menuGo = new GameObject("FX Debug Menu", typeof(RectTransform));
+                menuGo.transform.SetParent(canvasRoot.transform, false);
+                menuGo.transform.SetAsLastSibling();
+            }
+
+            RectTransform menuRt = menuGo.GetComponent<RectTransform>();
+            menuRt.anchorMin = Vector2.zero;
+            menuRt.anchorMax = Vector2.one;
+            menuRt.offsetMin = Vector2.zero;
+            menuRt.offsetMax = Vector2.zero;
+
+            MatchFxDebugMenu menu = menuGo.GetComponent<MatchFxDebugMenu>();
+            if (menu == null) menu = menuGo.AddComponent<MatchFxDebugMenu>();
+            menu.Library = library;
+            menu.PreviewCharacter = previewCharacter;
+            menu.UiRefs = refs;
+            menu.Layout = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(SettingsPath);
+
+            Transform panelT = menuGo.transform.Find("Panel");
+            GameObject panelGo;
+            if (panelT != null)
+                panelGo = panelT.gameObject;
+            else
+            {
+                panelGo = new GameObject("Panel", typeof(RectTransform), typeof(Image));
+                panelGo.transform.SetParent(menuGo.transform, false);
+            }
+
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            if (panelT == null)
+            {
+                panelRt.anchorMin = new Vector2(0f, 1f);
+                panelRt.anchorMax = new Vector2(0f, 1f);
+                panelRt.pivot = new Vector2(0f, 1f);
+                panelRt.anchoredPosition = new Vector2(24f, -24f);
+                panelRt.sizeDelta = new Vector2(220f, 120f);
+            }
+
+            Image panelImg = panelGo.GetComponent<Image>();
+            if (panelImg != null)
+                panelImg.color = new Color(0.05f, 0.08f, 0.1f, 0.85f);
+
+            if (panelT == null)
+                panelRt.sizeDelta = new Vector2(280f, 320f);
+            else if (panelRt.sizeDelta.y < 250f)
+                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 320f);
+
+            Font font = LoadHudFont();
+            menu.Panel = panelGo;
+            menu.StatusLabel = EnsureFxDebugStatusLabel(panelGo, font);
+            menu.SuperCaidaPlayerButton = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Jugador Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Player),
+                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.88f), font);
+            menu.SuperCaidaPartnerButton = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Companero Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Partner),
+                new Vector2(0.06f, 0.54f), new Vector2(0.94f, 0.70f), font);
+            menu.SuperCaidaRival1Button = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Rival1 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival1),
+                new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.52f), font);
+            menu.SuperCaidaRival2Button = EnsureFxDebugSeatButton(
+                panelGo, "Super Caida Rival2 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival2),
+                new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.34f), font);
+
+            // Legacy single button: hide if seat buttons exist (keep object for refs).
+            Transform legacyBtn = panelGo.transform.Find("Super Caida Button");
+            if (legacyBtn != null)
+            {
+                menu.SuperCaidaButton = legacyBtn.GetComponent<Button>();
+                legacyBtn.gameObject.SetActive(false);
+            }
+
+            panelGo.SetActive(false);
+            // En Edit Mode el menú root queda activo; Panel off hasta F5 en Play.
+            menuGo.SetActive(true);
+            return menu;
+        }
+
+        private static Text EnsureFxDebugStatusLabel(GameObject panelGo, Font font)
+        {
+            Transform t = panelGo.transform.Find("Status");
+            GameObject go;
+            if (t != null)
+                go = t.gameObject;
+            else
+            {
+                go = new GameObject("Status", typeof(RectTransform), typeof(Text));
+                go.transform.SetParent(panelGo.transform, false);
+            }
+
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.06f, 0.02f);
+            rt.anchorMax = new Vector2(0.94f, 0.16f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            Text text = go.GetComponent<Text>();
+            if (font != null) text.font = font;
+            text.text = string.Empty;
+            text.alignment = TextAnchor.UpperLeft;
+            text.color = new Color(1f, 0.85f, 0.4f, 1f);
+            text.fontSize = 14;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private static Button EnsureFxDebugSeatButton(
+            GameObject panelGo,
+            string objectName,
+            string labelText,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Font font)
+        {
+            Transform t = panelGo.transform.Find(objectName);
+            GameObject go;
+            if (t != null)
+                go = t.gameObject;
+            else
+            {
+                go = new GameObject(objectName, typeof(RectTransform), typeof(Image), typeof(Button));
+                go.transform.SetParent(panelGo.transform, false);
+            }
+
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            Image img = go.GetComponent<Image>();
+            if (img != null)
+                img.color = new Color(0.72f, 0.3f, 0.28f, 1f);
+
+            Button button = go.GetComponent<Button>();
+            Transform labelT = go.transform.Find("Label");
+            GameObject labelGo;
+            if (labelT != null)
+                labelGo = labelT.gameObject;
+            else
+            {
+                labelGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
+                labelGo.transform.SetParent(go.transform, false);
+            }
+
+            RectTransform labelRt = labelGo.GetComponent<RectTransform>();
+            labelRt.anchorMin = Vector2.zero;
+            labelRt.anchorMax = Vector2.one;
+            labelRt.offsetMin = Vector2.zero;
+            labelRt.offsetMax = Vector2.zero;
+
+            Text label = labelGo.GetComponent<Text>();
+            if (label != null)
+            {
+                if (font != null) label.font = font;
+                label.text = labelText;
+                label.alignment = TextAnchor.MiddleCenter;
+                label.color = Color.white;
+                label.fontSize = 16;
+                label.resizeTextForBestFit = true;
+                label.resizeTextMinSize = 11;
+                label.resizeTextMaxSize = 18;
+                label.raycastTarget = false;
+            }
+
+            go.SetActive(true);
+            return button;
+        }
+
+        /// <summary>
+        /// Solo editor: asegura Portrait Mask + Art bajo cada asiento.
+        /// Orden: Mask detrás de Light; no mueve Back/Light/asientos existentes.
+        /// </summary>
+        public static void EnsurePortraitMaskRootsEditable()
+        {
+            GameObject canvasPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CanvasPrefabPath);
+            if (canvasPrefab == null)
+            {
+                Debug.LogError("Falta MatchCanvas.prefab. Usa Build Editable Match Prefabs (crear inicial).");
+                return;
+            }
+
+            MaskDefinition defaultMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                "Assets/Malandro/Content/Masks/PortraitRoundedRect.asset");
+
+            string path = AssetDatabase.GetAssetPath(canvasPrefab);
+            GameObject rootGo = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                MatchUiRefs refs = rootGo.GetComponent<MatchUiRefs>();
+                if (refs == null)
+                {
+                    Debug.LogError("MatchCanvas sin MatchUiRefs.");
+                    return;
+                }
+
+                CharacterDefinition tioPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Tio_borracho/Tio_borracho.asset");
+                CharacterDefinition perroPreview = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(
+                    "Assets/Characters/Perro/Perro.asset");
+                // Partner = Seat B (Perro). RivalA = preview Tío. Edit Mode no debe quedar blanco.
+                refs.PartnerPortraitMask = EnsureOnePortraitMask(
+                    refs.PartnerPortrait, "Portrait Mask", defaultMask, perroPreview);
+                refs.RivalAPortraitMask = EnsureOnePortraitMask(
+                    refs.RivalAPortrait, "Portrait Mask", defaultMask, tioPreview);
+                refs.RivalBPortraitMask = EnsureOnePortraitMask(
+                    refs.RivalBPortrait, "Portrait Mask", defaultMask, null);
+                EditorUtility.SetDirty(refs);
+                PrefabUtility.SaveAsPrefabAsset(rootGo, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(rootGo);
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        private static CharacterPortraitMaskView EnsureOnePortraitMask(
+            Image portrait,
+            string maskName,
+            MaskDefinition defaultMask,
+            CharacterDefinition previewCharacter)
+        {
+            if (portrait == null) return null;
+            RectTransform seatRt = portrait.rectTransform;
+
+            Transform existing = seatRt.Find(maskName);
+            GameObject maskGo;
+            if (existing != null)
+                maskGo = existing.gameObject;
+            else
+            {
+                maskGo = new GameObject(maskName, typeof(RectTransform));
+                maskGo.transform.SetParent(seatRt, false);
+                // Primera hija: detrás de Light/Arrow/Think.
+                maskGo.transform.SetSiblingIndex(0);
+            }
+
+            RectTransform maskRt = maskGo.GetComponent<RectTransform>();
+            // Solo setear stretch si es nodo nuevo (anchored vacío típico).
+            if (existing == null)
+            {
+                maskRt.anchorMin = Vector2.zero;
+                maskRt.anchorMax = Vector2.one;
+                maskRt.pivot = new Vector2(0.5f, 0.5f);
+                maskRt.offsetMin = new Vector2(40f, 60f);
+                maskRt.offsetMax = new Vector2(-40f, -40f);
+            }
+
+            Image maskImage = maskGo.GetComponent<Image>();
+            if (maskImage == null) maskImage = maskGo.AddComponent<Image>();
+            maskImage.raycastTarget = false;
+            maskImage.color = Color.white;
+            maskImage.preserveAspect = false;
+            if (defaultMask != null && defaultMask.ResolvedMaskSprite != null)
+                maskImage.sprite = defaultMask.ResolvedMaskSprite;
+
+            Mask uiMask = maskGo.GetComponent<Mask>();
+            if (uiMask == null) uiMask = maskGo.AddComponent<Mask>();
+            uiMask.showMaskGraphic = false;
+
+            CharacterPortraitMaskView view = maskGo.GetComponent<CharacterPortraitMaskView>();
+            if (view == null) view = maskGo.AddComponent<CharacterPortraitMaskView>();
+            view.MaskRoot = maskRt;
+            view.MaskImage = maskImage;
+            view.UiMask = uiMask;
+            view.DefaultMask = defaultMask;
+            view.PreviewCharacter = previewCharacter;
+            view.CoverMask = true;
+            view.BindLegacyPortrait(portrait);
+
+            Transform artT = maskRt.Find("Art");
+            GameObject artGo;
+            if (artT != null)
+                artGo = artT.gameObject;
+            else
+            {
+                artGo = new GameObject("Art", typeof(RectTransform));
+                artGo.transform.SetParent(maskRt, false);
+            }
+
+            RectTransform artRt = artGo.GetComponent<RectTransform>();
+            if (artT == null)
+            {
+                artRt.anchorMin = artRt.anchorMax = new Vector2(0.5f, 0.5f);
+                artRt.pivot = new Vector2(0.5f, 0.5f);
+                artRt.anchoredPosition = Vector2.zero;
+                artRt.sizeDelta = new Vector2(480f, 480f);
+                artRt.localScale = Vector3.one;
+            }
+
+            Image artImage = artGo.GetComponent<Image>();
+            if (artImage == null) artImage = artGo.AddComponent<Image>();
+            artImage.raycastTarget = false;
+            artImage.preserveAspect = true;
+            artImage.maskable = true;
+
+            view.ArtRect = artRt;
+            view.ArtImage = artImage;
+
+            if (previewCharacter != null)
+                view.RefreshPreview();
+            else
+                view.Apply(null, false);
+
+            return view;
         }
 
         /// <summary>
@@ -1359,6 +2182,30 @@ namespace Malandro.Editor
                 "Assets/Resources/Malandro/CardArtLibrary.asset");
             if (catalog == null)
             {
+                // Asset en disco con m_Script: {fileID: 0} → Load tipado falla; rebindear sin borrar datos.
+                UnityEngine.Object raw = AssetDatabase.LoadMainAssetAtPath(DeckArtCatalogPath);
+                if (raw != null)
+                {
+                    DeckArtCatalog temp = ScriptableObject.CreateInstance<DeckArtCatalog>();
+                    MonoScript script = MonoScript.FromScriptableObject(temp);
+                    UnityEngine.Object.DestroyImmediate(temp);
+                    if (script != null)
+                    {
+                        var so = new SerializedObject(raw);
+                        SerializedProperty scriptProp = so.FindProperty("m_Script");
+                        if (scriptProp != null)
+                        {
+                            scriptProp.objectReferenceValue = script;
+                            so.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(raw);
+                            AssetDatabase.SaveAssets();
+                            catalog = AssetDatabase.LoadAssetAtPath<DeckArtCatalog>(DeckArtCatalogPath);
+                        }
+                    }
+                }
+            }
+            if (catalog == null)
+            {
                 catalog = ScriptableObject.CreateInstance<DeckArtCatalog>();
                 AssetDatabase.CreateAsset(catalog, DeckArtCatalogPath);
             }
@@ -1505,8 +2352,12 @@ namespace Malandro.Editor
             Image portrait = panel.gameObject.AddComponent<Image>();
             portrait.preserveAspect = false;
             portrait.raycastTarget = false;
-            if (art != null && art.Panel != null) portrait.sprite = art.Panel;
-            else portrait.color = Ivory;
+            // Legacy Panel retirado: Image vacío/oculto; runtime pinta con MasterArt + máscara.
+            portrait.sprite = null;
+            portrait.enabled = false;
+            Color clearPortrait = portrait.color;
+            clearPortrait.a = 0f;
+            portrait.color = clearPortrait;
 
             Sprite lightSp = art != null && art.PanelLight != null
                 ? art.PanelLight

@@ -9,7 +9,21 @@ namespace Malandro.Core
     /// </summary>
     public static class EasyAiAgent
     {
-        public static MatchCommand Decide(MatchSimulation simulation, SeatId seatId, Random random)
+        /// <param name="rivalAAutoCartonPower">Si true, Rival A usa el poder apenas pueda (≥20) antes de jugar.</param>
+        /// <param name="holdRollOverride">
+        /// Si no es null, reemplaza <c>random.NextDouble()</c> solo para el roll de hold (tests).
+        /// </param>
+        /// <param name="aiAlwaysHold">
+        /// Debug: si true, Partner/Rivales intentan HOLD siempre que MayAttemptHold lo permita
+        /// (una vez por ronda; no fuerza si Used / sin candidatos).
+        /// </param>
+        public static MatchCommand Decide(
+            MatchSimulation simulation,
+            SeatId seatId,
+            Random random,
+            bool rivalAAutoCartonPower = true,
+            double? holdRollOverride = null,
+            bool aiAlwaysHold = false)
         {
             if (simulation == null || random == null) return null;
             MatchState state = simulation.State;
@@ -18,6 +32,12 @@ namespace Malandro.Core
 
             SeatState seat = state.GetSeat(seatId);
             if (seat == null || seat.Controller != ControllerKind.Ai || seat.Hand.Count == 0) return null;
+
+            // Flag editable: cualquier asiento AI con SuperCaída + umbral (cast default = RivalA).
+            if (CartonPowerMath.AiShouldUseNow(
+                    rivalAAutoCartonPower,
+                    simulation.CanUseCartonPower(seatId)))
+                return new UseCartonPowerCommand(seatId);
 
             Card held = seat.Hold.Card;
             if (held != null && held.HoldReady)
@@ -31,14 +51,18 @@ namespace Malandro.Core
                     return new PlayCardCommand(seat.Id, held.Id);
             }
 
-            if (!seat.Hold.Used && seat.Hold.Card == null && seat.Hand.Count > 1 && random.NextDouble() < 0.18)
+            bool mayHold = EasyAiHoldMath.MayAttemptHold(
+                seat.Hold.Used, seat.Hold.Card != null, seat.Hand.Count);
+            double holdRoll = holdRollOverride.HasValue ? holdRollOverride.Value : random.NextDouble();
+            if (EasyAiHoldMath.ShouldAttemptHold(mayHold, holdRoll, aiAlwaysHold))
             {
                 List<Card> holdCandidates = new List<Card>();
                 for (int i = 0; i < seat.Hand.Count; i++)
                 {
                     Card card = seat.Hand[i];
                     if (card.InHold) continue;
-                    if (simulation.GetCaptureOptions(card, seat.Team).Count == 0)
+                    int options = simulation.GetCaptureOptions(card, seat.Team).Count;
+                    if (EasyAiHoldMath.CardIsHoldCandidate(options, aiAlwaysHold))
                         holdCandidates.Add(card);
                 }
                 if (holdCandidates.Count > 0)

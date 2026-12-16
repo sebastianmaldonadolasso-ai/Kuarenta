@@ -25,11 +25,48 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void FxOverlaySortsAboveHud_RequiresOverrideAndHigherOrder()
+        {
+            Assert.That(MatchFxRefsRules.FxOverlaySortsAboveHud(true, 100, 0), Is.True);
+            Assert.That(MatchFxRefsRules.FxOverlaySortsAboveHud(false, 100, 0), Is.False);
+            Assert.That(MatchFxRefsRules.FxOverlaySortsAboveHud(true, 0, 0), Is.False);
+            Assert.That(MatchFxMath.DefaultFxOverlaySortingOrder, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void MatchCanvas_FxOverlay_HasOverrideSortingAbovePiles()
+        {
+            Assert.That(System.IO.File.Exists(PrefabPath), Is.True);
+            string yaml = System.IO.File.ReadAllText(PrefabPath);
+            StringAssert.Contains("m_Name: FX Overlay", yaml);
+            StringAssert.Contains("MatchFxOverlayRootView", yaml);
+            StringAssert.Contains("m_OverrideSorting: 1", yaml);
+            StringAssert.Contains("m_SortingOrder: 100", yaml);
+            StringAssert.Contains("SortingOrder: 100", yaml);
+            StringAssert.Contains("FxOverlayLayer:", yaml);
+
+            // FX Overlay debe aparecer después de Pile Us en m_Children (hermano más al frente),
+            // y Cursor al final (sorting 1000 propio).
+            int childrenIdx = yaml.IndexOf("m_Name: MatchCanvas", System.StringComparison.Ordinal);
+            Assert.That(childrenIdx, Is.GreaterThanOrEqualTo(0));
+            int listIdx = yaml.IndexOf("m_Children:", childrenIdx, System.StringComparison.Ordinal);
+            // Root gained more siblings (F5 seats, etc.); keep a wide window past Pile Us → FX → Cursor.
+            string block = yaml.Substring(listIdx, System.Math.Min(2000, yaml.Length - listIdx));
+            int pileUs = block.IndexOf("3555042042335137434", System.StringComparison.Ordinal);
+            int fx = block.IndexOf("7201001001001004002", System.StringComparison.Ordinal);
+            int cursor = block.IndexOf("7020689223804168567", System.StringComparison.Ordinal);
+            Assert.That(pileUs, Is.GreaterThanOrEqualTo(0), "Pile Us en children");
+            Assert.That(fx, Is.GreaterThan(pileUs), "FX Overlay después de Pile Us");
+            Assert.That(cursor, Is.GreaterThan(fx), "Cursor después de FX Overlay");
+        }
+
+        [Test]
         public void MissingRequiredRefs_ListsAbsent()
         {
             Dictionary<string, bool> present = new Dictionary<string, bool>
             {
                 { "FxOverlayRoot", true },
+                { "FxSuperCaidaBanner", true },
                 { "FxBannerBg", true },
                 { "FxBannerPortrait", false },
                 { "FxBannerFrame", true },
@@ -53,6 +90,7 @@ namespace Malandro.Tests
                 StringAssert.Contains("m_Name: " + MatchFxRefsRules.RequiredFxNodeNames[i], yaml);
 
             StringAssert.Contains("FxOverlayRoot:", yaml);
+            StringAssert.Contains("FxSuperCaidaBanner:", yaml);
             StringAssert.Contains("FxCaidaImage:", yaml);
             StringAssert.Contains("FxLimpiaRoot:", yaml);
             StringAssert.Contains("FxBannerBg:", yaml);
@@ -65,10 +103,8 @@ namespace Malandro.Tests
             string yaml = File.ReadAllText(PrefabPath);
             string[] fxImageIds =
             {
-                "7201001001001004014", // Banner BG
                 "7201001001001004044", // VFX Caida
-                "7201001001001004064", // Limpia Label
-                "7201001001001004074"  // Banner Label
+                "7201001001001004064"  // Limpia Label
             };
             for (int i = 0; i < fxImageIds.Length; i++)
             {
@@ -79,6 +115,31 @@ namespace Malandro.Tests
                 Assert.That(enabledIdx, Is.GreaterThan(idx));
                 string line = yaml.Substring(enabledIdx, 14);
                 StringAssert.Contains("m_Enabled: 1", line, "FX graphic " + id + " must be enabled");
+            }
+        }
+
+        [Test]
+        public void SuperCaidaBannerPrefab_BannerGraphicsEnabledInYaml()
+        {
+            string bannerPath = Path.GetFullPath(Path.Combine(
+                Application.dataPath, "Malandro/Prefabs/Combat/SuperCaidaBanner.prefab"));
+            Assert.That(File.Exists(bannerPath), Is.True);
+            string yaml = File.ReadAllText(bannerPath);
+            string[] ids =
+            {
+                "81021001001001014", // Banner BG
+                "81021001001001034", // Banner Frame
+                "81021001001001074"  // Banner Label
+            };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                string id = ids[i];
+                int idx = yaml.IndexOf("--- !u!114 &" + id);
+                Assert.That(idx, Is.GreaterThanOrEqualTo(0), "missing " + id);
+                int enabledIdx = yaml.IndexOf("m_Enabled:", idx);
+                Assert.That(enabledIdx, Is.GreaterThan(idx));
+                string line = yaml.Substring(enabledIdx, 14);
+                StringAssert.Contains("m_Enabled: 1", line, "Banner graphic " + id + " must be enabled");
             }
         }
 

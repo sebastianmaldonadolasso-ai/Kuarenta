@@ -24,6 +24,14 @@ namespace Malandro.Tests
             }
         }
 
+        private static string SuperCaidaBannerPath
+        {
+            get
+            {
+                return Path.GetFullPath(Path.Combine(Application.dataPath, "Malandro/Prefabs/Combat/SuperCaidaBanner.prefab"));
+            }
+        }
+
         [Test]
         public void BangersGuid_IsStableArtFontsAsset()
         {
@@ -37,8 +45,18 @@ namespace Malandro.Tests
         {
             Assert.That(File.Exists(MatchCanvasPath), Is.True);
             string yaml = File.ReadAllText(MatchCanvasPath);
-            StringAssert.Contains("m_Name: Banner Label", yaml);
+            // Banner Label vive en SuperCaidaBanner.prefab (nested), no inline en MatchCanvas.
             StringAssert.Contains("m_Name: Limpia Label", yaml);
+            List<string> bad = CombatUiFontRules.FindNonBangersFontLines(yaml);
+            Assert.That(bad, Is.Empty, CombatUiFontRules.FormatFontFailure(bad));
+        }
+
+        [Test]
+        public void SuperCaidaBanner_BannerLabelFontIsBangers()
+        {
+            Assert.That(File.Exists(SuperCaidaBannerPath), Is.True);
+            string yaml = File.ReadAllText(SuperCaidaBannerPath);
+            StringAssert.Contains("m_Name: Banner Label", yaml);
             List<string> bad = CombatUiFontRules.FindNonBangersFontLines(yaml);
             Assert.That(bad, Is.Empty, CombatUiFontRules.FormatFontFailure(bad));
         }
