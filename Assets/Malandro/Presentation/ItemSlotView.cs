@@ -326,13 +326,22 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
-        /// Inspector Tier → Scene: solo actualiza Tier Base (sprite de rareza) en Powerup 0/1.
+        /// Inspector Tier → Scene: set TierBaseImage.sprite from library on every Powerup slot.
         /// </summary>
         public static void EditorApplyTierBaseToAllSlots(ItemDefinition item)
         {
             if (item == null) return;
+            EditorApplyTierBaseToAllSlots(item, item.Tier);
+        }
+
+        public static void EditorApplyTierBaseToAllSlots(ItemDefinition item, ItemTier tier)
+        {
             suspendFramingApply = false;
+            ItemTier t = ItemMath.ClampTier(tier);
+            Sprite sprite = ItemTierBaseResolve.Resolve(t);
+
             List<ItemSlotView> views = CollectEditorSlotViews();
+            int applied = 0;
             for (int i = 0; i < views.Count; i++)
             {
                 ItemSlotView view = views[i];
@@ -342,15 +351,86 @@ namespace Malandro.Presentation
                 view.EnsureMaskHierarchyEditor();
                 view.EnsureWired();
 #endif
-                // Live preview del ítem inspeccionado (aunque PreviewItem/Team apunten a otro).
-                view.ApplyTierBase(item);
-                if (view.lastApplied == null)
-                    view.lastApplied = item;
-            }
+                Image img = view.ResolveTierBaseImage();
+                if (img == null) continue;
+
 #if UNITY_EDITOR
+                Undo.RecordObject(img, "Item Tier Base sprite");
+#endif
+                img.color = Color.white;
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                img.sprite = sprite;
+                img.enabled = sprite != null;
+                if (img.gameObject != null && !img.gameObject.activeSelf)
+                    img.gameObject.SetActive(true);
+
+                view.TierBaseImage = img;
+                if (item != null)
+                    view.lastApplied = item;
+                applied++;
+#if UNITY_EDITOR
+                EditorUtility.SetDirty(img);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(img);
+#endif
+            }
+
+#if UNITY_EDITOR
+            if (applied == 0)
+            {
+                Debug.LogWarning(
+                    "[Malandro] Tier Base: no ItemSlotView / Tier Base Image in Scene or Prefab Mode. "
+                    + "Open MalandroMatch or MatchCanvas, then change Tier again. sprite="
+                    + (sprite != null ? sprite.name : "NULL")
+                    + " tier=" + t);
+            }
+            else
+            {
+                Debug.Log(
+                    "[Malandro] Tier Base → " + t
+                    + " sprite=" + (sprite != null ? sprite.name : "NULL")
+                    + " on " + applied + " Powerup slot(s).");
+            }
+
             Canvas.ForceUpdateCanvases();
             SceneView.RepaintAll();
 #endif
+        }
+
+        /// <summary>TierBaseImage ref, or Find Item Mask/Tier Base.</summary>
+        public Image ResolveTierBaseImage()
+        {
+            BindTierBaseIfPresent();
+            if (TierBaseImage != null) return TierBaseImage;
+
+            if (MaskRoot != null)
+            {
+                Transform t = MaskRoot.Find("Tier Base");
+                if (t != null)
+                {
+                    TierBaseImage = t.GetComponent<Image>();
+                    if (TierBaseImage != null) return TierBaseImage;
+                }
+            }
+
+            Transform nested = transform.Find("Item Mask/Tier Base");
+            if (nested != null)
+            {
+                TierBaseImage = nested.GetComponent<Image>();
+                if (TierBaseImage != null) return TierBaseImage;
+            }
+
+            Image[] images = GetComponentsInChildren<Image>(true);
+            for (int i = 0; i < images.Length; i++)
+            {
+                if (images[i] != null && images[i].gameObject.name == "Tier Base")
+                {
+                    TierBaseImage = images[i];
+                    return TierBaseImage;
+                }
+            }
+
+            return null;
         }
 
         public static List<ItemSlotView> CollectEditorSlotViews()
@@ -358,8 +438,8 @@ namespace Malandro.Presentation
             var list = new List<ItemSlotView>(8);
             var seen = new HashSet<ItemSlotView>();
 
-            ItemSlotView[] sceneViews =
-                Object.FindObjectsByType<ItemSlotView>(FindObjectsInactive.Include);
+            ItemSlotView[] sceneViews = Object.FindObjectsByType<ItemSlotView>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
             AddViews(list, seen, sceneViews);
 
 #if UNITY_EDITOR
@@ -369,16 +449,39 @@ namespace Malandro.Presentation
                 ItemSlotView[] stageViews =
                     stage.prefabContentsRoot.GetComponentsInChildren<ItemSlotView>(true);
                 AddViews(list, seen, stageViews);
+
+                MatchUiRefs stageRefs = stage.prefabContentsRoot.GetComponent<MatchUiRefs>();
+                if (stageRefs == null)
+                    stageRefs = stage.prefabContentsRoot.GetComponentInChildren<MatchUiRefs>(true);
+                if (stageRefs != null)
+                {
+                    if (stageRefs.ItemSlot0 != null) AddViews(list, seen, new[] { stageRefs.ItemSlot0 });
+                    if (stageRefs.ItemSlot1 != null) AddViews(list, seen, new[] { stageRefs.ItemSlot1 });
+                }
             }
 
-            // MatchUiRefs en escena / prefab (por si FindObjects falla con instancias raras).
-            MatchUiRefs[] refsList = Object.FindObjectsByType<MatchUiRefs>(FindObjectsInactive.Include);
+            MatchUiRefs[] refsList = Object.FindObjectsByType<MatchUiRefs>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int r = 0; r < refsList.Length; r++)
             {
                 MatchUiRefs refs = refsList[r];
                 if (refs == null) continue;
                 if (refs.ItemSlot0 != null) AddViews(list, seen, new[] { refs.ItemSlot0 });
                 if (refs.ItemSlot1 != null) AddViews(list, seen, new[] { refs.ItemSlot1 });
+            }
+
+            // Fallback: Powerup 0/1 by name in loaded scenes.
+            for (int s = 0; s < UnityEngine.SceneManagement.SceneManager.sceneCount; s++)
+            {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(s);
+                if (!scene.isLoaded) continue;
+                GameObject[] roots = scene.GetRootGameObjects();
+                for (int g = 0; g < roots.Length; g++)
+                {
+                    if (roots[g] == null) continue;
+                    ItemSlotView[] nested = roots[g].GetComponentsInChildren<ItemSlotView>(true);
+                    AddViews(list, seen, nested);
+                }
             }
 #endif
             return list;

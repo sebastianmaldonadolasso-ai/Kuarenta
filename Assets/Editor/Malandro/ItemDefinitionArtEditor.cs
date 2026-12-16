@@ -28,17 +28,21 @@ namespace Malandro.Editor
             ItemDefinition item = (ItemDefinition)target;
 
             serializedObject.Update();
+            SerializedProperty tierProp = serializedObject.FindProperty("Tier");
+            int tierBefore = tierProp != null ? tierProp.intValue : 0;
+
             EditorGUI.BeginChangeCheck();
-            bool tierChanged;
-            DrawDefaultItemProperties(out tierChanged);
-            bool defaultChanged = EditorGUI.EndChangeCheck() || tierChanged;
+            DrawDefaultItemProperties();
+            bool defaultChanged = EditorGUI.EndChangeCheck();
             serializedObject.ApplyModifiedProperties();
 
+            // Int compare — nested EndChangeCheck on enums is unreliable.
+            int tierAfter = tierProp != null ? tierProp.intValue : tierBefore;
+            bool tierChanged = tierAfter != tierBefore;
             if (tierChanged)
             {
-                // Inmediato: Tier → Tier Base sprite en Powerup Scene (como Apply framing).
-                PushTierBaseToScene(item);
-                SceneView.RepaintAll();
+                ItemTier tier = ItemMath.ClampTier((ItemTier)tierAfter);
+                PushTierBaseToScene(item, tier);
                 Repaint();
             }
 
@@ -171,9 +175,8 @@ namespace Malandro.Editor
                 PushFramingToScene(item);
         }
 
-        private void DrawDefaultItemProperties(out bool tierChanged)
+        private void DrawDefaultItemProperties()
         {
-            tierChanged = false;
             SerializedProperty iterator = serializedObject.GetIterator();
             bool enterChildren = true;
             while (iterator.NextVisible(enterChildren))
@@ -188,15 +191,12 @@ namespace Malandro.Editor
 
                 if (iterator.name == "Tier" || iterator.propertyPath == "Tier")
                 {
-                    EditorGUI.BeginChangeCheck();
                     EditorGUILayout.PropertyField(
                         iterator,
                         new GUIContent(
                             "Tier",
                             "Rareza visual. Cambia el fondo Tier Base en Powerup 0/1 (Assets/Items/base)."),
                         true);
-                    if (EditorGUI.EndChangeCheck())
-                        tierChanged = true;
                     continue;
                 }
 
@@ -520,16 +520,15 @@ namespace Malandro.Editor
             };
         }
 
-        private static void PushTierBaseToScene(ItemDefinition item)
+        private static void PushTierBaseToScene(ItemDefinition item, ItemTier tier)
         {
             if (item == null) return;
             ItemArtEditorPreview.SetLivePreview(item);
-            ItemSlotView.EditorApplyTierBaseToAllSlots(item);
-            // Segunda pasada tras layout / EnsureMaskHierarchy.
+            ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
-                ItemSlotView.EditorApplyTierBaseToAllSlots(item);
+                ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
             };
         }
     }

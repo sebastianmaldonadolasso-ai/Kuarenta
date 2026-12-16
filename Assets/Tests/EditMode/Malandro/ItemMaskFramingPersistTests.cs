@@ -82,5 +82,19 @@ namespace Malandro.Tests
             Assert.That(File.Exists(Path.Combine(folder, "morado.png")), Is.True);
             Assert.That(File.Exists(Path.Combine(folder, "dorado.png")), Is.True);
         }
+
+        [Test]
+        public void ItemTierBaseLibrary_ResourcesAsset_ReferencesBaseSprites()
+        {
+            string libPath = Path.Combine(
+                Application.dataPath, "Resources/Malandro/ItemTierBaseLibrary.asset");
+            Assert.That(File.Exists(libPath), Is.True);
+            string yaml = File.ReadAllText(libPath);
+            // GUIDs of Assets/Items/base/{gris,azul,morado,dorado}.png
+            StringAssert.Contains("guid: 1632e59b002d9a442b4ba34ec9769d50", yaml); // gris
+            StringAssert.Contains("guid: 48ab9ed8065a56d42958623eff4ce02a", yaml); // azul
+            StringAssert.Contains("guid: 96a9b79a7791dfd4ab26a6bfdb2b972b", yaml); // morado
+            StringAssert.Contains("guid: a0bff3a79dac7264c90716f9adc2604e", yaml); // dorado
+        }
     }
 }

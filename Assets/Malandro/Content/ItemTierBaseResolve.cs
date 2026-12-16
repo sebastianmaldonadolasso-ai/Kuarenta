@@ -16,16 +16,19 @@ namespace Malandro.Content
         public static Sprite Resolve(ItemTier tier)
         {
             ItemTier t = ItemMath.ClampTier(tier);
-#if UNITY_EDITOR
-            Sprite fromEditor = LoadFromEditorFolder(t);
-            if (fromEditor != null) return fromEditor;
-#endif
+
+            // Prefer library (Resources) — same sprites as Assets/Items/base.
             ItemTierBaseLibrary lib = ItemTierBaseLibrary.Load();
             if (lib != null)
             {
                 Sprite fromLib = lib.Get(t);
                 if (fromLib != null) return fromLib;
             }
+
+#if UNITY_EDITOR
+            Sprite fromEditor = LoadFromEditorFolder(t);
+            if (fromEditor != null) return fromEditor;
+#endif
 
             return Resources.Load<Sprite>("Malandro/ItemBases/" + ItemMath.TierBaseFileName(t));
         }
