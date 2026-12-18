@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using Malandro.Core;
+using NUnit.Framework;
+
+namespace Malandro.Tests
+{
+    /// <summary>
+    /// Efecto reusable CaidaBonus: X/Y de la ficha, caída jugador/compañero,
+    /// sin bonus fuera de ventana; cooldown solo al terminar la duración.
+    /// </summary>
+    public sealed class ItemCaidaBonusEffectTests
+    {
+        [Test]
+        public void PlayerCaida_DuringWindow_AddsExtraDamage()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, durationTurns: 2, extraDamage: 3), Is.True);
+
+            int hpBefore = sim.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(sim);
+            Assert.AreEqual(
+                hpBefore - CaptureRules.KnockdownDamage - 3,
+                sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void PartnerCaida_DuringWindow_AddsExtraDamage()
+        {
+            // X=3: activación en turno jugador; partner juega tras rival → aún en ventana.
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, durationTurns: 3, extraDamage: 4), Is.True);
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
+
+            int hpBefore = sim.State.GetHp(TeamId.Them);
+            PlayKnockdown(sim, SeatId.Partner, TeamId.Us, Suit.C, 5, lastTeam: TeamId.Them);
+            Assert.AreEqual(
+                hpBefore - CaptureRules.KnockdownDamage - 4,
+                sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void Caida_AfterWindow_NoExtraDamage()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, durationTurns: 1, extraDamage: 5), Is.True);
+
+            // Turno de activación (X=1) termina; siguiente caída del jugador ya no tiene bono.
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 3);
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 4);
+
+            int hpBefore = sim.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(sim);
+            Assert.AreEqual(
+                hpBefore - CaptureRules.KnockdownDamage,
+                sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void RivalCaida_DoesNotGetPlayerItemBonus()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, durationTurns: 4, extraDamage: 7), Is.True);
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
+
+            int hpBefore = sim.State.GetHp(TeamId.Us);
+            PlayKnockdown(sim, SeatId.RivalA, TeamId.Them, Suit.C, 5, lastTeam: TeamId.Us);
+            Assert.AreEqual(
+                hpBefore - CaptureRules.KnockdownDamage,
+                sim.State.GetHp(TeamId.Us));
+        }
+
+        [Test]
+        public void Cooldown_StartsOnlyAfterEffectEnds()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(
+                UseCaidaBonus(
+                    sim, TeamId.Us, 0,
+                    durationTurns: 2,
+                    extraDamage: 3,
+                    hasCooldown: true,
+                    kind: ItemCooldownKind.PorTurno,
+                    count: 2),
+                Is.True);
+
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(0));
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(0));
+
+            // Segundo turno de duración termina → recién ahí arranca cooldown PorTurno.
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+            // PorTurno: Remaining usos = count-1 tras empezar cooldown.
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(1));
+
+            // Sigue off al terminar el turno (no recarga al final del turno rival).
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 3);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 4);
+            // Inicio del próximo turno del jugador: carga PorTurno vuelve.
+            Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+        }
+
+        [Test]
+        public void SecondConfig_DifferentXY_UsesThoseValues()
+        {
+            MatchSimulation simA = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(simA, TeamId.Us, 0, durationTurns: 1, extraDamage: 2), Is.True);
+            int hpA = simA.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(simA);
+            Assert.AreEqual(hpA - CaptureRules.KnockdownDamage - 2, simA.State.GetHp(TeamId.Them));
+
+            MatchSimulation simB = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(simB, TeamId.Us, 0, durationTurns: 1, extraDamage: 9), Is.True);
+            int hpB = simB.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(simB);
+            Assert.AreEqual(hpB - CaptureRules.KnockdownDamage - 9, simB.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void SecondUse_WhileEffectActive_Fails()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, 2, 3), Is.True);
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, 2, 3), Is.False);
+        }
+
+        private static bool UseCaidaBonus(
+            MatchSimulation sim,
+            TeamId team,
+            int slot,
+            int durationTurns,
+            int extraDamage,
+            bool hasCooldown = true,
+            ItemCooldownKind kind = ItemCooldownKind.PorTurno,
+            int count = 1)
+        {
+            List<MatchEvent> events = sim.Apply(
+                new UseItemCommand(
+                    team, slot, ItemEffectKind.CaidaBonus,
+                    durationTurns, extraDamage,
+                    hasCooldown, kind, count));
+            if (events == null) return false;
+            for (int i = 0; i < events.Count; i++)
+            {
+                if (events[i] != null && events[i].Kind == "IllegalCommand")
+                    return false;
+            }
+
+            return sim.Items.IsEffectActive(team, slot);
+        }
+
+        private static void PlayPlayerKnockdown(MatchSimulation sim)
+        {
+            PlayKnockdown(sim, SeatId.Player, TeamId.Us, Suit.C, 5, lastTeam: TeamId.Them);
+        }
+
+        private static void PlayKnockdown(
+            MatchSimulation sim,
+            SeatId seat,
+            TeamId team,
+            Suit suit,
+            int rank,
+            TeamId lastTeam)
+        {
+            sim.State.CurrentSeat = seat;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            Card last = new Card(Suit.D, rank);
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.S, 13));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = lastTeam;
+            Card played = Give(sim, seat, suit, rank);
+            sim.Apply(new PlayCardCommand(seat, played.Id));
+        }
+
+        private static void PlayNonCapture(MatchSimulation sim, SeatId seat, Suit suit, int rank)
+        {
+            sim.State.CurrentSeat = seat;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            sim.State.LastUncapturedCard = null;
+            sim.State.LastUncapturedTeam = null;
+            Card played = Give(sim, seat, suit, rank);
+            sim.Apply(new PlayCardCommand(seat, played.Id));
+        }
+
+        private static MatchSimulation FreshPlaySeat()
+        {
+            MatchSimulation sim = new MatchSimulation(11);
+            for (int i = 0; i < sim.State.Seats.Length; i++)
+            {
+                SeatState seat = sim.State.GetSeat(sim.State.Seats[i].Id);
+                seat.Hand.Clear();
+                seat.Hold = new HoldState();
+            }
+
+            Give(sim, SeatId.RivalA, Suit.S, 12);
+            Give(sim, SeatId.Partner, Suit.H, 12);
+            Give(sim, SeatId.RivalB, Suit.D, 12);
+            Give(sim, SeatId.Player, Suit.H, 11);
+            sim.State.Table.Clear();
+            sim.State.LastUncapturedCard = null;
+            sim.State.LastUncapturedTeam = null;
+            sim.State.PendingPlayedCard = null;
+            sim.State.PendingOptions.Clear();
+            sim.State.CurrentSeat = SeatId.Player;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            sim.State.MatchOver = false;
+            sim.State.Result = MatchResult.None;
+            sim.State.Hp[0] = 40;
+            sim.State.Hp[1] = 40;
+            return sim;
+        }
+
+        private static Card Give(MatchSimulation sim, SeatId seatId, Suit suit, int rank)
+        {
+            Card card = new Card(suit, rank);
+            sim.State.GetSeat(seatId).Hand.Add(card);
+            return card;
+        }
+    }
+}

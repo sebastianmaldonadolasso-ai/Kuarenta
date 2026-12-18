@@ -29,6 +29,9 @@ MonoBehaviour:
   TypeFlags: 2
   CooldownKind: 1
   CooldownCount: 2
+  EffectKind: 1
+  EffectDurationTurns: 1
+  ExtraCaidaDamage: 3
   MasterArt: {fileID: -2977265845793312643, guid: 01846d1791a99ce4e92259e57a2acb54, type: 3}
   MaskFramings:
   - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}

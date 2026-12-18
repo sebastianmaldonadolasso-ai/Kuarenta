@@ -29,6 +29,14 @@ namespace Malandro.Content
         [Tooltip("Flags combinables: Consumible, Cooldown, Especial (abierto a más).")]
         public ItemTypeFlags TypeFlags = ItemTypeFlags.None;
 
+        [Header("Efecto de combate (reusable; duplicar ficha y cambiar X/Y)")]
+        [Tooltip("CaidaBonus = +daño en caída del equipo que activa (jugador y compañero, o rivales).")]
+        public ItemEffectKind EffectKind = ItemEffectKind.CaidaBonus;
+        [Tooltip("X: turnos de duración. El turno en que activás cuenta; al terminar el turno X empieza el cooldown.")]
+        public int EffectDurationTurns = ItemEffectMath.DefaultDurationTurns;
+        [Tooltip("Y: daño extra en cada caída del equipo durante la duración.")]
+        public int ExtraCaidaDamage = ItemEffectMath.DefaultExtraCaidaDamage;
+
         [Header("Cooldown (si Tipo incluye Cooldown)")]
         [Tooltip(
             "Por turno = hasta Cantidad usos; tras usar, off hasta el inicio de tu próximo turno. "
@@ -106,6 +114,26 @@ namespace Malandro.Content
             get { return ItemMath.ClampCooldownCount(CooldownCount); }
         }
 
+        public ItemEffectKind ResolvedEffectKind
+        {
+            get { return ItemEffectMath.ClampKind(EffectKind); }
+        }
+
+        public int ResolvedEffectDurationTurns
+        {
+            get { return ItemEffectMath.ClampDurationTurns(EffectDurationTurns); }
+        }
+
+        public int ResolvedExtraCaidaDamage
+        {
+            get { return ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage); }
+        }
+
+        public bool HasCaidaBonusEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.CaidaBonus; }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
@@ -114,6 +142,9 @@ namespace Malandro.Content
             Tier = ItemMath.ClampTier(Tier);
             CooldownKind = ItemMath.ClampCooldownKind(CooldownKind);
             CooldownCount = ItemMath.ClampCooldownCount(CooldownCount);
+            EffectKind = ItemEffectMath.ClampKind(EffectKind);
+            EffectDurationTurns = ItemEffectMath.ClampDurationTurns(EffectDurationTurns);
+            ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage);
 
             if (CodexDescription == null)
                 CodexDescription = LocalizedStringTable.CreateDefaultFour();

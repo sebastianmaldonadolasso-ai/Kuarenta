@@ -117,7 +117,6 @@ namespace Malandro.Presentation
         private CardArtLibrary art;
         private DeckArtCatalog deckArt;
         private MatchPresentationLibrary presentation;
-        private readonly ItemCooldownBoard itemCooldownBoard = new ItemCooldownBoard();
         private TeamDefinition playerTeam;
         private TeamDefinition rivalTeam;
         private CardPileView pileUs;
@@ -2200,7 +2199,6 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
             simulation.StartNewMatch();
-            itemCooldownBoard.ResetAll();
             ApplyConfiguredCast();
             lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
@@ -3323,13 +3321,7 @@ namespace Malandro.Presentation
                         break;
                 }
 
-                // Cooldown recarga (Por mano/ronda/…). PorTurno: Restore al TurnStarted del dueño.
-                if (ev.Kind == ItemCooldownMath.EventMatchEnded)
-                    itemCooldownBoard.ResetAll();
-                else if (ev.Kind == ItemCooldownMath.EventTurnStarted)
-                    RestorePorTurnoChargesForCurrentSeat();
-                else
-                    itemCooldownBoard.TickMatchEvent(ev.Kind);
+                // Efecto / cooldown de ítems viven en MatchSimulation.Items.
             }
 
             RefreshItemSlotUseVisuals();
@@ -3337,31 +3329,8 @@ namespace Malandro.Presentation
             if (queuedFx && !deferFx) PumpFxQueue();
         }
 
-        private void RestorePorTurnoChargesForCurrentSeat()
-        {
-            if (simulation == null || simulation.State == null) return;
-            SeatId seat = simulation.State.CurrentSeat;
-            if (ItemCooldownMath.SeatRestoresPorTurnoForUsTeam(seat))
-            {
-                string key = TeamKeyForCooldown(playerTeam, "player");
-                itemCooldownBoard.RestorePorTurnoForTeam(key);
-            }
-            else if (ItemCooldownMath.SeatRestoresPorTurnoForThemTeam(seat))
-            {
-                string key = TeamKeyForCooldown(rivalTeam, "rival");
-                itemCooldownBoard.RestorePorTurnoForTeam(key);
-            }
-        }
-
-        private static string TeamKeyForCooldown(TeamDefinition team, string fallback)
-        {
-            if (team == null || string.IsNullOrWhiteSpace(team.name)) return fallback;
-            return team.name;
-        }
-
         private void WireItemSlots()
         {
-            itemCooldownBoard.ResetAll();
             WireOneItemSlot(ui != null ? ui.ItemSlot0 : null, playerTeam, ItemSlotId.Slot0);
             WireOneItemSlot(ui != null ? ui.ItemSlot1 : null, playerTeam, ItemSlotId.Slot1);
             // Misma API para rivales si hay HUD de ítems cableado.
@@ -3397,25 +3366,59 @@ namespace Malandro.Presentation
                 return;
             }
 
-            string teamKey = slot.ResolveTeamKey();
+            TeamId team = TeamForItemSlot(slot);
             int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
-            if (!itemCooldownBoard.TryBeginUse(
-                    teamKey,
+            List<MatchEvent> events = simulation.Apply(
+                new UseItemCommand(
+                    team,
                     slotIndex,
+                    item.ResolvedEffectKind,
+                    item.ResolvedEffectDurationTurns,
+                    item.ResolvedExtraCaidaDamage,
                     item.HasCooldown,
                     item.ResolvedCooldownKind,
-                    item.ResolvedCooldownCount))
+                    item.ResolvedCooldownCount));
+
+            bool illegal = false;
+            if (events != null)
             {
-                feedback = "Ítem no disponible (cooldown).";
+                for (int i = 0; i < events.Count; i++)
+                {
+                    if (events[i] != null && events[i].Kind == "IllegalCommand")
+                        illegal = true;
+                }
+            }
+
+            if (illegal)
+            {
+                feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();
                 return;
             }
 
+            ReadEvents(events, deferFx: false);
             slot.SetUseAvailable(false);
-            feedback = "Ítem usado (sin efecto de partida aún).";
+            if (item.HasCaidaBonusEffect)
+            {
+                feedback = item.ResolvedDisplayName + ": caída +"
+                    + item.ResolvedExtraCaidaDamage + " durante "
+                    + item.ResolvedEffectDurationTurns + " turno(s).";
+            }
+            else
+            {
+                feedback = "Ítem usado.";
+            }
+
             history.Add(item.ResolvedDisplayName + " — usado.");
             while (history.Count > 40) history.RemoveAt(0);
             RefreshUI();
+        }
+
+        private TeamId TeamForItemSlot(ItemSlotView slot)
+        {
+            if (slot != null && rivalTeam != null && slot.OwnerTeam == rivalTeam)
+                return TeamId.Them;
+            return TeamId.Us;
         }
 
         private void RefreshItemSlotUseVisuals()
@@ -3429,9 +3432,14 @@ namespace Malandro.Presentation
         private void RefreshOneItemSlotUseVisual(ItemSlotView slot)
         {
             if (slot == null) return;
-            bool available = itemCooldownBoard.IsAvailable(
-                slot.ResolveTeamKey(),
-                (int)ItemMath.ClampSlot(slot.SlotId));
+            bool available = true;
+            if (simulation != null && simulation.Items != null)
+            {
+                available = simulation.Items.IsAvailable(
+                    TeamForItemSlot(slot),
+                    (int)ItemMath.ClampSlot(slot.SlotId));
+            }
+
             slot.SetUseAvailable(available);
         }
 

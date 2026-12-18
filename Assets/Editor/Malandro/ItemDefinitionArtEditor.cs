@@ -231,6 +231,36 @@ namespace Malandro.Editor
                     || iterator.name == "CooldownCount" || iterator.propertyPath == "CooldownCount")
                     continue;
 
+                if (iterator.name == "EffectKind" || iterator.propertyPath == "EffectKind")
+                {
+                    DrawEffectBlock();
+                    continue;
+                }
+
+                if (iterator.name == "EffectDurationTurns" || iterator.propertyPath == "EffectDurationTurns"
+                    || iterator.name == "ExtraCaidaDamage" || iterator.propertyPath == "ExtraCaidaDamage")
+                    continue;
+
+                if (iterator.name == "Id" || iterator.propertyPath == "Id")
+                {
+                    EditorGUILayout.PropertyField(
+                        iterator,
+                        new GUIContent("Id", "Único. Al duplicar el asset se asigna uno nuevo si choca."),
+                        true);
+                    ItemDefinition current = (ItemDefinition)target;
+                    if (ItemDefinitionIdGuard.HasDuplicateId(current))
+                    {
+                        EditorGUILayout.HelpBox(
+                            "Id duplicado: «" + current.ResolvedId
+                            + "». Cambiá el Id o usá «Asignar Id único».",
+                            MessageType.Error);
+                        if (GUILayout.Button("Asignar Id único", GUILayout.Height(20f)))
+                            ItemDefinitionIdGuard.AssignUniqueId(current);
+                    }
+
+                    continue;
+                }
+
                 if (iterator.name == "MaskFramings" || iterator.propertyPath == "MaskFramings")
                 {
                     EditorGUILayout.HelpBox(
@@ -261,6 +291,58 @@ namespace Malandro.Editor
 
                 EditorGUILayout.PropertyField(iterator, true);
             }
+        }
+
+        private void DrawEffectBlock()
+        {
+            SerializedProperty kindProp = serializedObject.FindProperty("EffectKind");
+            SerializedProperty turnsProp = serializedObject.FindProperty("EffectDurationTurns");
+            SerializedProperty dmgProp = serializedObject.FindProperty("ExtraCaidaDamage");
+            if (kindProp == null || turnsProp == null || dmgProp == null) return;
+
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField("Efecto de combate", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Reusable: duplicá este asset, cambiá nombre / Id / arte / X / Y. "
+                + "No hace falta código nuevo.\n"
+                + "Al activar: durante X turnos, caída tuya o de tu compañero hace +Y. "
+                + "Cooldown empieza cuando termina el turno X (no al activar). "
+                + "Mientras dura el efecto el ítem no se puede volver a usar.",
+                MessageType.Info);
+
+            string[] kindLabels =
+            {
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.None),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaidaBonus)
+            };
+            int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
+            kindProp.enumValueIndex = EditorGUILayout.Popup(
+                new GUIContent("Efecto", "Ninguno o bono de daño en caída."),
+                kindIndex,
+                kindLabels);
+
+            ItemEffectKind kind = ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
+            if (kind == ItemEffectKind.CaidaBonus)
+            {
+                turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
+                    EditorGUILayout.IntField(
+                        new GUIContent(
+                            "Duración (turnos X)",
+                            "Cuántos turnos dura el bono. El turno de activación cuenta."),
+                        turnsProp.intValue));
+                dmgProp.intValue = ItemEffectMath.ClampExtraCaidaDamage(
+                    EditorGUILayout.IntField(
+                        new GUIContent(
+                            "Daño extra caída (Y)",
+                            "Se suma al daño normal de caída / supercaída del equipo."),
+                        dmgProp.intValue));
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.CaidaBonusResumenSpanish(turnsProp.intValue, dmgProp.intValue),
+                    EditorStyles.miniLabel);
+            }
+
+            EditorGUILayout.EndVertical();
         }
 
         private void DrawTypeFlagsAndCooldown(SerializedProperty typeFlagsProp)

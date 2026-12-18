@@ -68,6 +68,16 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void ItemDefinition_DeclaresReusableCaidaBonusFields()
+        {
+            Assert.That(File.Exists(ItemDefinitionSourcePath), Is.True);
+            string src = File.ReadAllText(ItemDefinitionSourcePath);
+            StringAssert.Contains("ItemEffectKind EffectKind", src);
+            StringAssert.Contains("int EffectDurationTurns", src);
+            StringAssert.Contains("int ExtraCaidaDamage", src);
+        }
+
+        [Test]
         public void MatchCanvas_PowerupSlots_HaveItemMaskHierarchy()
         {
             Assert.That(File.Exists(MatchCanvasPrefabPath), Is.True);

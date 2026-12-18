@@ -11,8 +11,15 @@ namespace Malandro.Core
     {
         private readonly Random random;
         private readonly List<MatchEvent> events = new List<MatchEvent>();
+        private readonly MatchItemRuntime items = new MatchItemRuntime();
 
         public MatchState State { get; private set; }
+
+        /// <summary>Runtime de ítems (efecto + cooldown). Misma instancia toda la pelea.</summary>
+        public MatchItemRuntime Items
+        {
+            get { return items; }
+        }
 
         public MatchSimulation(int? seed = null)
         {
@@ -30,6 +37,7 @@ namespace Malandro.Core
             State.RoundFirstSeat = State.CurrentSeat = SeatId.Player;
             State.RoundNumber = 1;
             events.Clear();
+            items.ResetAll();
             StartRound();
             State.Version++;
         }
@@ -68,6 +76,7 @@ namespace Malandro.Core
             PlayCardCommand play = command as PlayCardCommand;
             ChooseCaptureCommand choose = command as ChooseCaptureCommand;
             UseCartonPowerCommand power = command as UseCartonPowerCommand;
+            UseItemCommand item = command as UseItemCommand;
 
             if (hold != null)
             {
@@ -88,6 +97,11 @@ namespace Malandro.Core
             {
                 if (!UseCartonPower(power.Seat))
                     Add("IllegalCommand", "No se puede usar el poder de cartón ahora.");
+            }
+            else if (item != null)
+            {
+                if (!UseItem(item))
+                    Add("IllegalCommand", "No se puede usar ese ítem ahora.");
             }
 
             State.Version++;
@@ -265,9 +279,13 @@ namespace Malandro.Core
                 // Aurora/starter: +N por carta de arrastre (no la de la caída). Paridad GM ejecutarOpcion.
                 int chainBonus = DeckRules.KnockdownChainBonus(State.ActiveDeckId, chain.Count);
                 knockdownDamage += chainBonus;
+                int itemBonus = items.CaidaBonusForTeam(team);
+                knockdownDamage += itemBonus;
                 string reason = played.PlayedFromHold ? "supercaída" : "caída";
                 if (chainBonus > 0)
                     reason += " (+" + chainBonus + " cadena)";
+                if (itemBonus > 0)
+                    reason += " (+" + itemBonus + " ítem)";
                 ApplyDamage(other, knockdownDamage, reason);
             }
             if (sweep)
@@ -300,10 +318,50 @@ namespace Malandro.Core
             Add("HpChanged", TeamName(target) + ": " + State.GetHp(target) + " HP.");
         }
 
+        private bool UseItem(UseItemCommand command)
+        {
+            if (command == null || State.MatchOver) return false;
+            if (State.Phase != MatchPhase.AwaitingPlay
+                && State.Phase != MatchPhase.AwaitingCaptureChoice)
+                return false;
+            if (!ItemMath.IsValidSlotIndex(command.SlotIndex)) return false;
+
+            if (!items.TryUse(
+                    command.Team,
+                    command.SlotIndex,
+                    command.EffectKind,
+                    command.DurationTurns,
+                    command.ExtraCaidaDamage,
+                    command.HasCooldown,
+                    command.CooldownKind,
+                    command.CooldownCount))
+                return false;
+
+            string teamName = TeamName(command.Team);
+            if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
+            {
+                Add(
+                    "ItemUsed",
+                    teamName + " activa ítem: caída +"
+                    + ItemEffectMath.ClampExtraCaidaDamage(command.ExtraCaidaDamage)
+                    + " durante "
+                    + ItemEffectMath.ClampDurationTurns(command.DurationTurns)
+                    + " turno(s).");
+            }
+            else
+            {
+                Add("ItemUsed", teamName + " usa un ítem.");
+            }
+
+            return true;
+        }
+
         private void FinishResolvedPlay()
         {
             if (State.MatchOver) return;
             State.Phase = MatchPhase.AwaitingPlay;
+            // El turno que acaba de resolverse cuenta para la duración del efecto.
+            items.OnTurnEnded();
             if (AllHandsEmpty())
             {
                 if (State.Deck.Count > 0) StartDeal();
@@ -318,6 +376,7 @@ namespace Malandro.Core
                 {
                     State.CurrentSeat = (SeatId)next;
                     Add("TurnStarted", "Turno de " + State.GetSeat(State.CurrentSeat).DisplayName + ".");
+                    items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, State.CurrentSeat);
                     return;
                 }
                 next = (next + 1) % 4;
@@ -353,6 +412,7 @@ namespace Malandro.Core
             State.CurrentSeat = State.RoundFirstSeat;
             State.Phase = MatchPhase.AwaitingPlay;
             Add("DealOccurred", "Reparto " + (State.HandIndex + 1) + ": 5 cartas para cada asiento.");
+            items.OnMatchEvent(ItemCooldownMath.EventDealOccurred, State.CurrentSeat);
         }
 
         private void EndRound()
@@ -362,6 +422,7 @@ namespace Malandro.Core
             int cartonUs = State.GetCarton(TeamId.Us).Count;
             int cartonThem = State.GetCarton(TeamId.Them).Count;
             Add("RoundEnded", "Fin de ronda. Cartón acumulado: nosotros " + cartonUs + ", rivales " + cartonThem + ".");
+            items.OnMatchEvent(ItemCooldownMath.EventRoundEnded, State.CurrentSeat);
             State.Table.Clear();
             State.LastUncapturedCard = null;
             State.LastUncapturedTeam = null;
@@ -426,6 +487,7 @@ namespace Malandro.Core
             State.MatchOver = true;
             State.Phase = MatchPhase.MatchOver;
             Add("MatchEnded", MatchResultMessageMath.FallbackFor(result));
+            items.OnMatchEvent(ItemCooldownMath.EventMatchEnded, State.CurrentSeat);
         }
 
         private static TeamId Opposite(TeamId team)

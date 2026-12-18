@@ -56,4 +56,40 @@ namespace Malandro.Core
             Seat = seat;
         }
     }
+
+    /// <summary>
+    /// Activa un ítem equipado. Valores X/Y vienen de la ficha (no del id del asset).
+    /// No termina el turno. Cooldown empieza cuando acaba la duración del efecto.
+    /// </summary>
+    public sealed class UseItemCommand : MatchCommand
+    {
+        public TeamId Team;
+        public int SlotIndex;
+        public ItemEffectKind EffectKind;
+        public int DurationTurns;
+        public int ExtraCaidaDamage;
+        public bool HasCooldown;
+        public ItemCooldownKind CooldownKind;
+        public int CooldownCount;
+
+        public UseItemCommand(
+            TeamId team,
+            int slotIndex,
+            ItemEffectKind effectKind,
+            int durationTurns,
+            int extraCaidaDamage,
+            bool hasCooldown,
+            ItemCooldownKind cooldownKind,
+            int cooldownCount)
+        {
+            Team = team;
+            SlotIndex = slotIndex;
+            EffectKind = effectKind;
+            DurationTurns = durationTurns;
+            ExtraCaidaDamage = extraCaidaDamage;
+            HasCooldown = hasCooldown;
+            CooldownKind = cooldownKind;
+            CooldownCount = cooldownCount;
+        }
+    }
 }
