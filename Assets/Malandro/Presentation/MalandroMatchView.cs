@@ -515,6 +515,9 @@ namespace Malandro.Presentation
             seats[(int)SeatId.RivalB] = BindSeatWidgets(
                 SeatId.RivalB, ui.RivalBPortrait, ui.RivalBFrame, ui.RivalBArrow, ui.RivalBThinkBubble, ui.RivalBLight,
                 ui.RivalBPortraitMask);
+            WireSeatItemTarget(ui.PartnerItemTarget);
+            WireSeatItemTarget(ui.RivalAItemTarget);
+            WireSeatItemTarget(ui.RivalBItemTarget);
 
             throwOriginPlayer = ui.ThrowOriginPlayer;
             throwOriginPartner = ui.ThrowOriginPartner;
@@ -1329,6 +1332,7 @@ namespace Malandro.Presentation
             RefreshTable();
             RefreshHand(CurrentMode());
             RefreshItemSlotUseVisuals();
+            RefreshHandReveal();
         }
 
         private Sprite ResolveActiveCardBack()
@@ -3372,6 +3376,15 @@ namespace Malandro.Presentation
                 return;
             }
 
+            if (simulation.Items != null && simulation.Items.IsAwaitingTarget)
+            {
+                List<MatchEvent> cancelEvents = simulation.Apply(new CancelItemTargetCommand());
+                ReadEvents(cancelEvents, deferFx: false);
+                feedback = "Elección de asiento cancelada.";
+                RefreshUI();
+                return;
+            }
+
             TeamId team = TeamForItemSlot(slot);
             int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
             List<MatchEvent> events = simulation.Apply(
@@ -3384,7 +3397,8 @@ namespace Malandro.Presentation
                     item.HasCooldown,
                     item.ResolvedCooldownKind,
                     item.ResolvedCooldownCount,
-                    item.ResolvedCaidaMultiplier));
+                    item.ResolvedCaidaMultiplier,
+                    item.ResolvedEffectDurationUnit));
 
             bool illegal = false;
             if (events != null)
@@ -3406,7 +3420,13 @@ namespace Malandro.Presentation
 
             ReadEvents(events, deferFx: false);
             RefreshItemSlotUseVisuals();
-            if (item.HasCaidaBonusEffect)
+            if (item.HasCardRevealEffect)
+            {
+                feedback = simulation.Items.IsAwaitingTarget
+                    ? "Elegí un personaje (no vos) para revelar su mano."
+                    : item.ResolvedDisplayName + " cancelado.";
+            }
+            else if (item.HasCaidaBonusEffect)
             {
                 feedback = item.ResolvedDisplayName + ": caída +"
                     + item.ResolvedExtraCaidaDamage;
@@ -3429,6 +3449,91 @@ namespace Malandro.Presentation
             if (slot != null && rivalTeam != null && slot.OwnerTeam == rivalTeam)
                 return TeamId.Them;
             return TeamId.Us;
+        }
+
+        private void WireSeatItemTarget(SeatItemTargetView target)
+        {
+            if (target == null) return;
+            target.Clicked -= OnSeatItemTargetClicked;
+            target.Clicked += OnSeatItemTargetClicked;
+            target.SetTargeting(false);
+        }
+
+        private void OnSeatItemTargetClicked(SeatId seat)
+        {
+            if (simulation == null || paused || resolving) return;
+            if (simulation.Items == null || !simulation.Items.IsAwaitingTarget) return;
+            if (seat == SeatId.Player)
+            {
+                feedback = "No podés elegirte a vos.";
+                RefreshUI();
+                return;
+            }
+
+            List<MatchEvent> events = simulation.Apply(new ChooseItemTargetCommand(seat));
+            bool illegal = false;
+            if (events != null)
+            {
+                for (int i = 0; i < events.Count; i++)
+                {
+                    if (events[i] != null && events[i].Kind == "IllegalCommand")
+                        illegal = true;
+                }
+            }
+
+            if (illegal)
+            {
+                feedback = "Ese asiento no se puede elegir.";
+                RefreshUI();
+                return;
+            }
+
+            ReadEvents(events, deferFx: false);
+            feedback = "Mano y hold revelados.";
+            RefreshUI();
+        }
+
+        private void RefreshHandReveal()
+        {
+            bool targeting = simulation != null
+                && simulation.Items != null
+                && simulation.Items.IsAwaitingTarget;
+            SetSeatTargeting(ui != null ? ui.PartnerItemTarget : null, targeting);
+            SetSeatTargeting(ui != null ? ui.RivalAItemTarget : null, targeting);
+            SetSeatTargeting(ui != null ? ui.RivalBItemTarget : null, targeting);
+
+            SeatId revealedSeat;
+            bool revealing = simulation != null
+                && simulation.Items != null
+                && simulation.Items.TryGetRevealedSeat(out revealedSeat);
+            if (!revealing)
+                revealedSeat = SeatId.Player;
+
+            RefreshOneHandReveal(ui != null ? ui.PartnerHandReveal : null, SeatId.Partner, revealing, revealedSeat);
+            RefreshOneHandReveal(ui != null ? ui.RivalAHandReveal : null, SeatId.RivalA, revealing, revealedSeat);
+            RefreshOneHandReveal(ui != null ? ui.RivalBHandReveal : null, SeatId.RivalB, revealing, revealedSeat);
+        }
+
+        private static void SetSeatTargeting(SeatItemTargetView target, bool targeting)
+        {
+            if (target != null)
+                target.SetTargeting(targeting);
+        }
+
+        private void RefreshOneHandReveal(
+            HandRevealRowView row,
+            SeatId seat,
+            bool revealing,
+            SeatId revealedSeat)
+        {
+            if (row == null) return;
+            if (!revealing || revealedSeat != seat || simulation == null)
+            {
+                row.Hide();
+                return;
+            }
+
+            row.ShowHand(simulation.State.GetSeat(seat));
         }
 
         private void RefreshItemSlotUseVisuals()

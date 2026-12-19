@@ -238,6 +238,7 @@ namespace Malandro.Editor
                 }
 
                 if (iterator.name == "EffectDurationTurns" || iterator.propertyPath == "EffectDurationTurns"
+                    || iterator.name == "EffectDurationUnit" || iterator.propertyPath == "EffectDurationUnit"
                     || iterator.name == "ExtraCaidaDamage" || iterator.propertyPath == "ExtraCaidaDamage"
                     || iterator.name == "Multiplicador" || iterator.propertyPath == "Multiplicador")
                     continue;
@@ -298,9 +299,10 @@ namespace Malandro.Editor
         {
             SerializedProperty kindProp = serializedObject.FindProperty("EffectKind");
             SerializedProperty turnsProp = serializedObject.FindProperty("EffectDurationTurns");
+            SerializedProperty unitProp = serializedObject.FindProperty("EffectDurationUnit");
             SerializedProperty dmgProp = serializedObject.FindProperty("ExtraCaidaDamage");
             SerializedProperty multProp = serializedObject.FindProperty("Multiplicador");
-            if (kindProp == null || turnsProp == null || dmgProp == null || multProp == null) return;
+            if (kindProp == null || turnsProp == null || unitProp == null || dmgProp == null || multProp == null) return;
 
             EditorGUILayout.Space(4f);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
@@ -318,7 +320,8 @@ namespace Malandro.Editor
             string[] kindLabels =
             {
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.None),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaidaBonus)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaidaBonus),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardReveal)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -350,6 +353,25 @@ namespace Malandro.Editor
                 EditorGUILayout.LabelField(
                     ItemEffectMath.CaidaBonusResumenSpanish(
                         turnsProp.intValue, dmgProp.intValue, multProp.intValue),
+                    EditorStyles.miniLabel);
+            }
+            else if (kind == ItemEffectKind.CardReveal)
+            {
+                turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
+                    EditorGUILayout.IntField(
+                        new GUIContent(
+                            "Duración",
+                            "Cuántas unidades dura la revelación."),
+                        turnsProp.intValue));
+                unitProp.enumValueIndex = (int)ItemEffectMath.ClampDurationUnit(
+                    (ItemEffectDurationUnit)EditorGUILayout.Popup(
+                        new GUIContent("Duración unidad", "Turnos o manos."),
+                        (int)ItemEffectMath.ClampDurationUnit((ItemEffectDurationUnit)unitProp.enumValueIndex),
+                        new[] { "Turnos", "Manos" }));
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.CardRevealResumenSpanish(
+                        turnsProp.intValue,
+                        (ItemEffectDurationUnit)unitProp.enumValueIndex),
                     EditorStyles.miniLabel);
             }
 

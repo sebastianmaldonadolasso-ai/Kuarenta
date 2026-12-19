@@ -32,8 +32,10 @@ namespace Malandro.Content
         [Header("Efecto de combate (reusable; duplicar ficha y cambiar X/Y)")]
         [Tooltip("CaidaBonus = +daño en caída del equipo que activa (jugador y compañero, o rivales).")]
         public ItemEffectKind EffectKind = ItemEffectKind.CaidaBonus;
-        [Tooltip("X: turnos de duración. El turno en que activás cuenta; al terminar el turno X empieza el cooldown.")]
+        [Tooltip("X: duración del efecto. La unidad (turnos o manos) está en Duración unidad.")]
         public int EffectDurationTurns = ItemEffectMath.DefaultDurationTurns;
+        [Tooltip("Turnos = como el trompo. Manos = hasta que termine esa cantidad de repartos.")]
+        public ItemEffectDurationUnit EffectDurationUnit = ItemEffectDurationUnit.Turns;
         [Tooltip("Y: daño extra en cada caída del equipo durante la duración.")]
         public int ExtraCaidaDamage = ItemEffectMath.DefaultExtraCaidaDamage;
         [Tooltip("Multiplicador: 0, 1 o vacío = inactivo. 2 duplica el daño de caída tras los bonos planos.")]
@@ -126,6 +128,11 @@ namespace Malandro.Content
             get { return ItemEffectMath.ClampDurationTurns(EffectDurationTurns); }
         }
 
+        public ItemEffectDurationUnit ResolvedEffectDurationUnit
+        {
+            get { return ItemEffectMath.ClampDurationUnit(EffectDurationUnit); }
+        }
+
         public int ResolvedExtraCaidaDamage
         {
             get { return ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage); }
@@ -141,6 +148,11 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.CaidaBonus; }
         }
 
+        public bool HasCardRevealEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.CardReveal; }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
@@ -151,6 +163,7 @@ namespace Malandro.Content
             CooldownCount = ItemMath.ClampCooldownCount(CooldownCount);
             EffectKind = ItemEffectMath.ClampKind(EffectKind);
             EffectDurationTurns = ItemEffectMath.ClampDurationTurns(EffectDurationTurns);
+            EffectDurationUnit = ItemEffectMath.ClampDurationUnit(EffectDurationUnit);
             ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage);
             Multiplicador = ItemEffectMath.ClampCaidaMultiplier(Multiplicador);
 

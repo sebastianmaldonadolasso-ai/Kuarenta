@@ -72,6 +72,7 @@ namespace Malandro.Core
         public bool HasCooldown;
         public ItemCooldownKind CooldownKind;
         public int CooldownCount;
+        public ItemEffectDurationUnit DurationUnit;
 
         public UseItemCommand(
             TeamId team,
@@ -82,7 +83,8 @@ namespace Malandro.Core
             bool hasCooldown,
             ItemCooldownKind cooldownKind,
             int cooldownCount,
-            int caidaMultiplier = 0)
+            int caidaMultiplier = 0,
+            ItemEffectDurationUnit durationUnit = ItemEffectDurationUnit.Turns)
         {
             Team = team;
             SlotIndex = slotIndex;
@@ -93,6 +95,23 @@ namespace Malandro.Core
             HasCooldown = hasCooldown;
             CooldownKind = cooldownKind;
             CooldownCount = cooldownCount;
+            DurationUnit = durationUnit;
         }
+    }
+
+    /// <summary>Elige el asiento revelado por un ítem de interacción con cartas. No puede ser el jugador local.</summary>
+    public sealed class ChooseItemTargetCommand : MatchCommand
+    {
+        public SeatId Seat;
+
+        public ChooseItemTargetCommand(SeatId seat)
+        {
+            Seat = seat;
+        }
+    }
+
+    /// <summary>Cancela la elección de asiento de un ítem de cartas. No gasta el uso.</summary>
+    public sealed class CancelItemTargetCommand : MatchCommand
+    {
     }
 }

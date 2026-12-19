@@ -77,15 +77,21 @@ namespace Malandro.Core
             ChooseCaptureCommand choose = command as ChooseCaptureCommand;
             UseCartonPowerCommand power = command as UseCartonPowerCommand;
             UseItemCommand item = command as UseItemCommand;
+            ChooseItemTargetCommand chooseTarget = command as ChooseItemTargetCommand;
+            CancelItemTargetCommand cancelTarget = command as CancelItemTargetCommand;
 
             if (hold != null)
             {
-                if (!PlaceHold(hold.Seat, hold.CardId))
+                if (items.IsAwaitingTarget)
+                    Add("IllegalCommand", "Elegí un asiento para el ítem.");
+                else if (!PlaceHold(hold.Seat, hold.CardId))
                     Add("IllegalCommand", "No se puede poner esa carta en hold ahora.");
             }
             else if (play != null)
             {
-                if (!PlayCard(play.Seat, play.CardId, play.CaptureOptionIndex))
+                if (items.IsAwaitingTarget)
+                    Add("IllegalCommand", "Elegí un asiento para el ítem.");
+                else if (!PlayCard(play.Seat, play.CardId, play.CaptureOptionIndex))
                     Add("IllegalCommand", "Esa carta no se puede jugar ahora.");
             }
             else if (choose != null)
@@ -102,6 +108,18 @@ namespace Malandro.Core
             {
                 if (!UseItem(item))
                     Add("IllegalCommand", "No se puede usar ese ítem ahora.");
+            }
+            else if (chooseTarget != null)
+            {
+                if (!ChooseItemTarget(chooseTarget.Seat))
+                    Add("IllegalCommand", "Ese asiento no se puede elegir.");
+            }
+            else if (cancelTarget != null)
+            {
+                if (!items.CancelTargeting())
+                    Add("IllegalCommand", "No hay un ítem esperando asiento.");
+                else
+                    Add("ItemTargetCancelled", "Ítem cancelado.");
             }
 
             State.Version++;
@@ -339,10 +357,17 @@ namespace Malandro.Core
                     command.CooldownKind,
                     command.CooldownCount,
                     State.CurrentSeat,
-                    command.CaidaMultiplier))
+                    command.CaidaMultiplier,
+                    command.DurationUnit))
                 return false;
 
             string teamName = TeamName(command.Team);
+            if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CardReveal)
+            {
+                Add("ItemTargeting", teamName + " elige un asiento para revelar mano y hold.");
+                return true;
+            }
+
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {
                 int y = ItemEffectMath.ClampExtraCaidaDamage(command.ExtraCaidaDamage);
@@ -360,6 +385,16 @@ namespace Malandro.Core
                 Add("ItemUsed", teamName + " usa un ítem.");
             }
 
+            return true;
+        }
+
+        private bool ChooseItemTarget(SeatId seat)
+        {
+            if (State.MatchOver) return false;
+            if (!items.TryChooseTarget(seat)) return false;
+            SeatState revealed = State.GetSeat(seat);
+            string name = revealed != null ? revealed.DisplayName : seat.ToString();
+            Add("ItemUsed", "Revela la mano y el hold de " + name + ".");
             return true;
         }
 

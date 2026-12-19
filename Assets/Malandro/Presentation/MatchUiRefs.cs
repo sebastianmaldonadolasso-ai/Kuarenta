@@ -65,6 +65,14 @@ namespace Malandro.Presentation
         public CharacterPortraitMaskView RivalAPortraitMask;
         public CharacterPortraitMaskView RivalBPortraitMask;
 
+        [Header("Revelar mano (mini cartas bajo el retrato; editables)")]
+        public HandRevealRowView PartnerHandReveal;
+        public HandRevealRowView RivalAHandReveal;
+        public HandRevealRowView RivalBHandReveal;
+        public SeatItemTargetView PartnerItemTarget;
+        public SeatItemTargetView RivalAItemTarget;
+        public SeatItemTargetView RivalBItemTarget;
+
         [Header("Orígenes de lanzamiento (editables)")]
         [Tooltip("Jugador: por defecto cerca de la mano. CPU/compañero: cerca del panel.")]
         public RectTransform ThrowOriginPlayer;

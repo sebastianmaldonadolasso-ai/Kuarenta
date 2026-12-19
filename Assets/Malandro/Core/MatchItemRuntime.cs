@@ -16,16 +16,49 @@ namespace Malandro.Core
             public ItemCooldownKind CooldownKind;
             public int CooldownCount;
             public SeatId ActivatingSeat;
+            public ItemEffectKind Kind;
+            public ItemEffectDurationUnit DurationUnit;
+            public SeatId RevealedSeat;
+            public bool SpendsUseOnStart;
         }
 
         private readonly ItemCooldownBoard cooldown = new ItemCooldownBoard();
         private readonly EffectSlot[] effects = new EffectSlot[ItemMath.SlotsPerTeam * 2];
+        private bool awaitingTarget;
+        private TeamId pendingTeam;
+        private int pendingSlot;
+        private int pendingDuration;
+        private ItemEffectDurationUnit pendingDurationUnit;
+        private bool pendingHasCooldown;
+        private ItemCooldownKind pendingCooldownKind;
+        private int pendingCooldownCount;
+        private SeatId pendingActivatingSeat;
+
+        public bool IsAwaitingTarget
+        {
+            get { return awaitingTarget; }
+        }
 
         public void ResetAll()
         {
             cooldown.ResetAll();
+            awaitingTarget = false;
             for (int i = 0; i < effects.Length; i++)
                 effects[i] = default(EffectSlot);
+        }
+
+        public bool TryGetRevealedSeat(out SeatId seat)
+        {
+            for (int i = 0; i < effects.Length; i++)
+            {
+                EffectSlot e = effects[i];
+                if (!e.Active || e.Kind != ItemEffectKind.CardReveal) continue;
+                seat = e.RevealedSeat;
+                return true;
+            }
+
+            seat = SeatId.Player;
+            return false;
         }
 
         public bool IsAvailable(TeamId team, int slotIndex)
@@ -108,12 +141,28 @@ namespace Malandro.Core
             ItemCooldownKind cooldownKind,
             int cooldownCount,
             SeatId activatingSeat,
-            int caidaMultiplier = 0)
+            int caidaMultiplier = 0,
+            ItemEffectDurationUnit durationUnit = ItemEffectDurationUnit.Turns)
         {
             if (!ItemMath.IsValidSlotIndex(slotIndex)) return false;
+            if (awaitingTarget) return false;
             if (!IsAvailable(team, slotIndex)) return false;
 
             ItemEffectKind kind = ItemEffectMath.ClampKind(effectKind);
+            if (kind == ItemEffectKind.CardReveal)
+            {
+                awaitingTarget = true;
+                pendingTeam = team;
+                pendingSlot = slotIndex;
+                pendingDuration = ItemEffectMath.ClampDurationTurns(durationTurns);
+                pendingDurationUnit = ItemEffectMath.ClampDurationUnit(durationUnit);
+                pendingHasCooldown = hasCooldown;
+                pendingCooldownKind = cooldownKind;
+                pendingCooldownCount = cooldownCount;
+                pendingActivatingSeat = activatingSeat;
+                return true;
+            }
+
             if (kind == ItemEffectKind.CaidaBonus)
             {
                 int i = Index(team, slotIndex);
@@ -126,6 +175,10 @@ namespace Malandro.Core
                 e.CooldownKind = cooldownKind;
                 e.CooldownCount = cooldownCount;
                 e.ActivatingSeat = activatingSeat;
+                e.Kind = ItemEffectKind.CaidaBonus;
+                e.DurationUnit = ItemEffectDurationUnit.Turns;
+                e.RevealedSeat = SeatId.Player;
+                e.SpendsUseOnStart = false;
                 effects[i] = e;
                 cooldown.LockForEffect(ItemEffectMath.TeamKey(team), slotIndex);
                 return true;
@@ -140,6 +193,52 @@ namespace Malandro.Core
                 cooldownCount);
         }
 
+        public bool CancelTargeting()
+        {
+            if (!awaitingTarget) return false;
+            awaitingTarget = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Confirma el asiento. No se puede elegir al jugador local.
+        /// El uso se gasta recién acá (Por partida u otra unidad).
+        /// </summary>
+        public bool TryChooseTarget(SeatId seat)
+        {
+            if (!awaitingTarget) return false;
+            if (seat == SeatId.Player) return false;
+            if (seat != SeatId.RivalA && seat != SeatId.Partner && seat != SeatId.RivalB)
+                return false;
+            if (!IsAvailable(pendingTeam, pendingSlot)) return false;
+
+            if (!cooldown.TryBeginUse(
+                    ItemEffectMath.TeamKey(pendingTeam),
+                    pendingSlot,
+                    pendingHasCooldown,
+                    pendingCooldownKind,
+                    pendingCooldownCount))
+                return false;
+
+            int i = Index(pendingTeam, pendingSlot);
+            EffectSlot e;
+            e.Active = true;
+            e.RemainingTurns = pendingDuration;
+            e.ExtraCaidaDamage = 0;
+            e.CaidaMultiplier = 0;
+            e.HasCooldown = pendingHasCooldown;
+            e.CooldownKind = pendingCooldownKind;
+            e.CooldownCount = pendingCooldownCount;
+            e.ActivatingSeat = pendingActivatingSeat;
+            e.Kind = ItemEffectKind.CardReveal;
+            e.DurationUnit = pendingDurationUnit;
+            e.RevealedSeat = seat;
+            e.SpendsUseOnStart = true;
+            effects[i] = e;
+            awaitingTarget = false;
+            return true;
+        }
+
         /// <summary>
         /// Inicio de turno del asiento activador: resta 1 a X. Al llegar a 0
         /// termina el efecto y recién ahí arranca el cooldown.
@@ -152,6 +251,7 @@ namespace Malandro.Core
             {
                 EffectSlot e = effects[i];
                 if (!e.Active) continue;
+                if (e.DurationUnit != ItemEffectDurationUnit.Turns) continue;
                 if (e.ActivatingSeat != seat) continue;
                 e.RemainingTurns--;
                 if (e.RemainingTurns > 0)
@@ -163,6 +263,8 @@ namespace Malandro.Core
                 e.Active = false;
                 e.RemainingTurns = 0;
                 effects[i] = e;
+
+                if (e.SpendsUseOnStart) continue;
 
                 TeamId team = i < ItemMath.SlotsPerTeam ? TeamId.Us : TeamId.Them;
                 int slot = i % ItemMath.SlotsPerTeam;
@@ -183,6 +285,9 @@ namespace Malandro.Core
                 return;
             }
 
+            if (eventKind == ItemCooldownMath.EventDealOccurred)
+                TickHandEffects();
+
             if (eventKind == ItemCooldownMath.EventTurnStarted)
             {
                 // Primero descuenta un Por turno ya en curso; después cierra X
@@ -196,6 +301,26 @@ namespace Malandro.Core
             }
 
             cooldown.TickMatchEvent(eventKind);
+        }
+
+        private void TickHandEffects()
+        {
+            for (int i = 0; i < effects.Length; i++)
+            {
+                EffectSlot e = effects[i];
+                if (!e.Active) continue;
+                if (e.DurationUnit != ItemEffectDurationUnit.Hands) continue;
+                e.RemainingTurns--;
+                if (e.RemainingTurns > 0)
+                {
+                    effects[i] = e;
+                    continue;
+                }
+
+                e.Active = false;
+                e.RemainingTurns = 0;
+                effects[i] = e;
+            }
         }
 
         private static int Index(TeamId team, int slotIndex)

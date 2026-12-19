@@ -7,7 +7,16 @@ namespace Malandro.Core
     public enum ItemEffectKind
     {
         None = 0,
-        CaidaBonus = 1
+        CaidaBonus = 1,
+        /// <summary>Revela mano y hold de otro asiento. El jugador elige el objetivo.</summary>
+        CardReveal = 2
+    }
+
+    /// <summary>Unidad de la duración del efecto.</summary>
+    public enum ItemEffectDurationUnit
+    {
+        Turns = 0,
+        Hands = 1
     }
 
     /// <summary>Clamps y textos del bloque de efecto (Inspector / runtime).</summary>
@@ -29,8 +38,16 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.CaidaBonus) return ItemEffectKind.CaidaBonus;
+            if (i > (int)ItemEffectKind.CardReveal) return ItemEffectKind.CardReveal;
             return kind;
+        }
+
+        public static ItemEffectDurationUnit ClampDurationUnit(ItemEffectDurationUnit unit)
+        {
+            int i = (int)unit;
+            if (i < (int)ItemEffectDurationUnit.Turns) return ItemEffectDurationUnit.Turns;
+            if (i > (int)ItemEffectDurationUnit.Hands) return ItemEffectDurationUnit.Hands;
+            return unit;
         }
 
         public static int ClampDurationTurns(int turns)
@@ -65,6 +82,8 @@ namespace Malandro.Core
             {
                 case ItemEffectKind.CaidaBonus:
                     return "Bono de daño en caída";
+                case ItemEffectKind.CardReveal:
+                    return "Interacción con cartas";
                 default:
                     return "Ninguno";
             }
@@ -87,6 +106,16 @@ namespace Malandro.Core
             text += ". Bonos planos primero; multiplicadores activos después, en secuencia. "
                 + "Cooldown empieza al terminar el efecto.";
             return text;
+        }
+
+        public static string CardRevealResumenSpanish(int duration, ItemEffectDurationUnit unit)
+        {
+            int n = ClampDurationTurns(duration);
+            string unitLabel = ClampDurationUnit(unit) == ItemEffectDurationUnit.Hands
+                ? "mano(s)"
+                : "turno(s)";
+            return "Resumen: al activar, elegí otro asiento. Se revela su mano y su hold durante "
+                + n + " " + unitLabel + ".";
         }
 
         public static string TeamKey(TeamId team)
