@@ -26,7 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Al activarse, eleg\xED otro asiento y revel\xE1 su mano y su hold durante una mano."
   Tier: 1
-  TypeFlags: 2
+  TypeFlags: 1
   EffectKind: 2
   EffectDurationTurns: 1
   EffectDurationUnit: 1

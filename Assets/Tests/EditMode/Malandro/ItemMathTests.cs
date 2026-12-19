@@ -40,6 +40,10 @@ namespace Malandro.Tests
                 Is.EqualTo(ItemTypeFlags.Consumable));
             Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.None), Is.EqualTo("None"));
             Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.Special), Is.EqualTo("Special"));
+            Assert.That(ItemMath.UsesCooldownSettings(ItemTypeFlags.Consumable), Is.True);
+            Assert.That(ItemMath.UsesCooldownSettings(ItemTypeFlags.Cooldown), Is.True);
+            Assert.That(ItemMath.UsesCooldownSettings(ItemTypeFlags.None), Is.False);
+            Assert.That(ItemMath.UsesCooldownSettings(ItemTypeFlags.Special), Is.False);
 
             string editorSrc = System.IO.File.ReadAllText(
                 System.IO.Path.Combine(UnityEngine.Application.dataPath, "Editor/Malandro/ItemDefinitionArtEditor.cs"));
@@ -50,6 +54,10 @@ namespace Malandro.Tests
             StringAssert.Contains("\"Special\"", editorSrc);
             StringAssert.DoesNotContain("EnumFlagsField", editorSrc);
             StringAssert.DoesNotContain("PropertyField(\n                typeFlagsProp", editorSrc);
+            StringAssert.Contains("UsesCooldownSettings", editorSrc);
+            StringAssert.Contains("Unidad", editorSrc);
+            StringAssert.Contains("Cantidad", editorSrc);
+            StringAssert.Contains("CooldownResumenSpanish", editorSrc);
         }
 
         [Test]

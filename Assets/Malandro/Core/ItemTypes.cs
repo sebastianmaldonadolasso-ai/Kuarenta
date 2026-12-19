@@ -157,6 +157,16 @@ namespace Malandro.Core
             return ItemTypeFlags.None;
         }
 
+        /// <summary>
+        /// Consumable y Cooldown usan Unidad y Cantidad (Por partida, Por run, etc.).
+        /// None y Special no muestran ese bloque.
+        /// </summary>
+        public static bool UsesCooldownSettings(ItemTypeFlags flags)
+        {
+            ItemTypeFlags type = ClampTypeFlags(flags);
+            return type == ItemTypeFlags.Consumable || type == ItemTypeFlags.Cooldown;
+        }
+
         public const int MinCooldownCount = 0;
         public const int MaxCooldownCount = 999;
         public const int DefaultCooldownCount = 1;

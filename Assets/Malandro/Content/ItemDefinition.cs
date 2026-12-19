@@ -41,7 +41,7 @@ namespace Malandro.Content
         [Tooltip("Multiplicador: 0, 1 o vacío = inactivo. 2 duplica el daño de caída tras los bonos planos.")]
         public int Multiplicador = ItemEffectMath.DefaultCaidaMultiplier;
 
-        [Header("Cooldown (si Tipo es Cooldown)")]
+        [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
         [Tooltip(
             "Cantidad pertenece a la Unidad. Por turno = espera Cantidad turnos tuyos. "
             + "Por partida = usos en la pelea. Mano/ronda/run = espera esa unidad × Cantidad. "
@@ -102,10 +102,10 @@ namespace Malandro.Content
             return ItemMath.HasType(TypeFlags, flag);
         }
 
-        /// <summary>True si Tipo es Cooldown (jugador o rival, al equipar).</summary>
+        /// <summary>True si Tipo es Consumable o Cooldown y usa Unidad/Cantidad.</summary>
         public bool HasCooldown
         {
-            get { return HasType(ItemTypeFlags.Cooldown); }
+            get { return ItemMath.UsesCooldownSettings(TypeFlags); }
         }
 
         public ItemCooldownKind ResolvedCooldownKind

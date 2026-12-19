@@ -72,7 +72,7 @@ namespace Malandro.Editor
                 + "Rect Tool en Item Mask puede mover la máscara. «Aplicar a Powerup» reaplica el tamaño estándar. Offset, pan y zoom siguen en la ficha.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
-                + "Tipo: None, Consumable, Cooldown o Special. Si es Cooldown, Cantidad pertenece a la Unidad. Por turno espera Cantidad turnos tuyos. Por partida = usos en la pelea.\n"
+                + "Tipo + Cooldown: Cantidad pertenece a la Unidad. Por turno espera Cantidad turnos tuyos. Por partida = usos en la pelea.\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -226,7 +226,7 @@ namespace Malandro.Editor
                     continue;
                 }
 
-                // Cooldown fields: solo vía DrawTypeFlagsAndCooldown (si Tipo es Cooldown).
+                // Cooldown fields: solo vía DrawTypeFlagsAndCooldown (Consumable o Cooldown).
                 if (iterator.name == "CooldownKind" || iterator.propertyPath == "CooldownKind"
                     || iterator.name == "CooldownCount" || iterator.propertyPath == "CooldownCount")
                     continue;
@@ -411,7 +411,8 @@ namespace Malandro.Editor
                 TypeChoiceLabels);
             typeFlagsProp.intValue = (int)TypeChoices[Mathf.Clamp(next, 0, TypeChoices.Length - 1)];
 
-            if (TypeChoices[Mathf.Clamp(next, 0, TypeChoices.Length - 1)] != ItemTypeFlags.Cooldown)
+            ItemTypeFlags chosen = TypeChoices[Mathf.Clamp(next, 0, TypeChoices.Length - 1)];
+            if (!ItemMath.UsesCooldownSettings(chosen))
                 return;
 
             SerializedProperty kindProp = serializedObject.FindProperty("CooldownKind");
