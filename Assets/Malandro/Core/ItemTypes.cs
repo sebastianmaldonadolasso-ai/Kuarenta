@@ -108,8 +108,8 @@ namespace Malandro.Core
         public const int MinTier = (int)ItemTier.Gris;
         public const int MaxTier = (int)ItemTier.Dorado;
 
-        /// <summary>Lado del cuadrado de máscara por defecto (Powerup HUD).</summary>
-        public const float DefaultSquareMaskSize = 88f;
+        /// <summary>Lado del cuadrado de máscara del Powerup. Mismo tamaño para todo ítem.</summary>
+        public const float DefaultSquareMaskSize = 114.368f;
         public const float MinSquareMaskSize = 8f;
         public const float MaxSquareMaskSize = 512f;
 

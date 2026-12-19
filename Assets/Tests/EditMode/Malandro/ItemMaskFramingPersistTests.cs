@@ -164,6 +164,21 @@ namespace Malandro.Tests
             // Tier Base baked in prefab (no Create during OnValidate).
             StringAssert.Contains("m_Name: Tier Base", yaml);
             StringAssert.Contains("TierBaseImage:", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 114.368, y: 114.368}", yaml);
+        }
+
+        [Test]
+        public void ItemSlotView_PowerupMaskUsesStandardSize()
+        {
+            string slotPath = Path.Combine(Application.dataPath, "Malandro/Presentation/ItemSlotView.cs");
+            string mathPath = Path.Combine(Application.dataPath, "Malandro/Core/ItemTypes.cs");
+            Assert.That(File.Exists(slotPath), Is.True);
+            Assert.That(File.Exists(mathPath), Is.True);
+            string slotSrc = File.ReadAllText(slotPath);
+            string mathSrc = File.ReadAllText(mathPath);
+            StringAssert.Contains("float framingSide = ItemMath.DefaultSquareMaskSize;", slotSrc);
+            StringAssert.DoesNotContain("framing.ResolvedSquareMaskSize", slotSrc);
+            StringAssert.Contains("DefaultSquareMaskSize = 114.368f", mathSrc);
         }
 
         [Test]

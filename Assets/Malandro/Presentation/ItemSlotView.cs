@@ -689,9 +689,8 @@ namespace Malandro.Presentation
                 ? framing.Mask
                 : DefaultMask;
 
-            float framingSide = framing != null
-                ? framing.ResolvedSquareMaskSize
-                : ItemMath.DefaultSquareMaskSize;
+            // El tamaño del Powerup es el estándar del slot, no un MaskSize por ítem.
+            float framingSide = ItemMath.DefaultSquareMaskSize;
             Vector2 maskOffset = framing != null ? framing.MaskOffset : Vector2.zero;
 
             if (MaskRoot != null)

@@ -68,8 +68,8 @@ namespace Malandro.Editor
 
             EditorGUILayout.HelpBox(
                 "Powerup 0 / Powerup 1 = slots inferiores del HUD.\n"
-                + "Rect Tool en Item Mask: el tamaño vive en Hierarchy (como Portrait). Ctrl+S lo escribe a MaskSize del asset.\n"
-                + "«Aplicar a Powerup» / sliders del Inspector sí empujan MaskSize → Scene. Tras Play/Stop se restaura desde el asset.\n"
+                + "Item Mask del Powerup usa el tamaño estándar del slot. Un ítem nuevo llena el mismo cuadro sin ajustar Mask Size.\n"
+                + "Rect Tool en Item Mask puede mover la máscara. «Aplicar a Powerup» reaplica el tamaño estándar. Offset, pan y zoom siguen en la ficha.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
                 + "Tipo + Cooldown: Cantidad pertenece a la Unidad. Por turno espera Cantidad turnos tuyos. Por partida = usos en la pelea.\n"
@@ -184,7 +184,7 @@ namespace Malandro.Editor
             EditorGUILayout.LabelField(
                 string.Format(
                     "Mask ({0:0.#},{1:0.#}) □{2:0}  |  Art Off ({3:0.#},{4:0.#}) Z {5:0.##}",
-                    framing.MaskOffset.x, framing.MaskOffset.y, framing.ResolvedSquareMaskSize,
+                    framing.MaskOffset.x, framing.MaskOffset.y, ItemMath.DefaultSquareMaskSize,
                     framing.Offset.x, framing.Offset.y, framing.Zoom),
                 EditorStyles.miniLabel);
             EditorGUILayout.EndHorizontal();
@@ -443,26 +443,15 @@ namespace Malandro.Editor
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Máscara (cuadrada)", EditorStyles.boldLabel);
             SerializedProperty maskOffset = entryProp.FindPropertyRelative("MaskOffset");
-            SerializedProperty maskSize = entryProp.FindPropertyRelative("MaskSize");
 
             EditorGUI.BeginChangeCheck();
-            float size = ItemMath.ClampSquareMaskSize(
-                maskSize.floatValue <= 0.01f ? ItemMath.DefaultSquareMaskSize : maskSize.floatValue);
             EditorGUILayout.PropertyField(maskOffset, new GUIContent("Mask Offset"));
-            float nextSize = EditorGUILayout.Slider(
-                new GUIContent("Mask Size", "Lado del cuadrado (px)."),
-                size,
-                ItemMath.MinSquareMaskSize,
-                ItemMath.MaxSquareMaskSize);
+            EditorGUILayout.LabelField(
+                new GUIContent(
+                    "Mask Size",
+                    "El Powerup usa este tamaño estándar para todo ítem."),
+                new GUIContent(ItemMath.DefaultSquareMaskSize.ToString("0.###")));
             bool changed = EditorGUI.EndChangeCheck();
-            if (changed)
-                maskSize.floatValue = ItemMath.ClampSquareMaskSize(nextSize);
-
-            if (GUILayout.Button("Reset mask size (88)", GUILayout.Height(18f)))
-            {
-                maskSize.floatValue = ItemMath.DefaultSquareMaskSize;
-                changed = true;
-            }
 
             EditorGUILayout.EndVertical();
             return changed;
@@ -496,7 +485,7 @@ namespace Malandro.Editor
             ItemTier tier)
         {
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
-            float side = framing.ResolvedSquareMaskSize;
+            float side = ItemMath.DefaultSquareMaskSize;
             float scale = Mathf.Min(previewRect.width, previewRect.height) / Mathf.Max(side, 1f) * 0.72f;
             float drawSide = side * scale;
             Rect maskRect = new Rect(

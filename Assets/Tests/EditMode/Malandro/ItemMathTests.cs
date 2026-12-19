@@ -130,10 +130,10 @@ namespace Malandro.Tests
         [Test]
         public void SquareMaskSize_ClampsAndDefaults()
         {
-            Assert.That(ItemMath.DefaultSquareMaskSize, Is.EqualTo(88f));
+            Assert.That(ItemMath.DefaultSquareMaskSize, Is.EqualTo(114.368f));
             Assert.That(ItemMath.ClampSquareMaskSize(0f), Is.EqualTo(ItemMath.MinSquareMaskSize));
             Assert.That(ItemMath.ClampSquareMaskSize(9999f), Is.EqualTo(ItemMath.MaxSquareMaskSize));
-            Assert.That(ItemMath.ClampSquareMaskSize(88f), Is.EqualTo(88f));
+            Assert.That(ItemMath.ClampSquareMaskSize(114.368f), Is.EqualTo(114.368f));
         }
 
         [Test]
