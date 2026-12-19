@@ -1,5 +1,3 @@
-using System;
-
 namespace Malandro.Core
 {
     /// <summary>Rareza visual del ítem (1 gris → 4 dorado).</summary>
@@ -12,9 +10,8 @@ namespace Malandro.Core
     }
 
     /// <summary>
-    /// Flags de tipo (abierto a más). Un ítem puede combinar varios.
+    /// Tipo del ítem. Una sola opción: None, Consumable, Cooldown o Special.
     /// </summary>
-    [Flags]
     public enum ItemTypeFlags
     {
         None = 0,
@@ -140,7 +137,24 @@ namespace Malandro.Core
 
         public static bool HasType(ItemTypeFlags flags, ItemTypeFlags flag)
         {
-            return (flags & flag) != 0;
+            if (flag == ItemTypeFlags.None) return ClampTypeFlags(flags) == ItemTypeFlags.None;
+            return ClampTypeFlags(flags) == flag;
+        }
+
+        /// <summary>
+        /// Deja un solo tipo. Si un asset viejo trae Consumable y Cooldown juntos,
+        /// queda Cooldown: ese bit es el que usa el runtime para usos y espera.
+        /// </summary>
+        public static ItemTypeFlags ClampTypeFlags(ItemTypeFlags flags)
+        {
+            int bits = (int)flags;
+            bool consumable = (bits & (int)ItemTypeFlags.Consumable) != 0;
+            bool cooldown = (bits & (int)ItemTypeFlags.Cooldown) != 0;
+            bool special = (bits & (int)ItemTypeFlags.Special) != 0;
+            if (cooldown) return ItemTypeFlags.Cooldown;
+            if (consumable) return ItemTypeFlags.Consumable;
+            if (special) return ItemTypeFlags.Special;
+            return ItemTypeFlags.None;
         }
 
         public const int MinCooldownCount = 0;
@@ -177,12 +191,12 @@ namespace Malandro.Core
 
         public static string TypeFlagDisplaySpanish(ItemTypeFlags flag)
         {
-            switch (flag)
+            switch (ClampTypeFlags(flag))
             {
-                case ItemTypeFlags.Consumable: return "Consumible";
+                case ItemTypeFlags.Consumable: return "Consumable";
                 case ItemTypeFlags.Cooldown: return "Cooldown";
-                case ItemTypeFlags.Special: return "Especial";
-                default: return flag.ToString();
+                case ItemTypeFlags.Special: return "Special";
+                default: return "None";
             }
         }
 

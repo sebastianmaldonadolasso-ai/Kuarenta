@@ -26,13 +26,30 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void TypeFlags_CombineAndQuery()
+        public void TypeFlags_AreExclusive()
         {
-            ItemTypeFlags flags = ItemTypeFlags.Consumable | ItemTypeFlags.Cooldown;
-            Assert.That(ItemMath.HasType(flags, ItemTypeFlags.Consumable), Is.True);
-            Assert.That(ItemMath.HasType(flags, ItemTypeFlags.Cooldown), Is.True);
-            Assert.That(ItemMath.HasType(flags, ItemTypeFlags.Special), Is.False);
+            Assert.That(ItemMath.HasType(ItemTypeFlags.Consumable, ItemTypeFlags.Consumable), Is.True);
+            Assert.That(ItemMath.HasType(ItemTypeFlags.Consumable, ItemTypeFlags.Cooldown), Is.False);
+            Assert.That(ItemMath.HasType(ItemTypeFlags.Cooldown, ItemTypeFlags.Special), Is.False);
             Assert.That(ItemMath.HasType(ItemTypeFlags.None, ItemTypeFlags.Consumable), Is.False);
+            Assert.That(
+                ItemMath.ClampTypeFlags(ItemTypeFlags.Consumable | ItemTypeFlags.Cooldown),
+                Is.EqualTo(ItemTypeFlags.Cooldown));
+            Assert.That(
+                ItemMath.ClampTypeFlags(ItemTypeFlags.Consumable | ItemTypeFlags.Special),
+                Is.EqualTo(ItemTypeFlags.Consumable));
+            Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.None), Is.EqualTo("None"));
+            Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.Special), Is.EqualTo("Special"));
+
+            string editorSrc = System.IO.File.ReadAllText(
+                System.IO.Path.Combine(UnityEngine.Application.dataPath, "Editor/Malandro/ItemDefinitionArtEditor.cs"));
+            StringAssert.Contains("EditorGUILayout.Popup", editorSrc);
+            StringAssert.Contains("\"None\"", editorSrc);
+            StringAssert.Contains("\"Consumable\"", editorSrc);
+            StringAssert.Contains("\"Cooldown\"", editorSrc);
+            StringAssert.Contains("\"Special\"", editorSrc);
+            StringAssert.DoesNotContain("EnumFlagsField", editorSrc);
+            StringAssert.DoesNotContain("PropertyField(\n                typeFlagsProp", editorSrc);
         }
 
         [Test]
@@ -62,7 +79,7 @@ namespace Malandro.Tests
             Assert.That(ItemMath.ClampCooldownCount(-3), Is.EqualTo(0));
             Assert.That(ItemMath.ClampCooldownCount(50), Is.EqualTo(50));
             Assert.That(ItemMath.ClampCooldownCount(9999), Is.EqualTo(999));
-            Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.Consumable), Is.EqualTo("Consumible"));
+            Assert.That(ItemMath.TypeFlagDisplaySpanish(ItemTypeFlags.Consumable), Is.EqualTo("Consumable"));
         }
 
         [Test]

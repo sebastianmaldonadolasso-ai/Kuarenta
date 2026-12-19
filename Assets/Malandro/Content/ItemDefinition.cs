@@ -26,7 +26,7 @@ namespace Malandro.Content
         [Header("Rareza / tipo")]
         [Tooltip("1 Gris, 2 Azul, 3 Morado, 4 Dorado.")]
         public ItemTier Tier = ItemTier.Gris;
-        [Tooltip("Flags combinables: Consumible, Cooldown, Especial (abierto a más).")]
+        [Tooltip("Una sola opción: None, Consumable, Cooldown o Special.")]
         public ItemTypeFlags TypeFlags = ItemTypeFlags.None;
 
         [Header("Efecto de combate (reusable; duplicar ficha y cambiar X/Y)")]
@@ -41,7 +41,7 @@ namespace Malandro.Content
         [Tooltip("Multiplicador: 0, 1 o vacío = inactivo. 2 duplica el daño de caída tras los bonos planos.")]
         public int Multiplicador = ItemEffectMath.DefaultCaidaMultiplier;
 
-        [Header("Cooldown (si Tipo incluye Cooldown)")]
+        [Header("Cooldown (si Tipo es Cooldown)")]
         [Tooltip(
             "Cantidad pertenece a la Unidad. Por turno = espera Cantidad turnos tuyos. "
             + "Por partida = usos en la pelea. Mano/ronda/run = espera esa unidad × Cantidad. "
@@ -102,7 +102,7 @@ namespace Malandro.Content
             return ItemMath.HasType(TypeFlags, flag);
         }
 
-        /// <summary>True si TypeFlags incluye Cooldown (jugador o rival, al equipar).</summary>
+        /// <summary>True si Tipo es Cooldown (jugador o rival, al equipar).</summary>
         public bool HasCooldown
         {
             get { return HasType(ItemTypeFlags.Cooldown); }
@@ -159,6 +159,7 @@ namespace Malandro.Content
                 Id = name;
             Id = ContentIdRules.NormalizeId(Id, name);
             Tier = ItemMath.ClampTier(Tier);
+            TypeFlags = ItemMath.ClampTypeFlags(TypeFlags);
             CooldownKind = ItemMath.ClampCooldownKind(CooldownKind);
             CooldownCount = ItemMath.ClampCooldownCount(CooldownCount);
             EffectKind = ItemEffectMath.ClampKind(EffectKind);

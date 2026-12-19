@@ -72,7 +72,7 @@ namespace Malandro.Editor
                 + "Rect Tool en Item Mask puede mover la máscara. «Aplicar a Powerup» reaplica el tamaño estándar. Offset, pan y zoom siguen en la ficha.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
-                + "Tipo + Cooldown: Cantidad pertenece a la Unidad. Por turno espera Cantidad turnos tuyos. Por partida = usos en la pelea.\n"
+                + "Tipo: None, Consumable, Cooldown o Special. Si es Cooldown, Cantidad pertenece a la Unidad. Por turno espera Cantidad turnos tuyos. Por partida = usos en la pelea.\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -226,7 +226,7 @@ namespace Malandro.Editor
                     continue;
                 }
 
-                // Cooldown fields: solo vía DrawTypeFlagsAndCooldown (si Tipo incluye Cooldown).
+                // Cooldown fields: solo vía DrawTypeFlagsAndCooldown (si Tipo es Cooldown).
                 if (iterator.name == "CooldownKind" || iterator.propertyPath == "CooldownKind"
                     || iterator.name == "CooldownCount" || iterator.propertyPath == "CooldownCount")
                     continue;
@@ -378,17 +378,40 @@ namespace Malandro.Editor
             EditorGUILayout.EndVertical();
         }
 
+        private static readonly ItemTypeFlags[] TypeChoices =
+        {
+            ItemTypeFlags.None,
+            ItemTypeFlags.Consumable,
+            ItemTypeFlags.Cooldown,
+            ItemTypeFlags.Special
+        };
+
+        private static readonly string[] TypeChoiceLabels =
+        {
+            "None",
+            "Consumable",
+            "Cooldown",
+            "Special"
+        };
+
         private void DrawTypeFlagsAndCooldown(SerializedProperty typeFlagsProp)
         {
-            EditorGUILayout.PropertyField(
-                typeFlagsProp,
+            ItemTypeFlags current = ItemMath.ClampTypeFlags((ItemTypeFlags)typeFlagsProp.intValue);
+            int choice = 0;
+            for (int i = 0; i < TypeChoices.Length; i++)
+            {
+                if (TypeChoices[i] == current) choice = i;
+            }
+
+            int next = EditorGUILayout.Popup(
                 new GUIContent(
                     "Tipo",
-                    "Flags: Consumible / Cooldown / Especial. Mismo asset al equipar (jugador o rival)."),
-                true);
+                    "Una sola opción: None, Consumable, Cooldown o Special. Mismo asset al equipar (jugador o rival)."),
+                choice,
+                TypeChoiceLabels);
+            typeFlagsProp.intValue = (int)TypeChoices[Mathf.Clamp(next, 0, TypeChoices.Length - 1)];
 
-            ItemTypeFlags flags = (ItemTypeFlags)typeFlagsProp.intValue;
-            if (!ItemMath.HasType(flags, ItemTypeFlags.Cooldown))
+            if (TypeChoices[Mathf.Clamp(next, 0, TypeChoices.Length - 1)] != ItemTypeFlags.Cooldown)
                 return;
 
             SerializedProperty kindProp = serializedObject.FindProperty("CooldownKind");
