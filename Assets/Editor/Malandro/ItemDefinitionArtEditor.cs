@@ -238,7 +238,8 @@ namespace Malandro.Editor
                 }
 
                 if (iterator.name == "EffectDurationTurns" || iterator.propertyPath == "EffectDurationTurns"
-                    || iterator.name == "ExtraCaidaDamage" || iterator.propertyPath == "ExtraCaidaDamage")
+                    || iterator.name == "ExtraCaidaDamage" || iterator.propertyPath == "ExtraCaidaDamage"
+                    || iterator.name == "Multiplicador" || iterator.propertyPath == "Multiplicador")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -298,7 +299,8 @@ namespace Malandro.Editor
             SerializedProperty kindProp = serializedObject.FindProperty("EffectKind");
             SerializedProperty turnsProp = serializedObject.FindProperty("EffectDurationTurns");
             SerializedProperty dmgProp = serializedObject.FindProperty("ExtraCaidaDamage");
-            if (kindProp == null || turnsProp == null || dmgProp == null) return;
+            SerializedProperty multProp = serializedObject.FindProperty("Multiplicador");
+            if (kindProp == null || turnsProp == null || dmgProp == null || multProp == null) return;
 
             EditorGUILayout.Space(4f);
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
@@ -307,6 +309,8 @@ namespace Malandro.Editor
                 "Reusable: duplicá este asset, cambiá nombre / Id / arte / X / Y. "
                 + "No hace falta código nuevo.\n"
                 + "Al activar: durante X turnos, caída tuya o de tu compañero hace +Y. "
+                + "Multiplicador 0, 1 o vacío no aplica. 2 duplica el daño de caída "
+                + "después de sumar los bonos planos. Varios multiplicadores activos se multiplican en secuencia. "
                 + "Cooldown empieza cuando termina el turno X (no al activar). "
                 + "Mientras dura el efecto el ítem no se puede volver a usar.",
                 MessageType.Info);
@@ -337,8 +341,15 @@ namespace Malandro.Editor
                             "Daño extra caída (Y)",
                             "Se suma al daño normal de caída / supercaída del equipo."),
                         dmgProp.intValue));
+                multProp.intValue = ItemEffectMath.ClampCaidaMultiplier(
+                    EditorGUILayout.IntField(
+                        new GUIContent(
+                            "Multiplicador",
+                            "0, 1 o vacío = inactivo. 2 duplica el daño de caída después de los bonos planos."),
+                        multProp.intValue));
                 EditorGUILayout.LabelField(
-                    ItemEffectMath.CaidaBonusResumenSpanish(turnsProp.intValue, dmgProp.intValue),
+                    ItemEffectMath.CaidaBonusResumenSpanish(
+                        turnsProp.intValue, dmgProp.intValue, multProp.intValue),
                     EditorStyles.miniLabel);
             }
 

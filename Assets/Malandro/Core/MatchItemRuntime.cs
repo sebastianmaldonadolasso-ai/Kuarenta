@@ -11,6 +11,7 @@ namespace Malandro.Core
             public bool Active;
             public int RemainingTurns;
             public int ExtraCaidaDamage;
+            public int CaidaMultiplier;
             public bool HasCooldown;
             public ItemCooldownKind CooldownKind;
             public int CooldownCount;
@@ -64,6 +65,39 @@ namespace Malandro.Core
             return sum;
         }
 
+        /// <summary>
+        /// Bonos planos primero, luego cada multiplicador activo (≥2) en orden de slot.
+        /// El orden de activación no cambia el resultado.
+        /// </summary>
+        public int ApplyCaidaItemModifiers(TeamId team, int knockdownDamage)
+        {
+            int damage = knockdownDamage + CaidaBonusForTeam(team);
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                EffectSlot e = effects[Index(team, slot)];
+                if (!e.Active) continue;
+                if (!ItemEffectMath.IsCaidaMultiplierActive(e.CaidaMultiplier)) continue;
+                damage *= ItemEffectMath.ClampCaidaMultiplier(e.CaidaMultiplier);
+            }
+
+            return damage;
+        }
+
+        /// <summary>Producto de multiplicadores activos del equipo. 1 si ninguno.</summary>
+        public int CaidaMultiplierProductForTeam(TeamId team)
+        {
+            int product = 1;
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                EffectSlot e = effects[Index(team, slot)];
+                if (!e.Active) continue;
+                if (!ItemEffectMath.IsCaidaMultiplierActive(e.CaidaMultiplier)) continue;
+                product *= ItemEffectMath.ClampCaidaMultiplier(e.CaidaMultiplier);
+            }
+
+            return product;
+        }
+
         public bool TryUse(
             TeamId team,
             int slotIndex,
@@ -73,7 +107,8 @@ namespace Malandro.Core
             bool hasCooldown,
             ItemCooldownKind cooldownKind,
             int cooldownCount,
-            SeatId activatingSeat)
+            SeatId activatingSeat,
+            int caidaMultiplier = 0)
         {
             if (!ItemMath.IsValidSlotIndex(slotIndex)) return false;
             if (!IsAvailable(team, slotIndex)) return false;
@@ -86,6 +121,7 @@ namespace Malandro.Core
                 e.Active = true;
                 e.RemainingTurns = ItemEffectMath.ClampDurationTurns(durationTurns);
                 e.ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(extraCaidaDamage);
+                e.CaidaMultiplier = ItemEffectMath.ClampCaidaMultiplier(caidaMultiplier);
                 e.HasCooldown = hasCooldown;
                 e.CooldownKind = cooldownKind;
                 e.CooldownCount = cooldownCount;

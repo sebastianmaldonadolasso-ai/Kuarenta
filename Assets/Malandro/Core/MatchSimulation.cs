@@ -280,12 +280,15 @@ namespace Malandro.Core
                 int chainBonus = DeckRules.KnockdownChainBonus(State.ActiveDeckId, chain.Count);
                 knockdownDamage += chainBonus;
                 int itemBonus = items.CaidaBonusForTeam(team);
-                knockdownDamage += itemBonus;
+                int itemMultiplier = items.CaidaMultiplierProductForTeam(team);
+                knockdownDamage = items.ApplyCaidaItemModifiers(team, knockdownDamage);
                 string reason = played.PlayedFromHold ? "supercaída" : "caída";
                 if (chainBonus > 0)
                     reason += " (+" + chainBonus + " cadena)";
                 if (itemBonus > 0)
                     reason += " (+" + itemBonus + " ítem)";
+                if (itemMultiplier > 1)
+                    reason += " (×" + itemMultiplier + " ítem)";
                 ApplyDamage(other, knockdownDamage, reason);
             }
             if (sweep)
@@ -335,19 +338,22 @@ namespace Malandro.Core
                     command.HasCooldown,
                     command.CooldownKind,
                     command.CooldownCount,
-                    State.CurrentSeat))
+                    State.CurrentSeat,
+                    command.CaidaMultiplier))
                 return false;
 
             string teamName = TeamName(command.Team);
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {
-                Add(
-                    "ItemUsed",
-                    teamName + " activa ítem: caída +"
-                    + ItemEffectMath.ClampExtraCaidaDamage(command.ExtraCaidaDamage)
-                    + " durante "
+                int y = ItemEffectMath.ClampExtraCaidaDamage(command.ExtraCaidaDamage);
+                int m = ItemEffectMath.ClampCaidaMultiplier(command.CaidaMultiplier);
+                string detail = teamName + " activa ítem: caída +" + y;
+                if (ItemEffectMath.IsCaidaMultiplierActive(m))
+                    detail += ", luego ×" + m;
+                detail += " durante "
                     + ItemEffectMath.ClampDurationTurns(command.DurationTurns)
-                    + " turno(s).");
+                    + " turno(s).";
+                Add("ItemUsed", detail);
             }
             else
             {

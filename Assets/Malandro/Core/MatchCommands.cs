@@ -68,6 +68,7 @@ namespace Malandro.Core
         public ItemEffectKind EffectKind;
         public int DurationTurns;
         public int ExtraCaidaDamage;
+        public int CaidaMultiplier;
         public bool HasCooldown;
         public ItemCooldownKind CooldownKind;
         public int CooldownCount;
@@ -80,13 +81,15 @@ namespace Malandro.Core
             int extraCaidaDamage,
             bool hasCooldown,
             ItemCooldownKind cooldownKind,
-            int cooldownCount)
+            int cooldownCount,
+            int caidaMultiplier = 0)
         {
             Team = team;
             SlotIndex = slotIndex;
             EffectKind = effectKind;
             DurationTurns = durationTurns;
             ExtraCaidaDamage = extraCaidaDamage;
+            CaidaMultiplier = caidaMultiplier;
             HasCooldown = hasCooldown;
             CooldownKind = cooldownKind;
             CooldownCount = cooldownCount;

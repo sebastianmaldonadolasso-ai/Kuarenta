@@ -36,6 +36,8 @@ namespace Malandro.Content
         public int EffectDurationTurns = ItemEffectMath.DefaultDurationTurns;
         [Tooltip("Y: daño extra en cada caída del equipo durante la duración.")]
         public int ExtraCaidaDamage = ItemEffectMath.DefaultExtraCaidaDamage;
+        [Tooltip("Multiplicador: 0, 1 o vacío = inactivo. 2 duplica el daño de caída tras los bonos planos.")]
+        public int Multiplicador = ItemEffectMath.DefaultCaidaMultiplier;
 
         [Header("Cooldown (si Tipo incluye Cooldown)")]
         [Tooltip(
@@ -129,6 +131,11 @@ namespace Malandro.Content
             get { return ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage); }
         }
 
+        public int ResolvedCaidaMultiplier
+        {
+            get { return ItemEffectMath.ClampCaidaMultiplier(Multiplicador); }
+        }
+
         public bool HasCaidaBonusEffect
         {
             get { return ResolvedEffectKind == ItemEffectKind.CaidaBonus; }
@@ -145,6 +152,7 @@ namespace Malandro.Content
             EffectKind = ItemEffectMath.ClampKind(EffectKind);
             EffectDurationTurns = ItemEffectMath.ClampDurationTurns(EffectDurationTurns);
             ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage);
+            Multiplicador = ItemEffectMath.ClampCaidaMultiplier(Multiplicador);
 
             if (CodexDescription == null)
                 CodexDescription = LocalizedStringTable.CreateDefaultFour();

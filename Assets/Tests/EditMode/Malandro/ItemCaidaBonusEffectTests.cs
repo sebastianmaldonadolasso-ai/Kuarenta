@@ -237,6 +237,117 @@ namespace Malandro.Tests
             Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, 2, 3), Is.False);
         }
 
+        [Test]
+        public void MultiplierTwo_DoublesCaidaAfterFlatBonus()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(sim, TeamId.Us, 0, durationTurns: 1, extraDamage: 1), Is.True);
+            Assert.That(
+                UseCaidaBonus(sim, TeamId.Us, 1, durationTurns: 1, extraDamage: 0, multiplier: 2),
+                Is.True);
+
+            int hpBefore = sim.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(sim);
+            int expected = (CaptureRules.KnockdownDamage + 1) * 2;
+            Assert.AreEqual(hpBefore - expected, sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void Multiplier_ActivationOrder_DoesNotChangeDamage()
+        {
+            MatchSimulation simA = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(simA, TeamId.Us, 1, 1, 0, multiplier: 2), Is.True);
+            Assert.That(UseCaidaBonus(simA, TeamId.Us, 0, 1, 1), Is.True);
+            int hpA = simA.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(simA);
+
+            MatchSimulation simB = FreshPlaySeat();
+            Assert.That(UseCaidaBonus(simB, TeamId.Us, 0, 1, 1), Is.True);
+            Assert.That(UseCaidaBonus(simB, TeamId.Us, 1, 1, 0, multiplier: 2), Is.True);
+            int hpB = simB.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(simB);
+
+            Assert.AreEqual(simA.State.GetHp(TeamId.Them), simB.State.GetHp(TeamId.Them));
+            Assert.AreEqual(
+                hpA - (CaptureRules.KnockdownDamage + 1) * 2,
+                simA.State.GetHp(TeamId.Them));
+            Assert.AreEqual(hpA, hpB);
+        }
+
+        [Test]
+        public void PartnerCaida_DuringWindow_GetsMultiplier()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(
+                UseCaidaBonus(sim, TeamId.Us, 0, durationTurns: 1, extraDamage: 0, multiplier: 2),
+                Is.True);
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.True);
+
+            int hpBefore = sim.State.GetHp(TeamId.Them);
+            PlayKnockdown(sim, SeatId.Partner, TeamId.Us, Suit.C, 5, lastTeam: TeamId.Them);
+            Assert.AreEqual(
+                hpBefore - CaptureRules.KnockdownDamage * 2,
+                sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void TwoActiveMultipliers_MultiplyInSequenceAfterFlats()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(
+                UseCaidaBonus(sim, TeamId.Us, 0, 1, 1, multiplier: 2),
+                Is.True);
+            Assert.That(
+                UseCaidaBonus(sim, TeamId.Us, 1, 1, 0, multiplier: 3),
+                Is.True);
+            int hpBefore = sim.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(sim);
+            int expected = (CaptureRules.KnockdownDamage + 1) * 2 * 3;
+            Assert.AreEqual(hpBefore - expected, sim.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void MultiplierOneOrZero_LeavesCaidaUnchanged()
+        {
+            MatchSimulation simZero = FreshPlaySeat();
+            Assert.That(
+                UseCaidaBonus(simZero, TeamId.Us, 0, 1, 0, multiplier: 0),
+                Is.True);
+            int hpZero = simZero.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(simZero);
+            Assert.AreEqual(hpZero - CaptureRules.KnockdownDamage, simZero.State.GetHp(TeamId.Them));
+
+            MatchSimulation simOne = FreshPlaySeat();
+            Assert.That(
+                UseCaidaBonus(simOne, TeamId.Us, 0, 1, 0, multiplier: 1),
+                Is.True);
+            int hpOne = simOne.State.GetHp(TeamId.Them);
+            PlayPlayerKnockdown(simOne);
+            Assert.AreEqual(hpOne - CaptureRules.KnockdownDamage, simOne.State.GetHp(TeamId.Them));
+        }
+
+        [Test]
+        public void MultiplierCooldown_StartsOnlyAfterEffectEnds()
+        {
+            MatchSimulation sim = FreshPlaySeat();
+            Assert.That(
+                UseCaidaBonus(
+                    sim, TeamId.Us, 0, 1, 0, true, ItemCooldownKind.PorTurno, 2, multiplier: 2),
+                Is.True);
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 3);
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 4);
+            Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(2));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+        }
+
         private static bool UseCaidaBonus(
             MatchSimulation sim,
             TeamId team,
@@ -245,13 +356,14 @@ namespace Malandro.Tests
             int extraDamage,
             bool hasCooldown = true,
             ItemCooldownKind kind = ItemCooldownKind.PorTurno,
-            int count = 1)
+            int count = 1,
+            int multiplier = 0)
         {
             List<MatchEvent> events = sim.Apply(
                 new UseItemCommand(
                     team, slot, ItemEffectKind.CaidaBonus,
                     durationTurns, extraDamage,
-                    hasCooldown, kind, count));
+                    hasCooldown, kind, count, multiplier));
             if (events == null) return false;
             for (int i = 0; i < events.Count; i++)
             {

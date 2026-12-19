@@ -19,6 +19,11 @@ namespace Malandro.Core
         public const int MinExtraCaidaDamage = 0;
         public const int MaxExtraCaidaDamage = 99;
         public const int DefaultExtraCaidaDamage = 3;
+        public const int MinCaidaMultiplier = 0;
+        public const int MaxCaidaMultiplier = 99;
+        public const int DefaultCaidaMultiplier = 0;
+        /// <summary>0, 1 o vacío no multiplican. 2 o más sí.</summary>
+        public const int InactiveCaidaMultiplierMax = 1;
 
         public static ItemEffectKind ClampKind(ItemEffectKind kind)
         {
@@ -42,6 +47,18 @@ namespace Malandro.Core
             return damage;
         }
 
+        public static int ClampCaidaMultiplier(int multiplier)
+        {
+            if (multiplier < MinCaidaMultiplier) return MinCaidaMultiplier;
+            if (multiplier > MaxCaidaMultiplier) return MaxCaidaMultiplier;
+            return multiplier;
+        }
+
+        public static bool IsCaidaMultiplierActive(int multiplier)
+        {
+            return ClampCaidaMultiplier(multiplier) > InactiveCaidaMultiplierMax;
+        }
+
         public static string KindDisplaySpanish(ItemEffectKind kind)
         {
             switch (ClampKind(kind))
@@ -55,10 +72,21 @@ namespace Malandro.Core
 
         public static string CaidaBonusResumenSpanish(int durationTurns, int extraDamage)
         {
+            return CaidaBonusResumenSpanish(durationTurns, extraDamage, DefaultCaidaMultiplier);
+        }
+
+        public static string CaidaBonusResumenSpanish(int durationTurns, int extraDamage, int multiplier)
+        {
             int x = ClampDurationTurns(durationTurns);
             int y = ClampExtraCaidaDamage(extraDamage);
-            return "Resumen: durante " + x + " turno(s), caída tuya o de tu compañero +"
-                + y + " daño. Cooldown empieza al terminar el efecto.";
+            int m = ClampCaidaMultiplier(multiplier);
+            string text = "Resumen: durante " + x + " turno(s), caída tuya o de tu compañero +"
+                + y + " daño";
+            if (IsCaidaMultiplierActive(m))
+                text += ", luego ×" + m;
+            text += ". Bonos planos primero; multiplicadores activos después, en secuencia. "
+                + "Cooldown empieza al terminar el efecto.";
+            return text;
         }
 
         public static string TeamKey(TeamId team)

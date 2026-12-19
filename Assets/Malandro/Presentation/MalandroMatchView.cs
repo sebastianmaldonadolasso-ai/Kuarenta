@@ -3382,7 +3382,8 @@ namespace Malandro.Presentation
                     item.ResolvedExtraCaidaDamage,
                     item.HasCooldown,
                     item.ResolvedCooldownKind,
-                    item.ResolvedCooldownCount));
+                    item.ResolvedCooldownCount,
+                    item.ResolvedCaidaMultiplier));
 
             bool illegal = false;
             if (events != null)
@@ -3407,8 +3408,10 @@ namespace Malandro.Presentation
             if (item.HasCaidaBonusEffect)
             {
                 feedback = item.ResolvedDisplayName + ": caída +"
-                    + item.ResolvedExtraCaidaDamage + " durante "
-                    + item.ResolvedEffectDurationTurns + " turno(s).";
+                    + item.ResolvedExtraCaidaDamage;
+                if (ItemEffectMath.IsCaidaMultiplierActive(item.ResolvedCaidaMultiplier))
+                    feedback += ", luego ×" + item.ResolvedCaidaMultiplier;
+                feedback += " durante " + item.ResolvedEffectDurationTurns + " turno(s).";
             }
             else
             {

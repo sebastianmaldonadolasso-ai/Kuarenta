@@ -111,6 +111,7 @@ namespace Malandro.Tests
             StringAssert.Contains("ItemEffectKind EffectKind", src);
             StringAssert.Contains("int EffectDurationTurns", src);
             StringAssert.Contains("int ExtraCaidaDamage", src);
+            StringAssert.Contains("int Multiplicador", src);
         }
 
         [Test]
