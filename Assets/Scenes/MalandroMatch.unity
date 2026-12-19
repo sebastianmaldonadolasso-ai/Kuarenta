@@ -1160,19 +1160,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.7499999
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.7499999
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -10.666672
+      value: -16.000015
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -7.333252
+      value: -2.666504
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite
@@ -1224,19 +1224,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.7499999
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.7499999
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -10.666672
+      value: -16.000015
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -7.333252
+      value: -2.666504
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite

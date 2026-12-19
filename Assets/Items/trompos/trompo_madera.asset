@@ -18,7 +18,7 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: 
+      Text: "Al activarse hace +1 de da\xF1o en cada ca\xEDda durante un turno."
     - Locale: pt
       Text: 
     - Locale: fr
@@ -27,11 +27,11 @@ MonoBehaviour:
       Text: "Al activarse, agrega +3 a la siguiente ca\xEDda que hagas."
   Tier: 1
   TypeFlags: 2
-  CooldownKind: 1
-  CooldownCount: 2
   EffectKind: 1
   EffectDurationTurns: 1
-  ExtraCaidaDamage: 3
+  ExtraCaidaDamage: 1
+  CooldownKind: 1
+  CooldownCount: 2
   MasterArt: {fileID: -2977265845793312643, guid: 01846d1791a99ce4e92259e57a2acb54, type: 3}
   MaskFramings:
   - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
@@ -39,8 +39,8 @@ MonoBehaviour:
     CustomKey: 
     MaskOffset: {x: -2.1265, y: -0.8506012}
     MaskSize: 114.368
-    Offset: {x: -10.666672, y: -7.333252}
-    Zoom: 1.7499999
+    Offset: {x: -16.000015, y: -2.666504}
+    Zoom: 1.15
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
