@@ -42,6 +42,7 @@ namespace Malandro.Presentation
         public void ShowHand(SeatState seat)
         {
             gameObject.SetActive(true);
+            DrawAboveSeatChrome();
             if (Cards == null) return;
 
             int shown = 0;
@@ -66,6 +67,7 @@ namespace Malandro.Presentation
         public void ShowEditPreview()
         {
             gameObject.SetActive(true);
+            DrawAboveSeatChrome();
             if (Cards == null) return;
             Suit[] suits = { Suit.S, Suit.H, Suit.D, Suit.C, Suit.S };
             int[] ranks = { 1, 7, 11, 12, 13 };
@@ -76,6 +78,20 @@ namespace Malandro.Presentation
                 sample.InHold = i == Cards.Length - 1;
                 Cards[i].Show(sample, FaceFor(sample.Suit, false), FaceFor(sample.Suit, true));
             }
+        }
+
+        /// <summary>
+        /// Powerup y el retrato de Rival B se dibujan después del asiento y tapan
+        /// la fila. Un Canvas propio deja las mini cartas encima, bajo el retrato.
+        /// </summary>
+        private void DrawAboveSeatChrome()
+        {
+            if (!Application.isPlaying) return;
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas == null)
+                canvas = gameObject.AddComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 40;
         }
 
         private Sprite FaceFor(Suit suit, bool hold)
