@@ -25,7 +25,7 @@ MonoBehaviour:
       Text: 
     - Locale: es
       Text: "Al activarse, intercambi\xE1 una carta de la mesa con una carta de la mano de quien activa."
-  Tier: 1
+  Tier: 3
   TypeFlags: 1
   EffectKind: 3
   EffectDurationTurns: 1
