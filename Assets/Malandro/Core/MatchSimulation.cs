@@ -395,6 +395,9 @@ namespace Malandro.Core
                 && State.Phase != MatchPhase.AwaitingCaptureChoice)
                 return false;
             if (!ItemMath.IsValidSlotIndex(command.SlotIndex)) return false;
+            // Los ítems del equipo local solo se usan en el turno del jugador.
+            if (command.Team == TeamId.Us && State.CurrentSeat != SeatId.Player)
+                return false;
 
             SeatId activator = command.HasActivatingSeat ? command.ActivatingSeat : State.CurrentSeat;
             ItemEffectKind effectKind = ItemEffectMath.ClampKind(command.EffectKind);

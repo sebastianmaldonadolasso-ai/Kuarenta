@@ -3428,6 +3428,14 @@ namespace Malandro.Presentation
 
             TeamId team = TeamForItemSlot(slot);
             int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
+            if (team == TeamId.Us && simulation.State.CurrentSeat != SeatId.Player)
+            {
+                feedback = "Los ítems del equipo solo se usan en tu turno.";
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return;
+            }
+
             SeatId activator = team == TeamId.Us ? SeatId.Player : simulation.State.CurrentSeat;
             if (team == TeamId.Them
                 && activator != SeatId.RivalA
@@ -3470,6 +3478,8 @@ namespace Malandro.Presentation
                 else if (item.HasCartonStrikeEffect
                     && simulation.State.GetCarton(team).Count < item.ResolvedCartonCardsRequired)
                     feedback = "El cartón no tiene suficientes cartas. El ítem no se gasta.";
+                else if (team == TeamId.Us && simulation.State.CurrentSeat != SeatId.Player)
+                    feedback = "Los ítems del equipo solo se usan en tu turno.";
                 else
                     feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();

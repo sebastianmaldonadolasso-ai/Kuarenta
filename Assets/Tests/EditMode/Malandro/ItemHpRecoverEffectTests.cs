@@ -87,6 +87,7 @@ namespace Malandro.Tests
             Assert.That(sim.State.RoundNumber, Is.GreaterThanOrEqualTo(2));
             Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
 
+            AdvanceToPlayerTurn(sim);
             sim.State.Hp[(int)TeamId.Us] = 30;
             Assert.That(HasIllegal(sim.Apply(RecoverUse(TeamId.Us, SeatId.Player))), Is.False);
             Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(34));
@@ -152,6 +153,17 @@ namespace Malandro.Tests
             for (int guard = 0; guard < 200 && sim.State.RoundNumber == round; guard++)
             {
                 if (!PlayOneCard(sim)) break;
+            }
+        }
+
+        private static void AdvanceToPlayerTurn(MatchSimulation sim)
+        {
+            for (int guard = 0; guard < 24; guard++)
+            {
+                if (sim.State.CurrentSeat == SeatId.Player
+                    && sim.State.Phase == MatchPhase.AwaitingPlay)
+                    return;
+                if (!PlayOneCard(sim)) return;
             }
         }
 
