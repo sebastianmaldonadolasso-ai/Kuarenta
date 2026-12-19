@@ -832,6 +832,12 @@ namespace Malandro.Presentation
                 return;
             }
 
+            if (TryAiCartonStrike(current))
+            {
+                aiTimer = 0.05f;
+                return;
+            }
+
             if (TryAiCardSwap(current))
             {
                 aiTimer = 0.05f;
@@ -3439,7 +3445,9 @@ namespace Malandro.Presentation
                     item.ResolvedCooldownCount,
                     item.ResolvedCaidaMultiplier,
                     item.ResolvedEffectDurationUnit,
-                    item.ResolvedHealHp).WithActivatingSeat(activator));
+                    item.ResolvedHealHp,
+                    item.ResolvedCartonCardsRequired,
+                    item.ResolvedCartonStrikeDamage).WithActivatingSeat(activator));
 
             bool illegal = false;
             if (events != null)
@@ -3459,6 +3467,9 @@ namespace Malandro.Presentation
                     feedback = "No se puede renovar la mano ahora. El ítem no se gasta.";
                 else if (item.HasHpRecoverEffect && simulation.State.GetHp(team) >= simulation.State.MaxHp)
                     feedback = "El HP del equipo ya está al máximo. El ítem no se gasta.";
+                else if (item.HasCartonStrikeEffect
+                    && simulation.State.GetCarton(team).Count < item.ResolvedCartonCardsRequired)
+                    feedback = "El cartón no tiene suficientes cartas. El ítem no se gasta.";
                 else
                     feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();
@@ -3476,6 +3487,12 @@ namespace Malandro.Presentation
             {
                 feedback = item.ResolvedDisplayName + ": el equipo recupera +"
                     + item.ResolvedHealHp + " HP.";
+            }
+            else if (item.HasCartonStrikeEffect)
+            {
+                feedback = item.ResolvedDisplayName + ": gasta "
+                    + item.ResolvedCartonCardsRequired + " cartas de cartón y el rival pierde "
+                    + item.ResolvedCartonStrikeDamage + " HP.";
             }
             else if (item.HasCardSwapEffect)
             {
@@ -3728,7 +3745,9 @@ namespace Malandro.Presentation
                         item.ResolvedCooldownCount,
                         item.ResolvedCaidaMultiplier,
                         item.ResolvedEffectDurationUnit,
-                        item.ResolvedHealHp).WithActivatingSeat(current.Id));
+                        item.ResolvedHealHp,
+                        item.ResolvedCartonCardsRequired,
+                        item.ResolvedCartonStrikeDamage).WithActivatingSeat(current.Id));
                 bool illegal = false;
                 if (used != null)
                 {
@@ -3777,7 +3796,9 @@ namespace Malandro.Presentation
                         item.ResolvedCooldownCount,
                         item.ResolvedCaidaMultiplier,
                         item.ResolvedEffectDurationUnit,
-                        item.ResolvedHealHp).WithActivatingSeat(current.Id));
+                        item.ResolvedHealHp,
+                        item.ResolvedCartonCardsRequired,
+                        item.ResolvedCartonStrikeDamage).WithActivatingSeat(current.Id));
                 bool illegal = false;
                 if (used != null)
                 {
@@ -3791,6 +3812,58 @@ namespace Malandro.Presentation
                 if (illegal) continue;
                 ReadEvents(used, deferFx: false);
                 feedback = current.DisplayName + " recupera HP del equipo.";
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryAiCartonStrike(SeatState current)
+        {
+            if (current == null || simulation == null || simulation.Items == null) return false;
+            if (current.Team != TeamId.Them) return false;
+
+            TeamDefinition team = rivalTeam;
+            if (team == null) return false;
+
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                ItemDefinition item = team.GetItemSlot(slot);
+                if (item == null || !item.HasCartonStrikeEffect) continue;
+                if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
+                if (simulation.State.GetCarton(current.Team).Count < item.ResolvedCartonCardsRequired)
+                    continue;
+
+                List<MatchEvent> used = simulation.Apply(
+                    new UseItemCommand(
+                        current.Team,
+                        slot,
+                        item.ResolvedEffectKind,
+                        item.ResolvedEffectDurationTurns,
+                        item.ResolvedExtraCaidaDamage,
+                        item.HasCooldown,
+                        item.ResolvedCooldownKind,
+                        item.ResolvedCooldownCount,
+                        item.ResolvedCaidaMultiplier,
+                        item.ResolvedEffectDurationUnit,
+                        item.ResolvedHealHp,
+                        item.ResolvedCartonCardsRequired,
+                        item.ResolvedCartonStrikeDamage).WithActivatingSeat(current.Id));
+                bool illegal = false;
+                if (used != null)
+                {
+                    for (int i = 0; i < used.Count; i++)
+                    {
+                        if (used[i] != null && used[i].Kind == "IllegalCommand")
+                            illegal = true;
+                    }
+                }
+
+                if (illegal) continue;
+                ReadEvents(used, deferFx: false);
+                feedback = current.DisplayName + " gasta cartón y daña al rival.";
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;
@@ -3826,7 +3899,9 @@ namespace Malandro.Presentation
                         item.ResolvedCooldownCount,
                         item.ResolvedCaidaMultiplier,
                         item.ResolvedEffectDurationUnit,
-                        item.ResolvedHealHp).WithActivatingSeat(current.Id));
+                        item.ResolvedHealHp,
+                        item.ResolvedCartonCardsRequired,
+                        item.ResolvedCartonStrikeDamage).WithActivatingSeat(current.Id));
                 if (!simulation.Items.IsAwaitingTableCard) continue;
 
                 Card tableCard = simulation.State.Table[0];

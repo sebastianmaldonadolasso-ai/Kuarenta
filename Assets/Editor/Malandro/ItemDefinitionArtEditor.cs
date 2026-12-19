@@ -241,7 +241,9 @@ namespace Malandro.Editor
                     || iterator.name == "EffectDurationUnit" || iterator.propertyPath == "EffectDurationUnit"
                     || iterator.name == "ExtraCaidaDamage" || iterator.propertyPath == "ExtraCaidaDamage"
                     || iterator.name == "Multiplicador" || iterator.propertyPath == "Multiplicador"
-                    || iterator.name == "HealHp" || iterator.propertyPath == "HealHp")
+                    || iterator.name == "HealHp" || iterator.propertyPath == "HealHp"
+                    || iterator.name == "CartonCardsRequired" || iterator.propertyPath == "CartonCardsRequired"
+                    || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -304,6 +306,8 @@ namespace Malandro.Editor
             SerializedProperty dmgProp = serializedObject.FindProperty("ExtraCaidaDamage");
             SerializedProperty multProp = serializedObject.FindProperty("Multiplicador");
             SerializedProperty healProp = serializedObject.FindProperty("HealHp");
+            SerializedProperty cartonCardsProp = serializedObject.FindProperty("CartonCardsRequired");
+            SerializedProperty cartonDamageProp = serializedObject.FindProperty("CartonStrikeDamage");
             if (kindProp == null || turnsProp == null || unitProp == null || dmgProp == null || multProp == null) return;
 
             EditorGUILayout.Space(4f);
@@ -326,7 +330,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardReveal),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardSwap),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HandRefresh),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HpRecover)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HpRecover),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CartonStrike)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -387,6 +392,38 @@ namespace Malandro.Editor
                 EditorGUILayout.LabelField(
                     ItemEffectMath.HpRecoverResumenSpanish(
                         healProp != null ? healProp.intValue : ItemEffectMath.DefaultHealHp),
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.CartonStrike)
+            {
+                if (cartonCardsProp != null)
+                {
+                    cartonCardsProp.intValue = ItemEffectMath.ClampCartonCardsRequired(
+                        EditorGUILayout.IntField(
+                            new GUIContent(
+                                "Cartas de cartón",
+                                "Cartas que se exigen y se quitan del cartón del equipo que activa."),
+                            cartonCardsProp.intValue));
+                }
+
+                if (cartonDamageProp != null)
+                {
+                    cartonDamageProp.intValue = ItemEffectMath.ClampCartonStrikeDamage(
+                        EditorGUILayout.IntField(
+                            new GUIContent(
+                                "Daño al rival",
+                                "HP que pierde el equipo rival al activar."),
+                            cartonDamageProp.intValue));
+                }
+
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.CartonStrikeResumenSpanish(
+                        cartonCardsProp != null
+                            ? cartonCardsProp.intValue
+                            : ItemEffectMath.DefaultCartonCardsRequired,
+                        cartonDamageProp != null
+                            ? cartonDamageProp.intValue
+                            : ItemEffectMath.DefaultCartonStrikeDamage),
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.CardReveal)

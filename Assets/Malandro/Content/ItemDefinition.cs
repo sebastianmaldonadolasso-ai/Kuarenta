@@ -42,6 +42,10 @@ namespace Malandro.Content
         public int Multiplicador = ItemEffectMath.DefaultCaidaMultiplier;
         [Tooltip("HP que recupera el equipo al activar Recuperación HP.")]
         public int HealHp = ItemEffectMath.DefaultHealHp;
+        [Tooltip("Cartas de cartón que exige y gasta Cartón y daño.")]
+        public int CartonCardsRequired = ItemEffectMath.DefaultCartonCardsRequired;
+        [Tooltip("Daño al rival al activar Cartón y daño.")]
+        public int CartonStrikeDamage = ItemEffectMath.DefaultCartonStrikeDamage;
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
         [Tooltip(
@@ -150,6 +154,16 @@ namespace Malandro.Content
             get { return ItemEffectMath.ClampHealHp(HealHp); }
         }
 
+        public int ResolvedCartonCardsRequired
+        {
+            get { return ItemEffectMath.ClampCartonCardsRequired(CartonCardsRequired); }
+        }
+
+        public int ResolvedCartonStrikeDamage
+        {
+            get { return ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage); }
+        }
+
         public bool HasCaidaBonusEffect
         {
             get { return ResolvedEffectKind == ItemEffectKind.CaidaBonus; }
@@ -175,6 +189,11 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.HpRecover; }
         }
 
+        public bool HasCartonStrikeEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.CartonStrike; }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
@@ -190,6 +209,8 @@ namespace Malandro.Content
             ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage);
             Multiplicador = ItemEffectMath.ClampCaidaMultiplier(Multiplicador);
             HealHp = ItemEffectMath.ClampHealHp(HealHp);
+            CartonCardsRequired = ItemEffectMath.ClampCartonCardsRequired(CartonCardsRequired);
+            CartonStrikeDamage = ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage);
 
             if (CodexDescription == null)
                 CodexDescription = LocalizedStringTable.CreateDefaultFour();

@@ -342,6 +342,28 @@ namespace Malandro.Core
                 EndMatch(team == TeamId.Us ? MatchResult.Victory : MatchResult.Defeat);
         }
 
+        /// <summary>
+        /// Quita cartas viejas del cartón del equipo activador y daña al rival.
+        /// </summary>
+        private bool StrikeWithCarton(TeamId team, int cardsRequired, int damage)
+        {
+            int need = ItemEffectMath.ClampCartonCardsRequired(cardsRequired);
+            int dmg = ItemEffectMath.ClampCartonStrikeDamage(damage);
+            List<Card> carton = State.GetCarton(team);
+            if (carton.Count < need) return false;
+
+            for (int i = 0; i < need; i++)
+                carton.RemoveAt(0);
+
+            TeamId other = team == TeamId.Us ? TeamId.Them : TeamId.Us;
+            Add("ItemUsed", TeamName(team) + " gasta " + need
+                + " cartas de cartón. Quedan " + carton.Count + ".");
+            ApplyDamage(other, dmg, "ítem de cartón");
+            if (State.GetHp(other) <= 0)
+                EndMatch(team == TeamId.Us ? MatchResult.Victory : MatchResult.Defeat);
+            return true;
+        }
+
         private bool RecoverTeamHp(TeamId team, int heal)
         {
             int amount = ItemEffectMath.ClampHealHp(heal);
@@ -397,6 +419,13 @@ namespace Malandro.Core
                 if (State.GetHp(command.Team) >= State.MaxHp) return false;
             }
 
+            if (effectKind == ItemEffectKind.CartonStrike)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                int need = ItemEffectMath.ClampCartonCardsRequired(command.CartonCardsRequired);
+                if (State.GetCarton(command.Team).Count < need) return false;
+            }
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -429,6 +458,9 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.HpRecover)
                 return RecoverTeamHp(command.Team, command.HealHp);
+
+            if (effectKind == ItemEffectKind.CartonStrike)
+                return StrikeWithCarton(command.Team, command.CartonCardsRequired, command.CartonStrikeDamage);
 
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {

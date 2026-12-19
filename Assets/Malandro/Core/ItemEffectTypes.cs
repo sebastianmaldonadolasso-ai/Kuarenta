@@ -15,7 +15,9 @@ namespace Malandro.Core
         /// <summary>Descarta la mano de quien activa, incluido el hold, y roba la misma cantidad.</summary>
         HandRefresh = 4,
         /// <summary>Recupera HP del equipo que activa. Los personajes no tienen vidas aparte.</summary>
-        HpRecover = 5
+        HpRecover = 5,
+        /// <summary>Gasta cartas del cartón del equipo activador y daña al rival.</summary>
+        CartonStrike = 6
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -42,12 +44,18 @@ namespace Malandro.Core
         public const int MinHealHp = 1;
         public const int MaxHealHp = 40;
         public const int DefaultHealHp = 4;
+        public const int MinCartonCardsRequired = 1;
+        public const int MaxCartonCardsRequired = 40;
+        public const int DefaultCartonCardsRequired = 5;
+        public const int MinCartonStrikeDamage = 0;
+        public const int MaxCartonStrikeDamage = 99;
+        public const int DefaultCartonStrikeDamage = 3;
 
         public static ItemEffectKind ClampKind(ItemEffectKind kind)
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.HpRecover) return ItemEffectKind.HpRecover;
+            if (i > (int)ItemEffectKind.CartonStrike) return ItemEffectKind.CartonStrike;
             return kind;
         }
 
@@ -92,6 +100,20 @@ namespace Malandro.Core
             return heal;
         }
 
+        public static int ClampCartonCardsRequired(int cards)
+        {
+            if (cards < MinCartonCardsRequired) return MinCartonCardsRequired;
+            if (cards > MaxCartonCardsRequired) return MaxCartonCardsRequired;
+            return cards;
+        }
+
+        public static int ClampCartonStrikeDamage(int damage)
+        {
+            if (damage < MinCartonStrikeDamage) return MinCartonStrikeDamage;
+            if (damage > MaxCartonStrikeDamage) return MaxCartonStrikeDamage;
+            return damage;
+        }
+
         public static string KindDisplaySpanish(ItemEffectKind kind)
         {
             switch (ClampKind(kind))
@@ -106,6 +128,8 @@ namespace Malandro.Core
                     return "Renovar la mano";
                 case ItemEffectKind.HpRecover:
                     return "Recuperación HP";
+                case ItemEffectKind.CartonStrike:
+                    return "Cartón y daño";
                 default:
                     return "Ninguno";
             }
@@ -155,6 +179,16 @@ namespace Malandro.Core
             int n = ClampHealHp(heal);
             return "Resumen: al activar, el equipo que lo usa recupera +" + n
                 + " HP. El HP no pasa del máximo. Si el equipo ya está al máximo, el ítem no se gasta.";
+        }
+
+        public static string CartonStrikeResumenSpanish(int cardsRequired, int damage)
+        {
+            int cards = ClampCartonCardsRequired(cardsRequired);
+            int dmg = ClampCartonStrikeDamage(damage);
+            return "Resumen: al activar, se quitan " + cards
+                + " cartas del cartón del equipo que lo usa y el rival pierde "
+                + dmg + " HP. Si el cartón tiene menos de " + cards
+                + " cartas, el ítem no se gasta.";
         }
 
         public static string TeamKey(TeamId team)
