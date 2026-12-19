@@ -17,6 +17,13 @@ namespace Malandro.Editor
         static ItemArtEditorPreview()
         {
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            EditorApplication.delayCall += RefreshSlotsFromTeamAfterEditorLoad;
+        }
+
+        private static void RefreshSlotsFromTeamAfterEditorLoad()
+        {
+            if (Application.isPlaying) return;
+            ItemSlotView.EditorRefreshAllSlotsFromTeam();
         }
 
         private static void OnPlayModeStateChanged(PlayModeStateChange state)

@@ -103,6 +103,17 @@ namespace Malandro.Presentation
         public TeamDefinition ResolveOwnerTeam()
         {
             if (OwnerTeam != null) return OwnerTeam;
+#if UNITY_EDITOR
+            // Edit Mode: el asset en disco/memoria, no una copia cacheada de Resources.
+            if (!Application.isPlaying)
+            {
+                MatchLayoutSettings layoutAsset =
+                    AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(
+                        "Assets/Resources/Malandro/MatchLayoutSettings.asset");
+                if (layoutAsset != null && layoutAsset.PlayerTeam != null)
+                    return layoutAsset.PlayerTeam;
+            }
+#endif
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             return layout != null ? layout.PlayerTeam : null;
         }
@@ -342,8 +353,12 @@ namespace Malandro.Presentation
         public bool UsesItem(ItemDefinition item)
         {
             if (item == null) return false;
-            if (PreviewItem == item || lastApplied == item) return true;
-            return ResolveTeamItem() == item;
+            if (PreviewItem != null)
+                return PreviewItem == item;
+            ItemDefinition teamItem = ResolveTeamItem();
+            if (teamItem != null)
+                return teamItem == item;
+            return lastApplied == item;
         }
 
         public ItemDefinition LastAppliedItem
@@ -359,8 +374,17 @@ namespace Malandro.Presentation
 
         public static void EditorRestoreAllViewsFromFraming()
         {
-            suspendFramingApply = false;
+            EditorRefreshAllSlotsFromTeam();
+        }
+
+        /// <summary>
+        /// Edit Mode: Powerup 0/1 muestran el ítem de ItemSlot0/1 del equipo
+        /// (PreviewItem solo si está asignado en el slot). Incluye arte y framing.
+        /// </summary>
+        public static void EditorRefreshAllSlotsFromTeam()
+        {
             if (Application.isPlaying) return;
+            if (suspendFramingApply) return;
 
             List<ItemSlotView> views = CollectEditorSlotViews();
             for (int i = 0; i < views.Count; i++)
@@ -374,7 +398,6 @@ namespace Malandro.Presentation
 #endif
                 ItemDefinition item = view.ResolveEditModeItem();
                 if (item == null) continue;
-                // Tras Play: sprite + framing (+ MaskSize) desde PreviewItem / Team / SessionState.
                 view.Apply(item, applyMaskBoxFromFraming: true);
             }
 #if UNITY_EDITOR
@@ -395,7 +418,7 @@ namespace Malandro.Presentation
             {
                 ItemSlotView view = views[i];
                 if (view == null) continue;
-                if (onlyMatching && !view.UsesItem(item) && view.PreviewItem != null)
+                if (onlyMatching && !view.UsesItem(item))
                     continue;
                 // Inspector / «Aplicar»: sí escribe MaskRoot desde la ficha.
                 view.Apply(item, applyMaskBoxFromFraming);

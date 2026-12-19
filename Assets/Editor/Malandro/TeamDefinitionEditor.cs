@@ -1,4 +1,5 @@
 using Malandro.Content;
+using Malandro.Presentation;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace Malandro.Editor
                 "SeatA → Player (Us) o RivalA (Them).\n"
                 + "SeatB → Partner (Us) o RivalB (Them).\n"
                 + "ItemSlot0 / ItemSlot1 → slots de ítem del equipo (HUD Powerup 0/1).\n"
+                + "En Edit Mode, Powerup 0/1 de Scene muestran esos ítems (arte y framing) sin Play.\n"
                 + "Si este equipo es Player Team o Rival Team en MatchLayoutSettings, "
                 + "los paneles de MatchCanvas en Edit Mode se actualizan al cambiar SeatA/SeatB.",
                 MessageType.Info);
@@ -29,10 +31,14 @@ namespace Malandro.Editor
                     GUILayout.Height(22f)))
             {
                 MatchSeatCastPreview.RefreshSeats("team-inspector-button", log: true);
+                ItemSlotView.EditorRefreshAllSlotsFromTeam();
             }
 
             if (changed)
+            {
                 MatchSeatCastPreview.RefreshSeats("team-inspector");
+                ItemSlotView.EditorRefreshAllSlotsFromTeam();
+            }
         }
     }
 }

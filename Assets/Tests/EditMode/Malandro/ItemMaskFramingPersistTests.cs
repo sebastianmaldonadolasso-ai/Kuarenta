@@ -80,6 +80,43 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void EditMode_PowerupSlotsFollowTeamItemSlots()
+        {
+            string slotPath = Path.Combine(Application.dataPath, "Malandro/Presentation/ItemSlotView.cs");
+            string teamEditorPath = Path.Combine(Application.dataPath, "Editor/Malandro/TeamDefinitionEditor.cs");
+            string castPath = Path.Combine(Application.dataPath, "Editor/Malandro/MatchSeatCastPreview.cs");
+            string artPath = Path.Combine(Application.dataPath, "Editor/Malandro/ItemDefinitionArtEditor.cs");
+            Assert.That(File.Exists(slotPath), Is.True);
+            string slotSrc = File.ReadAllText(slotPath);
+            StringAssert.Contains("EditorRefreshAllSlotsFromTeam", slotSrc);
+            StringAssert.Contains("if (onlyMatching && !view.UsesItem(item))", slotSrc);
+            StringAssert.Contains("return teamItem == item;", slotSrc);
+            StringAssert.Contains(
+                "Assets/Resources/Malandro/MatchLayoutSettings.asset", slotSrc);
+
+            string teamSrc = File.ReadAllText(teamEditorPath);
+            StringAssert.Contains("EditorRefreshAllSlotsFromTeam", teamSrc);
+
+            string castSrc = File.ReadAllText(castPath);
+            StringAssert.Contains("obj is ItemDefinition", castSrc);
+            StringAssert.Contains("EditorRefreshAllSlotsFromTeam", castSrc);
+
+            string artSrc = File.ReadAllText(artPath);
+            StringAssert.Contains("EditorApplyItemToAllSlots(item, onlyMatching: true)", artSrc);
+            StringAssert.DoesNotContain("EditorApplyItemToAllSlots(item, onlyMatching: false)", artSrc);
+        }
+
+        [Test]
+        public void MultiplierAsset_UsesTrompo2MasterArt()
+        {
+            string path = Path.Combine(Application.dataPath, "Items/trompos/trompo_multiplicador.asset");
+            Assert.That(File.Exists(path), Is.True);
+            string yaml = File.ReadAllText(path);
+            StringAssert.Contains("guid: 37b658fc8cdb0c84186184514a0a21ae", yaml);
+            StringAssert.Contains("fileID: -5131565288598712595", yaml);
+        }
+
+        [Test]
         public void ItemSlotView_PlayOnEnableResolvesItemBeforeClick()
         {
             string path = Path.Combine(Application.dataPath, "Malandro/Presentation/ItemSlotView.cs");

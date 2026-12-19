@@ -696,11 +696,13 @@ namespace Malandro.Editor
         {
             if (item == null) return;
             ItemArtEditorPreview.SetLivePreview(item);
-            ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: false);
+            ItemSlotView.EditorRefreshAllSlotsFromTeam();
+            ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: true);
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
-                ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: false);
+                ItemSlotView.EditorRefreshAllSlotsFromTeam();
+                ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: true);
             };
         }
 

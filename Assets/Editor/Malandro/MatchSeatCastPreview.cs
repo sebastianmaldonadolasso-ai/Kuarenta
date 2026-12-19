@@ -43,7 +43,7 @@ namespace Malandro.Editor
                     obj = EditorUtility.EntityIdToObject(args.entityId);
                 }
 
-                if (obj is MatchLayoutSettings || obj is TeamDefinition)
+                if (obj is MatchLayoutSettings || obj is TeamDefinition || obj is ItemDefinition)
                 {
                     QueueRefresh();
                     return;
@@ -60,6 +60,7 @@ namespace Malandro.Editor
                 pending = false;
                 if (Application.isPlaying) return;
                 RefreshSeats("asset-change");
+                ItemSlotView.EditorRefreshAllSlotsFromTeam();
             };
         }
 
@@ -67,6 +68,7 @@ namespace Malandro.Editor
         {
             if (Application.isPlaying) return;
             CharacterPortraitMaskView.EditorRefreshAllSeatCastPreviews();
+            ItemSlotView.EditorRefreshAllSlotsFromTeam();
             SceneView.RepaintAll();
             if (log)
             {
