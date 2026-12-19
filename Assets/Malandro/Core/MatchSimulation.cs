@@ -78,6 +78,8 @@ namespace Malandro.Core
             UseCartonPowerCommand power = command as UseCartonPowerCommand;
             UseItemCommand item = command as UseItemCommand;
             ChooseItemTargetCommand chooseTarget = command as ChooseItemTargetCommand;
+            ChooseItemTableCardCommand chooseTable = command as ChooseItemTableCardCommand;
+            ChooseItemHandCardCommand chooseHand = command as ChooseItemHandCardCommand;
             CancelItemTargetCommand cancelTarget = command as CancelItemTargetCommand;
 
             if (hold != null)
@@ -113,6 +115,16 @@ namespace Malandro.Core
             {
                 if (!ChooseItemTarget(chooseTarget.Seat))
                     Add("IllegalCommand", "Ese asiento no se puede elegir.");
+            }
+            else if (chooseTable != null)
+            {
+                if (!ChooseItemTableCard(chooseTable.CardId))
+                    Add("IllegalCommand", "Esa carta de la mesa no se puede elegir.");
+            }
+            else if (chooseHand != null)
+            {
+                if (!ChooseItemHandCard(chooseHand.CardId))
+                    Add("IllegalCommand", "Esa carta de la mano no se puede intercambiar.");
             }
             else if (cancelTarget != null)
             {
@@ -347,6 +359,16 @@ namespace Malandro.Core
                 return false;
             if (!ItemMath.IsValidSlotIndex(command.SlotIndex)) return false;
 
+            SeatId activator = command.HasActivatingSeat ? command.ActivatingSeat : State.CurrentSeat;
+            ItemEffectKind effectKind = ItemEffectMath.ClampKind(command.EffectKind);
+            if (effectKind == ItemEffectKind.CardSwap)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                if (State.Table.Count == 0) return false;
+                SeatState activatorSeat = State.GetSeat(activator);
+                if (activatorSeat == null || activatorSeat.Hand.Count == 0) return false;
+            }
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -356,15 +378,21 @@ namespace Malandro.Core
                     command.HasCooldown,
                     command.CooldownKind,
                     command.CooldownCount,
-                    State.CurrentSeat,
+                    activator,
                     command.CaidaMultiplier,
                     command.DurationUnit))
                 return false;
 
             string teamName = TeamName(command.Team);
-            if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CardReveal)
+            if (effectKind == ItemEffectKind.CardReveal)
             {
                 Add("ItemTargeting", teamName + " elige un asiento para revelar mano y hold.");
+                return true;
+            }
+
+            if (effectKind == ItemEffectKind.CardSwap)
+            {
+                Add("ItemTargeting", teamName + " elige una carta de la mesa.");
                 return true;
             }
 
@@ -396,6 +424,65 @@ namespace Malandro.Core
             string name = revealed != null ? revealed.DisplayName : seat.ToString();
             Add("ItemUsed", "Revela la mano y el hold de " + name + ".");
             return true;
+        }
+
+        private bool ChooseItemTableCard(Guid cardId)
+        {
+            if (State.MatchOver || !items.IsAwaitingTableCard) return false;
+            if (FindTableCard(cardId) == null) return false;
+            return items.TryChooseTableCard(cardId);
+        }
+
+        private bool ChooseItemHandCard(Guid cardId)
+        {
+            if (State.MatchOver || !items.IsAwaitingHandCard) return false;
+            Guid tableId;
+            if (!items.TryGetPendingTableCard(out tableId)) return false;
+
+            SeatId activator = items.PendingActivatingSeat;
+            SeatState seat = State.GetSeat(activator);
+            Card handCard = FindCard(seat, cardId);
+            Card tableCard = FindTableCard(tableId);
+            if (seat == null || handCard == null || tableCard == null) return false;
+
+            int handIndex = seat.Hand.IndexOf(handCard);
+            int tableIndex = State.Table.IndexOf(tableCard);
+            if (handIndex < 0 || tableIndex < 0) return false;
+
+            bool lostHold = handCard.InHold;
+            if (lostHold)
+            {
+                handCard.InHold = false;
+                handCard.HoldReady = false;
+                handCard.PlayedFromHold = false;
+                if (seat.Hold != null && seat.Hold.Card == handCard)
+                    seat.Hold.Card = null;
+            }
+
+            tableCard.InHold = false;
+            tableCard.HoldReady = false;
+            tableCard.PlayedFromHold = false;
+            handCard.GridIndex = tableCard.GridIndex;
+            tableCard.GridIndex = null;
+
+            seat.Hand[handIndex] = tableCard;
+            State.Table[tableIndex] = handCard;
+            if (State.LastUncapturedCard == tableCard)
+                State.LastUncapturedCard = handCard;
+
+            if (!items.TryCommitCardSwap()) return false;
+
+            string holdNote = lostHold ? " La carta que salió de la mano pierde el hold." : "";
+            Add("ItemUsed", seat.DisplayName + " intercambia " + handCard.ShortName
+                + " de la mano con " + tableCard.ShortName + " de la mesa." + holdNote);
+            return true;
+        }
+
+        private Card FindTableCard(Guid id)
+        {
+            for (int i = 0; i < State.Table.Count; i++)
+                if (State.Table[i] != null && State.Table[i].Id == id) return State.Table[i];
+            return null;
         }
 
         private void FinishResolvedPlay()

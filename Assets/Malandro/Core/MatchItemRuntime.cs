@@ -1,3 +1,5 @@
+using System;
+
 namespace Malandro.Core
 {
     /// <summary>
@@ -33,16 +35,45 @@ namespace Malandro.Core
         private ItemCooldownKind pendingCooldownKind;
         private int pendingCooldownCount;
         private SeatId pendingActivatingSeat;
+        private bool awaitingHandCard;
+        private Guid pendingTableCardId;
+        private bool hasPendingTableCard;
 
         public bool IsAwaitingTarget
         {
             get { return awaitingTarget; }
         }
 
+        public bool IsAwaitingTableCard
+        {
+            get { return awaitingTarget && !awaitingHandCard && PendingKind == ItemEffectKind.CardSwap; }
+        }
+
+        public bool IsAwaitingHandCard
+        {
+            get { return awaitingTarget && awaitingHandCard; }
+        }
+
+        public SeatId PendingActivatingSeat
+        {
+            get { return pendingActivatingSeat; }
+        }
+
+        public ItemEffectKind PendingKind { get; private set; }
+
+        public bool TryGetPendingTableCard(out Guid cardId)
+        {
+            cardId = pendingTableCardId;
+            return hasPendingTableCard;
+        }
+
         public void ResetAll()
         {
             cooldown.ResetAll();
             awaitingTarget = false;
+            awaitingHandCard = false;
+            hasPendingTableCard = false;
+            PendingKind = ItemEffectKind.None;
             for (int i = 0; i < effects.Length; i++)
                 effects[i] = default(EffectSlot);
         }
@@ -149,9 +180,12 @@ namespace Malandro.Core
             if (!IsAvailable(team, slotIndex)) return false;
 
             ItemEffectKind kind = ItemEffectMath.ClampKind(effectKind);
-            if (kind == ItemEffectKind.CardReveal)
+            if (kind == ItemEffectKind.CardReveal || kind == ItemEffectKind.CardSwap)
             {
                 awaitingTarget = true;
+                awaitingHandCard = false;
+                hasPendingTableCard = false;
+                PendingKind = kind;
                 pendingTeam = team;
                 pendingSlot = slotIndex;
                 pendingDuration = ItemEffectMath.ClampDurationTurns(durationTurns);
@@ -197,6 +231,39 @@ namespace Malandro.Core
         {
             if (!awaitingTarget) return false;
             awaitingTarget = false;
+            awaitingHandCard = false;
+            hasPendingTableCard = false;
+            PendingKind = ItemEffectKind.None;
+            return true;
+        }
+
+        public bool TryChooseTableCard(Guid cardId)
+        {
+            if (!IsAwaitingTableCard) return false;
+            pendingTableCardId = cardId;
+            hasPendingTableCard = true;
+            awaitingHandCard = true;
+            return true;
+        }
+
+        /// <summary>Gasta el uso después del intercambio. No gasta si la elección se cancela.</summary>
+        public bool TryCommitCardSwap()
+        {
+            if (!awaitingTarget || PendingKind != ItemEffectKind.CardSwap || !awaitingHandCard)
+                return false;
+            if (!IsAvailable(pendingTeam, pendingSlot)) return false;
+            if (!cooldown.TryBeginUse(
+                    ItemEffectMath.TeamKey(pendingTeam),
+                    pendingSlot,
+                    pendingHasCooldown,
+                    pendingCooldownKind,
+                    pendingCooldownCount))
+                return false;
+
+            awaitingTarget = false;
+            awaitingHandCard = false;
+            hasPendingTableCard = false;
+            PendingKind = ItemEffectKind.None;
             return true;
         }
 
@@ -206,7 +273,7 @@ namespace Malandro.Core
         /// </summary>
         public bool TryChooseTarget(SeatId seat)
         {
-            if (!awaitingTarget) return false;
+            if (!awaitingTarget || PendingKind != ItemEffectKind.CardReveal) return false;
             if (seat == SeatId.Player) return false;
             if (seat != SeatId.RivalA && seat != SeatId.Partner && seat != SeatId.RivalB)
                 return false;
@@ -236,6 +303,9 @@ namespace Malandro.Core
             e.SpendsUseOnStart = true;
             effects[i] = e;
             awaitingTarget = false;
+            awaitingHandCard = false;
+            hasPendingTableCard = false;
+            PendingKind = ItemEffectKind.None;
             return true;
         }
 

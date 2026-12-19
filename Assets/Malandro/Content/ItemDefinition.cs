@@ -153,6 +153,11 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.CardReveal; }
         }
 
+        public bool HasCardSwapEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.CardSwap; }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

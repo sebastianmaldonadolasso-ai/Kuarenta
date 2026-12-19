@@ -73,6 +73,8 @@ namespace Malandro.Core
         public ItemCooldownKind CooldownKind;
         public int CooldownCount;
         public ItemEffectDurationUnit DurationUnit;
+        public SeatId ActivatingSeat;
+        public bool HasActivatingSeat;
 
         public UseItemCommand(
             TeamId team,
@@ -96,6 +98,35 @@ namespace Malandro.Core
             CooldownKind = cooldownKind;
             CooldownCount = cooldownCount;
             DurationUnit = durationUnit;
+        }
+
+        public UseItemCommand WithActivatingSeat(SeatId seat)
+        {
+            ActivatingSeat = seat;
+            HasActivatingSeat = true;
+            return this;
+        }
+    }
+
+    /// <summary>Elige la carta de la mesa para Licor de Guaranda. No gasta el uso.</summary>
+    public sealed class ChooseItemTableCardCommand : MatchCommand
+    {
+        public Guid CardId;
+
+        public ChooseItemTableCardCommand(Guid cardId)
+        {
+            CardId = cardId;
+        }
+    }
+
+    /// <summary>Elige la carta de la mano del activador y confirma el intercambio.</summary>
+    public sealed class ChooseItemHandCardCommand : MatchCommand
+    {
+        public Guid CardId;
+
+        public ChooseItemHandCardCommand(Guid cardId)
+        {
+            CardId = cardId;
         }
     }
 

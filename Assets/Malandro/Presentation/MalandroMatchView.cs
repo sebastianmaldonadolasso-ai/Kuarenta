@@ -709,11 +709,16 @@ namespace Malandro.Presentation
             MatchInputMode mode = CurrentMode();
             Vector2 screen = mouse.position.ReadValue();
 
-            // Licor: el click de asiento no debe perderse detrás de cartas ni del Image invisible.
+            // Licor: el click de asiento o de carta no debe perderse detrás de cartas ni del Image invisible.
             if (simulation.Items != null && simulation.Items.IsAwaitingTarget)
             {
                 if (mouse.leftButton.wasPressedThisFrame)
-                    TryChooseItemTargetAt(screen);
+                {
+                    if (simulation.Items.IsAwaitingTableCard || simulation.Items.IsAwaitingHandCard)
+                        TryChooseCardSwapAt(screen);
+                    else
+                        TryChooseItemTargetAt(screen);
+                }
                 return;
             }
 
@@ -814,6 +819,12 @@ namespace Malandro.Presentation
 
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
+
+            if (TryAiCardSwap(current))
+            {
+                aiTimer = 0.05f;
+                return;
+            }
 
             MatchCommand command = EasyAiAgent.Decide(
                 simulation, current.Id, aiRandom, rivalAAutoUseCartonPower,
@@ -1715,6 +1726,7 @@ namespace Malandro.Presentation
                 root.SetAsLastSibling();
 
                 ApplyTableCardFace(root, card, size, selected);
+                ApplyGuarandaTableVisual(root, card.Id);
             }
 
             PruneTablePoses(cards);
@@ -1753,11 +1765,11 @@ namespace Malandro.Presentation
             if (tableCardPrefab != null)
             {
                 cardGo = Instantiate(tableCardPrefab, parent);
-                cardGo.name = "Table card " + card.ShortName;
+                cardGo.name = "Table card " + card.Id;
             }
             else
             {
-                cardGo = new GameObject("Table card " + card.ShortName, typeof(RectTransform));
+                cardGo = new GameObject("Table card " + card.Id, typeof(RectTransform));
                 cardGo.transform.SetParent(parent, false);
                 RectTransform fallbackRoot = cardGo.GetComponent<RectTransform>();
                 fallbackRoot.anchorMin = fallbackRoot.anchorMax = fallbackRoot.pivot = new Vector2(0.5f, 0.5f);
@@ -2047,6 +2059,7 @@ namespace Malandro.Presentation
                 visual.HoldReady = card.HoldReady;
                 if (wasHold && !visual.InHold)
                     ClearHoldSelectedVisual(visual);
+                ApplyGuarandaHandVisual(visual);
             }
 
             return true;
@@ -2081,6 +2094,7 @@ namespace Malandro.Presentation
             rect.sizeDelta = new Vector2(cardSize, cardSize);
             rect.anchoredPosition = new Vector2(x, y);
             rect.localRotation = Quaternion.Euler(0, 0, angle);
+            ApplyGuarandaHandVisual(new HandCardVisual { Rect = rect, CardId = card.Id });
 
             Image image = view.Face != null ? view.Face : view.GetComponentInChildren<Image>();
             if (image == null) image = view.gameObject.AddComponent<Image>();
@@ -3389,13 +3403,18 @@ namespace Malandro.Presentation
             {
                 List<MatchEvent> cancelEvents = simulation.Apply(new CancelItemTargetCommand());
                 ReadEvents(cancelEvents, deferFx: false);
-                feedback = "Elección de asiento cancelada.";
+                feedback = "Elección cancelada.";
                 RefreshUI();
                 return;
             }
 
             TeamId team = TeamForItemSlot(slot);
             int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
+            SeatId activator = team == TeamId.Us ? SeatId.Player : simulation.State.CurrentSeat;
+            if (team == TeamId.Them
+                && activator != SeatId.RivalA
+                && activator != SeatId.RivalB)
+                activator = SeatId.RivalA;
             List<MatchEvent> events = simulation.Apply(
                 new UseItemCommand(
                     team,
@@ -3407,7 +3426,7 @@ namespace Malandro.Presentation
                     item.ResolvedCooldownKind,
                     item.ResolvedCooldownCount,
                     item.ResolvedCaidaMultiplier,
-                    item.ResolvedEffectDurationUnit));
+                    item.ResolvedEffectDurationUnit).WithActivatingSeat(activator));
 
             bool illegal = false;
             if (events != null)
@@ -3421,7 +3440,10 @@ namespace Malandro.Presentation
 
             if (illegal)
             {
-                feedback = "Ítem no disponible (efecto o cooldown).";
+                if (item.HasCardSwapEffect && simulation.State.Table.Count == 0)
+                    feedback = "No hay cartas en la mesa. El ítem no se gasta.";
+                else
+                    feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return;
@@ -3429,7 +3451,13 @@ namespace Malandro.Presentation
 
             ReadEvents(events, deferFx: false);
             RefreshItemSlotUseVisuals();
-            if (item.HasCardRevealEffect)
+            if (item.HasCardSwapEffect)
+            {
+                feedback = simulation.Items.IsAwaitingTableCard
+                    ? "Elegí una carta de la mesa."
+                    : item.ResolvedDisplayName + " cancelado.";
+            }
+            else if (item.HasCardRevealEffect)
             {
                 feedback = simulation.Items.IsAwaitingTarget
                     ? "Elegí un personaje (no vos) para revelar su mano."
@@ -3466,6 +3494,229 @@ namespace Malandro.Presentation
             target.Clicked -= OnSeatItemTargetClicked;
             target.Clicked += OnSeatItemTargetClicked;
             target.SetTargeting(false);
+        }
+
+        private void TryChooseCardSwapAt(Vector2 screen)
+        {
+            if (simulation == null || simulation.Items == null) return;
+            if (PointerOverItemSlot(ui != null ? ui.ItemSlot0 : null, screen)
+                || PointerOverItemSlot(ui != null ? ui.ItemSlot1 : null, screen))
+                return;
+
+            if (simulation.Items.IsAwaitingTableCard)
+            {
+                Guid? tableId = HitTestTableCard(screen);
+                if (!tableId.HasValue) return;
+                List<MatchEvent> events = simulation.Apply(new ChooseItemTableCardCommand(tableId.Value));
+                ReadEvents(events, deferFx: false);
+                if (simulation.Items.IsAwaitingHandCard
+                    && simulation.Items.PendingActivatingSeat != SeatId.Player)
+                {
+                    FinishNonPlayerCardSwap();
+                    return;
+                }
+
+                feedback = simulation.Items.IsAwaitingHandCard
+                    ? "Elegí una carta de tu mano."
+                    : "Esa carta de la mesa no se puede elegir.";
+                RefreshUI();
+                return;
+            }
+
+            if (!simulation.Items.IsAwaitingHandCard) return;
+            if (simulation.Items.PendingActivatingSeat != SeatId.Player)
+            {
+                feedback = "El rival elige la carta de su mano.";
+                RefreshUI();
+                return;
+            }
+
+            Guid? handId = HitTestHandCardForSwap(screen);
+            if (!handId.HasValue) return;
+            List<MatchEvent> swapped = simulation.Apply(new ChooseItemHandCardCommand(handId.Value));
+            bool illegal = false;
+            if (swapped != null)
+            {
+                for (int i = 0; i < swapped.Count; i++)
+                {
+                    if (swapped[i] != null && swapped[i].Kind == "IllegalCommand")
+                        illegal = true;
+                }
+            }
+
+            ReadEvents(swapped, deferFx: false);
+            feedback = illegal
+                ? "Esa carta de la mano no se puede intercambiar."
+                : "Cartas intercambiadas.";
+            RefreshItemSlotUseVisuals();
+            RefreshUI();
+        }
+
+        private void FinishNonPlayerCardSwap()
+        {
+            if (simulation == null || simulation.Items == null) return;
+            SeatState activator = simulation.State.GetSeat(simulation.Items.PendingActivatingSeat);
+            if (activator == null || activator.Hand.Count == 0)
+            {
+                simulation.Apply(new CancelItemTargetCommand());
+                feedback = "No hay carta en la mano de quien activa. El ítem no se gasta.";
+                RefreshUI();
+                return;
+            }
+
+            List<MatchEvent> swapped = simulation.Apply(new ChooseItemHandCardCommand(activator.Hand[0].Id));
+            bool illegal = false;
+            if (swapped != null)
+            {
+                for (int i = 0; i < swapped.Count; i++)
+                {
+                    if (swapped[i] != null && swapped[i].Kind == "IllegalCommand")
+                        illegal = true;
+                }
+            }
+
+            ReadEvents(swapped, deferFx: false);
+            feedback = illegal
+                ? "Esa carta de la mano no se puede intercambiar."
+                : activator.DisplayName + " intercambia una carta con la mesa.";
+            RefreshItemSlotUseVisuals();
+            RefreshUI();
+        }
+
+        private Guid? HitTestTableCard(Vector2 screen)
+        {
+            if (tableGrid == null || simulation == null) return null;
+            for (int i = tableGrid.childCount - 1; i >= 0; i--)
+            {
+                Transform child = tableGrid.GetChild(i);
+                if (child == null || !child.name.StartsWith("Table card ")) continue;
+                RectTransform rect = child as RectTransform;
+                if (rect == null) continue;
+                if (!RectTransformUtility.RectangleContainsScreenPoint(rect, screen, null))
+                    continue;
+                Guid id;
+                if (Guid.TryParse(child.name.Substring("Table card ".Length), out id))
+                    return id;
+            }
+
+            if (tableSlots == null) return null;
+            for (int s = 0; s < tableSlots.Length; s++)
+            {
+                RectTransform slot = tableSlots[s];
+                if (slot == null) continue;
+                for (int i = slot.childCount - 1; i >= 0; i--)
+                {
+                    Transform child = slot.GetChild(i);
+                    if (child == null || !child.name.StartsWith("Table card ")) continue;
+                    RectTransform rect = child as RectTransform;
+                    if (rect == null) continue;
+                    if (!RectTransformUtility.RectangleContainsScreenPoint(rect, screen, null))
+                        continue;
+                    Guid id;
+                    if (Guid.TryParse(child.name.Substring("Table card ".Length), out id))
+                        return id;
+                }
+            }
+
+            return null;
+        }
+
+        private Guid? HitTestHandCardForSwap(Vector2 screen)
+        {
+            if (handContent == null || handVisuals.Count == 0) return null;
+            float cardSize = CardSpriteGm * GmScale;
+            float half = cardSize * 0.5f;
+            for (int i = handVisuals.Count - 1; i >= 0; i--)
+            {
+                HandCardVisual visual = handVisuals[i];
+                if (visual.Rect == null) continue;
+                Vector2 local;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(handContent, screen, null, out local))
+                    continue;
+                float left = visual.BaseX - half;
+                float right = visual.BaseX + half;
+                float top = visual.BaseY + half;
+                float bottom = visual.BaseY - half;
+                if (local.x >= left && local.x <= right && local.y >= bottom && local.y <= top)
+                    return visual.CardId;
+            }
+
+            return null;
+        }
+
+        private void ApplyGuarandaTableVisual(RectTransform root, Guid cardId)
+        {
+            if (root == null) return;
+            bool targeting = simulation != null && simulation.Items != null
+                && (simulation.Items.IsAwaitingTableCard || simulation.Items.IsAwaitingHandCard);
+            Guid selectedId;
+            bool selected = targeting
+                && simulation.Items.TryGetPendingTableCard(out selectedId)
+                && selectedId == cardId;
+            SetNamedChildActive(root, "GuarandaTint", targeting);
+            SetNamedChildActive(root, "GuarandaSelected", selected);
+        }
+
+        private void ApplyGuarandaHandVisual(HandCardVisual visual)
+        {
+            if (visual == null || visual.Rect == null) return;
+            bool choosing = simulation != null && simulation.Items != null
+                && simulation.Items.IsAwaitingHandCard
+                && simulation.Items.PendingActivatingSeat == SeatId.Player;
+            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing);
+        }
+
+        private static void SetNamedChildActive(Transform root, string childName, bool active)
+        {
+            if (root == null) return;
+            Transform child = root.Find(childName);
+            if (child == null) return;
+            if (child.gameObject.activeSelf != active)
+                child.gameObject.SetActive(active);
+        }
+
+        private bool TryAiCardSwap(SeatState current)
+        {
+            if (current == null || simulation == null || simulation.Items == null) return false;
+            if (current.Team != TeamId.Them) return false;
+            if (simulation.State.Table.Count == 0 || current.Hand.Count == 0) return false;
+
+            TeamDefinition team = current.Team == TeamId.Us ? playerTeam : rivalTeam;
+            if (team == null) return false;
+
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                ItemDefinition item = team.GetItemSlot(slot);
+                if (item == null || !item.HasCardSwapEffect) continue;
+                if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
+
+                List<MatchEvent> used = simulation.Apply(
+                    new UseItemCommand(
+                        current.Team,
+                        slot,
+                        item.ResolvedEffectKind,
+                        item.ResolvedEffectDurationTurns,
+                        item.ResolvedExtraCaidaDamage,
+                        item.HasCooldown,
+                        item.ResolvedCooldownKind,
+                        item.ResolvedCooldownCount,
+                        item.ResolvedCaidaMultiplier,
+                        item.ResolvedEffectDurationUnit).WithActivatingSeat(current.Id));
+                if (!simulation.Items.IsAwaitingTableCard) continue;
+
+                Card tableCard = simulation.State.Table[0];
+                Card handCard = current.Hand[0];
+                simulation.Apply(new ChooseItemTableCardCommand(tableCard.Id));
+                List<MatchEvent> swapped = simulation.Apply(new ChooseItemHandCardCommand(handCard.Id));
+                ReadEvents(used, deferFx: false);
+                ReadEvents(swapped, deferFx: false);
+                feedback = current.DisplayName + " intercambia una carta con la mesa.";
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return true;
+            }
+
+            return false;
         }
 
         private void TryChooseItemTargetAt(Vector2 screen)

@@ -9,7 +9,9 @@ namespace Malandro.Core
         None = 0,
         CaidaBonus = 1,
         /// <summary>Revela mano y hold de otro asiento. El jugador elige el objetivo.</summary>
-        CardReveal = 2
+        CardReveal = 2,
+        /// <summary>Intercambia una carta de la mesa con una carta de la mano de quien activa.</summary>
+        CardSwap = 3
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -38,7 +40,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.CardReveal) return ItemEffectKind.CardReveal;
+            if (i > (int)ItemEffectKind.CardSwap) return ItemEffectKind.CardSwap;
             return kind;
         }
 
@@ -84,6 +86,8 @@ namespace Malandro.Core
                     return "Bono de daño en caída";
                 case ItemEffectKind.CardReveal:
                     return "Interacción con cartas";
+                case ItemEffectKind.CardSwap:
+                    return "Intercambio con la mesa";
                 default:
                     return "Ninguno";
             }
@@ -116,6 +120,11 @@ namespace Malandro.Core
                 : "turno(s)";
             return "Resumen: al activar, elegí otro asiento. Se revela su mano y su hold durante "
                 + n + " " + unitLabel + ".";
+        }
+
+        public static string CardSwapResumenSpanish()
+        {
+            return "Resumen: al activar, elegí una carta de la mesa y una carta de la mano de quien activa. Se intercambian. Si la carta de la mano estaba en hold, pierde el hold.";
         }
 
         public static string TeamKey(TeamId team)
