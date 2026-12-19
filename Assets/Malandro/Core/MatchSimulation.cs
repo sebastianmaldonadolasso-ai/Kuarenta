@@ -334,7 +334,8 @@ namespace Malandro.Core
                     command.ExtraCaidaDamage,
                     command.HasCooldown,
                     command.CooldownKind,
-                    command.CooldownCount))
+                    command.CooldownCount,
+                    State.CurrentSeat))
                 return false;
 
             string teamName = TeamName(command.Team);
@@ -360,8 +361,6 @@ namespace Malandro.Core
         {
             if (State.MatchOver) return;
             State.Phase = MatchPhase.AwaitingPlay;
-            // El turno que acaba de resolverse cuenta para la duración del efecto.
-            items.OnTurnEnded();
             if (AllHandsEmpty())
             {
                 if (State.Deck.Count > 0) StartDeal();
@@ -375,8 +374,7 @@ namespace Malandro.Core
                 if (State.Seats[next].Hand.Count > 0)
                 {
                     State.CurrentSeat = (SeatId)next;
-                    Add("TurnStarted", "Turno de " + State.GetSeat(State.CurrentSeat).DisplayName + ".");
-                    items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, State.CurrentSeat);
+                    BeginCurrentTurn();
                     return;
                 }
                 next = (next + 1) % 4;
@@ -413,6 +411,9 @@ namespace Malandro.Core
             State.Phase = MatchPhase.AwaitingPlay;
             Add("DealOccurred", "Reparto " + (State.HandIndex + 1) + ": 5 cartas para cada asiento.");
             items.OnMatchEvent(ItemCooldownMath.EventDealOccurred, State.CurrentSeat);
+            // Mano nueva ≠ turno nuevo: PorTurno recarga al TurnStarted del dueño,
+            // también cuando el reparto deja el turno en ese asiento.
+            BeginCurrentTurn();
         }
 
         private void EndRound()
@@ -461,6 +462,14 @@ namespace Malandro.Core
             State.CurrentSeat = State.RoundFirstSeat;
             State.Phase = MatchPhase.AwaitingPlay;
             Add("DealOccurred", "Nueva ronda. Reparto 1: 5 cartas para cada asiento.");
+            items.OnMatchEvent(ItemCooldownMath.EventDealOccurred, State.CurrentSeat);
+            BeginCurrentTurn();
+        }
+
+        private void BeginCurrentTurn()
+        {
+            Add("TurnStarted", "Turno de " + State.GetSeat(State.CurrentSeat).DisplayName + ".");
+            items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, State.CurrentSeat);
         }
 
         private void DealFiveEach()

@@ -14,6 +14,7 @@ namespace Malandro.Core
             public bool HasCooldown;
             public ItemCooldownKind CooldownKind;
             public int CooldownCount;
+            public SeatId ActivatingSeat;
         }
 
         private readonly ItemCooldownBoard cooldown = new ItemCooldownBoard();
@@ -71,7 +72,8 @@ namespace Malandro.Core
             int extraCaidaDamage,
             bool hasCooldown,
             ItemCooldownKind cooldownKind,
-            int cooldownCount)
+            int cooldownCount,
+            SeatId activatingSeat)
         {
             if (!ItemMath.IsValidSlotIndex(slotIndex)) return false;
             if (!IsAvailable(team, slotIndex)) return false;
@@ -87,6 +89,7 @@ namespace Malandro.Core
                 e.HasCooldown = hasCooldown;
                 e.CooldownKind = cooldownKind;
                 e.CooldownCount = cooldownCount;
+                e.ActivatingSeat = activatingSeat;
                 effects[i] = e;
                 cooldown.LockForEffect(ItemEffectMath.TeamKey(team), slotIndex);
                 return true;
@@ -102,15 +105,18 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Fin de un turno de asiento: resta 1 a cada efecto activo.
-        /// Al llegar a 0, arranca el cooldown normal.
+        /// Inicio de turno del asiento activador: resta 1 a X. Al llegar a 0
+        /// termina el efecto y recién ahí arranca el cooldown.
+        /// El turno de activación cuenta, pero no se gasta al terminar ese
+        /// asiento: la caída del compañero en el mismo ciclo sigue en ventana.
         /// </summary>
-        public void OnTurnEnded()
+        public void OnActivatorTurnStarted(SeatId seat)
         {
             for (int i = 0; i < effects.Length; i++)
             {
                 EffectSlot e = effects[i];
                 if (!e.Active) continue;
+                if (e.ActivatingSeat != seat) continue;
                 e.RemainingTurns--;
                 if (e.RemainingTurns > 0)
                 {
@@ -143,6 +149,8 @@ namespace Malandro.Core
 
             if (eventKind == ItemCooldownMath.EventTurnStarted)
             {
+                // Primero cierra X / arranca cooldown; después recarga PorTurno.
+                OnActivatorTurnStarted(currentSeatAfterEvent);
                 if (ItemCooldownMath.SeatRestoresPorTurnoForUsTeam(currentSeatAfterEvent))
                     cooldown.RestorePorTurnoForTeam(ItemEffectMath.TeamKey(TeamId.Us));
                 else if (ItemCooldownMath.SeatRestoresPorTurnoForThemTeam(currentSeatAfterEvent))
