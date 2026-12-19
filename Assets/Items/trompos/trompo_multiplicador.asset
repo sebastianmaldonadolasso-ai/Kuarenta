@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: trompo_multiplicador
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
   Id: trompo_multiplicador
-  DisplayName: Trompo Multiplicador
+  DisplayName: Trompo Olvidado
   CodexStory: 
   CodexDescription:
     Entries:
     - Locale: en
-      Text: 
+      Text: "Al activarse, duplica el da\xF1o de la ca\xEDda.\nCooldown: 1 turno "
     - Locale: pt
       Text: 
     - Locale: fr

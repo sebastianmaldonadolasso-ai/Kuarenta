@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: trompo_madera
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
   Id: trompo_madera
-  DisplayName: Trompo de Madera
+  DisplayName: Trompo viejo
   CodexStory: 
   CodexDescription:
     Entries:
@@ -30,6 +30,7 @@ MonoBehaviour:
   EffectKind: 1
   EffectDurationTurns: 1
   ExtraCaidaDamage: 1
+  Multiplicador: 0
   CooldownKind: 1
   CooldownCount: 1
   MasterArt: {fileID: -2977265845793312643, guid: 01846d1791a99ce4e92259e57a2acb54, type: 3}
