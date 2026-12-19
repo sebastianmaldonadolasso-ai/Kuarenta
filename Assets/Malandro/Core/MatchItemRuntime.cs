@@ -218,6 +218,16 @@ namespace Malandro.Core
                 return true;
             }
 
+            if (kind == ItemEffectKind.HandRefresh)
+            {
+                return cooldown.TryBeginUse(
+                    ItemEffectMath.TeamKey(team),
+                    slotIndex,
+                    hasCooldown,
+                    cooldownKind,
+                    cooldownCount);
+            }
+
             // Sin efecto de duración: cooldown inmediato (comportamiento previo).
             return cooldown.TryBeginUse(
                 ItemEffectMath.TeamKey(team),

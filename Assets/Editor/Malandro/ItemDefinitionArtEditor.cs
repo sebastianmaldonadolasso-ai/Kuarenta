@@ -322,7 +322,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.None),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaidaBonus),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardReveal),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardSwap)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardSwap),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HandRefresh)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -360,6 +361,12 @@ namespace Malandro.Editor
             {
                 EditorGUILayout.LabelField(
                     ItemEffectMath.CardSwapResumenSpanish(),
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.HandRefresh)
+            {
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.HandRefreshResumenSpanish(),
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.CardReveal)

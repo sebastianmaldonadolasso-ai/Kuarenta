@@ -11,7 +11,9 @@ namespace Malandro.Core
         /// <summary>Revela mano y hold de otro asiento. El jugador elige el objetivo.</summary>
         CardReveal = 2,
         /// <summary>Intercambia una carta de la mesa con una carta de la mano de quien activa.</summary>
-        CardSwap = 3
+        CardSwap = 3,
+        /// <summary>Descarta la mano de quien activa, incluido el hold, y roba la misma cantidad.</summary>
+        HandRefresh = 4
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -40,7 +42,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.CardSwap) return ItemEffectKind.CardSwap;
+            if (i > (int)ItemEffectKind.HandRefresh) return ItemEffectKind.HandRefresh;
             return kind;
         }
 
@@ -88,6 +90,8 @@ namespace Malandro.Core
                     return "Interacción con cartas";
                 case ItemEffectKind.CardSwap:
                     return "Intercambio con la mesa";
+                case ItemEffectKind.HandRefresh:
+                    return "Renovar la mano";
                 default:
                     return "Ninguno";
             }
@@ -125,6 +129,11 @@ namespace Malandro.Core
         public static string CardSwapResumenSpanish()
         {
             return "Resumen: al activar, elegí una carta de la mesa y una carta de la mano de quien activa. Se intercambian. Si la carta de la mano estaba en hold, pierde el hold.";
+        }
+
+        public static string HandRefreshResumenSpanish()
+        {
+            return "Resumen: al activar, se descarta la mano de quien activa, incluido el hold, y se roba la misma cantidad de cartas al azar. El hold se pierde.";
         }
 
         public static string TeamKey(TeamId team)

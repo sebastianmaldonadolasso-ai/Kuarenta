@@ -820,6 +820,12 @@ namespace Malandro.Presentation
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
 
+            if (TryAiHandRefresh(current))
+            {
+                aiTimer = 0.05f;
+                return;
+            }
+
             if (TryAiCardSwap(current))
             {
                 aiTimer = 0.05f;
@@ -3442,6 +3448,8 @@ namespace Malandro.Presentation
             {
                 if (item.HasCardSwapEffect && simulation.State.Table.Count == 0)
                     feedback = "No hay cartas en la mesa. El ítem no se gasta.";
+                else if (item.HasHandRefreshEffect)
+                    feedback = "No se puede renovar la mano ahora. El ítem no se gasta.";
                 else
                     feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();
@@ -3451,7 +3459,11 @@ namespace Malandro.Presentation
 
             ReadEvents(events, deferFx: false);
             RefreshItemSlotUseVisuals();
-            if (item.HasCardSwapEffect)
+            if (item.HasHandRefreshEffect)
+            {
+                feedback = item.ResolvedDisplayName + ": mano renovada.";
+            }
+            else if (item.HasCardSwapEffect)
             {
                 feedback = simulation.Items.IsAwaitingTableCard
                     ? "Elegí una carta de la mesa."
@@ -3673,6 +3685,54 @@ namespace Malandro.Presentation
             if (child == null) return;
             if (child.gameObject.activeSelf != active)
                 child.gameObject.SetActive(active);
+        }
+
+        private bool TryAiHandRefresh(SeatState current)
+        {
+            if (current == null || simulation == null || simulation.Items == null) return false;
+            if (current.Team != TeamId.Them) return false;
+            if (current.Hand.Count == 0) return false;
+
+            TeamDefinition team = rivalTeam;
+            if (team == null) return false;
+
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                ItemDefinition item = team.GetItemSlot(slot);
+                if (item == null || !item.HasHandRefreshEffect) continue;
+                if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
+
+                List<MatchEvent> used = simulation.Apply(
+                    new UseItemCommand(
+                        current.Team,
+                        slot,
+                        item.ResolvedEffectKind,
+                        item.ResolvedEffectDurationTurns,
+                        item.ResolvedExtraCaidaDamage,
+                        item.HasCooldown,
+                        item.ResolvedCooldownKind,
+                        item.ResolvedCooldownCount,
+                        item.ResolvedCaidaMultiplier,
+                        item.ResolvedEffectDurationUnit).WithActivatingSeat(current.Id));
+                bool illegal = false;
+                if (used != null)
+                {
+                    for (int i = 0; i < used.Count; i++)
+                    {
+                        if (used[i] != null && used[i].Kind == "IllegalCommand")
+                            illegal = true;
+                    }
+                }
+
+                if (illegal) continue;
+                ReadEvents(used, deferFx: false);
+                feedback = current.DisplayName + " renueva su mano.";
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return true;
+            }
+
+            return false;
         }
 
         private bool TryAiCardSwap(SeatState current)

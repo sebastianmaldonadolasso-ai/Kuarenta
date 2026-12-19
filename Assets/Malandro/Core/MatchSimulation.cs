@@ -369,6 +369,13 @@ namespace Malandro.Core
                 if (activatorSeat == null || activatorSeat.Hand.Count == 0) return false;
             }
 
+            if (effectKind == ItemEffectKind.HandRefresh)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                SeatState activatorSeat = State.GetSeat(activator);
+                if (activatorSeat == null || activatorSeat.Hand.Count == 0) return false;
+            }
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -395,6 +402,9 @@ namespace Malandro.Core
                 Add("ItemTargeting", teamName + " elige una carta de la mesa.");
                 return true;
             }
+
+            if (effectKind == ItemEffectKind.HandRefresh)
+                return RefreshActivatorHand(activator);
 
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {
@@ -483,6 +493,53 @@ namespace Malandro.Core
             for (int i = 0; i < State.Table.Count; i++)
                 if (State.Table[i] != null && State.Table[i].Id == id) return State.Table[i];
             return null;
+        }
+
+        /// <summary>
+        /// Descarta la mano de quien activa, incluido el hold, baraja esas cartas
+        /// de vuelta al mazo y roba la misma cantidad. El hold se pierde.
+        /// </summary>
+        private bool RefreshActivatorHand(SeatId activator)
+        {
+            SeatState seat = State.GetSeat(activator);
+            if (seat == null || seat.Hand.Count == 0) return false;
+
+            int drawCount = seat.Hand.Count;
+            bool lostHold = false;
+            for (int i = 0; i < seat.Hand.Count; i++)
+            {
+                Card card = seat.Hand[i];
+                if (card == null) continue;
+                if (card.InHold) lostHold = true;
+                card.InHold = false;
+                card.HoldReady = false;
+                card.PlayedFromHold = false;
+                card.GridIndex = null;
+                State.Deck.Add(card);
+            }
+
+            seat.Hand.Clear();
+            if (seat.Hold != null)
+                seat.Hold.Card = null;
+
+            for (int i = State.Deck.Count - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                Card temp = State.Deck[i];
+                State.Deck[i] = State.Deck[j];
+                State.Deck[j] = temp;
+            }
+
+            for (int i = 0; i < drawCount && State.Deck.Count > 0; i++)
+            {
+                seat.Hand.Add(State.Deck[0]);
+                State.Deck.RemoveAt(0);
+            }
+
+            string holdNote = lostHold ? " El hold se pierde." : "";
+            Add("ItemUsed", seat.DisplayName + " renueva la mano: descarta "
+                + drawCount + " y roba " + seat.Hand.Count + "." + holdNote);
+            return true;
         }
 
         private void FinishResolvedPlay()
