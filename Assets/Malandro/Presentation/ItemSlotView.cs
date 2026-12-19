@@ -80,7 +80,16 @@ namespace Malandro.Presentation
             if (!Application.isPlaying)
                 RefreshPreview();
             else
-                ApplyUseVisual();
+            {
+                // Play: OnEnable no llamaba RefreshPreview, así LastAppliedItem
+                // quedaba null si el equipo no tenía slot. El HUD igual mostraba
+                // el arte de escena y el click respondía «Sin ítem».
+                ItemDefinition playItem = ResolveEditModeItem();
+                if (playItem != null)
+                    Apply(playItem, applyMaskBoxFromFraming: true);
+                else
+                    ApplyUseVisual();
+            }
         }
 
         /// <summary>Clave de equipo para ItemCooldownBoard (jugador y rivales).</summary>

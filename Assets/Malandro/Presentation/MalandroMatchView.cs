@@ -3347,6 +3347,10 @@ namespace Malandro.Presentation
             slot.UseClicked -= OnItemSlotUseClicked;
             slot.UseClicked += OnItemSlotUseClicked;
             ItemDefinition item = team != null ? team.GetItemSlot(slotId) : null;
+            // HUD jugador: si el equipo aún no tiene slot, usar el mismo resolve
+            // que el preview (ficha / last-applied). No aplicar eso a rivales.
+            if (item == null && team == playerTeam)
+                item = slot.ResolveEditModeItem();
             if (item != null)
                 slot.Apply(item, applyMaskBoxFromFraming: true);
             slot.SetUseAvailable(true);
@@ -3363,6 +3367,7 @@ namespace Malandro.Presentation
             if (item == null)
             {
                 feedback = "Sin ítem en este Powerup.";
+                RefreshUI();
                 return;
             }
 
@@ -3393,6 +3398,7 @@ namespace Malandro.Presentation
             {
                 feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();
+                RefreshUI();
                 return;
             }
 

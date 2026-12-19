@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Malandro.Core;
 using NUnit.Framework;
@@ -65,6 +66,41 @@ namespace Malandro.Tests
             StringAssert.Contains("ItemCooldownKind CooldownKind", src);
             StringAssert.Contains("int CooldownCount", src);
             StringAssert.Contains("HasCooldown", src);
+        }
+
+        [Test]
+        public void PCerdos_PlayerTeam_EquipsTrompoOnBothItemSlots()
+        {
+            string teamPath = Path.Combine(Application.dataPath, "Teams/PCerdos/PCerdos.asset");
+            Assert.That(File.Exists(teamPath), Is.True);
+            string yaml = File.ReadAllText(teamPath);
+            StringAssert.Contains("ItemSlot0:", yaml);
+            StringAssert.Contains("ItemSlot1:", yaml);
+            StringAssert.Contains("guid: 0bdac753964f5bc448eaae5a78841af8", yaml);
+        }
+
+        [Test]
+        public void ItemSlotView_PlayOnEnableResolvesItemBeforeClick()
+        {
+            string path = Path.Combine(Application.dataPath, "Malandro/Presentation/ItemSlotView.cs");
+            Assert.That(File.Exists(path), Is.True);
+            string src = File.ReadAllText(path);
+            StringAssert.Contains("ItemDefinition playItem = ResolveEditModeItem();", src);
+            StringAssert.Contains("Apply(playItem, applyMaskBoxFromFraming: true);", src);
+        }
+
+        [Test]
+        public void MatchView_ItemClickFailureRefreshesFeedback()
+        {
+            string path = Path.Combine(Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs");
+            Assert.That(File.Exists(path), Is.True);
+            string src = File.ReadAllText(path);
+            StringAssert.Contains("Sin ítem en este Powerup.", src);
+            StringAssert.Contains("if (item == null && team == playerTeam)", src);
+            int sinItem = src.IndexOf("Sin ítem en este Powerup.", StringComparison.Ordinal);
+            Assert.That(sinItem, Is.GreaterThanOrEqualTo(0));
+            string after = src.Substring(sinItem, Math.Min(120, src.Length - sinItem));
+            StringAssert.Contains("RefreshUI();", after);
         }
 
         [Test]
