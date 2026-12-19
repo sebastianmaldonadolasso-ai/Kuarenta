@@ -3502,7 +3502,7 @@ namespace Malandro.Presentation
             SetSeatTargeting(ui != null ? ui.RivalAItemTarget : null, targeting);
             SetSeatTargeting(ui != null ? ui.RivalBItemTarget : null, targeting);
 
-            SeatId revealedSeat;
+            SeatId revealedSeat = SeatId.Player;
             bool revealing = simulation != null
                 && simulation.Items != null
                 && simulation.Items.TryGetRevealedSeat(out revealedSeat);

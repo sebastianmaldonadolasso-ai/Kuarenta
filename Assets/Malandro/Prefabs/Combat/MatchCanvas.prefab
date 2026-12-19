@@ -1931,7 +1931,6 @@ GameObject:
   - component: {fileID: 6498211787466456199}
   - component: {fileID: 769956194358499550}
   - component: {fileID: 8725218528038054436}
-  - component: {fileID: 9203001001001003905}
   m_Layer: 0
   m_Name: Seat RivalB
   m_TagString: Untagged
@@ -2710,7 +2709,6 @@ GameObject:
   - component: {fileID: 727564891710379409}
   - component: {fileID: 4810113673496188535}
   - component: {fileID: 7605028526870523995}
-  - component: {fileID: 9203001001001002905}
   m_Layer: 0
   m_Name: Seat RivalA
   m_TagString: Untagged
@@ -4629,7 +4627,6 @@ GameObject:
   - component: {fileID: 1858472748778714352}
   - component: {fileID: 6248009791592615688}
   - component: {fileID: 1762342148410735186}
-  - component: {fileID: 9203001001001001905}
   m_Layer: 0
   m_Name: Seat Partner
   m_TagString: Untagged
