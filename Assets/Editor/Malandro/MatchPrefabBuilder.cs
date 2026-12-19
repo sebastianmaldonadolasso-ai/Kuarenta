@@ -1057,24 +1057,27 @@ namespace Malandro.Editor
 
             if (panelT == null)
                 panelRt.sizeDelta = new Vector2(280f, 320f);
-            else if (panelRt.sizeDelta.y < 250f)
-                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 320f);
+            else if (panelRt.sizeDelta.y < 370f)
+                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 390f);
 
             Font font = LoadHudFont();
             menu.Panel = panelGo;
             menu.StatusLabel = EnsureFxDebugStatusLabel(panelGo, font);
             menu.SuperCaidaPlayerButton = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Jugador Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Player),
-                new Vector2(0.06f, 0.72f), new Vector2(0.94f, 0.88f), font);
+                new Vector2(0.06f, 0.76f), new Vector2(0.94f, 0.90f), font);
             menu.SuperCaidaPartnerButton = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Companero Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Partner),
-                new Vector2(0.06f, 0.54f), new Vector2(0.94f, 0.70f), font);
+                new Vector2(0.06f, 0.60f), new Vector2(0.94f, 0.74f), font);
             menu.SuperCaidaRival1Button = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Rival1 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival1),
-                new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.52f), font);
+                new Vector2(0.06f, 0.44f), new Vector2(0.94f, 0.58f), font);
             menu.SuperCaidaRival2Button = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Rival2 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival2),
-                new Vector2(0.06f, 0.18f), new Vector2(0.94f, 0.34f), font);
+                new Vector2(0.06f, 0.28f), new Vector2(0.94f, 0.42f), font);
+            menu.RandomizeItemsButton = EnsureFxDebugSeatButton(
+                panelGo, "Randomizar Items Button", "Randomizar ítems",
+                new Vector2(0.06f, 0.14f), new Vector2(0.94f, 0.26f), font);
 
             // Legacy single button: hide if seat buttons exist (keep object for refs).
             Transform legacyBtn = panelGo.transform.Find("Super Caida Button");
@@ -1104,7 +1107,7 @@ namespace Malandro.Editor
 
             RectTransform rt = go.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.06f, 0.02f);
-            rt.anchorMax = new Vector2(0.94f, 0.16f);
+            rt.anchorMax = new Vector2(0.94f, 0.12f);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 

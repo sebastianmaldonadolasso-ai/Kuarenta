@@ -11,6 +11,28 @@ namespace Malandro.Tests
     public sealed class ItemCaidaBonusEffectTests
     {
         [Test]
+        public void ResetTeamSlots_ClearsUsCooldownAndLeavesThem()
+        {
+            var items = new MatchItemRuntime();
+            Assert.That(
+                items.TryUse(
+                    TeamId.Us, 0, ItemEffectKind.None, 0, 0,
+                    true, ItemCooldownKind.PorPartida, 1, SeatId.Player),
+                Is.True);
+            Assert.That(
+                items.TryUse(
+                    TeamId.Them, 0, ItemEffectKind.None, 0, 0,
+                    true, ItemCooldownKind.PorPartida, 1, SeatId.RivalA),
+                Is.True);
+            Assert.That(items.IsAvailable(TeamId.Us, 0), Is.False);
+            Assert.That(items.IsAvailable(TeamId.Them, 0), Is.False);
+
+            items.ResetTeamSlots(TeamId.Us);
+            Assert.That(items.IsAvailable(TeamId.Us, 0), Is.True);
+            Assert.That(items.IsAvailable(TeamId.Them, 0), Is.False);
+        }
+
+        [Test]
         public void PlayerCaida_DuringWindow_AddsExtraDamage()
         {
             MatchSimulation sim = FreshPlaySeat();

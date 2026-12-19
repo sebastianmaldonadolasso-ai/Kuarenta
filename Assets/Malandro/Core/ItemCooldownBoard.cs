@@ -26,6 +26,11 @@ namespace Malandro.Core
             slots.Clear();
         }
 
+        public void ClearSlot(string teamKey, int slotIndex)
+        {
+            slots.Remove(ItemCooldownMath.SlotKey(teamKey, slotIndex));
+        }
+
         public bool IsAvailable(string teamKey, int slotIndex)
         {
             string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);

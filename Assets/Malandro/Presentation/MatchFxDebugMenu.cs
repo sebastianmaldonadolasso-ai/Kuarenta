@@ -47,8 +47,11 @@ namespace Malandro.Presentation
         public Toggle AiAlwaysHoldToggle;
         [Tooltip("Alternativa al Toggle: botón que invierte AI Always Hold.")]
         public Button AiAlwaysHoldButton;
+        [Tooltip("DEBUG Play: randomiza los dos ítems del jugador solo en esta partida.")]
+        public Button RandomizeItemsButton;
 
         private bool wired;
+        private readonly System.Random itemRandom = new System.Random();
 
         private void Awake()
         {
@@ -90,6 +93,7 @@ namespace Malandro.Presentation
             Wire(SuperCaidaRival1Button, MatchFxDebugSeatRole.Rival1);
             Wire(SuperCaidaRival2Button, MatchFxDebugSeatRole.Rival2);
             WireAiAlwaysHoldControls();
+            WireRandomizeItemsButton();
 
             // Compat: botón viejo → compañero (Us SeatB), o preview legacy si no hay botones nuevos.
             if (SuperCaidaPartnerButton == null && SuperCaidaButton != null)
@@ -114,6 +118,93 @@ namespace Malandro.Presentation
             MatchFxDebugSeatRole captured = role;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => PlaySuperCaidaForRole(captured));
+        }
+
+        private void WireRandomizeItemsButton()
+        {
+            if (RandomizeItemsButton == null && Panel != null)
+            {
+                Transform found = Panel.transform.Find("Randomizar Items Button");
+                if (found != null)
+                    RandomizeItemsButton = found.GetComponent<Button>();
+            }
+
+            if (RandomizeItemsButton == null) return;
+            RandomizeItemsButton.onClick.RemoveAllListeners();
+            RandomizeItemsButton.onClick.AddListener(RandomizeLocalMatchItems);
+        }
+
+        /// <summary>DEBUG Play: dos ítems al azar. No escribe el equipo.</summary>
+        public void RandomizeLocalMatchItems()
+        {
+            if (!Application.isPlaying)
+            {
+                SetStatus("Randomizar ítems: solo en Play.");
+                return;
+            }
+
+            System.Collections.Generic.List<ItemDefinition> pool = LoadDebugItemPool();
+            if (pool.Count < 1)
+            {
+                SetStatus("Randomizar ítems: no hay fichas en Assets/Items.");
+                return;
+            }
+
+            ItemDefinition first = pool[itemRandom.Next(pool.Count)];
+            ItemDefinition second = pool[itemRandom.Next(pool.Count)];
+            if (pool.Count > 1)
+            {
+                int guard = 0;
+                while (second == first && guard < 8)
+                {
+                    second = pool[itemRandom.Next(pool.Count)];
+                    guard++;
+                }
+            }
+
+            MalandroMatchView view = FindMatchView();
+            if (view == null)
+            {
+                SetStatus("Randomizar ítems: no hay partida.");
+                return;
+            }
+
+            string message;
+            if (!view.DebugRandomizeLocalMatchItems(first, second, out message))
+            {
+                SetStatus(message);
+                return;
+            }
+
+            SetStatus(message);
+        }
+
+        private static System.Collections.Generic.List<ItemDefinition> LoadDebugItemPool()
+        {
+            var pool = new System.Collections.Generic.List<ItemDefinition>();
+#if UNITY_EDITOR
+            string[] guids = UnityEditor.AssetDatabase.FindAssets(
+                "t:ItemDefinition",
+                new[] { "Assets/Items" });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
+                ItemDefinition item = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+                if (item != null && !pool.Contains(item))
+                    pool.Add(item);
+            }
+#endif
+            if (pool.Count == 0)
+            {
+                ItemDefinition[] loaded = Resources.FindObjectsOfTypeAll<ItemDefinition>();
+                for (int i = 0; i < loaded.Length; i++)
+                {
+                    if (loaded[i] != null && !pool.Contains(loaded[i]))
+                        pool.Add(loaded[i]);
+                }
+            }
+
+            return pool;
         }
 
         private void WireAiAlwaysHoldControls()

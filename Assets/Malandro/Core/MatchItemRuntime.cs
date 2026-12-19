@@ -67,6 +67,25 @@ namespace Malandro.Core
             return hasPendingTableCard;
         }
 
+        /// <summary>DEBUG Play: deja libres los dos slots de un equipo.</summary>
+        public void ResetTeamSlots(TeamId team)
+        {
+            if (awaitingTarget && pendingTeam == team)
+            {
+                awaitingTarget = false;
+                awaitingHandCard = false;
+                hasPendingTableCard = false;
+                PendingKind = ItemEffectKind.None;
+            }
+
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                int i = Index(team, slot);
+                effects[i] = default(EffectSlot);
+                cooldown.ClearSlot(ItemEffectMath.TeamKey(team), slot);
+            }
+        }
+
         public void ResetAll()
         {
             cooldown.ResetAll();

@@ -2245,6 +2245,8 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
             simulation.StartNewMatch();
+            ClearLocalPlayItemOverrides();
+            WireItemSlots();
             ApplyConfiguredCast();
             lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
@@ -3375,6 +3377,53 @@ namespace Malandro.Presentation
             if (queuedFx && !deferFx) PumpFxQueue();
         }
 
+        /// <summary>
+        /// DEBUG Play: dos ítems al azar en los Powerups del jugador.
+        /// No modifica ItemSlot0/1 del equipo.
+        /// </summary>
+        public bool DebugRandomizeLocalMatchItems(ItemDefinition slot0, ItemDefinition slot1, out string message)
+        {
+            message = string.Empty;
+            if (!Application.isPlaying)
+            {
+                message = "Solo en Play.";
+                return false;
+            }
+
+            if (slot0 == null || slot1 == null)
+            {
+                message = "Faltan ítems para randomizar.";
+                return false;
+            }
+
+            if (ui == null || ui.ItemSlot0 == null || ui.ItemSlot1 == null)
+            {
+                message = "Faltan los Powerups del jugador.";
+                return false;
+            }
+
+            ui.ItemSlot0.SetPlayMatchOverride(slot0);
+            ui.ItemSlot1.SetPlayMatchOverride(slot1);
+            if (simulation != null && simulation.Items != null && simulation.Items.IsAwaitingTarget)
+                simulation.Apply(new CancelItemTargetCommand());
+            if (simulation != null && simulation.Items != null)
+                simulation.Items.ResetTeamSlots(TeamId.Us);
+            RefreshItemSlotUseVisuals();
+            message = "Ítems de esta partida: " + slot0.ResolvedDisplayName
+                + " / " + slot1.ResolvedDisplayName + ".";
+            feedback = message;
+            RefreshUI();
+            return true;
+        }
+
+        private void ClearLocalPlayItemOverrides()
+        {
+            if (ui != null && ui.ItemSlot0 != null)
+                ui.ItemSlot0.ClearPlayMatchOverride();
+            if (ui != null && ui.ItemSlot1 != null)
+                ui.ItemSlot1.ClearPlayMatchOverride();
+        }
+
         private void WireItemSlots()
         {
             WireOneItemSlot(ui != null ? ui.ItemSlot0 : null, playerTeam, ItemSlotId.Slot0);
@@ -3397,6 +3446,8 @@ namespace Malandro.Presentation
             // que el preview (ficha / last-applied). No aplicar eso a rivales.
             if (item == null && team == playerTeam)
                 item = slot.ResolveEditModeItem();
+            if (Application.isPlaying && slot.PlayMatchOverride != null && team == playerTeam)
+                item = slot.PlayMatchOverride;
             if (item != null)
                 slot.Apply(item, applyMaskBoxFromFraming: true);
             slot.SetHudIconState(ItemHudIconState.Available);

@@ -19,6 +19,25 @@ namespace Malandro.Tests
             StringAssert.Contains("Super Caida Rival2 Button", yaml);
             StringAssert.Contains("SuperCaidaPlayerButton:", yaml);
             StringAssert.Contains("StatusLabel:", yaml);
+            StringAssert.Contains("Randomizar Items Button", yaml);
+            StringAssert.Contains("RandomizeItemsButton:", yaml);
+
+            string menuSrc = File.ReadAllText(
+                Path.Combine(Application.dataPath, "Malandro/Presentation/MatchFxDebugMenu.cs"));
+            StringAssert.Contains("Application.isPlaying", menuSrc);
+            StringAssert.Contains("DebugRandomizeLocalMatchItems", menuSrc);
+            StringAssert.DoesNotContain("ItemSlot0 =", menuSrc);
+            StringAssert.DoesNotContain("SetItemSlot", menuSrc);
+
+            string viewSrc = File.ReadAllText(
+                Path.Combine(Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs"));
+            StringAssert.Contains("SetPlayMatchOverride", viewSrc);
+            StringAssert.DoesNotContain("SetItemSlot", viewSrc);
+
+            string slotSrc = File.ReadAllText(
+                Path.Combine(Application.dataPath, "Malandro/Presentation/ItemSlotView.cs"));
+            StringAssert.Contains("if (!Application.isPlaying) return;", slotSrc);
+            StringAssert.Contains("playMatchOverride", slotSrc);
         }
 
         [Test]

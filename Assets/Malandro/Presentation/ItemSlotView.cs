@@ -51,6 +51,7 @@ namespace Malandro.Presentation
         public event Action<ItemSlotView> UseClicked;
 
         private ItemDefinition lastApplied;
+        private ItemDefinition playMatchOverride;
         private ItemHudIconState hudIconState = ItemHudIconState.Available;
 
         /// <summary>
@@ -84,7 +85,9 @@ namespace Malandro.Presentation
                 // Play: OnEnable no llamaba RefreshPreview, así LastAppliedItem
                 // quedaba null si el equipo no tenía slot. El HUD igual mostraba
                 // el arte de escena y el click respondía «Sin ítem».
-                ItemDefinition playItem = ResolveEditModeItem();
+                ItemDefinition playItem = playMatchOverride != null
+                    ? playMatchOverride
+                    : ResolveEditModeItem();
                 if (playItem != null)
                     Apply(playItem, applyMaskBoxFromFraming: true);
                 else
@@ -202,8 +205,34 @@ namespace Malandro.Presentation
         /// PreviewItem → PlayerTeam slot → SessionState last-applied (sobrevive Play) →
         /// live Inspector preview → lastApplied en memoria.
         /// </summary>
+        /// <summary>
+        /// Play: cambia el ítem de este Powerup solo en la partida actual.
+        /// No escribe el equipo ni SessionState.
+        /// </summary>
+        public void SetPlayMatchOverride(ItemDefinition item)
+        {
+            if (!Application.isPlaying) return;
+            playMatchOverride = item;
+            if (item == null) return;
+            lastApplied = item;
+            Apply(item, applyMaskBoxFromFraming: true);
+        }
+
+        public void ClearPlayMatchOverride()
+        {
+            playMatchOverride = null;
+        }
+
+        public ItemDefinition PlayMatchOverride
+        {
+            get { return playMatchOverride; }
+        }
+
         public ItemDefinition ResolveEditModeItem()
         {
+            if (Application.isPlaying && playMatchOverride != null)
+                return playMatchOverride;
+
             if (PreviewItem != null)
                 return PreviewItem;
 
@@ -298,7 +327,9 @@ namespace Malandro.Presentation
                 lastApplied = item;
 #if UNITY_EDITOR
                 // SessionState: tras Play/Stop lastApplied se pierde; el GUID sobrevive.
-                RememberAppliedItem(SlotId, item);
+                // El override de Play no debe quedar como ítem de Edit Mode.
+                if (playMatchOverride == null || playMatchOverride != item)
+                    RememberAppliedItem(SlotId, item);
 #endif
             }
             else if (!Application.isPlaying)

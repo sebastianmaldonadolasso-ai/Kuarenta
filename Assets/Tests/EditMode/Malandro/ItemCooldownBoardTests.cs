@@ -125,5 +125,16 @@ namespace Malandro.Tests
             string s = ItemCooldownMath.CooldownResumenSpanish(ItemCooldownKind.PorPartida, 2);
             StringAssert.Contains("2 usos en la pelea", s);
         }
+
+        [Test]
+        public void ClearSlot_FreesOnlyThatSlot()
+        {
+            var board = new ItemCooldownBoard();
+            Assert.That(board.TryBeginUse("us", 0, true, ItemCooldownKind.PorPartida, 1), Is.True);
+            Assert.That(board.TryBeginUse("us", 1, true, ItemCooldownKind.PorPartida, 1), Is.True);
+            board.ClearSlot("us", 0);
+            Assert.That(board.IsAvailable("us", 0), Is.True);
+            Assert.That(board.IsAvailable("us", 1), Is.False);
+        }
     }
 }
