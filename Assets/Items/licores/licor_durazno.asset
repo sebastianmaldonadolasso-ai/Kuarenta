@@ -32,7 +32,7 @@ MonoBehaviour:
   EffectDurationUnit: 0
   ExtraCaidaDamage: 0
   Multiplicador: 0
-  CooldownKind: 3
+  CooldownKind: 2
   CooldownCount: 1
   MasterArt: {fileID: 5255707027494654583, guid: 21a9cc0d1ca135b48b56784b944979ce, type: 3}
   MaskFramings:
