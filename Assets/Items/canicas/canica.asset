@@ -24,7 +24,7 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Al activarse, gasta 5 cartas del cartón del equipo y el rival pierde 3 HP."
+      Text: "Al activarse, gasta 5 cartas del cart\xF3n del equipo y el rival pierde 3 HP."
   Tier: 1
   TypeFlags: 2
   EffectKind: 6
@@ -44,7 +44,7 @@ MonoBehaviour:
     CustomKey: 
     MaskOffset: {x: 0, y: 0}
     MaskSize: 114.368
-    Offset: {x: -4.6666718, y: -17.333374}
+    Offset: {x: 0, y: -1.333374}
     Zoom: 0.85
     RotationDegrees: 0
     FlipHorizontal: 0

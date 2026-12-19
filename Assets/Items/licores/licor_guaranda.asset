@@ -32,6 +32,9 @@ MonoBehaviour:
   EffectDurationUnit: 0
   ExtraCaidaDamage: 0
   Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
   CooldownKind: 3
   CooldownCount: 1
   MasterArt: {fileID: 8759055119012026122, guid: 032739975a16cf143b39be8ff0228a5a, type: 3}

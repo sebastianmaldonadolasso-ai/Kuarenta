@@ -24,8 +24,8 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje."
-  Tier: 1
+      Text: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
+  Tier: 2
   TypeFlags: 1
   EffectKind: 5
   EffectDurationTurns: 1
@@ -33,7 +33,9 @@ MonoBehaviour:
   ExtraCaidaDamage: 0
   Multiplicador: 0
   HealHp: 4
-  CooldownKind: 2
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  CooldownKind: 3
   CooldownCount: 1
   MasterArt: {fileID: 2131152429539221094, guid: c1d5ebd895925054c968265098297f86, type: 3}
   MaskFramings:
@@ -42,8 +44,8 @@ MonoBehaviour:
     CustomKey: 
     MaskOffset: {x: 0, y: 0}
     MaskSize: 114.368
-    Offset: {x: -4.6666718, y: -17.333374}
-    Zoom: 0.85
+    Offset: {x: -12.000015, y: -92.666626}
+    Zoom: 1.15
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0

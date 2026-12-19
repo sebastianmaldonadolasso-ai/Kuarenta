@@ -1156,7 +1156,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 208.67915
+      value: 115.12426
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.x
@@ -1168,16 +1168,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -4.6666718
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -17.333374
+      value: -1.333374
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002001214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -6603109002760011876, guid: c8e8a856363e5f64e9b848a8126e9fc0, type: 3}
+      objectReference: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
     - target: {fileID: 9102002002002001214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -1241,7 +1241,7 @@ PrefabInstance:
     - target: {fileID: 9102002002002002214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -2977265845793312643, guid: 01846d1791a99ce4e92259e57a2acb54, type: 3}
+      objectReference: {fileID: 8759055119012026122, guid: 032739975a16cf143b39be8ff0228a5a, type: 3}
     - target: {fileID: 9102002002002002214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -1249,7 +1249,7 @@ PrefabInstance:
     - target: {fileID: 9102002002002002224, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 7722891830385243716, guid: 1632e59b002d9a442b4ba34ec9769d50, type: 3}
+      objectReference: {fileID: 6977937172876042345, guid: 96a9b79a7791dfd4ab26a6bfdb2b972b, type: 3}
     - target: {fileID: 9203001001001001002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: 43
