@@ -709,6 +709,14 @@ namespace Malandro.Presentation
             MatchInputMode mode = CurrentMode();
             Vector2 screen = mouse.position.ReadValue();
 
+            // Licor: el click de asiento no debe perderse detrás de cartas ni del Image invisible.
+            if (simulation.Items != null && simulation.Items.IsAwaitingTarget)
+            {
+                if (mouse.leftButton.wasPressedThisFrame)
+                    TryChooseItemTargetAt(screen);
+                return;
+            }
+
             // Poder de cartón: botón medio, solo jugador humano, no termina el turno.
             if (mouse.middleButton.wasPressedThisFrame
                 && InputGate.AllowsCardPlay(mode)
@@ -798,6 +806,7 @@ namespace Malandro.Presentation
             if (simulation == null || resolving) return;
             MatchInputMode mode = CurrentMode();
             if (InputGate.BlocksAi(mode) || simulation.State.MatchOver) return;
+            if (simulation.Items != null && simulation.Items.IsAwaitingTarget) return;
             if (simulation.State.Phase != MatchPhase.AwaitingPlay) return;
 
             SeatState current = simulation.State.GetSeat(simulation.State.CurrentSeat);
@@ -3457,6 +3466,36 @@ namespace Malandro.Presentation
             target.Clicked -= OnSeatItemTargetClicked;
             target.Clicked += OnSeatItemTargetClicked;
             target.SetTargeting(false);
+        }
+
+        private void TryChooseItemTargetAt(Vector2 screen)
+        {
+            if (ui == null) return;
+            // El asiento del compañero tapa los Powerup: un click ahí cancela o reusa, no elige.
+            if (PointerOverItemSlot(ui.ItemSlot0, screen) || PointerOverItemSlot(ui.ItemSlot1, screen))
+                return;
+            if (TrySeatTarget(ui.PartnerItemTarget, screen)) return;
+            if (TrySeatTarget(ui.RivalAItemTarget, screen)) return;
+            TrySeatTarget(ui.RivalBItemTarget, screen);
+        }
+
+        private static bool PointerOverItemSlot(ItemSlotView slot, Vector2 screen)
+        {
+            if (slot == null) return false;
+            RectTransform rect = slot.transform as RectTransform;
+            if (rect == null) return false;
+            return RectTransformUtility.RectangleContainsScreenPoint(rect, screen, null);
+        }
+
+        private bool TrySeatTarget(SeatItemTargetView target, Vector2 screen)
+        {
+            if (target == null) return false;
+            RectTransform rect = target.transform as RectTransform;
+            if (rect == null) return false;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(rect, screen, null))
+                return false;
+            OnSeatItemTargetClicked(target.Seat);
+            return true;
         }
 
         private void OnSeatItemTargetClicked(SeatId seat)

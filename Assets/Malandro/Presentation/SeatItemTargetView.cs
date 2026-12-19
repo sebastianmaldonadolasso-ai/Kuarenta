@@ -20,8 +20,21 @@ namespace Malandro.Presentation
         {
             if (HitImage == null)
                 HitImage = GetComponent<Image>();
-            if (HitImage != null)
-                HitImage.raycastTarget = targeting;
+            if (HitImage == null) return;
+
+            // El Image es invisible (alpha 0, sin sprite). Con Cull Transparent Mesh,
+            // Unity marca canvasRenderer.cull y GraphicRaycaster ignora el click.
+            CanvasRenderer canvasRenderer = HitImage.canvasRenderer;
+            if (canvasRenderer != null)
+            {
+                canvasRenderer.cullTransparentMesh = false;
+                if (targeting)
+                    canvasRenderer.cull = false;
+            }
+
+            HitImage.raycastTarget = targeting;
+            if (targeting)
+                HitImage.SetAllDirty();
         }
 
         public void OnPointerClick(PointerEventData eventData)
