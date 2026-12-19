@@ -86,6 +86,14 @@ namespace Malandro.Core
         }
     }
 
+    /// <summary>Look del icono Powerup: normal, efecto activo, o cooldown.</summary>
+    public enum ItemHudIconState
+    {
+        Available = 0,
+        EffectActive = 1,
+        Cooldown = 2
+    }
+
     /// <summary>Índice de slot de ítem por equipo (siempre 2 en fase 1).</summary>
     public enum ItemSlotId
     {

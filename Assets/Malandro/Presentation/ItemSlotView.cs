@@ -51,7 +51,7 @@ namespace Malandro.Presentation
         public event Action<ItemSlotView> UseClicked;
 
         private ItemDefinition lastApplied;
-        private bool useUnavailable;
+        private ItemHudIconState hudIconState = ItemHudIconState.Available;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -130,19 +130,39 @@ namespace Malandro.Presentation
         /// <summary>Oscurece / restaura icono según disponibilidad de uso.</summary>
         public void SetUseAvailable(bool available)
         {
-            useUnavailable = !available;
+            SetHudIconState(
+                available ? ItemHudIconState.Available : ItemHudIconState.Cooldown);
+        }
+
+        /// <summary>
+        /// Tres looks en los Image ya cableados del slot: normal, azul de efecto, dim de cooldown.
+        /// </summary>
+        public void SetHudIconState(ItemHudIconState state)
+        {
+            hudIconState = state;
             ApplyUseVisual();
         }
 
         public bool IsUseUnavailable
         {
-            get { return useUnavailable; }
+            get { return hudIconState != ItemHudIconState.Available; }
+        }
+
+        public ItemHudIconState HudIconState
+        {
+            get { return hudIconState; }
         }
 
         public void ApplyUseVisual()
         {
             Color color = Color.white;
-            if (useUnavailable)
+            if (hudIconState == ItemHudIconState.EffectActive)
+            {
+                float r, g, b;
+                ItemCooldownMath.EffectActiveRgb(out r, out g, out b);
+                color = new Color(r, g, b, 1f);
+            }
+            else if (hudIconState == ItemHudIconState.Cooldown)
             {
                 float r, g, b;
                 ItemCooldownMath.UnavailableRgb(out r, out g, out b);

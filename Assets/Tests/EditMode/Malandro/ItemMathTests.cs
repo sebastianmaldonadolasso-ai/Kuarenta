@@ -66,6 +66,30 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void HudIconState_EffectActiveBeatsCooldown_AvailableIsNormal()
+        {
+            Assert.That(
+                ItemCooldownMath.ResolveHudIconState(true, false),
+                Is.EqualTo(ItemHudIconState.EffectActive));
+            Assert.That(
+                ItemCooldownMath.ResolveHudIconState(false, false),
+                Is.EqualTo(ItemHudIconState.Cooldown));
+            Assert.That(
+                ItemCooldownMath.ResolveHudIconState(false, true),
+                Is.EqualTo(ItemHudIconState.Available));
+
+            float r, g, b;
+            ItemCooldownMath.EffectActiveRgb(out r, out g, out b);
+            Assert.That(b, Is.GreaterThan(r));
+            Assert.That(b, Is.GreaterThan(g));
+
+            ItemCooldownMath.UnavailableRgb(out r, out g, out b);
+            Assert.That(r, Is.EqualTo(ItemCooldownMath.UnavailableDimFactor));
+            Assert.That(g, Is.EqualTo(r));
+            Assert.That(b, Is.EqualTo(r));
+        }
+
+        [Test]
         public void SituationKey_MatchesEnumName()
         {
             Assert.That(ItemMath.SituationKey(ItemArtSituation.Icon), Is.EqualTo("Icon"));

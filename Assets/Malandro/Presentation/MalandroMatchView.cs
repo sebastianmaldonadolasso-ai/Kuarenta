@@ -1328,6 +1328,7 @@ namespace Malandro.Presentation
             RefreshCartonPowerBars();
             RefreshTable();
             RefreshHand(CurrentMode());
+            RefreshItemSlotUseVisuals();
         }
 
         private Sprite ResolveActiveCardBack()
@@ -3353,7 +3354,7 @@ namespace Malandro.Presentation
                 item = slot.ResolveEditModeItem();
             if (item != null)
                 slot.Apply(item, applyMaskBoxFromFraming: true);
-            slot.SetUseAvailable(true);
+            slot.SetHudIconState(ItemHudIconState.Available);
         }
 
         private void OnItemSlotUseClicked(ItemSlotView slot)
@@ -3404,7 +3405,7 @@ namespace Malandro.Presentation
             }
 
             ReadEvents(events, deferFx: false);
-            slot.SetUseAvailable(false);
+            RefreshItemSlotUseVisuals();
             if (item.HasCaidaBonusEffect)
             {
                 feedback = item.ResolvedDisplayName + ": caída +"
@@ -3442,14 +3443,16 @@ namespace Malandro.Presentation
         {
             if (slot == null) return;
             bool available = true;
+            bool effectActive = false;
             if (simulation != null && simulation.Items != null)
             {
-                available = simulation.Items.IsAvailable(
-                    TeamForItemSlot(slot),
-                    (int)ItemMath.ClampSlot(slot.SlotId));
+                TeamId team = TeamForItemSlot(slot);
+                int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
+                available = simulation.Items.IsAvailable(team, slotIndex);
+                effectActive = simulation.Items.IsEffectActive(team, slotIndex);
             }
 
-            slot.SetUseAvailable(available);
+            slot.SetHudIconState(ItemCooldownMath.ResolveHudIconState(effectActive, available));
         }
 
         /// <summary>

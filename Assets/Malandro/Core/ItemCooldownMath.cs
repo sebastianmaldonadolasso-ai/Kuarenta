@@ -10,6 +10,11 @@ namespace Malandro.Core
         /// <summary>Multiplicador RGB del icono mientras el ítem no está disponible.</summary>
         public const float UnavailableDimFactor = 0.45f;
 
+        /// <summary>Tinte azul del icono mientras el efecto del ítem está activo.</summary>
+        public const float EffectActiveR = 0.45f;
+        public const float EffectActiveG = 0.72f;
+        public const float EffectActiveB = 1f;
+
         public const string EventDealOccurred = "DealOccurred";
         public const string EventTurnStarted = "TurnStarted";
         public const string EventRoundEnded = "RoundEnded";
@@ -75,6 +80,23 @@ namespace Malandro.Core
             if (m < 0f) m = 0f;
             if (m > 1f) m = 1f;
             r = g = b = m;
+        }
+
+        public static void EffectActiveRgb(out float r, out float g, out float b)
+        {
+            r = EffectActiveR;
+            g = EffectActiveG;
+            b = EffectActiveB;
+        }
+
+        /// <summary>
+        /// HUD: efecto activo gana sobre cooldown. Disponible = look normal.
+        /// </summary>
+        public static ItemHudIconState ResolveHudIconState(bool effectActive, bool available)
+        {
+            if (effectActive) return ItemHudIconState.EffectActive;
+            if (!available) return ItemHudIconState.Cooldown;
+            return ItemHudIconState.Available;
         }
 
         public static string SlotKey(string teamKey, int slotIndex)
