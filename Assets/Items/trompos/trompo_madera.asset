@@ -29,6 +29,7 @@ MonoBehaviour:
   TypeFlags: 2
   EffectKind: 1
   EffectDurationTurns: 1
+  EffectDurationUnit: 0
   ExtraCaidaDamage: 1
   Multiplicador: 0
   CooldownKind: 1

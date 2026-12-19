@@ -40,9 +40,9 @@ MonoBehaviour:
     Situation: 0
     CustomKey: 
     MaskOffset: {x: 0, y: 0}
-    MaskSize: 88
-    Offset: {x: 0, y: 0}
-    Zoom: 1
+    MaskSize: 114.368
+    Offset: {x: -4.6666718, y: -17.333374}
+    Zoom: 0.85
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
