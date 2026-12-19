@@ -218,7 +218,7 @@ namespace Malandro.Core
                 return true;
             }
 
-            if (kind == ItemEffectKind.HandRefresh)
+            if (kind == ItemEffectKind.HandRefresh || kind == ItemEffectKind.HpRecover)
             {
                 return cooldown.TryBeginUse(
                     ItemEffectMath.TeamKey(team),

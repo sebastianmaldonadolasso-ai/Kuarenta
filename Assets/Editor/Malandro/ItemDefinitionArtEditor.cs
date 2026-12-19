@@ -240,7 +240,8 @@ namespace Malandro.Editor
                 if (iterator.name == "EffectDurationTurns" || iterator.propertyPath == "EffectDurationTurns"
                     || iterator.name == "EffectDurationUnit" || iterator.propertyPath == "EffectDurationUnit"
                     || iterator.name == "ExtraCaidaDamage" || iterator.propertyPath == "ExtraCaidaDamage"
-                    || iterator.name == "Multiplicador" || iterator.propertyPath == "Multiplicador")
+                    || iterator.name == "Multiplicador" || iterator.propertyPath == "Multiplicador"
+                    || iterator.name == "HealHp" || iterator.propertyPath == "HealHp")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -302,6 +303,7 @@ namespace Malandro.Editor
             SerializedProperty unitProp = serializedObject.FindProperty("EffectDurationUnit");
             SerializedProperty dmgProp = serializedObject.FindProperty("ExtraCaidaDamage");
             SerializedProperty multProp = serializedObject.FindProperty("Multiplicador");
+            SerializedProperty healProp = serializedObject.FindProperty("HealHp");
             if (kindProp == null || turnsProp == null || unitProp == null || dmgProp == null || multProp == null) return;
 
             EditorGUILayout.Space(4f);
@@ -323,7 +325,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaidaBonus),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardReveal),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardSwap),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HandRefresh)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HandRefresh),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HpRecover)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -367,6 +370,23 @@ namespace Malandro.Editor
             {
                 EditorGUILayout.LabelField(
                     ItemEffectMath.HandRefreshResumenSpanish(),
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.HpRecover)
+            {
+                if (healProp != null)
+                {
+                    healProp.intValue = ItemEffectMath.ClampHealHp(
+                        EditorGUILayout.IntField(
+                            new GUIContent(
+                                "HP a recuperar",
+                                "HP que recupera el equipo que activa. No pasa del máximo."),
+                            healProp.intValue));
+                }
+
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.HpRecoverResumenSpanish(
+                        healProp != null ? healProp.intValue : ItemEffectMath.DefaultHealHp),
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.CardReveal)

@@ -73,6 +73,7 @@ namespace Malandro.Core
         public ItemCooldownKind CooldownKind;
         public int CooldownCount;
         public ItemEffectDurationUnit DurationUnit;
+        public int HealHp;
         public SeatId ActivatingSeat;
         public bool HasActivatingSeat;
 
@@ -86,7 +87,8 @@ namespace Malandro.Core
             ItemCooldownKind cooldownKind,
             int cooldownCount,
             int caidaMultiplier = 0,
-            ItemEffectDurationUnit durationUnit = ItemEffectDurationUnit.Turns)
+            ItemEffectDurationUnit durationUnit = ItemEffectDurationUnit.Turns,
+            int healHp = ItemEffectMath.DefaultHealHp)
         {
             Team = team;
             SlotIndex = slotIndex;
@@ -98,6 +100,7 @@ namespace Malandro.Core
             CooldownKind = cooldownKind;
             CooldownCount = cooldownCount;
             DurationUnit = durationUnit;
+            HealHp = healHp;
         }
 
         public UseItemCommand WithActivatingSeat(SeatId seat)

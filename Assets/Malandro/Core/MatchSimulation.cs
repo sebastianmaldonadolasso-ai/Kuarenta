@@ -342,6 +342,21 @@ namespace Malandro.Core
                 EndMatch(team == TeamId.Us ? MatchResult.Victory : MatchResult.Defeat);
         }
 
+        private bool RecoverTeamHp(TeamId team, int heal)
+        {
+            int amount = ItemEffectMath.ClampHealHp(heal);
+            int before = State.GetHp(team);
+            if (before >= State.MaxHp) return false;
+            int after = before + amount;
+            if (after > State.MaxHp) after = State.MaxHp;
+            int gained = after - before;
+            if (gained <= 0) return false;
+            State.Hp[(int)team] = after;
+            Add("HpChanged", TeamName(team) + ": " + after + " HP.");
+            Add("ItemUsed", TeamName(team) + " recupera " + gained + " HP.");
+            return true;
+        }
+
         private void ApplyDamage(TeamId target, int amount, string reason)
         {
             int applied = Math.Min(amount, State.Hp[(int)target]);
@@ -376,6 +391,12 @@ namespace Malandro.Core
                 if (activatorSeat == null || activatorSeat.Hand.Count == 0) return false;
             }
 
+            if (effectKind == ItemEffectKind.HpRecover)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                if (State.GetHp(command.Team) >= State.MaxHp) return false;
+            }
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -405,6 +426,9 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.HandRefresh)
                 return RefreshActivatorHand(activator);
+
+            if (effectKind == ItemEffectKind.HpRecover)
+                return RecoverTeamHp(command.Team, command.HealHp);
 
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {

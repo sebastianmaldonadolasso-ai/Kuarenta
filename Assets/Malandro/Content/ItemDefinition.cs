@@ -40,6 +40,8 @@ namespace Malandro.Content
         public int ExtraCaidaDamage = ItemEffectMath.DefaultExtraCaidaDamage;
         [Tooltip("Multiplicador: 0, 1 o vacío = inactivo. 2 duplica el daño de caída tras los bonos planos.")]
         public int Multiplicador = ItemEffectMath.DefaultCaidaMultiplier;
+        [Tooltip("HP que recupera el equipo al activar Recuperación HP.")]
+        public int HealHp = ItemEffectMath.DefaultHealHp;
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
         [Tooltip(
@@ -143,6 +145,11 @@ namespace Malandro.Content
             get { return ItemEffectMath.ClampCaidaMultiplier(Multiplicador); }
         }
 
+        public int ResolvedHealHp
+        {
+            get { return ItemEffectMath.ClampHealHp(HealHp); }
+        }
+
         public bool HasCaidaBonusEffect
         {
             get { return ResolvedEffectKind == ItemEffectKind.CaidaBonus; }
@@ -163,6 +170,11 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.HandRefresh; }
         }
 
+        public bool HasHpRecoverEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.HpRecover; }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
@@ -177,6 +189,7 @@ namespace Malandro.Content
             EffectDurationUnit = ItemEffectMath.ClampDurationUnit(EffectDurationUnit);
             ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(ExtraCaidaDamage);
             Multiplicador = ItemEffectMath.ClampCaidaMultiplier(Multiplicador);
+            HealHp = ItemEffectMath.ClampHealHp(HealHp);
 
             if (CodexDescription == null)
                 CodexDescription = LocalizedStringTable.CreateDefaultFour();

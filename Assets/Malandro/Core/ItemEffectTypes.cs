@@ -13,7 +13,9 @@ namespace Malandro.Core
         /// <summary>Intercambia una carta de la mesa con una carta de la mano de quien activa.</summary>
         CardSwap = 3,
         /// <summary>Descarta la mano de quien activa, incluido el hold, y roba la misma cantidad.</summary>
-        HandRefresh = 4
+        HandRefresh = 4,
+        /// <summary>Recupera HP del equipo que activa. Los personajes no tienen vidas aparte.</summary>
+        HpRecover = 5
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -37,12 +39,15 @@ namespace Malandro.Core
         public const int DefaultCaidaMultiplier = 0;
         /// <summary>0, 1 o vacío no multiplican. 2 o más sí.</summary>
         public const int InactiveCaidaMultiplierMax = 1;
+        public const int MinHealHp = 1;
+        public const int MaxHealHp = 40;
+        public const int DefaultHealHp = 4;
 
         public static ItemEffectKind ClampKind(ItemEffectKind kind)
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.HandRefresh) return ItemEffectKind.HandRefresh;
+            if (i > (int)ItemEffectKind.HpRecover) return ItemEffectKind.HpRecover;
             return kind;
         }
 
@@ -80,6 +85,13 @@ namespace Malandro.Core
             return ClampCaidaMultiplier(multiplier) > InactiveCaidaMultiplierMax;
         }
 
+        public static int ClampHealHp(int heal)
+        {
+            if (heal < MinHealHp) return MinHealHp;
+            if (heal > MaxHealHp) return MaxHealHp;
+            return heal;
+        }
+
         public static string KindDisplaySpanish(ItemEffectKind kind)
         {
             switch (ClampKind(kind))
@@ -92,6 +104,8 @@ namespace Malandro.Core
                     return "Intercambio con la mesa";
                 case ItemEffectKind.HandRefresh:
                     return "Renovar la mano";
+                case ItemEffectKind.HpRecover:
+                    return "Recuperación HP";
                 default:
                     return "Ninguno";
             }
@@ -134,6 +148,13 @@ namespace Malandro.Core
         public static string HandRefreshResumenSpanish()
         {
             return "Resumen: al activar, se descarta la mano de quien activa, incluido el hold, y se roba la misma cantidad de cartas al azar. El hold se pierde.";
+        }
+
+        public static string HpRecoverResumenSpanish(int heal)
+        {
+            int n = ClampHealHp(heal);
+            return "Resumen: al activar, el equipo que lo usa recupera +" + n
+                + " HP. El HP no pasa del máximo. Si el equipo ya está al máximo, el ítem no se gasta.";
         }
 
         public static string TeamKey(TeamId team)

@@ -826,6 +826,12 @@ namespace Malandro.Presentation
                 return;
             }
 
+            if (TryAiHpRecover(current))
+            {
+                aiTimer = 0.05f;
+                return;
+            }
+
             if (TryAiCardSwap(current))
             {
                 aiTimer = 0.05f;
@@ -3432,7 +3438,8 @@ namespace Malandro.Presentation
                     item.ResolvedCooldownKind,
                     item.ResolvedCooldownCount,
                     item.ResolvedCaidaMultiplier,
-                    item.ResolvedEffectDurationUnit).WithActivatingSeat(activator));
+                    item.ResolvedEffectDurationUnit,
+                    item.ResolvedHealHp).WithActivatingSeat(activator));
 
             bool illegal = false;
             if (events != null)
@@ -3450,6 +3457,8 @@ namespace Malandro.Presentation
                     feedback = "No hay cartas en la mesa. El ítem no se gasta.";
                 else if (item.HasHandRefreshEffect)
                     feedback = "No se puede renovar la mano ahora. El ítem no se gasta.";
+                else if (item.HasHpRecoverEffect && simulation.State.GetHp(team) >= simulation.State.MaxHp)
+                    feedback = "El HP del equipo ya está al máximo. El ítem no se gasta.";
                 else
                     feedback = "Ítem no disponible (efecto o cooldown).";
                 RefreshItemSlotUseVisuals();
@@ -3462,6 +3471,11 @@ namespace Malandro.Presentation
             if (item.HasHandRefreshEffect)
             {
                 feedback = item.ResolvedDisplayName + ": mano renovada.";
+            }
+            else if (item.HasHpRecoverEffect)
+            {
+                feedback = item.ResolvedDisplayName + ": el equipo recupera +"
+                    + item.ResolvedHealHp + " HP.";
             }
             else if (item.HasCardSwapEffect)
             {
@@ -3713,7 +3727,8 @@ namespace Malandro.Presentation
                         item.ResolvedCooldownKind,
                         item.ResolvedCooldownCount,
                         item.ResolvedCaidaMultiplier,
-                        item.ResolvedEffectDurationUnit).WithActivatingSeat(current.Id));
+                        item.ResolvedEffectDurationUnit,
+                        item.ResolvedHealHp).WithActivatingSeat(current.Id));
                 bool illegal = false;
                 if (used != null)
                 {
@@ -3727,6 +3742,55 @@ namespace Malandro.Presentation
                 if (illegal) continue;
                 ReadEvents(used, deferFx: false);
                 feedback = current.DisplayName + " renueva su mano.";
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool TryAiHpRecover(SeatState current)
+        {
+            if (current == null || simulation == null || simulation.Items == null) return false;
+            if (current.Team != TeamId.Them) return false;
+            if (simulation.State.GetHp(current.Team) >= simulation.State.MaxHp) return false;
+
+            TeamDefinition team = rivalTeam;
+            if (team == null) return false;
+
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                ItemDefinition item = team.GetItemSlot(slot);
+                if (item == null || !item.HasHpRecoverEffect) continue;
+                if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
+
+                List<MatchEvent> used = simulation.Apply(
+                    new UseItemCommand(
+                        current.Team,
+                        slot,
+                        item.ResolvedEffectKind,
+                        item.ResolvedEffectDurationTurns,
+                        item.ResolvedExtraCaidaDamage,
+                        item.HasCooldown,
+                        item.ResolvedCooldownKind,
+                        item.ResolvedCooldownCount,
+                        item.ResolvedCaidaMultiplier,
+                        item.ResolvedEffectDurationUnit,
+                        item.ResolvedHealHp).WithActivatingSeat(current.Id));
+                bool illegal = false;
+                if (used != null)
+                {
+                    for (int i = 0; i < used.Count; i++)
+                    {
+                        if (used[i] != null && used[i].Kind == "IllegalCommand")
+                            illegal = true;
+                    }
+                }
+
+                if (illegal) continue;
+                ReadEvents(used, deferFx: false);
+                feedback = current.DisplayName + " recupera HP del equipo.";
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;
@@ -3761,7 +3825,8 @@ namespace Malandro.Presentation
                         item.ResolvedCooldownKind,
                         item.ResolvedCooldownCount,
                         item.ResolvedCaidaMultiplier,
-                        item.ResolvedEffectDurationUnit).WithActivatingSeat(current.Id));
+                        item.ResolvedEffectDurationUnit,
+                        item.ResolvedHealHp).WithActivatingSeat(current.Id));
                 if (!simulation.Items.IsAwaitingTableCard) continue;
 
                 Card tableCard = simulation.State.Table[0];
