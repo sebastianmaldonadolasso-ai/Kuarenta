@@ -6,58 +6,68 @@ namespace Malandro.Tests
     public sealed class ItemCooldownBoardTests
     {
         [Test]
-        public void PorTurno_StaysDimUntilOwnerTurnStarted_ThenChargeReturns()
+        public void PorTurno_CountTwo_WaitsTwoOwnerTurns()
         {
             var board = new ItemCooldownBoard();
             Assert.That(
                 board.TryBeginUse("player", 0, true, ItemCooldownKind.PorTurno, 2),
                 Is.True);
-            // Tras usar con usos restantes: sigue dim (no disponible al instante).
             Assert.That(board.IsAvailable("player", 0), Is.False);
-            Assert.That(board.GetRemaining("player", 0), Is.EqualTo(1));
+            Assert.That(board.GetRemaining("player", 0), Is.EqualTo(2));
 
-            // Fin de turno / turnos ajenos no restauran.
             board.TickMatchEvent(ItemCooldownMath.EventTurnStarted);
             Assert.That(board.IsAvailable("player", 0), Is.False);
 
-            // Inicio del próximo turno del dueño → una carga vuelve.
-            board.RestorePorTurnoForTeam("player");
+            board.TickPorTurnoForTeam("player");
+            Assert.That(board.IsAvailable("player", 0), Is.False);
+            Assert.That(board.GetRemaining("player", 0), Is.EqualTo(1));
+
+            board.TickPorTurnoForTeam("player");
+            Assert.That(board.IsAvailable("player", 0), Is.True);
+            Assert.That(board.GetRemaining("player", 0), Is.EqualTo(0));
+
+            Assert.That(
+                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorTurno, 2),
+                Is.True);
+            Assert.That(board.IsAvailable("player", 0), Is.False);
+        }
+
+        [Test]
+        public void PorTurno_CountOne_ReturnsAfterOneOwnerTurn()
+        {
+            var board = new ItemCooldownBoard();
+            Assert.That(
+                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorTurno, 1),
+                Is.True);
+            Assert.That(board.IsAvailable("player", 0), Is.False);
+            board.TickPorTurnoForTeam("player");
+            Assert.That(board.IsAvailable("player", 0), Is.True);
+        }
+
+        [Test]
+        public void PorPartida_CountTwo_AllowsTwoUsesThenStops()
+        {
+            var board = new ItemCooldownBoard();
+            Assert.That(
+                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorPartida, 2),
+                Is.True);
             Assert.That(board.IsAvailable("player", 0), Is.True);
             Assert.That(board.GetRemaining("player", 0), Is.EqualTo(1));
 
             Assert.That(
-                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorTurno, 2),
+                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorPartida, 2),
                 Is.True);
             Assert.That(board.IsAvailable("player", 0), Is.False);
             Assert.That(board.GetRemaining("player", 0), Is.EqualTo(0));
-
-            // Sin usos: TurnStarted del dueño no revive.
-            board.RestorePorTurnoForTeam("player");
-            Assert.That(board.IsAvailable("player", 0), Is.False);
         }
 
         [Test]
-        public void PorTurno_CountOne_SingleUseWholeFight()
+        public void SeatTicksPorTurno_PlayerNotPartner()
         {
-            var board = new ItemCooldownBoard();
-            Assert.That(
-                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorTurno, 1),
-                Is.True);
-            Assert.That(board.IsAvailable("player", 0), Is.False);
-            board.RestorePorTurnoForTeam("player");
-            Assert.That(board.IsAvailable("player", 0), Is.False);
-            Assert.That(
-                board.TryBeginUse("player", 0, true, ItemCooldownKind.PorTurno, 1),
-                Is.False);
-        }
-
-        [Test]
-        public void SeatRestoresPorTurno_PlayerNotPartner()
-        {
-            Assert.That(ItemCooldownMath.SeatRestoresPorTurnoForUsTeam(SeatId.Player), Is.True);
-            Assert.That(ItemCooldownMath.SeatRestoresPorTurnoForUsTeam(SeatId.Partner), Is.False);
-            Assert.That(ItemCooldownMath.SeatRestoresPorTurnoForThemTeam(SeatId.RivalA), Is.True);
-            Assert.That(ItemCooldownMath.SeatRestoresPorTurnoForThemTeam(SeatId.Player), Is.False);
+            Assert.That(ItemCooldownMath.SeatTicksPorTurnoForUsTeam(SeatId.Player), Is.True);
+            Assert.That(ItemCooldownMath.SeatTicksPorTurnoForUsTeam(SeatId.Partner), Is.False);
+            Assert.That(ItemCooldownMath.SeatTicksPorTurnoForThemTeam(SeatId.RivalA), Is.True);
+            Assert.That(ItemCooldownMath.SeatTicksPorTurnoForThemTeam(SeatId.Player), Is.False);
         }
 
         [Test]
@@ -102,11 +112,18 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void CooldownResumenSpanish_PorTurnoMentionsNextTurnStart()
+        public void CooldownResumenSpanish_PorTurnoWaitsOwnerTurns()
         {
             string s = ItemCooldownMath.CooldownResumenSpanish(ItemCooldownKind.PorTurno, 2);
-            StringAssert.Contains("próximo turno", s);
-            StringAssert.Contains("2 usos", s);
+            StringAssert.Contains("2 turnos", s);
+            StringAssert.DoesNotContain("usos en la pelea", s);
+        }
+
+        [Test]
+        public void CooldownResumenSpanish_PorPartidaIsMatchUseCap()
+        {
+            string s = ItemCooldownMath.CooldownResumenSpanish(ItemCooldownKind.PorPartida, 2);
+            StringAssert.Contains("2 usos en la pelea", s);
         }
     }
 }

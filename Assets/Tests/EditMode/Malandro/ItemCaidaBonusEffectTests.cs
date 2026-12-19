@@ -115,15 +115,15 @@ namespace Malandro.Tests
             PlayNonCapture(sim, SeatId.RivalA, Suit.H, 6);
             PlayNonCapture(sim, SeatId.Partner, Suit.D, 7);
             PlayNonCapture(sim, SeatId.RivalB, Suit.S, 8);
-            // Segundo turno de duración termina → cooldown PorTurno y recarga al inicio.
+            // Segundo turno de duración termina → recién ahí arranca cooldown Por turno.
             Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
             Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
-            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(1));
-            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(2));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
         }
 
         [Test]
-        public void PorTurno_RechargesOnOwnerTurnStart_NotOnDealAlone()
+        public void PorTurno_CountTwo_WaitsTwoOwnerTurnsAfterEffect()
         {
             MatchSimulation sim = FreshPlaySeat();
             Assert.That(
@@ -134,17 +134,31 @@ namespace Malandro.Tests
             PlayNonCapture(sim, SeatId.Player, Suit.S, 1);
             PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
             PlayNonCapture(sim, SeatId.Partner, Suit.D, 3);
-            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
-
             PlayNonCapture(sim, SeatId.RivalB, Suit.S, 4);
+            // Vuelve su turno: termina X=1 y empieza la espera de 2 turnos.
             Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
             Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(2));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 5);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 6);
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 7);
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 8);
             Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(1));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 9);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 10);
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 11);
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 12);
+            Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(0));
             Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
         }
 
         [Test]
-        public void DealStartingOnPlayerTurn_RestoresPorTurnoCharge()
+        public void DealStartingOnPlayerTurn_TicksPorTurnoWait()
         {
             MatchSimulation sim = new MatchSimulation(11);
             for (int i = 0; i < sim.State.Seats.Length; i++)
@@ -166,12 +180,13 @@ namespace Malandro.Tests
 
             Assert.That(sim.State.HandIndex, Is.EqualTo(1));
             Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
-            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(1));
-            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(2));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
         }
 
         [Test]
-        public void PorTurno_CountTwo_StaysOffAfterSecondUse()
+        public void PorTurno_CountTwo_CanActivateAgainAfterWaiting()
         {
             MatchSimulation sim = FreshPlaySeat();
             Assert.That(
@@ -182,19 +197,20 @@ namespace Malandro.Tests
             PlayNonCapture(sim, SeatId.RivalA, Suit.H, 2);
             PlayNonCapture(sim, SeatId.Partner, Suit.D, 3);
             PlayNonCapture(sim, SeatId.RivalB, Suit.S, 4);
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 5);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 6);
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 7);
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 8);
+            PlayNonCapture(sim, SeatId.Player, Suit.S, 9);
+            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 10);
+            PlayNonCapture(sim, SeatId.Partner, Suit.D, 11);
+            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 12);
             Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
 
             Assert.That(
                 UseCaidaBonus(
                     sim, TeamId.Us, 0, 1, 1, true, ItemCooldownKind.PorTurno, 2),
                 Is.True);
-            PlayNonCapture(sim, SeatId.Player, Suit.S, 5);
-            PlayNonCapture(sim, SeatId.RivalA, Suit.H, 6);
-            PlayNonCapture(sim, SeatId.Partner, Suit.D, 7);
-            PlayNonCapture(sim, SeatId.RivalB, Suit.S, 8);
-            Assert.AreEqual(SeatId.Player, sim.State.CurrentSeat);
-            Assert.That(sim.Items.GetCooldownRemaining(TeamId.Us, 0), Is.EqualTo(0));
-            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
         }
 
         [Test]

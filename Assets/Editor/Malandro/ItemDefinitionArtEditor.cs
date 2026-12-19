@@ -72,7 +72,7 @@ namespace Malandro.Editor
                 + "«Aplicar a Powerup» / sliders del Inspector sí empujan MaskSize → Scene. Tras Play/Stop se restaura desde el asset.\n"
                 + "Códex Description: pestañas EN/PT/FR/ES (+ locale). Ítems no usan Hold Art.\n"
                 + "Tier (Gris/Azul/Morado/Dorado) → fondo Assets/Items/base/{gris|azul|…}.png detrás del Art.\n"
-                + "Tipo + Cooldown: Unidad + Cantidad. «Por turno» = usos en toda la pelea (no recarga cada turno).\n"
+                + "Tipo + Cooldown: Cantidad pertenece a la Unidad. Por turno espera Cantidad turnos tuyos. Por partida = usos en la pelea.\n"
                 + "Arte: Assets/Items/<categoría>/resources/.",
                 MessageType.Info);
 
@@ -366,9 +366,10 @@ namespace Malandro.Editor
             EditorGUILayout.LabelField("Cooldown", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "Jugador y rivales (mismo asset al equipar).\n"
-                + "• Por turno = hasta Cantidad usos en la pelea; tras cada uso queda off "
-                + "hasta el INICIO de tu próximo turno (no al terminar el actual).\n"
-                + "• Por mano / ronda / partida / run = tras usar, espera esa unidad × Cantidad.",
+                + "• Cantidad pertenece a la Unidad.\n"
+                + "• Por turno = tras usar, espera Cantidad turnos tuyos (el compañero no cuenta).\n"
+                + "• Por partida = Cantidad usos en toda la pelea.\n"
+                + "• Por mano / ronda / run = tras usar, espera esa unidad × Cantidad.",
                 MessageType.Info);
 
             ItemCooldownKind kind = ItemMath.ClampCooldownKind((ItemCooldownKind)kindProp.enumValueIndex);
@@ -384,15 +385,15 @@ namespace Malandro.Editor
             int nextKind = EditorGUILayout.Popup(
                 new GUIContent(
                     "Unidad",
-                    "Por turno = usos por pelea + off hasta tu próximo turno. Otros = recarga por evento."),
+                    "Por turno = espera turnos tuyos. Por partida = usos en la pelea. Mano/ronda/run = espera esa unidad."),
                 kindIndex,
                 kindLabels);
             kindProp.enumValueIndex = nextKind;
             kind = ItemMath.ClampCooldownKind((ItemCooldownKind)kindProp.enumValueIndex);
 
             string countTip = ItemCooldownMath.IsMatchUseBudget(kind)
-                ? "Usos máximos en la pelea. Tras cada uso: dim hasta el inicio de tu próximo turno."
-                : "Cuántas unidades esperar tras usar (p. ej. 2 manos, 1 ronda).";
+                ? "Usos máximos en la pelea."
+                : "Cuántas unidades esperar tras usar (p. ej. 2 turnos, 2 manos, 1 ronda).";
             countProp.intValue = ItemMath.ClampCooldownCount(
                 EditorGUILayout.IntField(
                     new GUIContent("Cantidad", countTip),

@@ -149,12 +149,13 @@ namespace Malandro.Core
 
             if (eventKind == ItemCooldownMath.EventTurnStarted)
             {
-                // Primero cierra X / arranca cooldown; después recarga PorTurno.
+                // Primero descuenta un Por turno ya en curso; después cierra X
+                // y arranca cooldown nuevo (ese inicio no consume un turno de espera).
+                if (ItemCooldownMath.SeatTicksPorTurnoForUsTeam(currentSeatAfterEvent))
+                    cooldown.TickPorTurnoForTeam(ItemEffectMath.TeamKey(TeamId.Us));
+                else if (ItemCooldownMath.SeatTicksPorTurnoForThemTeam(currentSeatAfterEvent))
+                    cooldown.TickPorTurnoForTeam(ItemEffectMath.TeamKey(TeamId.Them));
                 OnActivatorTurnStarted(currentSeatAfterEvent);
-                if (ItemCooldownMath.SeatRestoresPorTurnoForUsTeam(currentSeatAfterEvent))
-                    cooldown.RestorePorTurnoForTeam(ItemEffectMath.TeamKey(TeamId.Us));
-                else if (ItemCooldownMath.SeatRestoresPorTurnoForThemTeam(currentSeatAfterEvent))
-                    cooldown.RestorePorTurnoForTeam(ItemEffectMath.TeamKey(TeamId.Them));
                 return;
             }
 

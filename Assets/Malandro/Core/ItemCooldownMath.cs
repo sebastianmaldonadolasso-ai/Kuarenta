@@ -2,8 +2,8 @@ namespace Malandro.Core
 {
     /// <summary>
     /// Reglas puras de cooldown / usos de ítem (sin efectos de partida).
-    /// PorTurno = hasta Cantidad usos por pelea; tras cada uso queda off hasta
-    /// el INICIO del próximo turno del dueño (no al terminar el turno actual).
+    /// Cantidad pertenece a la Unidad: Por turno espera Cantidad turnos del dueño.
+    /// El tope de usos de toda la pelea es solo Por partida.
     /// </summary>
     public static class ItemCooldownMath
     {
@@ -16,18 +16,19 @@ namespace Malandro.Core
         public const string EventMatchEnded = "MatchEnded";
 
         /// <summary>
-        /// PorTurno: presupuesto de usos + puerta hasta el próximo turno del dueño.
+        /// Por partida: presupuesto de usos en la pelea (Cantidad).
         /// </summary>
         public static bool IsMatchUseBudget(ItemCooldownKind kind)
         {
-            return ItemMath.ClampCooldownKind(kind) == ItemCooldownKind.PorTurno;
+            return ItemMath.ClampCooldownKind(kind) == ItemCooldownKind.PorPartida;
         }
 
         public static bool EventTicksKind(string eventKind, ItemCooldownKind kind)
         {
             if (string.IsNullOrEmpty(eventKind)) return false;
             ItemCooldownKind k = ItemMath.ClampCooldownKind(kind);
-            // PorTurno se restaura con RestorePorTurnoForTeam al TurnStarted del dueño.
+            // Por turno se descuenta al TurnStarted del dueño, no en cada asiento.
+            if (k == ItemCooldownKind.PorTurno) return false;
             if (IsMatchUseBudget(k)) return false;
 
             switch (k)
@@ -36,8 +37,6 @@ namespace Malandro.Core
                     return eventKind == EventDealOccurred;
                 case ItemCooldownKind.PorRonda:
                     return eventKind == EventRoundEnded;
-                case ItemCooldownKind.PorPartida:
-                    return eventKind == EventMatchEnded;
                 case ItemCooldownKind.PorRun:
                     return eventKind == EventMatchEnded;
                 default:
@@ -46,17 +45,28 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// ¿Este asiento debe restaurar cargas PorTurno del equipo jugador / rival?
+        /// ¿Este asiento cuenta un turno Por turno del equipo jugador / rival?
         /// Jugador = solo Seat Player (no Partner). Rival = RivalA o RivalB.
         /// </summary>
-        public static bool SeatRestoresPorTurnoForUsTeam(SeatId seat)
+        public static bool SeatTicksPorTurnoForUsTeam(SeatId seat)
         {
             return seat == SeatId.Player;
         }
 
-        public static bool SeatRestoresPorTurnoForThemTeam(SeatId seat)
+        public static bool SeatTicksPorTurnoForThemTeam(SeatId seat)
         {
             return seat == SeatId.RivalA || seat == SeatId.RivalB;
+        }
+
+        /// <summary>Compat: mismos asientos dueño que el tick Por turno.</summary>
+        public static bool SeatRestoresPorTurnoForUsTeam(SeatId seat)
+        {
+            return SeatTicksPorTurnoForUsTeam(seat);
+        }
+
+        public static bool SeatRestoresPorTurnoForThemTeam(SeatId seat)
+        {
+            return SeatTicksPorTurnoForThemTeam(seat);
         }
 
         public static void UnavailableRgb(out float r, out float g, out float b)
@@ -103,9 +113,16 @@ namespace Malandro.Core
             if (IsMatchUseBudget(k))
             {
                 if (n == 1)
-                    return "Resumen: 1 uso en la pelea; tras usar, off hasta el inicio de tu próximo turno.";
-                return "Resumen: " + n
-                    + " usos en la pelea; tras cada uso, off hasta el inicio de tu próximo turno.";
+                    return "Resumen: 1 uso en la pelea.";
+                return "Resumen: " + n + " usos en la pelea.";
+            }
+
+            if (k == ItemCooldownKind.PorTurno)
+            {
+                if (n == 1)
+                    return "Resumen: tras usar, espera 1 turno tuyo antes de poder activarlo otra vez.";
+                return "Resumen: tras usar, espera " + n
+                    + " turnos tuyos antes de poder activarlo otra vez.";
             }
 
             return "Resumen: tras usar, espera "

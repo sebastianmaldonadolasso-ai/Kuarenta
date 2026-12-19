@@ -39,12 +39,12 @@ namespace Malandro.Content
 
         [Header("Cooldown (si Tipo incluye Cooldown)")]
         [Tooltip(
-            "Por turno = hasta Cantidad usos; tras usar, off hasta el inicio de tu próximo turno. "
-            + "Otros = recarga por mano/ronda/partida/run. Mismo dato jugador/rivales.")]
+            "Cantidad pertenece a la Unidad. Por turno = espera Cantidad turnos tuyos. "
+            + "Por partida = usos en la pelea. Mano/ronda/run = espera esa unidad × Cantidad. "
+            + "Mismo dato jugador/rivales.")]
         public ItemCooldownKind CooldownKind = ItemCooldownKind.PorMano;
         [Tooltip(
-            "Si Por turno: usos máximos en la pelea (tras cada uso espera tu próximo turno). "
-            + "Si no: unidades a esperar tras usar.")]
+            "Por partida: usos en la pelea. Otras unidades: cuántas esperar tras usar.")]
         public int CooldownCount = ItemMath.DefaultCooldownCount;
 
         [Header("Arte maestro")]

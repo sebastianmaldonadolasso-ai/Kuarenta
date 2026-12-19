@@ -24,15 +24,17 @@ namespace Malandro.Core
     }
 
     /// <summary>
-    /// Unidad de cooldown / usos. PorTurno = presupuesto de usos en toda la pelea
-    /// (no recarga cada turno). Mismo asset para jugador y rivales al equipar.
+    /// Unidad de cooldown. Cantidad pertenece a la Unidad.
+    /// PorTurno espera Cantidad turnos del dueño. PorPartida = usos en la pelea.
+    /// Mismo asset para jugador y rivales al equipar.
     /// </summary>
     public enum ItemCooldownKind
     {
         PorMano = 0,
-        /// <summary>Usos totales durante la partida (Cantidad), no recarga por turno.</summary>
+        /// <summary>Tras usar, espera Cantidad turnos del dueño.</summary>
         PorTurno = 1,
         PorRonda = 2,
+        /// <summary>Usos totales durante la partida (Cantidad).</summary>
         PorPartida = 3,
         PorRun = 4
     }

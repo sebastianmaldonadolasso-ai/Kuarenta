@@ -411,7 +411,7 @@ namespace Malandro.Core
             State.Phase = MatchPhase.AwaitingPlay;
             Add("DealOccurred", "Reparto " + (State.HandIndex + 1) + ": 5 cartas para cada asiento.");
             items.OnMatchEvent(ItemCooldownMath.EventDealOccurred, State.CurrentSeat);
-            // Mano nueva ≠ turno nuevo: PorTurno recarga al TurnStarted del dueño,
+            // Mano nueva ≠ turno nuevo: Por turno descuenta al TurnStarted del dueño,
             // también cuando el reparto deja el turno en ese asiento.
             BeginCurrentTurn();
         }

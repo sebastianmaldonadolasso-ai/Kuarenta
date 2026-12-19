@@ -4,7 +4,8 @@ namespace Malandro.Core
 {
     /// <summary>
     /// Estado de cooldown / usos por equipo+slot (jugador y rivales).
-    /// PorTurno: hasta Cantidad usos; tras usar queda dim hasta el TurnStarted del dueño.
+    /// Por turno / mano / ronda / run: espera Cantidad de esa unidad.
+    /// Por partida: hasta Cantidad usos en la pelea.
     /// </summary>
     public sealed class ItemCooldownBoard
     {
@@ -90,7 +91,7 @@ namespace Malandro.Core
             int units = ItemCooldownMath.UnitsOnUse(hasCooldown, cooldownCount);
 
             if (ItemCooldownMath.IsMatchUseBudget(resolvedKind))
-                return TryBeginPorTurnoUse(key, resolvedKind, units);
+                return TryBeginPorPartidaUse(key, resolvedKind, units);
 
             if (!IsAvailable(teamKey, slotIndex)) return false;
 
@@ -104,7 +105,7 @@ namespace Malandro.Core
             return true;
         }
 
-        private bool TryBeginPorTurnoUse(string key, ItemCooldownKind kind, int totalUses)
+        private bool TryBeginPorPartidaUse(string key, ItemCooldownKind kind, int totalUses)
         {
             SlotState state;
             if (!slots.TryGetValue(key, out state) || !state.Initialized
@@ -117,22 +118,20 @@ namespace Malandro.Core
                 state.EffectLocked = false;
             }
 
-            // Ya dim (esperando próximo turno) o sin usos → no.
             if (state.OnCooldown || state.Remaining <= 0) return false;
 
             state.Remaining--;
-            // Siempre oscurecer tras el uso; la carga vuelve al inicio del próximo turno
-            // del dueño si Remaining > 0 (RestorePorTurnoForTeam).
-            state.OnCooldown = true;
+            state.OnCooldown = state.Remaining <= 0;
+            state.EffectLocked = false;
             slots[key] = state;
             return true;
         }
 
         /// <summary>
-        /// Inicio de turno del dueño: si quedan usos, quita el dim (una carga disponible).
-        /// Si Remaining == 0, sigue off hasta fin de pelea.
+        /// Inicio de turno del dueño: resta 1 a Por turno. El turno en que
+        /// acaba de empezar el cooldown no se llama aquí otra vez.
         /// </summary>
-        public void RestorePorTurnoForTeam(string teamKey)
+        public void TickPorTurnoForTeam(string teamKey)
         {
             if (string.IsNullOrEmpty(teamKey) || slots.Count == 0) return;
 
@@ -144,11 +143,16 @@ namespace Malandro.Core
 
                 SlotState state = slots[key];
                 if (!state.Initialized) continue;
-                if (!ItemCooldownMath.IsMatchUseBudget(state.Kind)) continue;
+                if (ItemMath.ClampCooldownKind(state.Kind) != ItemCooldownKind.PorTurno) continue;
                 if (!state.OnCooldown) continue;
-                if (state.Remaining <= 0) continue;
 
-                state.OnCooldown = false;
+                state.Remaining--;
+                if (state.Remaining <= 0)
+                {
+                    state.OnCooldown = false;
+                    state.Remaining = 0;
+                }
+
                 slots[key] = state;
             }
         }
@@ -164,6 +168,7 @@ namespace Malandro.Core
                 SlotState state = slots[key];
                 if (!state.Initialized || !state.OnCooldown) continue;
                 if (ItemCooldownMath.IsMatchUseBudget(state.Kind)) continue;
+                if (ItemMath.ClampCooldownKind(state.Kind) == ItemCooldownKind.PorTurno) continue;
                 if (!ItemCooldownMath.EventTicksKind(eventKind, state.Kind)) continue;
 
                 state.Remaining--;
