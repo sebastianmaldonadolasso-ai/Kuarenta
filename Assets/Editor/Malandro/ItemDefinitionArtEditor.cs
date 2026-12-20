@@ -334,7 +334,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CartonStrike),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerCaidaDouble),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.EvenCaidaRankBase),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaptureThreeHeal)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaptureThreeHeal),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstHandRankBias)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -413,6 +414,12 @@ namespace Malandro.Editor
             {
                 EditorGUILayout.HelpBox(
                     "Amuleto pasivo. Si el equipo recoge 3 cartas o más en una misma jugada, recupera 3 de vida. Cuentan la carta jugada, las de la mesa de esa captura y el arrastre. No pasa de 40. Si ya está en 40, no cura. Vale para igual, suma, caída y supercaída. Una captura de 2 no cura. No se activa con click y dura mientras esté equipado.",
+                    MessageType.Info);
+            }
+            else if (kind == ItemEffectKind.FirstHandRankBias)
+            {
+                EditorGUILayout.HelpBox(
+                    "Amuleto pasivo. Solo en la primera mano de cada ronda, y solo el primer asiento del equipo: un rango que esa mano todavía no tiene pesa 1.6 y un rango ya presente pesa 1. El mismo número con otro palo cuenta como repetido. No garantiza cinco rangos distintos. Compañero y Rival B no reciben el sesgo. Los repartos posteriores de la ronda siguen al azar. No se activa con click y dura mientras esté equipado.",
                     MessageType.Info);
             }
             else if (kind == ItemEffectKind.CartonStrike)

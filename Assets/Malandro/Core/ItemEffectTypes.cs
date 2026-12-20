@@ -29,7 +29,12 @@ namespace Malandro.Core
         /// <summary>
         /// Amuleto: recoger 3 cartas o más en una jugada recupera 3 de vida, sin pasar de 40.
         /// </summary>
-        CaptureThreeHeal = 9
+        CaptureThreeHeal = 9,
+        /// <summary>
+        /// Amuleto: en la primera mano de cada ronda, el primer asiento del equipo
+        /// recibe un sesgo hacia rangos que esa mano todavía no tiene.
+        /// </summary>
+        FirstHandRankBias = 10
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -67,7 +72,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.CaptureThreeHeal) return ItemEffectKind.CaptureThreeHeal;
+            if (i > (int)ItemEffectKind.FirstHandRankBias) return ItemEffectKind.FirstHandRankBias;
             return kind;
         }
 
@@ -148,6 +153,8 @@ namespace Malandro.Core
                     return "Daño base 2, 4 o 6";
                 case ItemEffectKind.CaptureThreeHeal:
                     return "Cura al recoger 3";
+                case ItemEffectKind.FirstHandRankBias:
+                    return "Sesgo de rangos en la primera mano";
                 default:
                     return "Ninguno";
             }

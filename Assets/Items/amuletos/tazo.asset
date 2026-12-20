@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: tazo
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: tazo
+  DisplayName: Tazo de Ecuadromon
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: 
+    - Locale: pt
+      Text: 
+    - Locale: fr
+      Text: 
+    - Locale: es
+      Text: "Pasivo. Solo en la primera mano de cada ronda, y solo el primer asiento de tu equipo, al repartir cada carta un rango que esa mano todav\xEDa no tiene pesa un 60% m\xE1s. El mismo n\xFAmero con otro palo cuenta como repetido. No garantiza cinco rangos distintos. Los repartos siguientes de la ronda siguen al azar. Dura mientras est\xE1 equipado."
+  Tier: 1
+  TypeFlags: 0
+  PassiveAmulet: 1
+  EffectKind: 10
+  EffectDurationTurns: 1
+  EffectDurationUnit: 0
+  ExtraCaidaDamage: 0
+  Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  CooldownKind: 0
+  CooldownCount: 1
+  MasterArt: {fileID: 6183582908671671026, guid: 1414c2558997f3548877ca958da83092, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 114.368
+    Offset: {x: 0, y: 0}
+    Zoom: 0.85
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 0}
+  ExclusiveTeam: {fileID: 0}
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

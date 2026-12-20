@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace Malandro.Core
 {
     /// <summary>
@@ -9,6 +12,10 @@ namespace Malandro.Core
         private readonly bool[] partnerCaidaDouble = new bool[2];
         private readonly bool[] evenCaidaRankBase = new bool[2];
         private readonly bool[] captureThreeHeal = new bool[2];
+        private readonly bool[] firstHandRankBias = new bool[2];
+
+        public const double FirstHandNewRankWeight = 1.6;
+        public const double FirstHandSeenRankWeight = 1.0;
 
         public const int CaptureThreeHealThreshold = 3;
         public const int CaptureThreeHealAmount = 3;
@@ -51,6 +58,54 @@ namespace Malandro.Core
         public bool IsCaptureThreeHealEquipped(TeamId team)
         {
             return captureThreeHeal[Index(team)];
+        }
+
+        public void SetFirstHandRankBias(TeamId team, bool equipped)
+        {
+            firstHandRankBias[Index(team)] = equipped;
+        }
+
+        public bool IsFirstHandRankBiasEquipped(TeamId team)
+        {
+            return firstHandRankBias[Index(team)];
+        }
+
+        /// <summary>
+        /// Elige una carta del mazo. Un rango ausente en la mano pesa 1.6; uno ya presente, 1.
+        /// El mismo número con otro palo cuenta como repetido.
+        /// </summary>
+        public static int PickFirstHandRankIndex(IList<Card> deck, IList<Card> hand, Random random)
+        {
+            if (deck == null || deck.Count == 0) return 0;
+            if (random == null) return 0;
+
+            double total = 0;
+            double[] weights = new double[deck.Count];
+            for (int i = 0; i < deck.Count; i++)
+            {
+                weights[i] = HandHasRank(hand, deck[i].Rank)
+                    ? FirstHandSeenRankWeight
+                    : FirstHandNewRankWeight;
+                total += weights[i];
+            }
+
+            double roll = random.NextDouble() * total;
+            double cursor = 0;
+            for (int i = 0; i < weights.Length; i++)
+            {
+                cursor += weights[i];
+                if (roll < cursor) return i;
+            }
+
+            return weights.Length - 1;
+        }
+
+        private static bool HandHasRank(IList<Card> hand, int rank)
+        {
+            if (hand == null) return false;
+            for (int i = 0; i < hand.Count; i++)
+                if (hand[i] != null && hand[i].Rank == rank) return true;
+            return false;
         }
 
         /// <summary>

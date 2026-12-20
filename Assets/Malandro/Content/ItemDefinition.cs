@@ -220,6 +220,14 @@ namespace Malandro.Content
             }
         }
 
+        public bool HasFirstHandRankBiasEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.FirstHandRankBias;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

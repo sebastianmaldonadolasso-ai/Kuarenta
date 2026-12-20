@@ -301,7 +301,9 @@ namespace Malandro.Presentation
                 uiFont = Resources.Load<Font>("Malandro/Bangers-Custom");
             if (uiFont == null)
                 Debug.LogError("MalandroMatchView: falta Bangers-Custom (HudFont / Resources/Malandro).");
-            simulation = new MatchSimulation();
+            simulation = new MatchSimulation(null, false);
+            SyncAmuletEquipment();
+            simulation.StartNewMatch();
             ApplyConfiguredCast();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
@@ -1398,6 +1400,12 @@ namespace Malandro.Presentation
             simulation.Amulets.SetCaptureThreeHeal(
                 TeamId.Them,
                 rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.CaptureThreeHeal));
+            simulation.Amulets.SetFirstHandRankBias(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.FirstHandRankBias));
+            simulation.Amulets.SetFirstHandRankBias(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.FirstHandRankBias));
         }
 
         private void RefreshAmuletSlots()
@@ -2289,6 +2297,7 @@ namespace Malandro.Presentation
             if (flightLayer != null) flightLayer.DestroyAll();
             if (fx != null) fx.ForceStop();
             SetResolving(false, "restart");
+            SyncAmuletEquipment();
             simulation.StartNewMatch();
             ClearLocalPlayItemOverrides();
             WireItemSlots();

@@ -28,9 +28,17 @@ namespace Malandro.Core
         }
 
         public MatchSimulation(int? seed = null)
+            : this(seed, true)
+        {
+        }
+
+        /// <summary>
+        /// startImmediately en false deja el reparto para después de equipar amuletos.
+        /// </summary>
+        public MatchSimulation(int? seed, bool startImmediately)
         {
             random = seed.HasValue ? new Random(seed.Value) : new Random();
-            StartNewMatch();
+            if (startImmediately) StartNewMatch();
         }
 
         public void StartNewMatch()
@@ -751,9 +759,20 @@ namespace Malandro.Core
                 for (int seat = 0; seat < State.Seats.Length; seat++)
                 {
                     if (State.Deck.Count == 0) return;
-                    State.Seats[seat].Hand.Add(State.Deck[0]);
-                    State.Deck.RemoveAt(0);
+                    int index = 0;
+                    if (ShouldBiasFirstHandDeal(State.Seats[seat]))
+                        index = MatchAmuletRuntime.PickFirstHandRankIndex(
+                            State.Deck, State.Seats[seat].Hand, random);
+                    State.Seats[seat].Hand.Add(State.Deck[index]);
+                    State.Deck.RemoveAt(index);
                 }
+        }
+
+        private bool ShouldBiasFirstHandDeal(SeatState seat)
+        {
+            if (seat == null || State.HandIndex != 0) return false;
+            if (!amulets.IsFirstHandRankBiasEquipped(seat.Team)) return false;
+            return MatchAmuletRuntime.IsPlayerSeat(seat.Team, seat.Id);
         }
 
         private void TrimCartonToMax(TeamId team)
