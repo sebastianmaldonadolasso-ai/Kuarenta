@@ -204,6 +204,14 @@ namespace Malandro.Content
             }
         }
 
+        public bool HasEvenCaidaRankBaseEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.EvenCaidaRankBase;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

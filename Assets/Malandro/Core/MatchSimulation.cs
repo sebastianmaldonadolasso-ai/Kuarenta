@@ -313,6 +313,7 @@ namespace Malandro.Core
                 int knockdownDamage = played.PlayedFromHold
                     ? CaptureRules.SuperKnockdownDamage
                     : CaptureRules.KnockdownDamage;
+                knockdownDamage = amulets.ReplaceKnockdownBaseDamage(team, played.Rank, knockdownDamage);
                 // Aurora/starter: +N por carta de arrastre (no la de la caída). Paridad GM ejecutarOpcion.
                 int chainBonus = DeckRules.KnockdownChainBonus(State.ActiveDeckId, chain.Count);
                 knockdownDamage += chainBonus;

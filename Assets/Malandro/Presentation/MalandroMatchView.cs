@@ -1386,6 +1386,12 @@ namespace Malandro.Presentation
             simulation.Amulets.SetPartnerCaidaDouble(
                 TeamId.Them,
                 rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.PartnerCaidaDouble));
+            simulation.Amulets.SetEvenCaidaRankBase(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.EvenCaidaRankBase));
+            simulation.Amulets.SetEvenCaidaRankBase(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.EvenCaidaRankBase));
         }
 
         private void RefreshAmuletSlots()

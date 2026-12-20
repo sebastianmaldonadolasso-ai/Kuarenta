@@ -21,7 +21,11 @@ namespace Malandro.Core
         /// <summary>
         /// Amuleto: caída del jugador arma un doble en la siguiente caída del compañero.
         /// </summary>
-        PartnerCaidaDouble = 7
+        PartnerCaidaDouble = 7,
+        /// <summary>
+        /// Amuleto: caída o supercaída con 2, 4 o 6 usa ese rango como daño base.
+        /// </summary>
+        EvenCaidaRankBase = 8
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -59,7 +63,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.PartnerCaidaDouble) return ItemEffectKind.PartnerCaidaDouble;
+            if (i > (int)ItemEffectKind.EvenCaidaRankBase) return ItemEffectKind.EvenCaidaRankBase;
             return kind;
         }
 
@@ -136,6 +140,8 @@ namespace Malandro.Core
                     return "Cartón y daño";
                 case ItemEffectKind.PartnerCaidaDouble:
                     return "Doble caída del compañero";
+                case ItemEffectKind.EvenCaidaRankBase:
+                    return "Daño base 2, 4 o 6";
                 default:
                     return "Ninguno";
             }

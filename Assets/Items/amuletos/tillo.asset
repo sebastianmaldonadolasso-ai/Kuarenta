@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: tillo
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: tillo
+  DisplayName: Tillo de cerveza
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: 
+    - Locale: pt
+      Text: 
+    - Locale: fr
+      Text: 
+    - Locale: es
+      Text: "Pasivo. Si tu equipo hace ca\xEDda o superca\xEDda con un 2, 4 o 6, el da\xF1o base de esa ca\xEDda pasa a ser ese valor. Despu\xE9s siguen el arrastre, los \xEDtems y Tortilla. El as, las figuras, el 3, el 5 y el 7 no lo activan. Dura mientras est\xE1 equipado."
+  Tier: 1
+  TypeFlags: 0
+  PassiveAmulet: 1
+  EffectKind: 8
+  EffectDurationTurns: 1
+  EffectDurationUnit: 0
+  ExtraCaidaDamage: 0
+  Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  CooldownKind: 0
+  CooldownCount: 1
+  MasterArt: {fileID: -6884933368855021542, guid: 827669e2850d1cd47ae335b98f0ff60a, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 114.368
+    Offset: {x: 0, y: 0}
+    Zoom: 0.85
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 0}
+  ExclusiveTeam: {fileID: 0}
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

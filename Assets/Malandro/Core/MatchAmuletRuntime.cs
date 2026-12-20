@@ -7,6 +7,7 @@ namespace Malandro.Core
     public sealed class MatchAmuletRuntime
     {
         private readonly bool[] partnerCaidaDouble = new bool[2];
+        private readonly bool[] evenCaidaRankBase = new bool[2];
         private readonly bool[] armed = new bool[2];
 
         public void ResetMatchState()
@@ -26,6 +27,26 @@ namespace Malandro.Core
         public bool IsPartnerCaidaDoubleEquipped(TeamId team)
         {
             return partnerCaidaDouble[Index(team)];
+        }
+
+        public void SetEvenCaidaRankBase(TeamId team, bool equipped)
+        {
+            evenCaidaRankBase[Index(team)] = equipped;
+        }
+
+        public bool IsEvenCaidaRankBaseEquipped(TeamId team)
+        {
+            return evenCaidaRankBase[Index(team)];
+        }
+
+        /// <summary>
+        /// Si el amuleto está equipado y el rango es 2, 4 o 6, el daño base pasa a ese valor.
+        /// </summary>
+        public int ReplaceKnockdownBaseDamage(TeamId team, int rank, int baseDamage)
+        {
+            if (!evenCaidaRankBase[Index(team)]) return baseDamage;
+            if (rank == 2 || rank == 4 || rank == 6) return rank;
+            return baseDamage;
         }
 
         public bool IsArmed(TeamId team)
