@@ -236,6 +236,14 @@ namespace Malandro.Content
             }
         }
 
+        public bool HasFirstIncomingKnockdownBlockEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.FirstIncomingKnockdownBlock;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

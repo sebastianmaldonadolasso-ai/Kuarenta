@@ -344,7 +344,10 @@ namespace Malandro.Core
                     reason += " (×" + itemMultiplier + " ítem)";
                 if (amuletDouble)
                     reason += " (×2 amuleto)";
-                ApplyDamage(other, knockdownDamage, reason);
+                if (amulets.TryBlockIncomingKnockdown(other))
+                    Add("KnockdownBlocked", TeamName(other) + " anula el daño de la primera caída de la ronda.");
+                else
+                    ApplyDamage(other, knockdownDamage, reason);
                 amulets.OnKnockdown(team, State.CurrentSeat);
             }
             if (sweep)
@@ -743,6 +746,7 @@ namespace Malandro.Core
                 State.Seats[i].Hold = new HoldState();
             }
             State.HandIndex = 0;
+            amulets.ResetRoundState();
             DealFiveEach();
             State.CurrentSeat = State.RoundFirstSeat;
             State.Phase = MatchPhase.AwaitingPlay;

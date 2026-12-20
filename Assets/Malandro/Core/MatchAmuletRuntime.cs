@@ -14,6 +14,8 @@ namespace Malandro.Core
         private readonly bool[] captureThreeHeal = new bool[2];
         private readonly bool[] firstHandRankBias = new bool[2];
         private readonly bool[] rankSevenKnockdownBonus = new bool[2];
+        private readonly bool[] firstIncomingKnockdownBlock = new bool[2];
+        private readonly bool[] firstIncomingKnockdownUsed = new bool[2];
 
         public const int RankSevenKnockdownBonusAmount = 7;
         public const int RankSevenKnockdownRank = 7;
@@ -29,6 +31,13 @@ namespace Malandro.Core
         {
             armed[0] = false;
             armed[1] = false;
+            ResetRoundState();
+        }
+
+        public void ResetRoundState()
+        {
+            firstIncomingKnockdownUsed[0] = false;
+            firstIncomingKnockdownUsed[1] = false;
         }
 
         public void SetPartnerCaidaDouble(TeamId team, bool equipped)
@@ -92,6 +101,28 @@ namespace Malandro.Core
             if (!rankSevenKnockdownBonus[Index(team)]) return 0;
             if (rank != RankSevenKnockdownRank) return 0;
             return RankSevenKnockdownBonusAmount;
+        }
+
+        public void SetFirstIncomingKnockdownBlock(TeamId team, bool equipped)
+        {
+            firstIncomingKnockdownBlock[Index(team)] = equipped;
+        }
+
+        public bool IsFirstIncomingKnockdownBlockEquipped(TeamId team)
+        {
+            return firstIncomingKnockdownBlock[Index(team)];
+        }
+
+        /// <summary>
+        /// La primera caída o supercaída de la ronda contra el portador no hace daño de caída.
+        /// La limpia de esa jugada no se anula.
+        /// </summary>
+        public bool TryBlockIncomingKnockdown(TeamId defender)
+        {
+            int i = Index(defender);
+            if (!firstIncomingKnockdownBlock[i] || firstIncomingKnockdownUsed[i]) return false;
+            firstIncomingKnockdownUsed[i] = true;
+            return true;
         }
 
         /// <summary>
