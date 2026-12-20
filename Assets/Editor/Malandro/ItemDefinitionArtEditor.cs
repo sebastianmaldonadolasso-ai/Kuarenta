@@ -440,7 +440,7 @@ namespace Malandro.Editor
             else if (kind == ItemEffectKind.PartnerRankEcho)
             {
                 EditorGUILayout.HelpBox(
-                    "Amuleto pasivo. En cada mano, por cada valor distinto de la mano inicial del primer asiento, hay 30% de que el compañero reciba una carta de ese valor si todavía no la tiene. La carta sale solo de las que siguen sin repartir. El compañero sigue con 5 cartas. Tazo no se deshace. No se activa con click y dura mientras esté equipado.",
+                    "Amuleto pasivo. En cada mano, también en la segunda de la ronda, por cada valor distinto de la mano inicial del primer asiento, hay 30% de que el compañero reciba una carta de ese valor si todavía no la tiene. La carta sale solo de las que todavía no se han entregado a ningún asiento. El compañero sigue con 5 cartas. Tazo no se deshace. No se activa con click y dura mientras esté equipado.",
                     MessageType.Info);
             }
             else if (kind == ItemEffectKind.CartonStrike)

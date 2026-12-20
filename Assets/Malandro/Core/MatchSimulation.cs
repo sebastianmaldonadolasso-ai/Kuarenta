@@ -763,26 +763,40 @@ namespace Malandro.Core
 
         private void DealFiveEach()
         {
-            for (int card = 0; card < 5; card++)
+            for (int card = 0; card < 4; card++)
                 for (int seat = 0; seat < State.Seats.Length; seat++)
-                {
-                    if (State.Deck.Count == 0) return;
-                    int index = 0;
-                    if (ShouldBiasFirstHandDeal(State.Seats[seat]))
-                        index = MatchAmuletRuntime.PickFirstHandRankIndex(
-                            State.Deck, State.Seats[seat].Hand, random);
-                    State.Seats[seat].Hand.Add(State.Deck[index]);
-                    State.Deck.RemoveAt(index);
-                }
+                    DealOneCard(State.Seats[seat]);
+
+            // Los dos primeros asientos cierran su mano, incluido el sesgo de Tazo.
+            // Compañero y Rival B siguen con 4: todavía quedan cartas sin entregar.
+            DealOneCard(State.GetSeat(SeatId.Player));
+            DealOneCard(State.GetSeat(SeatId.RivalA));
 
             ApplyPartnerRankEcho(TeamId.Us);
             ApplyPartnerRankEcho(TeamId.Them);
+
+            SeatState partner = State.GetSeat(SeatId.Partner);
+            SeatState rivalB = State.GetSeat(SeatId.RivalB);
+            if (partner != null && partner.Hand.Count < 5) DealOneCard(partner);
+            if (rivalB != null && rivalB.Hand.Count < 5) DealOneCard(rivalB);
+        }
+
+        private void DealOneCard(SeatState seat)
+        {
+            if (seat == null || State.Deck.Count == 0) return;
+            int index = 0;
+            if (ShouldBiasFirstHandDeal(seat))
+                index = MatchAmuletRuntime.PickFirstHandRankIndex(
+                    State.Deck, seat.Hand, random);
+            seat.Hand.Add(State.Deck[index]);
+            State.Deck.RemoveAt(index);
         }
 
         /// <summary>
-        /// Cachito: tras el reparto, por cada valor de la mano del primer asiento
-        /// tira y, si sale, cambia una carta del compañero por una de ese valor
-        /// que siga sin repartir. No toca manos ajenas ni la mano sesgada por Tazo.
+        /// Cachito: con la mano del primer asiento ya completa y cartas todavía
+        /// sin entregar, el compañero puede recibir un valor coincidente.
+        /// Si ya tiene 4, se le da esa carta. Si ya tiene 5, cambia una.
+        /// No se toca una carta ya repartida ni la mano sesgada por Tazo.
         /// </summary>
         private void ApplyPartnerRankEcho(TeamId team)
         {
@@ -808,10 +822,17 @@ namespace Malandro.Core
                 int deckIndex = IndexOfRank(State.Deck, rank);
                 if (deckIndex < 0) continue;
 
+                Card incoming = State.Deck[deckIndex];
+                if (partner.Hand.Count < 5)
+                {
+                    partner.Hand.Add(incoming);
+                    State.Deck.RemoveAt(deckIndex);
+                    continue;
+                }
+
                 int giveBack = PartnerCardToReplace(partner.Hand, rank);
                 if (giveBack < 0) continue;
 
-                Card incoming = State.Deck[deckIndex];
                 State.Deck[deckIndex] = partner.Hand[giveBack];
                 partner.Hand[giveBack] = incoming;
             }

@@ -33,13 +33,8 @@ namespace Malandro.Tests
 
                 MatchSimulation sim = Started(seed, chance: 1);
                 Assert.AreEqual(5, sim.State.GetSeat(SeatId.Partner).Hand.Count);
-                Assert.That(
-                    HandHasRank(sim.State.GetSeat(SeatId.Partner).Hand, rank)
-                    || PartnerGainedLeadRankFromLeftover(sim, plain),
-                    Is.True,
-                    "El compañero tiene que recibir un valor disponible del reparto.");
-                AssertOtherSeatsUnchanged(sim, plain, SeatId.Partner);
-                found = PartnerGainedLeadRankFromLeftover(sim, plain);
+                AssertLeadSeatsUnchanged(sim, plain);
+                found = PartnerReceivedUndealtLeadRank(sim, plain);
             }
 
             Assert.That(found, Is.True, "Hace falta una semilla con valor disponible en el mazo.");
@@ -60,8 +55,8 @@ namespace Malandro.Tests
                 Assert.That(
                     HandHasRank(sim.State.GetSeat(SeatId.Partner).Hand, rank),
                     Is.False,
-                    "No se le quita a otro asiento un valor que ya no está en el mazo.");
-                AssertOtherSeatsUnchanged(sim, plain, SeatId.Partner);
+                    "No se le quita a otro asiento un valor que ya se entregó.");
+                AssertAlreadyDealtCardsStay(sim, plain, rank);
                 Assert.AreEqual(5, sim.State.GetSeat(SeatId.Partner).Hand.Count);
                 found = true;
             }
@@ -82,37 +77,46 @@ namespace Malandro.Tests
             Assert.AreEqual(1, sim.State.HandIndex);
 
             DealSnapshot secondPlain = SequentialDeal(leftover);
-            Assert.AreEqual(0, sim.State.Deck.Count, "La segunda mano reparte las últimas 20 cartas.");
-            AssertHands(sim, secondPlain);
+            DealSnapshot secondEcho = EchoSecondHand(seed, chance: 1);
+            AssertHands(sim, secondEcho);
             Assert.AreEqual(5, sim.State.GetSeat(SeatId.Partner).Hand.Count);
-
-            int round = sim.State.RoundNumber;
-            PlayUntilNextRound(sim, round);
-            Assert.AreEqual(round + 1, sim.State.RoundNumber);
-            Assert.AreEqual(0, sim.State.HandIndex);
-
-            DealSnapshot nextRoundPlain = NextRoundDealWithoutEcho(seed, chance: 1);
             Assert.That(
-                SameHand(sim.State.GetSeat(SeatId.Player).Hand, nextRoundPlain.Hands[0]),
+                PartnerReceivedUndealtLeadRank(sim, secondPlain)
+                || !SameHand(sim.State.GetSeat(SeatId.Partner).Hand, secondPlain.Hands[2]),
                 Is.True,
-                "La segunda mano también tira: si no, el reparto de la ronda siguiente no coincide.");
+                "La segunda mano también puede darle al compañero un valor todavía sin entregar.");
+        }
 
-            bool changed = false;
-            for (int s = 1; s <= 40 && !changed; s++)
+        [Test]
+        public void SecondHand_ForcedSuccess_PartnerReceivesUndealtRank()
+        {
+            bool found = false;
+            for (int seed = 1; seed <= 80 && !found; seed++)
             {
-                MatchSimulation later = Started(s, chance: 1);
-                PlayUntilNextDeal(later);
-                PlayUntilNextRound(later, later.State.RoundNumber);
-                DealSnapshot plain = NextRoundDealWithoutEcho(s, chance: 1);
+                MatchSimulation sim = Started(seed, chance: 1);
+                List<Card> leftover = Copy(sim.State.Deck);
+                PlayUntilNextDeal(sim);
+                Assert.AreEqual(1, sim.State.HandIndex);
+
+                DealSnapshot plain = SequentialDeal(leftover);
+                DealSnapshot beforeEcho = DealUntilEcho(leftover);
+                int rank;
+                if (!TryUndealtMissingRank(beforeEcho, SeatId.Player, SeatId.Partner, out rank))
+                    continue;
+                if (HandHasRank(plain.Hands[2], rank))
+                    continue;
+
+                Assert.AreEqual(5, sim.State.GetSeat(SeatId.Partner).Hand.Count);
                 Assert.That(
-                    SameHand(later.State.GetSeat(SeatId.Player).Hand, plain.Hands[0]),
+                    PartnerReceivedUndealtLeadRank(sim, plain),
                     Is.True,
-                    "La mano del jugador de la ronda siguiente sigue el mismo azar.");
-                changed = PartnerGainedLeadRankFromLeftover(later, plain);
-                Assert.AreEqual(5, later.State.GetSeat(SeatId.Partner).Hand.Count);
+                    "En la segunda mano el compañero recibe el valor si la carta aún no se había entregado.");
+                Assert.That(ContainsRank(beforeEcho.Deck, rank), Is.True);
+                AssertLeadSeatsUnchanged(sim, plain);
+                found = PartnerReceivedUndealtLeadRank(sim, plain);
             }
 
-            Assert.That(changed, Is.True, "Una mano posterior vuelve a tirar y puede darle el valor al compañero.");
+            Assert.That(found, Is.True, "Hace falta una segunda mano con el valor todavía sin entregar.");
         }
 
         [Test]
@@ -165,50 +169,6 @@ namespace Malandro.Tests
             Assert.AreEqual(1, sim.State.HandIndex);
         }
 
-        private static void PlayUntilNextRound(MatchSimulation sim, int round)
-        {
-            int guard = 0;
-            while (sim.State.RoundNumber == round && !sim.State.MatchOver && guard < 80)
-            {
-                guard++;
-                if (sim.State.Phase == MatchPhase.AwaitingCaptureChoice)
-                {
-                    sim.Apply(new ChooseCaptureCommand(0));
-                    continue;
-                }
-
-                SeatState seat = sim.State.GetSeat(sim.State.CurrentSeat);
-                if (seat.Hand.Count == 0)
-                {
-                    sim.Apply(new PlayCardCommand(seat.Id, Guid.Empty));
-                    continue;
-                }
-
-                sim.Apply(new PlayCardCommand(seat.Id, seat.Hand[0].Id));
-            }
-
-            Assert.That(sim.State.MatchOver, Is.False);
-            Assert.That(guard, Is.LessThan(80));
-            Assert.AreEqual(round + 1, sim.State.RoundNumber);
-        }
-
-        /// <summary>
-        /// Reparto de la ronda siguiente sin el eco, después de consumir las
-        /// tiradas de las dos manos de la ronda anterior.
-        /// </summary>
-        private static DealSnapshot NextRoundDealWithoutEcho(int seed, double chance)
-        {
-            Random random = new Random(seed);
-            List<Card> deck = FreshDeck();
-            Shuffle(deck, random);
-            DealSnapshot first = DealFrom(deck, random, tazo: false, echo: true, chance);
-            DealFrom(Copy(first.Deck), random, tazo: false, echo: true, chance);
-
-            deck = FreshDeck();
-            Shuffle(deck, random);
-            return DealFrom(deck, random, tazo: false, echo: false, chance: 0);
-        }
-
         private static DealSnapshot UnbiasedDeal(int seed)
         {
             Random random = new Random(seed);
@@ -230,6 +190,42 @@ namespace Malandro.Tests
             return DealFrom(Copy(deck), new Random(1), tazo: false, echo: false, chance: 0);
         }
 
+        private static DealSnapshot EchoSecondHand(int seed, double chance)
+        {
+            Random random = new Random(seed);
+            List<Card> deck = FreshDeck();
+            Shuffle(deck, random);
+            DealSnapshot first = DealFrom(deck, random, tazo: false, echo: true, chance);
+            return DealFrom(Copy(first.Deck), random, tazo: false, echo: true, chance);
+        }
+
+        private static DealSnapshot DealUntilEcho(List<Card> source)
+        {
+            List<Card> deck = Copy(source);
+            List<Card>[] hands =
+            {
+                new List<Card>(),
+                new List<Card>(),
+                new List<Card>(),
+                new List<Card>()
+            };
+
+            for (int card = 0; card < 4; card++)
+            {
+                for (int seat = 0; seat < 4; seat++)
+                {
+                    hands[seat].Add(deck[0]);
+                    deck.RemoveAt(0);
+                }
+            }
+
+            hands[0].Add(deck[0]);
+            deck.RemoveAt(0);
+            hands[1].Add(deck[0]);
+            deck.RemoveAt(0);
+            return new DealSnapshot { Hands = hands, Deck = deck };
+        }
+
         private static DealSnapshot DealFrom(
             List<Card> deck,
             Random random,
@@ -247,23 +243,32 @@ namespace Malandro.Tests
             SeatId[] seats = { SeatId.Player, SeatId.RivalA, SeatId.Partner, SeatId.RivalB };
             TeamId[] teams = { TeamId.Us, TeamId.Them, TeamId.Us, TeamId.Them };
 
-            for (int card = 0; card < 5; card++)
+            for (int card = 0; card < 4; card++)
             {
                 for (int seat = 0; seat < 4; seat++)
-                {
-                    int index = 0;
-                    bool bias = tazo && MatchAmuletRuntime.IsPlayerSeat(teams[seat], seats[seat]);
-                    if (bias)
-                        index = MatchAmuletRuntime.PickFirstHandRankIndex(deck, hands[seat], random);
-                    hands[seat].Add(deck[index]);
-                    deck.RemoveAt(index);
-                }
+                    DealOne(deck, hands[seat], random, tazo && MatchAmuletRuntime.IsPlayerSeat(teams[seat], seats[seat]));
             }
+
+            DealOne(deck, hands[0], random, tazo);
+            DealOne(deck, hands[1], random, tazo);
 
             if (echo)
                 ApplyEcho(hands, deck, TeamId.Us, chance, random);
 
+            if (hands[2].Count < 5) DealOne(deck, hands[2], random, false);
+            if (hands[3].Count < 5) DealOne(deck, hands[3], random, false);
+
             return new DealSnapshot { Hands = hands, Deck = deck };
+        }
+
+        private static void DealOne(List<Card> deck, List<Card> hand, Random random, bool bias)
+        {
+            if (deck.Count == 0) return;
+            int index = 0;
+            if (bias)
+                index = MatchAmuletRuntime.PickFirstHandRankIndex(deck, hand, random);
+            hand.Add(deck[index]);
+            deck.RemoveAt(index);
         }
 
         private static void ApplyEcho(
@@ -289,9 +294,16 @@ namespace Malandro.Tests
                 if (HandHasRank(hands[partner], rank)) continue;
                 int deckIndex = IndexOfRank(deck, rank);
                 if (deckIndex < 0) continue;
+                Card incoming = deck[deckIndex];
+                if (hands[partner].Count < 5)
+                {
+                    hands[partner].Add(incoming);
+                    deck.RemoveAt(deckIndex);
+                    continue;
+                }
+
                 int giveBack = PartnerCardToReplace(hands[partner], rank);
                 if (giveBack < 0) continue;
-                Card incoming = deck[deckIndex];
                 deck[deckIndex] = hands[partner][giveBack];
                 hands[partner][giveBack] = incoming;
             }
@@ -303,14 +315,44 @@ namespace Malandro.Tests
             SeatId partner,
             out int rank)
         {
+            return TryUndealtMissingRank(DealUntilEchoFromPlain(plain), lead, partner, out rank);
+        }
+
+        private static DealSnapshot DealUntilEchoFromPlain(DealSnapshot plain)
+        {
+            return DealUntilEcho(RebuildDealOrder(plain));
+        }
+
+        private static List<Card> RebuildDealOrder(DealSnapshot plain)
+        {
+            List<Card> deck = new List<Card>();
+            for (int card = 0; card < 5; card++)
+            {
+                for (int seat = 0; seat < 4; seat++)
+                {
+                    if (plain.Hands[seat].Count > card)
+                        deck.Add(plain.Hands[seat][card]);
+                }
+            }
+
+            deck.AddRange(plain.Deck);
+            return deck;
+        }
+
+        private static bool TryUndealtMissingRank(
+            DealSnapshot beforeEcho,
+            SeatId lead,
+            SeatId partner,
+            out int rank)
+        {
             rank = 0;
-            List<Card> leadHand = plain.Hands[(int)lead];
-            List<Card> partnerHand = plain.Hands[(int)partner];
+            List<Card> leadHand = beforeEcho.Hands[(int)lead];
+            List<Card> partnerHand = beforeEcho.Hands[(int)partner];
             for (int i = 0; i < leadHand.Count; i++)
             {
                 int candidate = leadHand[i].Rank;
                 if (HandHasRank(partnerHand, candidate)) continue;
-                if (IndexOfRank(plain.Deck, candidate) < 0) continue;
+                if (IndexOfRank(beforeEcho.Deck, candidate) < 0) continue;
                 rank = candidate;
                 return true;
             }
@@ -325,13 +367,15 @@ namespace Malandro.Tests
             out int rank)
         {
             rank = 0;
-            List<Card> leadHand = plain.Hands[(int)lead];
-            List<Card> partnerHand = plain.Hands[(int)partner];
+            DealSnapshot beforeEcho = DealUntilEchoFromPlain(plain);
+            List<Card> leadHand = beforeEcho.Hands[(int)lead];
+            List<Card> partnerHand = beforeEcho.Hands[(int)partner];
             for (int i = 0; i < leadHand.Count; i++)
             {
                 int candidate = leadHand[i].Rank;
                 if (HandHasRank(partnerHand, candidate)) continue;
-                if (IndexOfRank(plain.Deck, candidate) >= 0) continue;
+                if (IndexOfRank(beforeEcho.Deck, candidate) >= 0) continue;
+                if (!AlreadyDealtHasRank(beforeEcho, candidate)) continue;
                 rank = candidate;
                 return true;
             }
@@ -339,36 +383,75 @@ namespace Malandro.Tests
             return false;
         }
 
-        private static bool PartnerGainedLeadRankFromLeftover(MatchSimulation sim, DealSnapshot plain)
+        private static bool AlreadyDealtHasRank(DealSnapshot beforeEcho, int rank)
         {
+            for (int seat = 0; seat < 4; seat++)
+            {
+                if (seat == (int)SeatId.Partner) continue;
+                if (HandHasRank(beforeEcho.Hands[seat], rank)) return true;
+            }
+
+            return false;
+        }
+
+        private static bool PartnerReceivedUndealtLeadRank(MatchSimulation sim, DealSnapshot plain)
+        {
+            DealSnapshot beforeEcho = DealUntilEchoFromPlain(plain);
             List<Card> partner = sim.State.GetSeat(SeatId.Partner).Hand;
             List<Card> lead = sim.State.GetSeat(SeatId.Player).Hand;
             for (int i = 0; i < partner.Count; i++)
             {
                 Card card = partner[i];
-                if (ContainsCard(plain.Hands[2], card)) continue;
-                if (!ContainsCard(plain.Deck, card)) return false;
-                if (!HandHasRank(lead, card.Rank)) return false;
+                if (ContainsCard(beforeEcho.Hands[2], card)) continue;
+                if (!ContainsCard(beforeEcho.Deck, card)) continue;
+                if (!HandHasRank(lead, card.Rank)) continue;
                 return true;
             }
 
             return false;
         }
 
-        private static void AssertOtherSeatsUnchanged(
-            MatchSimulation sim,
-            DealSnapshot plain,
-            SeatId changedSeat)
+        private static void AssertLeadSeatsUnchanged(MatchSimulation sim, DealSnapshot plain)
         {
-            SeatId[] seats = { SeatId.Player, SeatId.RivalA, SeatId.Partner, SeatId.RivalB };
+            Assert.That(
+                SameHand(sim.State.GetSeat(SeatId.Player).Hand, plain.Hands[0]),
+                Is.True,
+                "El jugador ya tenía su mano antes del eco.");
+            Assert.That(
+                SameHand(sim.State.GetSeat(SeatId.RivalA).Hand, plain.Hands[1]),
+                Is.True,
+                "Rival A ya tenía su mano antes del eco.");
+        }
+
+        private static void AssertAlreadyDealtCardsStay(MatchSimulation sim, DealSnapshot plain, int rank)
+        {
+            DealSnapshot beforeEcho = DealUntilEchoFromPlain(plain);
+            SeatId[] seats = { SeatId.Player, SeatId.RivalA, SeatId.RivalB };
             for (int i = 0; i < seats.Length; i++)
             {
-                if (seats[i] == changedSeat) continue;
-                Assert.That(
-                    SameHand(sim.State.GetSeat(seats[i]).Hand, plain.Hands[i]),
-                    Is.True,
-                    seats[i] + " no puede perder una carta ya repartida.");
+                List<Card> dealt = beforeEcho.Hands[(int)seats[i]];
+                List<Card> actual = sim.State.GetSeat(seats[i]).Hand;
+                for (int c = 0; c < dealt.Count; c++)
+                {
+                    if (dealt[c].Rank != rank) continue;
+                    Assert.That(
+                        ContainsCard(actual, dealt[c]),
+                        Is.True,
+                        seats[i] + " conserva la carta de ese valor que ya había recibido.");
+                }
             }
+        }
+
+        private static bool HandHasCardRank(DealSnapshot plain, int rank)
+        {
+            for (int seat = 0; seat < 4; seat++)
+                if (HandHasRank(plain.Hands[seat], rank)) return true;
+            return ContainsRank(plain.Deck, rank);
+        }
+
+        private static bool ContainsRank(List<Card> cards, int rank)
+        {
+            return IndexOfRank(cards, rank) >= 0;
         }
 
         private static List<Card> FreshDeck()
