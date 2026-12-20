@@ -104,6 +104,8 @@ namespace Malandro.Tests
             string artSrc = File.ReadAllText(artPath);
             StringAssert.Contains("EditorApplyItemToAllSlots(item, onlyMatching: true)", artSrc);
             StringAssert.DoesNotContain("EditorApplyItemToAllSlots(item, onlyMatching: false)", artSrc);
+            StringAssert.Contains("AmuletSlotView.EditorRefreshAll()", artSrc);
+            StringAssert.Contains("AmuletSlotView.EditorApplyItemToMatchingSlots(item)", artSrc);
         }
 
         [Test]

@@ -811,11 +811,15 @@ namespace Malandro.Editor
             ItemArtEditorPreview.SetLivePreview(item);
             ItemSlotView.EditorRefreshAllSlotsFromTeam();
             ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: true);
+            AmuletSlotView.EditorRefreshAll();
+            AmuletSlotView.EditorApplyItemToMatchingSlots(item);
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
                 ItemSlotView.EditorRefreshAllSlotsFromTeam();
                 ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: true);
+                AmuletSlotView.EditorRefreshAll();
+                AmuletSlotView.EditorApplyItemToMatchingSlots(item);
             };
         }
 
@@ -826,11 +830,15 @@ namespace Malandro.Editor
             // Hard path: MatchCanvas/Powerup 0|1/Item Mask/Tier Base (not only FindObjects).
             int n = ItemTierBaseSceneApply.ApplyTier(tier);
             ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
+            AmuletSlotView.EditorRefreshAll();
+            AmuletSlotView.EditorApplyItemToMatchingSlots(item);
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
                 ItemTierBaseSceneApply.ApplyTier(tier);
                 ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
+                AmuletSlotView.EditorRefreshAll();
+                AmuletSlotView.EditorApplyItemToMatchingSlots(item);
             };
             if (n == 0)
             {

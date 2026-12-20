@@ -49,7 +49,25 @@ namespace Malandro.Presentation
             }
 
             ItemDefinition item = team != null ? team.GetAmuletSlot(SlotIndex) : null;
+#if UNITY_EDITOR
+            if (item == null && !Application.isPlaying)
+                item = ResolveLiveAmuletPreview();
+#endif
             Apply(item);
+        }
+
+        public bool UsesItem(ItemDefinition item)
+        {
+            if (item == null) return false;
+            TeamDefinition team = ResolveTeam();
+            ItemDefinition slotItem = team != null ? team.GetAmuletSlot(SlotIndex) : null;
+            if (slotItem != null)
+                return slotItem == item;
+#if UNITY_EDITOR
+            return ResolveLiveAmuletPreview() == item;
+#else
+            return false;
+#endif
         }
 
         public void Apply(ItemDefinition item)
@@ -142,9 +160,35 @@ namespace Malandro.Presentation
                 FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < views.Length; i++)
             {
-                if (views[i] != null)
-                    views[i].RefreshFromTeam();
+                if (views[i] == null) continue;
+                views[i].EnsureWired();
+                views[i].RefreshFromTeam();
             }
+#if UNITY_EDITOR
+            Canvas.ForceUpdateCanvases();
+            SceneView.RepaintAll();
+#endif
+        }
+
+        /// <summary>
+        /// Reaplica máscara y arte del amuleto que se está editando en los slots que lo muestran.
+        /// </summary>
+        public static void EditorApplyItemToMatchingSlots(ItemDefinition item)
+        {
+            if (Application.isPlaying || item == null) return;
+            AmuletSlotView[] views = FindObjectsByType<AmuletSlotView>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < views.Length; i++)
+            {
+                AmuletSlotView view = views[i];
+                if (view == null || !view.UsesItem(item)) continue;
+                view.EnsureWired();
+                view.Apply(item);
+            }
+#if UNITY_EDITOR
+            Canvas.ForceUpdateCanvases();
+            SceneView.RepaintAll();
+#endif
         }
 
         public void EnsureWired()
@@ -196,5 +240,18 @@ namespace Malandro.Presentation
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             return layout != null ? layout.PlayerTeam : null;
         }
+
+#if UNITY_EDITOR
+        private static ItemDefinition ResolveLiveAmuletPreview()
+        {
+            string guid = SessionState.GetString("Malandro.ItemLivePreview.Guid", string.Empty);
+            if (string.IsNullOrEmpty(guid)) return null;
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.IsNullOrEmpty(path)) return null;
+            ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+            if (item == null || !item.PassiveAmulet) return null;
+            return item;
+        }
+#endif
     }
 }

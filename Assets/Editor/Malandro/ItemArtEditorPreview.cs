@@ -24,6 +24,7 @@ namespace Malandro.Editor
         {
             if (Application.isPlaying) return;
             ItemSlotView.EditorRefreshAllSlotsFromTeam();
+            AmuletSlotView.EditorRefreshAll();
         }
 
         private static void OnPlayModeStateChanged(PlayModeStateChange state)
@@ -49,6 +50,7 @@ namespace Malandro.Editor
         {
             if (Application.isPlaying) return;
             ItemSlotView.EditorRestoreAllViewsFromFraming();
+            AmuletSlotView.EditorRefreshAll();
             SceneView.RepaintAll();
             // Segunda pasada: ArtImage.sprite a veces queda vacío si el primer Apply
             // corre antes de que Unity termine de restaurar la jerarquía Mask/Art.
@@ -56,6 +58,7 @@ namespace Malandro.Editor
             {
                 if (Application.isPlaying) return;
                 ItemSlotView.EditorRestoreAllViewsFromFraming();
+                AmuletSlotView.EditorRefreshAll();
                 SceneView.RepaintAll();
             };
         }

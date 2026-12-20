@@ -61,6 +61,7 @@ namespace Malandro.Editor
                 if (Application.isPlaying) return;
                 RefreshSeats("asset-change");
                 ItemSlotView.EditorRefreshAllSlotsFromTeam();
+                AmuletSlotView.EditorRefreshAll();
             };
         }
 
@@ -69,6 +70,7 @@ namespace Malandro.Editor
             if (Application.isPlaying) return;
             CharacterPortraitMaskView.EditorRefreshAllSeatCastPreviews();
             ItemSlotView.EditorRefreshAllSlotsFromTeam();
+            AmuletSlotView.EditorRefreshAll();
             SceneView.RepaintAll();
             if (log)
             {
