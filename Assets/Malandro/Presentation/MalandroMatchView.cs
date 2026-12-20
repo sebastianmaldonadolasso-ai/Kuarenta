@@ -1392,6 +1392,12 @@ namespace Malandro.Presentation
             simulation.Amulets.SetEvenCaidaRankBase(
                 TeamId.Them,
                 rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.EvenCaidaRankBase));
+            simulation.Amulets.SetCaptureThreeHeal(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.CaptureThreeHeal));
+            simulation.Amulets.SetCaptureThreeHeal(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.CaptureThreeHeal));
         }
 
         private void RefreshAmuletSlots()

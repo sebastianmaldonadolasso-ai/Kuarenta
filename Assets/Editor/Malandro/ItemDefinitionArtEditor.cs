@@ -333,7 +333,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HpRecover),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CartonStrike),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerCaidaDouble),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.EvenCaidaRankBase)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.EvenCaidaRankBase),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaptureThreeHeal)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -406,6 +407,12 @@ namespace Malandro.Editor
             {
                 EditorGUILayout.HelpBox(
                     "Amuleto pasivo. Si el equipo hace caída o supercaída con 2, 4 o 6, el daño base pasa a ser ese valor. Después siguen el arrastre, los ítems y Tortilla. As, figuras, 3, 5 y 7 no lo activan. No se activa con click y dura mientras esté equipado.",
+                    MessageType.Info);
+            }
+            else if (kind == ItemEffectKind.CaptureThreeHeal)
+            {
+                EditorGUILayout.HelpBox(
+                    "Amuleto pasivo. Si el equipo recoge 3 cartas o más en una misma jugada, recupera 3 de vida. Cuentan la carta jugada, las de la mesa de esa captura y el arrastre. No pasa de 40. Si ya está en 40, no cura. Vale para igual, suma, caída y supercaída. Una captura de 2 no cura. No se activa con click y dura mientras esté equipado.",
                     MessageType.Info);
             }
             else if (kind == ItemEffectKind.CartonStrike)

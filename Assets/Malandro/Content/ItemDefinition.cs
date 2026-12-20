@@ -212,6 +212,14 @@ namespace Malandro.Content
             }
         }
 
+        public bool HasCaptureThreeHealEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.CaptureThreeHeal;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

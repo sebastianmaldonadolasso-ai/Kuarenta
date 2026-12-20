@@ -8,6 +8,10 @@ namespace Malandro.Core
     {
         private readonly bool[] partnerCaidaDouble = new bool[2];
         private readonly bool[] evenCaidaRankBase = new bool[2];
+        private readonly bool[] captureThreeHeal = new bool[2];
+
+        public const int CaptureThreeHealThreshold = 3;
+        public const int CaptureThreeHealAmount = 3;
         private readonly bool[] armed = new bool[2];
 
         public void ResetMatchState()
@@ -37,6 +41,26 @@ namespace Malandro.Core
         public bool IsEvenCaidaRankBaseEquipped(TeamId team)
         {
             return evenCaidaRankBase[Index(team)];
+        }
+
+        public void SetCaptureThreeHeal(TeamId team, bool equipped)
+        {
+            captureThreeHeal[Index(team)] = equipped;
+        }
+
+        public bool IsCaptureThreeHealEquipped(TeamId team)
+        {
+            return captureThreeHeal[Index(team)];
+        }
+
+        /// <summary>
+        /// Cartas de la jugada: la jugada, las de la mesa de esa captura y el arrastre.
+        /// </summary>
+        public int CaptureHealAmount(TeamId team, int cardsCollected)
+        {
+            if (!captureThreeHeal[Index(team)]) return 0;
+            if (cardsCollected < CaptureThreeHealThreshold) return 0;
+            return CaptureThreeHealAmount;
         }
 
         /// <summary>

@@ -350,7 +350,12 @@ namespace Malandro.Core
             string kind = option.IsKnockdown ? "Caída" : option.Kind == CaptureKind.Equal ? "Igual" : "Suma";
             string details = option.IsKnockdown ? " ¡Caída!" : "";
             if (sweep) details += " ¡Limpia!";
-            Add("CaptureStarted", kind + ": " + TeamName(team) + " recoge " + (taken.Count + 1) + " cartas." + details);
+            int cardsCollected = taken.Count + 1;
+            Add("CaptureStarted", kind + ": " + TeamName(team) + " recoge " + cardsCollected + " cartas." + details);
+
+            int amuletHeal = amulets.CaptureHealAmount(team, cardsCollected);
+            if (amuletHeal > 0)
+                HealTeamHp(team, amuletHeal, "amuleto");
 
             if (State.GetHp(other) <= 0)
                 EndMatch(team == TeamId.Us ? MatchResult.Victory : MatchResult.Defeat);
@@ -381,6 +386,11 @@ namespace Malandro.Core
         private bool RecoverTeamHp(TeamId team, int heal)
         {
             int amount = ItemEffectMath.ClampHealHp(heal);
+            return HealTeamHp(team, amount, "ítem");
+        }
+
+        private bool HealTeamHp(TeamId team, int amount, string source)
+        {
             int before = State.GetHp(team);
             if (before >= State.MaxHp) return false;
             int after = before + amount;
@@ -389,7 +399,10 @@ namespace Malandro.Core
             if (gained <= 0) return false;
             State.Hp[(int)team] = after;
             Add("HpChanged", TeamName(team) + ": " + after + " HP.");
-            Add("ItemUsed", TeamName(team) + " recupera " + gained + " HP.");
+            if (source == "ítem")
+                Add("ItemUsed", TeamName(team) + " recupera " + gained + " HP.");
+            else
+                Add("HpHealed", TeamName(team) + " recupera " + gained + " HP por " + source + ".");
             return true;
         }
 
