@@ -24,8 +24,8 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. Solo en la primera mano de cada ronda, y solo el primer asiento de tu equipo, al repartir cada carta un rango que esa mano todav\xEDa no tiene pesa un 60% m\xE1s. El mismo n\xFAmero con otro palo cuenta como repetido. No garantiza cinco rangos distintos. Los repartos siguientes de la ronda siguen al azar. Dura mientras est\xE1 equipado."
-  Tier: 1
+      Text: "Al repartir tu primera mano de cada ronda, tienes un 60% m\xE1s de probabilidad de recibir cartas con valores diferentes."
+  Tier: 3
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 10

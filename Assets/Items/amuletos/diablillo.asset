@@ -24,8 +24,8 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. Si tu equipo hace ca\xEDda o superca\xEDda sobre un 7, suma 7 de da\xF1o. El +7 entra despu\xE9s del da\xF1o base y antes del arrastre, los \xEDtems y Tortilla, as\xED que el doble tambi\xE9n lo duplica. Una ca\xEDda que no sea sobre 7 no recibe el extra. Dura mientras est\xE1 equipado."
-  Tier: 1
+      Text: "Siempre que consigas una ca\xEDda sobre una carta de valor 7, infliges 7 puntos de da\xF1o adicionales."
+  Tier: 3
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 11

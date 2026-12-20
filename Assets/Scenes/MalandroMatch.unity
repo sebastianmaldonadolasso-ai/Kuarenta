@@ -948,23 +948,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100103002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.59331
+      value: 0.3625717
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100103002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.59331
+      value: 0.3625717
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100103002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.59331
+      value: 0.3625717
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100103002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 227.2
+      value: 234.2
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100103002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 528.8
+      value: 535.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 840400100100103002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100103004, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_RaycastTarget
@@ -1008,23 +1012,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100104002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.59331
+      value: 0.3625717
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100104002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.59331
+      value: 0.3625717
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100104002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.59331
+      value: 0.3625717
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100104002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 226.5
+      value: 233.8
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100104002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 476.9
+      value: 485.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 840400100100104002, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 840400100100104004, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_RaycastTarget

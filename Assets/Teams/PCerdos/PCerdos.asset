@@ -24,9 +24,9 @@ MonoBehaviour:
   AmuletSlotCount: 5
   AmuletSlot0: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
   AmuletSlot1: {fileID: 11400000, guid: 8d3f0b27c5e14a69b2d4e8f01a6c9b73, type: 2}
-  AmuletSlot2: {fileID: 11400000, guid: b6e1c4a83d924f70a8c5d2e9f1b04763, type: 2}
-  AmuletSlot3: {fileID: 11400000, guid: c3a7e91b4d2f4860a5c8e1d0b7f39426, type: 2}
-  AmuletSlot4: {fileID: 11400000, guid: f1a8d3c64e2b4790a5d7c1e8b0f43629, type: 2}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:
     English: 

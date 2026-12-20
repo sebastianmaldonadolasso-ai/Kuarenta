@@ -25,7 +25,7 @@ MonoBehaviour:
       Text: 
     - Locale: es
       Text: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
-  Tier: 1
+  Tier: 2
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 7
