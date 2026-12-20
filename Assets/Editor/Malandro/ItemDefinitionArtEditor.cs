@@ -335,7 +335,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerCaidaDouble),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.EvenCaidaRankBase),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaptureThreeHeal),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstHandRankBias)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstHandRankBias),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.RankSevenKnockdownBonus)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -420,6 +421,12 @@ namespace Malandro.Editor
             {
                 EditorGUILayout.HelpBox(
                     "Amuleto pasivo. Solo en la primera mano de cada ronda, y solo el primer asiento del equipo: un rango que esa mano todavía no tiene pesa 1.6 y un rango ya presente pesa 1. El mismo número con otro palo cuenta como repetido. No garantiza cinco rangos distintos. Compañero y Rival B no reciben el sesgo. Los repartos posteriores de la ronda siguen al azar. No se activa con click y dura mientras esté equipado.",
+                    MessageType.Info);
+            }
+            else if (kind == ItemEffectKind.RankSevenKnockdownBonus)
+            {
+                EditorGUILayout.HelpBox(
+                    "Amuleto pasivo. Si el equipo hace caída o supercaída sobre un 7, suma 7 de daño. El +7 entra después del daño base y antes del arrastre, los ítems y Tortilla, así que el doble también lo duplica. Una caída que no sea sobre 7 no recibe el extra. No se activa con click y dura mientras esté equipado.",
                     MessageType.Info);
             }
             else if (kind == ItemEffectKind.CartonStrike)

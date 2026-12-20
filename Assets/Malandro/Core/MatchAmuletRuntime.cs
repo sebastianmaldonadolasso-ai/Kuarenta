@@ -13,6 +13,10 @@ namespace Malandro.Core
         private readonly bool[] evenCaidaRankBase = new bool[2];
         private readonly bool[] captureThreeHeal = new bool[2];
         private readonly bool[] firstHandRankBias = new bool[2];
+        private readonly bool[] rankSevenKnockdownBonus = new bool[2];
+
+        public const int RankSevenKnockdownBonusAmount = 7;
+        public const int RankSevenKnockdownRank = 7;
 
         public const double FirstHandNewRankWeight = 1.6;
         public const double FirstHandSeenRankWeight = 1.0;
@@ -68,6 +72,26 @@ namespace Malandro.Core
         public bool IsFirstHandRankBiasEquipped(TeamId team)
         {
             return firstHandRankBias[Index(team)];
+        }
+
+        public void SetRankSevenKnockdownBonus(TeamId team, bool equipped)
+        {
+            rankSevenKnockdownBonus[Index(team)] = equipped;
+        }
+
+        public bool IsRankSevenKnockdownBonusEquipped(TeamId team)
+        {
+            return rankSevenKnockdownBonus[Index(team)];
+        }
+
+        /// <summary>
+        /// +7 si el amuleto está equipado y la caída es sobre un 7. Entra después del daño base.
+        /// </summary>
+        public int RankSevenBonus(TeamId team, int rank)
+        {
+            if (!rankSevenKnockdownBonus[Index(team)]) return 0;
+            if (rank != RankSevenKnockdownRank) return 0;
+            return RankSevenKnockdownBonusAmount;
         }
 
         /// <summary>

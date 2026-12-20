@@ -34,7 +34,11 @@ namespace Malandro.Core
         /// Amuleto: en la primera mano de cada ronda, el primer asiento del equipo
         /// recibe un sesgo hacia rangos que esa mano todavía no tiene.
         /// </summary>
-        FirstHandRankBias = 10
+        FirstHandRankBias = 10,
+        /// <summary>
+        /// Amuleto: caída o supercaída sobre un 7 suma 7 de daño, antes del arrastre.
+        /// </summary>
+        RankSevenKnockdownBonus = 11
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -72,7 +76,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.FirstHandRankBias) return ItemEffectKind.FirstHandRankBias;
+            if (i > (int)ItemEffectKind.RankSevenKnockdownBonus) return ItemEffectKind.RankSevenKnockdownBonus;
             return kind;
         }
 
@@ -155,6 +159,8 @@ namespace Malandro.Core
                     return "Cura al recoger 3";
                 case ItemEffectKind.FirstHandRankBias:
                     return "Sesgo de rangos en la primera mano";
+                case ItemEffectKind.RankSevenKnockdownBonus:
+                    return "Más 7 en caída sobre 7";
                 default:
                     return "Ninguno";
             }

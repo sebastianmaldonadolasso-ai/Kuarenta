@@ -228,6 +228,14 @@ namespace Malandro.Content
             }
         }
 
+        public bool HasRankSevenKnockdownBonusEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.RankSevenKnockdownBonus;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

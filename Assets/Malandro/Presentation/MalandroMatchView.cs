@@ -1406,6 +1406,12 @@ namespace Malandro.Presentation
             simulation.Amulets.SetFirstHandRankBias(
                 TeamId.Them,
                 rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.FirstHandRankBias));
+            simulation.Amulets.SetRankSevenKnockdownBonus(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.RankSevenKnockdownBonus));
+            simulation.Amulets.SetRankSevenKnockdownBonus(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.RankSevenKnockdownBonus));
         }
 
         private void RefreshAmuletSlots()

@@ -322,6 +322,8 @@ namespace Malandro.Core
                     ? CaptureRules.SuperKnockdownDamage
                     : CaptureRules.KnockdownDamage;
                 knockdownDamage = amulets.ReplaceKnockdownBaseDamage(team, played.Rank, knockdownDamage);
+                int rankSevenBonus = amulets.RankSevenBonus(team, played.Rank);
+                knockdownDamage += rankSevenBonus;
                 // Aurora/starter: +N por carta de arrastre (no la de la caída). Paridad GM ejecutarOpcion.
                 int chainBonus = DeckRules.KnockdownChainBonus(State.ActiveDeckId, chain.Count);
                 knockdownDamage += chainBonus;
@@ -332,6 +334,8 @@ namespace Malandro.Core
                 if (amuletDouble)
                     knockdownDamage *= 2;
                 string reason = played.PlayedFromHold ? "supercaída" : "caída";
+                if (rankSevenBonus > 0)
+                    reason += " (+" + rankSevenBonus + " amuleto)";
                 if (chainBonus > 0)
                     reason += " (+" + chainBonus + " cadena)";
                 if (itemBonus > 0)
