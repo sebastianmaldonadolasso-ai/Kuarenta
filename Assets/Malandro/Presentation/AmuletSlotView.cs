@@ -49,10 +49,6 @@ namespace Malandro.Presentation
             }
 
             ItemDefinition item = team != null ? team.GetAmuletSlot(SlotIndex) : null;
-#if UNITY_EDITOR
-            if (item == null && !Application.isPlaying)
-                item = ResolveLiveAmuletPreview();
-#endif
             Apply(item);
         }
 
@@ -61,13 +57,7 @@ namespace Malandro.Presentation
             if (item == null) return false;
             TeamDefinition team = ResolveTeam();
             ItemDefinition slotItem = team != null ? team.GetAmuletSlot(SlotIndex) : null;
-            if (slotItem != null)
-                return slotItem == item;
-#if UNITY_EDITOR
-            return ResolveLiveAmuletPreview() == item;
-#else
-            return false;
-#endif
+            return slotItem == item;
         }
 
         public void Apply(ItemDefinition item)
@@ -240,18 +230,5 @@ namespace Malandro.Presentation
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             return layout != null ? layout.PlayerTeam : null;
         }
-
-#if UNITY_EDITOR
-        private static ItemDefinition ResolveLiveAmuletPreview()
-        {
-            string guid = SessionState.GetString("Malandro.ItemLivePreview.Guid", string.Empty);
-            if (string.IsNullOrEmpty(guid)) return null;
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            if (string.IsNullOrEmpty(path)) return null;
-            ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
-            if (item == null || !item.PassiveAmulet) return null;
-            return item;
-        }
-#endif
     }
 }
