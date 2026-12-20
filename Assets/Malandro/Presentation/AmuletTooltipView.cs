@@ -18,11 +18,16 @@ namespace Malandro.Presentation
         [Tooltip("Desplazamiento desde el borde derecho del slot hover. Editable en Inspector.")]
         public Vector2 BesideOffset = new Vector2(12f, 0f);
 
+        private bool showing;
+
         private void OnEnable()
         {
             EnsureWired();
             if (Application.isPlaying)
-                Hide();
+            {
+                if (!showing)
+                    Hide();
+            }
             else
                 ShowEditorPreview();
         }
@@ -36,6 +41,7 @@ namespace Malandro.Presentation
             }
 
             EnsureWired();
+            showing = true;
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
 
@@ -59,6 +65,7 @@ namespace Malandro.Presentation
 
         public void Hide()
         {
+            showing = false;
             if (!Application.isPlaying) return;
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);

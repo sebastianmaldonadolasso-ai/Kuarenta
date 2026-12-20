@@ -29,8 +29,11 @@ namespace Malandro.Tests
             StringAssert.Contains("IPointerEnterHandler", slot);
             StringAssert.Contains("IPointerExitHandler", slot);
             StringAssert.Contains("tooltip.Show(item, beside)", slot);
+            StringAssert.Contains("MaskImage.raycastTarget = true", slot);
             StringAssert.Contains("ResolvedCodexDescription", tip);
             StringAssert.Contains("Amulet Tooltip", slot);
+            StringAssert.Contains("if (!showing)", tip);
+            StringAssert.Contains("showing = true", tip);
         }
     }
 }

@@ -113,7 +113,7 @@ namespace Malandro.Presentation
                     MaskImage.sprite = maskSprite;
                 MaskImage.enabled = true;
                 MaskImage.color = Color.white;
-                MaskImage.raycastTarget = false;
+                MaskImage.raycastTarget = true;
             }
 
             if (UiMask != null)
@@ -230,6 +230,8 @@ namespace Malandro.Presentation
             if (MaskRoot != null)
             {
                 if (MaskImage == null) MaskImage = MaskRoot.GetComponent<Image>();
+                if (MaskImage != null)
+                    MaskImage.raycastTarget = true;
                 if (UiMask == null) UiMask = MaskRoot.GetComponent<Mask>();
                 if (TierBaseImage == null)
                 {
