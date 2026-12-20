@@ -24,7 +24,7 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. Si tu equipo hace ca\xEDda o superca\xEDda con un 2, 4 o 6, el da\xF1o base de esa ca\xEDda pasa a ser ese valor. Despu\xE9s siguen el arrastre, los \xEDtems y Tortilla. El as, las figuras, el 3, el 5 y el 7 no lo activan. Dura mientras est\xE1 equipado."
+      Text: "Siempre que consigas una ca\xEDda sobre una carta de n\xFAmero par, el da\xF1o infligido ser\xE1 igual al valor de esa carta. Los valores A, J, Q y K no cuentan. "
   Tier: 1
   TypeFlags: 0
   PassiveAmulet: 1

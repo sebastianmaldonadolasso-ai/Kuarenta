@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: chontacuro
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
   Id: chontacuro
-  DisplayName: Chontacuro
+  DisplayName: Chontacuro frito
   CodexStory: 
   CodexDescription:
     Entries:
@@ -24,7 +24,7 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. Si tu equipo recoge 3 cartas o m\xE1s en una misma jugada, recupera 3 de vida. Cuentan la carta jugada, las cartas de la mesa de esa captura y el arrastre. No pasa de 40. Si ya est\xE1 en 40, no cura. Vale para igual, suma, ca\xEDda y superca\xEDda. Una captura de 2 cartas no cura. Dura mientras est\xE1 equipado."
+      Text: "Siempre que captures tres o m\xE1s cartas en una misma jugada, recuperas 3 puntos de vida."
   Tier: 1
   TypeFlags: 0
   PassiveAmulet: 1
@@ -46,7 +46,7 @@ MonoBehaviour:
     MaskOffset: {x: 0, y: 0}
     MaskSize: 114.368
     Offset: {x: 0, y: 0}
-    Zoom: 0.85
+    Zoom: 0.70000005
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
