@@ -171,7 +171,7 @@ namespace Malandro.Presentation
         {
             if (Application.isPlaying) return;
             AmuletSlotView[] views = FindObjectsByType<AmuletSlotView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < views.Length; i++)
             {
                 if (views[i] == null) continue;
@@ -180,7 +180,7 @@ namespace Malandro.Presentation
             }
 
             AmuletTooltipView[] tips = FindObjectsByType<AmuletTooltipView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < tips.Length; i++)
             {
                 if (tips[i] == null) continue;
@@ -199,7 +199,7 @@ namespace Malandro.Presentation
         {
             if (Application.isPlaying || item == null) return;
             AmuletSlotView[] views = FindObjectsByType<AmuletSlotView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             for (int i = 0; i < views.Length; i++)
             {
                 AmuletSlotView view = views[i];

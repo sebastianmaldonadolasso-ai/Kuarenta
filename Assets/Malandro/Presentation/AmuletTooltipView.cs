@@ -123,7 +123,7 @@ namespace Malandro.Presentation
         private static ItemDefinition FindFirstEquippedLocalAmulet()
         {
             AmuletSlotView[] views = FindObjectsByType<AmuletSlotView>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
+                FindObjectsInactive.Include);
             ItemDefinition best = null;
             int bestIndex = int.MaxValue;
             for (int i = 0; i < views.Length; i++)
