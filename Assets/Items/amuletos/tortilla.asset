@@ -24,7 +24,7 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. Si el jugador del equipo hace ca\xEDda y el compa\xF1ero hace ca\xEDda en su turno siguiente, esa ca\xEDda del compa\xF1ero hace da\xF1o doble."
+      Text: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
   Tier: 1
   TypeFlags: 0
   PassiveAmulet: 1
@@ -46,7 +46,7 @@ MonoBehaviour:
     MaskOffset: {x: 0, y: 0}
     MaskSize: 114.368
     Offset: {x: 0, y: 0}
-    Zoom: 1
+    Zoom: 0.85
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0

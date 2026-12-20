@@ -27,6 +27,7 @@ MonoBehaviour:
       Text: "Al activarse, intercambi\xE1 una carta de la mesa con una carta de la mano de quien activa."
   Tier: 3
   TypeFlags: 1
+  PassiveAmulet: 0
   EffectKind: 3
   EffectDurationTurns: 1
   EffectDurationUnit: 0

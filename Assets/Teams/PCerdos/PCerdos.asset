@@ -22,7 +22,7 @@ MonoBehaviour:
   ItemSlot0: {fileID: 11400000, guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c, type: 2}
   ItemSlot1: {fileID: 11400000, guid: 4e8b1c7a9d2f4b60a3c5e7f8091d2b4c, type: 2}
   AmuletSlotCount: 5
-  AmuletSlot0: {fileID: 0}
+  AmuletSlot0: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
   AmuletSlot1: {fileID: 0}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
