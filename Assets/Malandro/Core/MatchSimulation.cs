@@ -763,22 +763,55 @@ namespace Malandro.Core
 
         private void DealFiveEach()
         {
-            for (int card = 0; card < 4; card++)
+            bool us = amulets.IsPartnerRankEchoEquipped(TeamId.Us);
+            bool them = amulets.IsPartnerRankEchoEquipped(TeamId.Them);
+            if (!us && !them)
+            {
+                DealRoundRobin();
+                return;
+            }
+
+            // Con Cachito, el primer asiento cierra su mano y el compañero
+            // se reparte mientras todavía quedan cartas sin entregar.
+            if (us) DealTeamWithCachito(TeamId.Us);
+            if (them) DealTeamWithCachito(TeamId.Them);
+            if (!us) DealTeamInSeatOrder(TeamId.Us);
+            if (!them) DealTeamInSeatOrder(TeamId.Them);
+        }
+
+        private void DealRoundRobin()
+        {
+            for (int card = 0; card < 5; card++)
                 for (int seat = 0; seat < State.Seats.Length; seat++)
                     DealOneCard(State.Seats[seat]);
+        }
 
-            // Los dos primeros asientos cierran su mano, incluido el sesgo de Tazo.
-            // Compañero y Rival B siguen con 4: todavía quedan cartas sin entregar.
-            DealOneCard(State.GetSeat(SeatId.Player));
-            DealOneCard(State.GetSeat(SeatId.RivalA));
+        private void DealTeamWithCachito(TeamId team)
+        {
+            DealSeatCards(MatchAmuletRuntime.LeadSeat(team), 5);
+            ApplyPartnerRankEcho(team);
+            FillSeatToFive(MatchAmuletRuntime.PartnerSeat(team));
+        }
 
-            ApplyPartnerRankEcho(TeamId.Us);
-            ApplyPartnerRankEcho(TeamId.Them);
+        private void DealTeamInSeatOrder(TeamId team)
+        {
+            DealSeatCards(MatchAmuletRuntime.LeadSeat(team), 5);
+            DealSeatCards(MatchAmuletRuntime.PartnerSeat(team), 5);
+        }
 
-            SeatState partner = State.GetSeat(SeatId.Partner);
-            SeatState rivalB = State.GetSeat(SeatId.RivalB);
-            if (partner != null && partner.Hand.Count < 5) DealOneCard(partner);
-            if (rivalB != null && rivalB.Hand.Count < 5) DealOneCard(rivalB);
+        private void DealSeatCards(SeatId seatId, int count)
+        {
+            SeatState seat = State.GetSeat(seatId);
+            for (int i = 0; i < count; i++)
+                DealOneCard(seat);
+        }
+
+        private void FillSeatToFive(SeatId seatId)
+        {
+            SeatState seat = State.GetSeat(seatId);
+            if (seat == null) return;
+            while (seat.Hand.Count < 5 && State.Deck.Count > 0)
+                DealOneCard(seat);
         }
 
         private void DealOneCard(SeatState seat)
@@ -793,9 +826,9 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Cachito: con la mano del primer asiento ya completa y cartas todavía
-        /// sin entregar, el compañero puede recibir un valor coincidente.
-        /// Si ya tiene 4, se le da esa carta. Si ya tiene 5, cambia una.
+        /// Cachito: con la mano del primer asiento ya completa y antes de
+        /// repartir al compañero, este puede recibir un valor coincidente
+        /// desde cartas que todavía no se han entregado. Si ya tiene 5, cambia una.
         /// No se toca una carta ya repartida ni la mano sesgada por Tazo.
         /// </summary>
         private void ApplyPartnerRankEcho(TeamId team)
