@@ -266,6 +266,7 @@ namespace Malandro.Editor
 
                 refs.ItemSlot0 = EnsureOneItemSlot(root, refs.ItemSlot0, "Powerup 0", ItemSlotId.Slot0);
                 refs.ItemSlot1 = EnsureOneItemSlot(root, refs.ItemSlot1, "Powerup 1", ItemSlotId.Slot1);
+                refs.AmuletSlots = EnsureAmuletSlots(root, refs.AmuletSlots);
                 PrefabUtility.SaveAsPrefabAsset(rootGo, path);
             }
             finally
@@ -295,6 +296,96 @@ namespace Malandro.Editor
             mask.RebuildGeneratedSprite(persistAsSubAsset: true);
             EditorUtility.SetDirty(mask);
             AssetDatabase.SaveAssets();
+        }
+
+        private static AmuletSlotView[] EnsureAmuletSlots(RectTransform root, AmuletSlotView[] existing)
+        {
+            if (root == null) return existing;
+            AmuletSlotView[] slots = new AmuletSlotView[5];
+            for (int i = 0; i < 5; i++)
+            {
+                AmuletSlotView view = existing != null && i < existing.Length ? existing[i] : null;
+                string nodeName = "Amulet " + i;
+                if (view == null)
+                {
+                    Transform found = root.Find(nodeName);
+                    if (found == null)
+                    {
+                        RectTransform created = CreateRect(
+                            root, nodeName,
+                            new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+                            new Vector2(170f + i * 72f, 24f), new Vector2(68f, 68f));
+                        Image bg = created.gameObject.AddComponent<Image>();
+                        bg.raycastTarget = false;
+                        bg.color = new Color(1f, 1f, 1f, 0.15f);
+                        view = created.gameObject.AddComponent<AmuletSlotView>();
+                    }
+                    else
+                    {
+                        view = found.GetComponent<AmuletSlotView>();
+                        if (view == null) view = found.gameObject.AddComponent<AmuletSlotView>();
+                    }
+                }
+
+                view.SlotIndex = i;
+                view.DefaultMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(ItemIconMaskPath);
+                EnsureAmuletMaskChildren(view);
+                view.EnsureWired();
+                EditorUtility.SetDirty(view);
+                slots[i] = view;
+            }
+
+            return slots;
+        }
+
+        private static void EnsureAmuletMaskChildren(AmuletSlotView view)
+        {
+            if (view == null) return;
+            RectTransform slotRt = view.SlotRoot != null ? view.SlotRoot : view.transform as RectTransform;
+            if (slotRt == null) return;
+
+            Transform maskT = slotRt.Find("Item Mask");
+            RectTransform maskRt;
+            if (maskT == null)
+            {
+                float side = ItemMath.DefaultSquareMaskSize;
+                maskRt = CreateRect(
+                    slotRt, "Item Mask",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(side, side));
+                Image maskImg = maskRt.gameObject.AddComponent<Image>();
+                maskImg.raycastTarget = false;
+                maskImg.color = Color.white;
+                Mask uiMask = maskRt.gameObject.AddComponent<Mask>();
+                uiMask.showMaskGraphic = false;
+            }
+            else
+            {
+                maskRt = maskT as RectTransform;
+            }
+
+            if (maskRt == null) return;
+            if (maskRt.Find("Tier Base") == null)
+            {
+                RectTransform tier = CreateRect(
+                    maskRt, "Tier Base",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(ItemMath.DefaultSquareMaskSize, ItemMath.DefaultSquareMaskSize));
+                Image tierImg = tier.gameObject.AddComponent<Image>();
+                tierImg.raycastTarget = false;
+                tierImg.preserveAspect = true;
+            }
+
+            if (maskRt.Find("Art") == null)
+            {
+                RectTransform art = CreateRect(
+                    maskRt, "Art",
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(ItemMath.DefaultSquareMaskSize, ItemMath.DefaultSquareMaskSize));
+                Image artImg = art.gameObject.AddComponent<Image>();
+                artImg.raycastTarget = false;
+                artImg.preserveAspect = true;
+            }
         }
 
         private static ItemSlotView EnsureOneItemSlot(

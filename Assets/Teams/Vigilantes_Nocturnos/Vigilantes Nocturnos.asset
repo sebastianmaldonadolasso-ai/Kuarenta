@@ -19,6 +19,12 @@ MonoBehaviour:
     Portuguese: Vigilantes Noturnos
   SeatA: {fileID: 11400000, guid: 1a0a6b359aeb6f5429945dec0e5450b5, type: 2}
   SeatB: {fileID: 11400000, guid: c1edf6f1ab1615e4d8ad0560abb5dd79, type: 2}
+  AmuletSlotCount: 5
+  AmuletSlot0: {fileID: 0}
+  AmuletSlot1: {fileID: 0}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:
     English: 

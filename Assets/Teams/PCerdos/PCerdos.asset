@@ -21,6 +21,12 @@ MonoBehaviour:
   SeatB: {fileID: 11400000, guid: a16910477e682e44f94ec742984fe19b, type: 2}
   ItemSlot0: {fileID: 11400000, guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c, type: 2}
   ItemSlot1: {fileID: 11400000, guid: 4e8b1c7a9d2f4b60a3c5e7f8091d2b4c, type: 2}
+  AmuletSlotCount: 5
+  AmuletSlot0: {fileID: 0}
+  AmuletSlot1: {fileID: 0}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:
     English: 

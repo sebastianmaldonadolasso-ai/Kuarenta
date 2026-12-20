@@ -19,6 +19,12 @@ MonoBehaviour:
     Portuguese: Skull Kids
   SeatA: {fileID: 11400000, guid: 2937ff975b67a6f4d814fbb141ff6f36, type: 2}
   SeatB: {fileID: 11400000, guid: bd8617fd2c1bd354187cda09b9abb026, type: 2}
+  AmuletSlotCount: 5
+  AmuletSlot0: {fileID: 0}
+  AmuletSlot1: {fileID: 0}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:
     English: 

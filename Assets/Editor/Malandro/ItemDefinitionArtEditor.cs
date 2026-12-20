@@ -331,7 +331,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardSwap),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HandRefresh),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.HpRecover),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CartonStrike)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CartonStrike),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerCaidaDouble)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -393,6 +394,12 @@ namespace Malandro.Editor
                     ItemEffectMath.HpRecoverResumenSpanish(
                         healProp != null ? healProp.intValue : ItemEffectMath.DefaultHealHp),
                     EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.PartnerCaidaDouble)
+            {
+                EditorGUILayout.HelpBox(
+                    "Amuleto pasivo. Si el jugador del equipo hace caída y el compañero hace caída en su turno siguiente, esa caída del compañero hace daño doble. Si el compañero no cae, el doble se pierde hasta otra caída del jugador. No se activa con click y no expira mientras esté equipado.",
+                    MessageType.Info);
             }
             else if (kind == ItemEffectKind.CartonStrike)
             {

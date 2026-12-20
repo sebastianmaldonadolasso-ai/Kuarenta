@@ -17,7 +17,11 @@ namespace Malandro.Core
         /// <summary>Recupera HP del equipo que activa. Los personajes no tienen vidas aparte.</summary>
         HpRecover = 5,
         /// <summary>Gasta cartas del cartón del equipo activador y daña al rival.</summary>
-        CartonStrike = 6
+        CartonStrike = 6,
+        /// <summary>
+        /// Amuleto: caída del jugador arma un doble en la siguiente caída del compañero.
+        /// </summary>
+        PartnerCaidaDouble = 7
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -55,7 +59,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.CartonStrike) return ItemEffectKind.CartonStrike;
+            if (i > (int)ItemEffectKind.PartnerCaidaDouble) return ItemEffectKind.PartnerCaidaDouble;
             return kind;
         }
 
@@ -130,6 +134,8 @@ namespace Malandro.Core
                     return "Recuperación HP";
                 case ItemEffectKind.CartonStrike:
                     return "Cartón y daño";
+                case ItemEffectKind.PartnerCaidaDouble:
+                    return "Doble caída del compañero";
                 default:
                     return "Ninguno";
             }

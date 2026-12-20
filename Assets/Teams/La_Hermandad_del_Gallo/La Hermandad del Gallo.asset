@@ -19,6 +19,12 @@ MonoBehaviour:
     Portuguese: A Irmandade do Galo
   SeatA: {fileID: 11400000, guid: b2c2a058613922f44a24fc2d7431c8ec, type: 2}
   SeatB: {fileID: 11400000, guid: 9c8e8d89663538a45b7f33a9d50dc739, type: 2}
+  AmuletSlotCount: 5
+  AmuletSlot0: {fileID: 0}
+  AmuletSlot1: {fileID: 0}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:
     English: 

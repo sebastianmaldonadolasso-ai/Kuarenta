@@ -12,6 +12,7 @@ namespace Malandro.Core
         private readonly Random random;
         private readonly List<MatchEvent> events = new List<MatchEvent>();
         private readonly MatchItemRuntime items = new MatchItemRuntime();
+        private readonly MatchAmuletRuntime amulets = new MatchAmuletRuntime();
 
         public MatchState State { get; private set; }
 
@@ -19,6 +20,11 @@ namespace Malandro.Core
         public MatchItemRuntime Items
         {
             get { return items; }
+        }
+
+        public MatchAmuletRuntime Amulets
+        {
+            get { return amulets; }
         }
 
         public MatchSimulation(int? seed = null)
@@ -38,6 +44,7 @@ namespace Malandro.Core
             State.RoundNumber = 1;
             events.Clear();
             items.ResetAll();
+            amulets.ResetMatchState();
             StartRound();
             State.Version++;
         }
@@ -312,6 +319,9 @@ namespace Malandro.Core
                 int itemBonus = items.CaidaBonusForTeam(team);
                 int itemMultiplier = items.CaidaMultiplierProductForTeam(team);
                 knockdownDamage = items.ApplyCaidaItemModifiers(team, knockdownDamage);
+                bool amuletDouble = amulets.ShouldDoublePartnerCaida(team, State.CurrentSeat);
+                if (amuletDouble)
+                    knockdownDamage *= 2;
                 string reason = played.PlayedFromHold ? "supercaída" : "caída";
                 if (chainBonus > 0)
                     reason += " (+" + chainBonus + " cadena)";
@@ -319,7 +329,10 @@ namespace Malandro.Core
                     reason += " (+" + itemBonus + " ítem)";
                 if (itemMultiplier > 1)
                     reason += " (×" + itemMultiplier + " ítem)";
+                if (amuletDouble)
+                    reason += " (×2 amuleto)";
                 ApplyDamage(other, knockdownDamage, reason);
+                amulets.OnKnockdown(team, State.CurrentSeat);
             }
             if (sweep)
                 ApplyDamage(other, CaptureRules.LimpiaDamage, "limpia");
@@ -604,6 +617,7 @@ namespace Malandro.Core
         private void FinishResolvedPlay()
         {
             if (State.MatchOver) return;
+            amulets.OnSeatTurnEnded(State.CurrentSeat);
             State.Phase = MatchPhase.AwaitingPlay;
             if (AllHandsEmpty())
             {
@@ -621,6 +635,7 @@ namespace Malandro.Core
                     BeginCurrentTurn();
                     return;
                 }
+                amulets.OnSeatTurnEnded((SeatId)next);
                 next = (next + 1) % 4;
             }
 

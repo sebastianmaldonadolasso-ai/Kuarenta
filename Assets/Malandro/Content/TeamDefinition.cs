@@ -25,6 +25,15 @@ namespace Malandro.Content
         [Tooltip("Slot 1 de ítem (HUD Powerup 1 / Item Slot 1).")]
         public ItemDefinition ItemSlot1;
 
+        [Header("Amuletos pasivos")]
+        [Tooltip("Cantidad de slots de amuleto. Por defecto 5. El HUD muestra solo los del equipo local.")]
+        public int AmuletSlotCount = 5;
+        public ItemDefinition AmuletSlot0;
+        public ItemDefinition AmuletSlot1;
+        public ItemDefinition AmuletSlot2;
+        public ItemDefinition AmuletSlot3;
+        public ItemDefinition AmuletSlot4;
+
         [Header("Meta")]
         public AudioClip ThemeMusic;
         [Tooltip("Historia del equipo (idealmente por idioma).")]
@@ -48,6 +57,42 @@ namespace Malandro.Content
             return GetItemSlot((ItemSlotId)index);
         }
 
+        public int ResolvedAmuletSlotCount
+        {
+            get
+            {
+                if (AmuletSlotCount < 0) return 0;
+                if (AmuletSlotCount > 5) return 5;
+                return AmuletSlotCount;
+            }
+        }
+
+        public ItemDefinition GetAmuletSlot(int index)
+        {
+            switch (index)
+            {
+                case 0: return AmuletSlot0;
+                case 1: return AmuletSlot1;
+                case 2: return AmuletSlot2;
+                case 3: return AmuletSlot3;
+                case 4: return AmuletSlot4;
+                default: return null;
+            }
+        }
+
+        public bool HasPassiveEffect(ItemEffectKind kind)
+        {
+            int count = ResolvedAmuletSlotCount;
+            for (int i = 0; i < count; i++)
+            {
+                ItemDefinition item = GetAmuletSlot(i);
+                if (item == null || !item.PassiveAmulet) continue;
+                if (item.ResolvedEffectKind == kind) return true;
+            }
+
+            return false;
+        }
+
         public void SetItemSlot(ItemSlotId slot, ItemDefinition item)
         {
             if (slot == ItemSlotId.Slot1) ItemSlot1 = item;
@@ -65,6 +110,8 @@ namespace Malandro.Content
         {
             if (Name == null) Name = new LocalizedText4();
             if (History == null) History = new LocalizedText4();
+            if (AmuletSlotCount < 0) AmuletSlotCount = 0;
+            if (AmuletSlotCount > 5) AmuletSlotCount = 5;
         }
     }
 }

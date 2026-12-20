@@ -28,6 +28,8 @@ namespace Malandro.Content
         public ItemTier Tier = ItemTier.Gris;
         [Tooltip("Una sola opción: None, Consumable, Cooldown o Special.")]
         public ItemTypeFlags TypeFlags = ItemTypeFlags.None;
+        [Tooltip("Amuleto pasivo: el efecto dura mientras está equipado. No se activa con click.")]
+        public bool PassiveAmulet;
 
         [Header("Efecto de combate (reusable; duplicar ficha y cambiar X/Y)")]
         [Tooltip("CaidaBonus = +daño en caída del equipo que activa (jugador y compañero, o rivales).")]
@@ -194,6 +196,14 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.CartonStrike; }
         }
 
+        public bool HasPartnerCaidaDoubleEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.PartnerCaidaDouble;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))
@@ -201,6 +211,8 @@ namespace Malandro.Content
             Id = ContentIdRules.NormalizeId(Id, name);
             Tier = ItemMath.ClampTier(Tier);
             TypeFlags = ItemMath.ClampTypeFlags(TypeFlags);
+            if (PassiveAmulet)
+                TypeFlags = ItemTypeFlags.None;
             CooldownKind = ItemMath.ClampCooldownKind(CooldownKind);
             CooldownCount = ItemMath.ClampCooldownCount(CooldownCount);
             EffectKind = ItemEffectMath.ClampKind(EffectKind);

@@ -19,6 +19,7 @@ namespace Malandro.Editor
                 "SeatA → Player (Us) o RivalA (Them).\n"
                 + "SeatB → Partner (Us) o RivalB (Them).\n"
                 + "ItemSlot0 / ItemSlot1 → slots de ítem del equipo (HUD Powerup 0/1).\n"
+                + "AmuletSlotCount (5) y AmuletSlot0-4 → amuletos pasivos. El HUD muestra solo los del equipo local.\n"
                 + "En Edit Mode, Powerup 0/1 de Scene muestran esos ítems (arte y framing) sin Play.\n"
                 + "Si este equipo es Player Team o Rival Team en MatchLayoutSettings, "
                 + "los paneles de MatchCanvas en Edit Mode se actualizan al cambiar SeatA/SeatB.",
@@ -32,12 +33,14 @@ namespace Malandro.Editor
             {
                 MatchSeatCastPreview.RefreshSeats("team-inspector-button", log: true);
                 ItemSlotView.EditorRefreshAllSlotsFromTeam();
+                AmuletSlotView.EditorRefreshAll();
             }
 
             if (changed)
             {
                 MatchSeatCastPreview.RefreshSeats("team-inspector");
                 ItemSlotView.EditorRefreshAllSlotsFromTeam();
+                AmuletSlotView.EditorRefreshAll();
             }
         }
     }

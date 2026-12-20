@@ -319,6 +319,8 @@ namespace Malandro.Presentation
             else if (presentation == null)
                 feedback = "Falta MatchPresentationLibrary. Ejecuta Malandro > Build Match Presentation Library.";
             Cursor.visible = false;
+            SyncAmuletEquipment();
+            RefreshAmuletSlots();
             RefreshUI();
         }
 
@@ -1370,7 +1372,38 @@ namespace Malandro.Presentation
             RefreshTable();
             RefreshHand(CurrentMode());
             RefreshItemSlotUseVisuals();
+            SyncAmuletEquipment();
+            RefreshAmuletSlots();
             RefreshHandReveal();
+        }
+
+        private void SyncAmuletEquipment()
+        {
+            if (simulation == null || simulation.Amulets == null) return;
+            simulation.Amulets.SetPartnerCaidaDouble(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.PartnerCaidaDouble));
+            simulation.Amulets.SetPartnerCaidaDouble(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.PartnerCaidaDouble));
+        }
+
+        private void RefreshAmuletSlots()
+        {
+            if (ui == null || ui.AmuletSlots == null) return;
+            int count = playerTeam != null ? playerTeam.ResolvedAmuletSlotCount : 5;
+            for (int i = 0; i < ui.AmuletSlots.Length; i++)
+            {
+                AmuletSlotView slot = ui.AmuletSlots[i];
+                if (slot == null) continue;
+                slot.OwnerTeam = playerTeam;
+                slot.SlotIndex = i;
+                bool shown = i < count;
+                if (slot.gameObject.activeSelf != shown)
+                    slot.gameObject.SetActive(shown);
+                if (shown)
+                    slot.RefreshFromTeam();
+            }
         }
 
         private Sprite ResolveActiveCardBack()
@@ -2247,6 +2280,8 @@ namespace Malandro.Presentation
             simulation.StartNewMatch();
             ClearLocalPlayItemOverrides();
             WireItemSlots();
+            SyncAmuletEquipment();
+            RefreshAmuletSlots();
             ApplyConfiguredCast();
             lastPlaySeat = simulation.State.CurrentSeat;
             history.Clear();
@@ -3464,6 +3499,13 @@ namespace Malandro.Presentation
             if (item == null)
             {
                 feedback = "Sin ítem en este Powerup.";
+                RefreshUI();
+                return;
+            }
+
+            if (item.PassiveAmulet)
+            {
+                feedback = "El amuleto es pasivo y no se activa con click.";
                 RefreshUI();
                 return;
             }
