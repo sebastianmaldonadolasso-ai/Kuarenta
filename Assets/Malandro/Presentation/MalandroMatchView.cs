@@ -1418,6 +1418,12 @@ namespace Malandro.Presentation
             simulation.Amulets.SetFirstIncomingKnockdownBlock(
                 TeamId.Them,
                 rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.FirstIncomingKnockdownBlock));
+            simulation.Amulets.SetPartnerRankEcho(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.PartnerRankEcho));
+            simulation.Amulets.SetPartnerRankEcho(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.PartnerRankEcho));
         }
 
         private void RefreshAmuletSlots()

@@ -25,7 +25,7 @@ MonoBehaviour:
   AmuletSlot0: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
   AmuletSlot1: {fileID: 11400000, guid: 8d3f0b27c5e14a69b2d4e8f01a6c9b73, type: 2}
   AmuletSlot2: {fileID: 11400000, guid: d4b7e2a91c8f4056b3e0a7d1c9f58246, type: 2}
-  AmuletSlot3: {fileID: 0}
+  AmuletSlot3: {fileID: 11400000, guid: e7c1a9b34d8f4062a5b0d3e8c1f79426, type: 2}
   AmuletSlot4: {fileID: 0}
   ThemeMusic: {fileID: 0}
   History:

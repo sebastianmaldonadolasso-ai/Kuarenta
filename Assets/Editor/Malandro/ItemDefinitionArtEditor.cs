@@ -337,7 +337,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CaptureThreeHeal),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstHandRankBias),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.RankSevenKnockdownBonus),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstIncomingKnockdownBlock)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstIncomingKnockdownBlock),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerRankEcho)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -434,6 +435,12 @@ namespace Malandro.Editor
             {
                 EditorGUILayout.HelpBox(
                     "Amuleto pasivo. La primera caída o supercaída de cada ronda que dañaría al equipo portador no hace daño de caída. Las siguientes de esa ronda sí dañan. Si esa jugada también hace limpia, la limpia sí daña. Se reinicia al empezar cada ronda. No se activa con click y dura mientras esté equipado.",
+                    MessageType.Info);
+            }
+            else if (kind == ItemEffectKind.PartnerRankEcho)
+            {
+                EditorGUILayout.HelpBox(
+                    "Amuleto pasivo. En cada mano, por cada valor distinto de la mano inicial del primer asiento, hay 30% de que el compañero reciba una carta de ese valor si todavía no la tiene. La carta sale solo de las que siguen sin repartir. El compañero sigue con 5 cartas. Tazo no se deshace. No se activa con click y dura mientras esté equipado.",
                     MessageType.Info);
             }
             else if (kind == ItemEffectKind.CartonStrike)

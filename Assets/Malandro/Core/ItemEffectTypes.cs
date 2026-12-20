@@ -42,7 +42,11 @@ namespace Malandro.Core
         /// <summary>
         /// Amuleto: la primera caída o supercaída de cada ronda contra el portador no hace daño de caída.
         /// </summary>
-        FirstIncomingKnockdownBlock = 12
+        FirstIncomingKnockdownBlock = 12,
+        /// <summary>
+        /// Amuleto: en cada mano, el compañero puede recibir un valor que ya tiene el primer asiento.
+        /// </summary>
+        PartnerRankEcho = 13
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -80,7 +84,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.FirstIncomingKnockdownBlock) return ItemEffectKind.FirstIncomingKnockdownBlock;
+            if (i > (int)ItemEffectKind.PartnerRankEcho) return ItemEffectKind.PartnerRankEcho;
             return kind;
         }
 
@@ -167,6 +171,8 @@ namespace Malandro.Core
                     return "Más 7 en caída sobre 7";
                 case ItemEffectKind.FirstIncomingKnockdownBlock:
                     return "Anula la primera caída de la ronda";
+                case ItemEffectKind.PartnerRankEcho:
+                    return "Eco de valores al compañero";
                 default:
                     return "Ninguno";
             }

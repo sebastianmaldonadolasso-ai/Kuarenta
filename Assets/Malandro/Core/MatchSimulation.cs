@@ -774,6 +774,72 @@ namespace Malandro.Core
                     State.Seats[seat].Hand.Add(State.Deck[index]);
                     State.Deck.RemoveAt(index);
                 }
+
+            ApplyPartnerRankEcho(TeamId.Us);
+            ApplyPartnerRankEcho(TeamId.Them);
+        }
+
+        /// <summary>
+        /// Cachito: tras el reparto, por cada valor de la mano del primer asiento
+        /// tira y, si sale, cambia una carta del compañero por una de ese valor
+        /// que siga sin repartir. No toca manos ajenas ni la mano sesgada por Tazo.
+        /// </summary>
+        private void ApplyPartnerRankEcho(TeamId team)
+        {
+            if (!amulets.IsPartnerRankEchoEquipped(team)) return;
+
+            SeatState lead = State.GetSeat(MatchAmuletRuntime.LeadSeat(team));
+            SeatState partner = State.GetSeat(MatchAmuletRuntime.PartnerSeat(team));
+            if (lead == null || partner == null) return;
+
+            List<int> ranks = new List<int>();
+            for (int i = 0; i < lead.Hand.Count; i++)
+            {
+                int rank = lead.Hand[i].Rank;
+                if (!ranks.Contains(rank)) ranks.Add(rank);
+            }
+
+            for (int r = 0; r < ranks.Count; r++)
+            {
+                int rank = ranks[r];
+                if (!amulets.RollPartnerRankEcho(random)) continue;
+                if (HandHasRank(partner.Hand, rank)) continue;
+
+                int deckIndex = IndexOfRank(State.Deck, rank);
+                if (deckIndex < 0) continue;
+
+                int giveBack = PartnerCardToReplace(partner.Hand, rank);
+                if (giveBack < 0) continue;
+
+                Card incoming = State.Deck[deckIndex];
+                State.Deck[deckIndex] = partner.Hand[giveBack];
+                partner.Hand[giveBack] = incoming;
+            }
+        }
+
+        private static bool HandHasRank(List<Card> hand, int rank)
+        {
+            for (int i = 0; i < hand.Count; i++)
+                if (hand[i] != null && hand[i].Rank == rank) return true;
+            return false;
+        }
+
+        private static int IndexOfRank(List<Card> deck, int rank)
+        {
+            for (int i = 0; i < deck.Count; i++)
+                if (deck[i] != null && deck[i].Rank == rank) return i;
+            return -1;
+        }
+
+        private static int PartnerCardToReplace(List<Card> hand, int rank)
+        {
+            for (int i = hand.Count - 1; i >= 0; i--)
+            {
+                if (hand[i] == null) continue;
+                if (hand[i].Rank != rank) return i;
+            }
+
+            return -1;
         }
 
         private bool ShouldBiasFirstHandDeal(SeatState seat)

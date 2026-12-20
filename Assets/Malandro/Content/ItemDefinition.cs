@@ -244,6 +244,14 @@ namespace Malandro.Content
             }
         }
 
+        public bool HasPartnerRankEchoEffect
+        {
+            get
+            {
+                return PassiveAmulet && ResolvedEffectKind == ItemEffectKind.PartnerRankEcho;
+            }
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrWhiteSpace(Id))

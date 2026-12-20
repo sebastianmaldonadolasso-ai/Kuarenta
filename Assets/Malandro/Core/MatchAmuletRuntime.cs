@@ -16,6 +16,10 @@ namespace Malandro.Core
         private readonly bool[] rankSevenKnockdownBonus = new bool[2];
         private readonly bool[] firstIncomingKnockdownBlock = new bool[2];
         private readonly bool[] firstIncomingKnockdownUsed = new bool[2];
+        private readonly bool[] partnerRankEcho = new bool[2];
+        private double partnerRankEchoChance = PartnerRankEchoChance;
+
+        public const double PartnerRankEchoChance = 0.30;
 
         public const int RankSevenKnockdownBonusAmount = 7;
         public const int RankSevenKnockdownRank = 7;
@@ -123,6 +127,40 @@ namespace Malandro.Core
             if (!firstIncomingKnockdownBlock[i] || firstIncomingKnockdownUsed[i]) return false;
             firstIncomingKnockdownUsed[i] = true;
             return true;
+        }
+
+        public void SetPartnerRankEcho(TeamId team, bool equipped)
+        {
+            partnerRankEcho[Index(team)] = equipped;
+        }
+
+        public bool IsPartnerRankEchoEquipped(TeamId team)
+        {
+            return partnerRankEcho[Index(team)];
+        }
+
+        /// <summary>Tests pueden forzar la tirada. El juego usa 30%.</summary>
+        public void SetPartnerRankEchoChance(double chance)
+        {
+            if (chance < 0) chance = 0;
+            if (chance > 1) chance = 1;
+            partnerRankEchoChance = chance;
+        }
+
+        public bool RollPartnerRankEcho(Random random)
+        {
+            if (random == null) return false;
+            return random.NextDouble() < partnerRankEchoChance;
+        }
+
+        public static SeatId PartnerSeat(TeamId team)
+        {
+            return team == TeamId.Them ? SeatId.RivalB : SeatId.Partner;
+        }
+
+        public static SeatId LeadSeat(TeamId team)
+        {
+            return team == TeamId.Them ? SeatId.RivalA : SeatId.Player;
         }
 
         /// <summary>
