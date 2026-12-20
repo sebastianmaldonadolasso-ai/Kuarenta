@@ -1,6 +1,7 @@
 using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -13,7 +14,7 @@ namespace Malandro.Presentation
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    public sealed class AmuletSlotView : MonoBehaviour
+    public sealed class AmuletSlotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         public int SlotIndex;
         public TeamDefinition OwnerTeam;
@@ -52,12 +53,35 @@ namespace Malandro.Presentation
             Apply(item);
         }
 
+        public ItemDefinition EquippedItem()
+        {
+            TeamDefinition team = ResolveTeam();
+            return team != null ? team.GetAmuletSlot(SlotIndex) : null;
+        }
+
         public bool UsesItem(ItemDefinition item)
         {
             if (item == null) return false;
-            TeamDefinition team = ResolveTeam();
-            ItemDefinition slotItem = team != null ? team.GetAmuletSlot(SlotIndex) : null;
-            return slotItem == item;
+            return EquippedItem() == item;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (!Application.isPlaying) return;
+            ItemDefinition item = EquippedItem();
+            if (item == null) return;
+            AmuletTooltipView tooltip = ResolveTooltip();
+            if (tooltip == null) return;
+            RectTransform beside = SlotRoot != null ? SlotRoot : transform as RectTransform;
+            tooltip.Show(item, beside);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (!Application.isPlaying) return;
+            AmuletTooltipView tooltip = ResolveTooltip();
+            if (tooltip != null)
+                tooltip.Hide();
         }
 
         public void Apply(ItemDefinition item)
@@ -154,6 +178,14 @@ namespace Malandro.Presentation
                 views[i].EnsureWired();
                 views[i].RefreshFromTeam();
             }
+
+            AmuletTooltipView[] tips = FindObjectsByType<AmuletTooltipView>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < tips.Length; i++)
+            {
+                if (tips[i] == null) continue;
+                tips[i].ShowEditorPreview();
+            }
 #if UNITY_EDITOR
             Canvas.ForceUpdateCanvases();
             SceneView.RepaintAll();
@@ -187,6 +219,8 @@ namespace Malandro.Presentation
                 SlotRoot = transform as RectTransform;
             if (BackgroundImage == null)
                 BackgroundImage = GetComponent<Image>();
+            if (BackgroundImage != null)
+                BackgroundImage.raycastTarget = true;
             if (MaskRoot == null)
             {
                 Transform mask = transform.Find("Item Mask");
@@ -212,6 +246,17 @@ namespace Malandro.Presentation
 
             if (ArtImage == null && ArtRect != null)
                 ArtImage = ArtRect.GetComponent<Image>();
+        }
+
+        private AmuletTooltipView ResolveTooltip()
+        {
+            MatchUiRefs refs = GetComponentInParent<MatchUiRefs>();
+            if (refs != null && refs.AmuletTooltip != null)
+                return refs.AmuletTooltip;
+            Transform parent = transform.parent;
+            if (parent == null) return null;
+            Transform found = parent.Find("Amulet Tooltip");
+            return found != null ? found.GetComponent<AmuletTooltipView>() : null;
         }
 
         private TeamDefinition ResolveTeam()

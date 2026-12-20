@@ -267,6 +267,7 @@ namespace Malandro.Editor
                 refs.ItemSlot0 = EnsureOneItemSlot(root, refs.ItemSlot0, "Powerup 0", ItemSlotId.Slot0);
                 refs.ItemSlot1 = EnsureOneItemSlot(root, refs.ItemSlot1, "Powerup 1", ItemSlotId.Slot1);
                 refs.AmuletSlots = EnsureAmuletSlots(root, refs.AmuletSlots);
+                refs.AmuletTooltip = EnsureAmuletTooltip(root, refs.AmuletTooltip);
                 PrefabUtility.SaveAsPrefabAsset(rootGo, path);
             }
             finally
@@ -336,6 +337,53 @@ namespace Malandro.Editor
             }
 
             return slots;
+        }
+
+        private static AmuletTooltipView EnsureAmuletTooltip(RectTransform root, AmuletTooltipView existing)
+        {
+            if (root == null) return existing;
+
+            AmuletTooltipView view = existing;
+            if (view == null)
+            {
+                Transform found = root.Find("Amulet Tooltip");
+                if (found != null)
+                    view = found.GetComponent<AmuletTooltipView>();
+            }
+
+            if (view == null)
+            {
+                RectTransform created = CreateRect(
+                    root, "Amulet Tooltip",
+                    new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
+                    new Vector2(250f, 58f), new Vector2(280f, 120f));
+                Image bg = created.gameObject.AddComponent<Image>();
+                bg.raycastTarget = false;
+                bg.color = new Color(0.08f, 0.07f, 0.06f, 0.92f);
+                view = created.gameObject.AddComponent<AmuletTooltipView>();
+
+                RectTransform labelRt = CreateRect(
+                    created, "Label",
+                    new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+                labelRt.offsetMin = new Vector2(10f, 8f);
+                labelRt.offsetMax = new Vector2(-10f, -8f);
+                Text label = labelRt.gameObject.AddComponent<Text>();
+                label.font = LoadHudFont();
+                label.fontSize = 22;
+                label.alignment = TextAnchor.MiddleLeft;
+                label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
+                label.color = Color.white;
+                label.raycastTarget = false;
+                label.text = string.Empty;
+            }
+
+            view.EnsureWired();
+            if (view.Label != null && view.Label.font == null)
+                view.Label.font = LoadHudFont();
+            EditorUtility.SetDirty(view);
+            return view;
         }
 
         private static void EnsureAmuletMaskChildren(AmuletSlotView view)

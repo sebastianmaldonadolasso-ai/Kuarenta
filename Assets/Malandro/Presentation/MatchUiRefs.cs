@@ -45,6 +45,8 @@ namespace Malandro.Presentation
         [Header("Amuletos del equipo local (editables; rivales no se muestran)")]
         [Tooltip("Slots de amuleto. Cada uno se puede mover en Scene. La cantidad visible sale del equipo.")]
         public AmuletSlotView[] AmuletSlots;
+        [Tooltip("Tooltip de descripción. Objeto MatchCanvas/Amulet Tooltip, movible en Inspector.")]
+        public AmuletTooltipView AmuletTooltip;
 
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
         public Image PartnerPortrait;
