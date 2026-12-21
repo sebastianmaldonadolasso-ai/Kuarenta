@@ -5,7 +5,7 @@ namespace Malandro.Core
     /// <summary>
     /// Paridad GM de VFX/banners de caída, super caída y limpia
     /// (<c>obj_vfx_caida</c>, banner 4K en <c>Draw_0</c>, <c>iniciarVfxLimpia</c>).
-    /// Tamaños relativos a canvas 1920×1080 (= room GM 3840×2160 ×0.5).
+    /// Tamaños relativos a canvas 3840×2160 (= room GM 3840×2160 ×1).
     /// </summary>
     public enum MatchFxKind
     {
@@ -35,8 +35,8 @@ namespace Malandro.Core
 
     public static class MatchFxMath
     {
-        public const float RefWidth = 1920f;
-        public const float RefHeight = 1080f;
+        public const float RefWidth = 3840f;
+        public const float RefHeight = 2160f;
 
         /// <summary>
         /// Sorting Order del Canvas de FX Overlay (Override Sorting).
@@ -203,10 +203,10 @@ namespace Malandro.Core
         }
 
 
-        /// <summary>Tamaño visual del VFX de caída en canvas 1920×1080 (GM × gmScale).</summary>
+        /// <summary>Tamaño visual del VFX de caída en canvas 3840×2160 (GM × gmScale).</summary>
         public static void CaidaVfxSize(float gmScale, out float width, out float height)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             width = GmCaidaSpriteW * s;
             height = GmCaidaSpriteH * s;
         }
@@ -214,25 +214,24 @@ namespace Malandro.Core
         /// <summary>Font size Unity para título del banner (GM 200px × scale 2 × gmScale).</summary>
         public static float BannerTitleFontSize(float gmScale)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             return GmBannerFontPx * GmBannerTextScale * s;
         }
 
         /// <summary>Font size Unity para LIMPIA (GM 200px × scale 1.5 × gmScale).</summary>
         public static float LimpiaTitleFontSize(float gmScale)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             return GmBannerFontPx * GmLimpiaTextScale * s;
         }
 
-        /// <summary>Margen derecho del texto del banner (GM <c>max(48, round(room_w*0.065))</c> ×0.5 → canvas).</summary>
+        /// <summary>Margen derecho del texto del banner (GM <c>max(48, round(room_w*0.065))</c>).</summary>
         public static float BannerTextRightMargin(float canvasWidth)
         {
             float w = canvasWidth > 0f ? canvasWidth : RefWidth;
-            // En room 4K: max(48, 0.065*rw); en canvas 1080p (=×0.5): max(24, 0.065*cw).
             float margin = w * 0.065f;
-            float minMargin = 24f * (w / RefWidth);
-            if (minMargin < 24f) minMargin = 24f;
+            float minMargin = 48f * (w / RefWidth);
+            if (minMargin < 48f) minMargin = 48f;
             return margin < minMargin ? minMargin : margin;
         }
 
@@ -293,7 +292,7 @@ namespace Malandro.Core
 
         /// <summary>
         /// Tamaño efectivo de Banner Mask con anchors Rect-tool del prefab
-        /// (min 0.08/0.12, max 0.48/0.88, sizeDelta y=-348.1369).
+        /// (min 0.08/0.12, max 0.48/0.88, sizeDelta y=-696.2738).
         /// </summary>
         public static void BannerMaskSizeForParent(
             float parentWidth,
@@ -302,7 +301,7 @@ namespace Malandro.Core
             out float maskHeight)
         {
             maskWidth = (0.48f - 0.08f) * parentWidth;
-            maskHeight = (0.88f - 0.12f) * parentHeight - 348.1369f;
+            maskHeight = (0.88f - 0.12f) * parentHeight - 696.2738f;
         }
 
         /// <summary>

@@ -14,30 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.DamageFeedbackSettings
   DeltaDurationSec: 0.7
   DeltaFadeSec: 0.16666667
-  DeltaSpeedYCanvas: -9
+  DeltaSpeedYCanvas: -18
   DeltaSlowdown: 0.88
-  DeltaOffsetXCanvas: 97.5
-  BadgeSize: {x: 105.5, y: 104}
+  DeltaOffsetXCanvas: 195
+  BadgeSize: {x: 211, y: 208}
   ApplyBadgeSizeOnPlay: 1
   CalloutDurationSec: 0.56666666
   CalloutFadeSec: 0.16666667
   CalloutMergeWindowSec: 0.1
-  CalloutSpeedYCanvas: -2.5
+  CalloutSpeedYCanvas: -5
   CalloutSlowdown: 0.9
   CalloutScalePop: 0.32
   CalloutScaleLerp: 0.18
   CalloutYNorm: 0.39
-  CalloutNumberFontSize: 96
-  CalloutHitFontSize: 28
-  CalloutSublabelFontSize: 36
-  CalloutBreakdownFontSize: 22
+  CalloutNumberFontSize: 192
+  CalloutHitFontSize: 56
+  CalloutSublabelFontSize: 72
+  CalloutBreakdownFontSize: 44
   CartonDeltaDurationSec: 0.53333336
   CartonDeltaFadeSec: 0.16666667
-  CartonDeltaSpeedYCanvas: 6
+  CartonDeltaSpeedYCanvas: 12
   CartonDeltaSlowdown: 0.9
-  CartonDeltaFontSize: 36
+  CartonDeltaFontSize: 72
   ScreenShakeEnabled: 1
-  ScreenShakeIntensityCanvas: 10
+  ScreenShakeIntensityCanvas: 20
   ScreenShakeDurationSec: 0.16666667
   ChromaticMaxIntensity: 0.55
   ChromaticDurationSec: 0.16666667
@@ -46,23 +46,23 @@ MonoBehaviour:
   ChromaticWobbleSpeed: 12
   ChromaticSuppressWhiteFlash: 1
   ScorePanelShakeEnabled: 1
-  ScoreShakeIntensityCanvas: 4
+  ScoreShakeIntensityCanvas: 8
   ScoreShakeDurationSec: 0.16666667
   PortraitShakeEnabled: 1
-  PortraitShakeIntensityCanvas: 4
+  PortraitShakeIntensityCanvas: 8
   HandShakeOnDamageUs: 1
-  HandShakeIntensityCanvas: 4
+  HandShakeIntensityCanvas: 8
   ScoreHitTintEnabled: 1
   ScoreHitTintMix: 0.4
   ScoreHitTintColor: {r: 1, g: 0.627451, b: 0.627451, a: 1}
   HitsparkEnabled: 1
   HitsparkFrameSpeed: 24
-  HitsparkScale: 3
+  HitsparkScale: 6
   DamageParticleTravelSec: 0.65
   DamageParticleHoldAtSourceSec: 0.35
-  DamageParticleArcCanvas: 400
-  DamageParticleSegmentSpacingCanvas: 120
+  DamageParticleArcCanvas: 800
+  DamageParticleSegmentSpacingCanvas: 240
   DamageParticleFrameSpeed: 15
   DamageParticleBodyEnabled: 1
-  DamageParticleHeadSize: {x: 128, y: 128}
-  DamageParticleBodySize: {x: 32, y: 32}
+  DamageParticleHeadSize: {x: 256, y: 256}
+  DamageParticleBodySize: {x: 64, y: 64}

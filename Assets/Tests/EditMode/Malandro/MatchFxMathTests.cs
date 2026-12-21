@@ -50,25 +50,25 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void CaidaVfxSize_IsHalfOfGmNativeSprite()
+        public void CaidaVfxSize_IsGmNativeSpriteOn4kCanvas()
         {
             float w, h;
-            MatchFxMath.CaidaVfxSize(0.5f, out w, out h);
-            Assert.That(w, Is.EqualTo(4849f * 0.5f).Within(0.01f));
-            Assert.That(h, Is.EqualTo(3179f * 0.5f).Within(0.01f));
+            MatchFxMath.CaidaVfxSize(1f, out w, out h);
+            Assert.That(w, Is.EqualTo(4849f).Within(0.01f));
+            Assert.That(h, Is.EqualTo(3179f).Within(0.01f));
             Assert.That(w, Is.GreaterThan(MatchFxMath.RefWidth));
         }
 
         [Test]
-        public void BannerTitleFont_Is200On1080pCanvas()
+        public void BannerTitleFont_Is400On4kCanvas()
         {
-            Assert.That(MatchFxMath.BannerTitleFontSize(0.5f), Is.EqualTo(200f).Within(0.01f));
+            Assert.That(MatchFxMath.BannerTitleFontSize(1f), Is.EqualTo(400f).Within(0.01f));
         }
 
         [Test]
-        public void LimpiaTitleFont_Is150On1080pCanvas()
+        public void LimpiaTitleFont_Is300On4kCanvas()
         {
-            Assert.That(MatchFxMath.LimpiaTitleFontSize(0.5f), Is.EqualTo(150f).Within(0.01f));
+            Assert.That(MatchFxMath.LimpiaTitleFontSize(1f), Is.EqualTo(300f).Within(0.01f));
         }
 
         [Test]
@@ -209,23 +209,23 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void BannerMaskSize_Design1920x1080_MatchesFramingCalibration()
+        public void BannerMaskSize_Design3840x2160_MatchesFramingCalibration()
         {
             float w, h;
-            MatchFxMath.BannerMaskSizeForParent(1920f, 1080f, out w, out h);
-            Assert.That(w, Is.EqualTo(768f).Within(0.01f));
-            Assert.That(h, Is.EqualTo(472.6631f).Within(0.05f));
+            MatchFxMath.BannerMaskSizeForParent(3840f, 2160f, out w, out h);
+            Assert.That(w, Is.EqualTo(1536f).Within(0.01f));
+            Assert.That(h, Is.EqualTo(945.3262f).Within(0.05f));
         }
 
         [Test]
         public void BannerMaskSize_WrongParent_DiffersFromDesign_ExplainsCropMismatch()
         {
             float designW, designH, envW, envH;
-            MatchFxMath.BannerMaskSizeForParent(1920f, 1080f, out designW, out designH);
+            MatchFxMath.BannerMaskSizeForParent(3840f, 2160f, out designW, out designH);
             // Prefab Mode Environment típico ≠ MatchCanvas → máscara distinta → Offset absoluto mira otra zona.
             MatchFxMath.BannerMaskSizeForParent(800f, 600f, out envW, out envH);
             Assert.That(envW, Is.EqualTo(320f).Within(0.01f));
-            Assert.That(envH, Is.EqualTo(107.8631f).Within(0.05f));
+            Assert.That(envH, Is.EqualTo(-240.2738f).Within(0.05f));
             Assert.That(System.Math.Abs(designW - envW), Is.GreaterThan(100f));
             Assert.That(System.Math.Abs(designH - envH), Is.GreaterThan(100f));
         }

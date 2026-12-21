@@ -2,31 +2,31 @@ namespace Malandro.Core
 {
     /// <summary>
     /// Orígenes de lanzamiento (paridad GM <c>obtenerOrigenFallbackPorJugador</c>).
-    /// Coords en espacio canvas centrado 1920×1080 (Unity UI Y↑), room GM Y↓.
+    /// Coords en espacio canvas centrado 3840×2160 (Unity UI Y↑), room GM Y↓.
     /// </summary>
     public static class ThrowOriginMath
     {
-        public const float RefWidth = 1920f;
-        public const float RefHeight = 1080f;
+        public const float RefWidth = 3840f;
+        public const float RefHeight = 2160f;
 
         /// <summary>GM: (room_w*0.5, room_h*0.8) → canvas centro.</summary>
         public static void PlayerFallback(out float x, out float y)
         {
             x = 0f;
-            y = RefHeight * 0.5f - RefHeight * 0.8f; // -324
+            y = RefHeight * 0.5f - RefHeight * 0.8f; // -648
         }
 
         /// <summary>GM allies: x=100; y≈panel.y+310. Fallback lateral izquierdo.</summary>
         public static void PartnerFallback(out float x, out float y)
         {
-            x = 100f - RefWidth * 0.5f; // -860
+            x = 200f - RefWidth * 0.5f; // -1720
             y = 0f;
         }
 
         /// <summary>GM rivals: x=room_w-100. Fallback lateral derecho.</summary>
         public static void RivalFallback(out float x, out float y)
         {
-            x = RefWidth * 0.5f - 100f; // 860
+            x = RefWidth * 0.5f - 200f; // 1720
             y = 0f;
         }
 
@@ -41,7 +41,7 @@ namespace Malandro.Core
                 case SeatId.RivalB:
                     RivalFallback(out x, out y);
                     // RivalA arriba / RivalB abajo (HUD apilado a la derecha).
-                    y = seat == SeatId.RivalA ? 180f : -40f;
+                    y = seat == SeatId.RivalA ? 360f : -80f;
                     return;
                 default:
                     PlayerFallback(out x, out y);

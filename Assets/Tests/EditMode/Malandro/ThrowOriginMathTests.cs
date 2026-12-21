@@ -15,7 +15,7 @@ namespace Malandro.Tests
             float y;
             ThrowOriginMath.PlayerFallback(out x, out y);
             Assert.That(x, Is.EqualTo(0f));
-            Assert.That(y, Is.EqualTo(-324f).Within(0.01f));
+            Assert.That(y, Is.EqualTo(-648f).Within(0.01f));
         }
 
         [Test]
@@ -25,7 +25,7 @@ namespace Malandro.Tests
             float y;
             ThrowOriginMath.PartnerFallback(out x, out y);
             Assert.That(x, Is.LessThan(0f));
-            Assert.That(x, Is.EqualTo(-860f).Within(0.01f));
+            Assert.That(x, Is.EqualTo(-1720f).Within(0.01f));
         }
 
         [Test]
@@ -35,7 +35,7 @@ namespace Malandro.Tests
             float y;
             ThrowOriginMath.RivalFallback(out x, out y);
             Assert.That(x, Is.GreaterThan(0f));
-            Assert.That(x, Is.EqualTo(860f).Within(0.01f));
+            Assert.That(x, Is.EqualTo(1720f).Within(0.01f));
         }
 
         [Test]

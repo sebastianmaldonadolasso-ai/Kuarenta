@@ -23,10 +23,10 @@ namespace Malandro.Presentation
         [Header("Tamaño (Prefab Mode = Play)")]
         [Tooltip(
             "Si está activo, el root usa DesignSize centrado (no stretch al padre). "
-            + "Así la máscara mide lo mismo en Prefab Mode y en MatchCanvas 1920×1080.")]
+            + "Así la máscara mide lo mismo en Prefab Mode y en MatchCanvas 3840×2160.")]
         public bool UseDesignSize = true;
 
-        [Tooltip("Tamaño del banner en unidades del Canvas (MatchCanvas reference 1920×1080).")]
+        [Tooltip("Tamaño del banner en unidades del Canvas (MatchCanvas reference 3840×2160).")]
         public Vector2 DesignSize = new Vector2(
             MatchFxMath.RefWidth, MatchFxMath.RefHeight);
 

@@ -6,7 +6,7 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// Ajustes visuales/timing del combate editables en Inspector.
-    /// Valores por defecto = paridad GM actual (canvas 1920×1080 = room ×0.5).
+    /// Valores por defecto = paridad GM en canvas 3840×2160 (room ×1).
     /// </summary>
     [CreateAssetMenu(menuName = "Malandro/Match Layout Settings", fileName = "MatchLayoutSettings")]
     public sealed class MatchLayoutSettings : ScriptableObject
@@ -16,7 +16,7 @@ namespace Malandro.Presentation
         public bool AiAlwaysHold = true;
 
         [Header("Canvas / mesa")]
-        public float GmScale = 0.5f;
+        public float GmScale = 1f;
         public float MesaYNorm = 0.37f;
         public float HandYNorm = 0.85f;
         public float MesaSpacingGm = 500f;
@@ -64,7 +64,7 @@ namespace Malandro.Presentation
         public float HoldPreviewShakeAmountGm = 10f;
         public Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
         public Vector2 HoldSelectedPivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
-        public Vector2 HoldGlowSize = new Vector2(611f, 592f);
+        public Vector2 HoldGlowSize = new Vector2(1222f, 1184f);
 
         [Header("Hold slot / llama")]
         public float HoldSelectedAnimSpeed = 8f / 60f;
@@ -72,15 +72,15 @@ namespace Malandro.Presentation
         public float HoldSlotLiftGm = 50f;
 
         [Header("Sombras (GM Y↓ → Unity Y↑)")]
-        public Vector2 HandShadowOffset = new Vector2(5f, -17f);
-        public Vector2 TableShadowOffset = new Vector2(1f, -2.5f);
+        public Vector2 HandShadowOffset = new Vector2(10f, -34f);
+        public Vector2 TableShadowOffset = new Vector2(2f, -5f);
 
         [Header("Motion / vuelo")]
         public float MoveLerpPerFrame = 0.2f;
         public float DealMoveLerpPerFrame = 0.14f;
         public float AngleLerpPerFrame = 0.1f;
-        public float ArriveTablePx = 5f;
-        public float ArriveHandPx = 13f;
+        public float ArriveTablePx = 10f;
+        public float ArriveHandPx = 26f;
         public float CaptureStopDelaySec = (8f / 60f) * 0.4f;
         public float CaptureImpactDelaySec = (20f / 60f) * 0.4f;
         public Vector2 CaptureArriveOffsetGm = new Vector2(-14f, -12f);
@@ -88,12 +88,12 @@ namespace Malandro.Presentation
         public float DealStaggerDelaySec = 1.1f * 0.4f;
         [Tooltip("Cola 1-a-1 como GM (carta i vuela tras arrive de i-1).")]
         public bool DealSequential = true;
-        [Tooltip("Origen X canvas derecha off-screen (GM ≈ 1150 desde centro).")]
-        public float DealOriginXCanvas = 1150f;
-        [Tooltip("Offset Y respecto BaseY (GM deck_y = cy-36 → −18).")]
-        public float DealOriginYOffsetCanvas = -18f;
-        public float DealStackStepXCanvas = 2f;
-        public float DealStackStepYCanvas = 1f;
+        [Tooltip("Origen X canvas derecha off-screen (GM ≈ 2300 desde centro).")]
+        public float DealOriginXCanvas = 2300f;
+        [Tooltip("Offset Y respecto BaseY (GM deck_y = cy-36).")]
+        public float DealOriginYOffsetCanvas = -36f;
+        public float DealStackStepXCanvas = 4f;
+        public float DealStackStepYCanvas = 2f;
         [Tooltip("Pausa antes del reparto (GM 30 f).")]
         public float DealPreDelaySec = 30f / 60f;
         [Tooltip("Unlock al arrive de la última carta.")]
@@ -104,11 +104,11 @@ namespace Malandro.Presentation
         public float FlightStartScale = 0.9f;
         [Tooltip("Ángulo inicial al azar ± este valor al salir del origen (GM Create ±10).")]
         public float FlightStartAngleDeg = 10f;
-        [Tooltip("Fallbacks canvas (centro 1920×1080) si faltan anclas en escena.")]
-        public Vector2 ThrowFallbackPlayer = new Vector2(0f, -324f);
-        public Vector2 ThrowFallbackPartner = new Vector2(-860f, 0f);
-        public Vector2 ThrowFallbackRivalA = new Vector2(860f, 180f);
-        public Vector2 ThrowFallbackRivalB = new Vector2(860f, -40f);
+        [Tooltip("Fallbacks canvas (centro 3840×2160) si faltan anclas en escena.")]
+        public Vector2 ThrowFallbackPlayer = new Vector2(0f, -648f);
+        public Vector2 ThrowFallbackPartner = new Vector2(-1720f, 0f);
+        public Vector2 ThrowFallbackRivalA = new Vector2(1720f, 360f);
+        public Vector2 ThrowFallbackRivalB = new Vector2(1720f, -80f);
 
         [Header("VFX / banners (paridad GM obj_vfx_caida + limpia)")]
         [Tooltip("Duración del banner de super caída (GM fin_ronda_banner_duracion×2/3 = 80/60 s).")]
@@ -142,9 +142,9 @@ namespace Malandro.Presentation
         [Tooltip("Si true: FX de caída/limpia antes del vuelo de cartas (paridad GM).")]
         public bool FxBeforeCaptureMotion = true;
         [Tooltip("Offset canvas del VFX de caída respecto al centro de la carta objetivo.")]
-        public Vector2 CaidaVfxOffsetCanvas = new Vector2(-80f, -209f);
+        public Vector2 CaidaVfxOffsetCanvas = new Vector2(-160f, -418f);
         [Tooltip("Offset canvas del VFX de super caída respecto al centro de la carta objetivo.")]
-        public Vector2 SuperCaidaVfxOffsetCanvas = new Vector2(-80f, -209f);
+        public Vector2 SuperCaidaVfxOffsetCanvas = new Vector2(-160f, -418f);
         [Tooltip("Cuándo suena el SFX de caída dentro del VFX (0=inicio, 1=fin). Default 0.4 ≈ impacto.")]
         public float CaidaImpactSfxNorm = 0.4f;
 
@@ -201,8 +201,8 @@ namespace Malandro.Presentation
         public float CaptureFlipDurationSec = 22f / 60f;
         [Tooltip("Squash mínimo del giro (GM 0.07).")]
         public float CaptureFlipMinSquash = 0.07f;
-        [Tooltip("Tamaño del marco/montón en canvas. GM bg_carton 535×533 @ half ≈ 268×266; debe envolver la carta (CardSize≈225).")]
-        public Vector2 PileFrameSize = new Vector2(268f, 266f);
+        [Tooltip("Tamaño del marco/montón en canvas. GM bg_carton 535×533 ≈ 536×532; debe envolver la carta (CardSize≈450).")]
+        public Vector2 PileFrameSize = new Vector2(536f, 532f);
 
         [Header("Equipos de esta partida (arrastrar TeamDefinition)")]
         [Tooltip("Equipo Nosotros (Us): SeatA→Player, SeatB→Partner.")]
@@ -232,9 +232,9 @@ namespace Malandro.Presentation
         [Tooltip("Color del relleno listo para usar (≥ umbral). Rojo.")]
         public Color CartonPowerBarReadyColor = new Color(0.85f, 0.12f, 0.12f, 1f);
         [Tooltip("Tamaño default al crear la barra (Ensure); Randi puede moverla en el prefab.")]
-        public Vector2 CartonPowerBarSize = new Vector2(220f, 18f);
+        public Vector2 CartonPowerBarSize = new Vector2(440f, 36f);
         [Tooltip("Offset local bajo el montón al crear (solo Ensure si no existe).")]
-        public Vector2 CartonPowerBarOffsetUnderPile = new Vector2(0f, -20f);
+        public Vector2 CartonPowerBarOffsetUnderPile = new Vector2(0f, -40f);
         [Tooltip("Rival A usa el poder automáticamente en su turno apenas tenga ≥ umbral.")]
         public bool RivalAAutoUseCartonPower = true;
 
@@ -249,10 +249,10 @@ namespace Malandro.Presentation
         public bool SeatTurnSlideEnabled = true;
         [Tooltip("GM move_lerp 0.12 por frame.")]
         public float SeatTurnMoveLerp = 0.12f;
-        [Tooltip("Offset X Partner hacia mesa (GM +140/2).")]
-        public float PartnerTurnOffsetX = 70f;
-        [Tooltip("Offset X Rival hacia mesa (GM −120/2).")]
-        public float RivalTurnOffsetX = -60f;
+        [Tooltip("Offset X Partner hacia mesa (GM +140).")]
+        public float PartnerTurnOffsetX = 140f;
+        [Tooltip("Offset X Rival hacia mesa (GM −120).")]
+        public float RivalTurnOffsetX = -120f;
         [Tooltip("Si true, oscurece (tint) el retrato fuera de turno. Frame/Light del casillero siguen siempre visibles.")]
         public bool LightOnlyWhenCurrentTurn = true;
         [Tooltip("Mostrar think bubble también durante aiTimer (decidir jugada).")]

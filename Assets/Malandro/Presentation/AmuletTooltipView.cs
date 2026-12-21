@@ -16,7 +16,7 @@ namespace Malandro.Presentation
         public Image BackgroundImage;
         public Text Label;
         [Tooltip("Desplazamiento desde el borde derecho del slot hover. Editable en Inspector.")]
-        public Vector2 BesideOffset = new Vector2(12f, 0f);
+        public Vector2 BesideOffset = new Vector2(24f, 0f);
 
         private bool showing;
 

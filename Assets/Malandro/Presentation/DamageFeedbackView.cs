@@ -183,8 +183,8 @@ namespace Malandro.Presentation
             float deltaDur = s != null ? s.DeltaDurationSec : DamageFeedbackMath.DeltaDurationSec;
             float calloutDur = s != null ? s.CalloutDurationSec : DamageFeedbackMath.CalloutDurationSec;
             float mergeWin = s != null ? s.CalloutMergeWindowSec : DamageFeedbackMath.CalloutMergeWindowSec;
-            float speedBadge = s != null ? s.DeltaSpeedYCanvas : DamageFeedbackMath.DeltaSpeedYGm * 0.5f;
-            float speedCallout = s != null ? s.CalloutSpeedYCanvas : DamageFeedbackMath.CalloutSpeedYGm * 0.5f;
+            float speedBadge = s != null ? s.DeltaSpeedYCanvas : DamageFeedbackMath.DeltaSpeedYGm;
+            float speedCallout = s != null ? s.CalloutSpeedYCanvas : DamageFeedbackMath.CalloutSpeedYGm;
             float pop = s != null ? s.CalloutScalePop : DamageFeedbackMath.CalloutScalePop;
 
             PlayBadge(targetUs, amount, deltaDur, speedBadge);
@@ -258,7 +258,7 @@ namespace Malandro.Presentation
 
             DamageFeedbackSettings s = Settings;
             float dur = s != null ? s.CartonDeltaDurationSec : DamageFeedbackMath.CartonDeltaDurationSec;
-            float speed = s != null ? s.CartonDeltaSpeedYCanvas : DamageFeedbackMath.CartonDeltaSpeedYGm * 0.5f;
+            float speed = s != null ? s.CartonDeltaSpeedYCanvas : DamageFeedbackMath.CartonDeltaSpeedYGm;
 
             CartonDeltaState st = usTeam ? cartonUs : cartonThem;
             if (!st.Active)
@@ -297,9 +297,9 @@ namespace Malandro.Presentation
             TickCartonDelta(ref cartonThem, CartonDeltaThemRoot, CartonDeltaThemLabel, slowCarton, fadeCarton, dt);
             TickScreenShake(dt);
             TickScoreShake(dt);
-            TickExtraSlots(extraSlots, s != null ? s.PortraitShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm * 0.5f,
+            TickExtraSlots(extraSlots, s != null ? s.PortraitShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm,
                 s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec, dt);
-            TickExtraSlots(handSlots, s != null ? s.HandShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm * 0.5f,
+            TickExtraSlots(handSlots, s != null ? s.HandShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm,
                 s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec, dt);
             TickScoreTint(dt);
             TickHitspark(dt);
@@ -1035,7 +1035,7 @@ namespace Malandro.Presentation
         private void TickScoreShake(float dt)
         {
             DamageFeedbackSettings s = Settings;
-            float intensity = s != null ? s.ScoreShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm * 0.5f;
+            float intensity = s != null ? s.ScoreShakeIntensityCanvas : DamageFeedbackMath.ScoreShakeForceGm;
             float dur = s != null ? s.ScoreShakeDurationSec : DamageFeedbackMath.ScoreShakeDurationSec;
 
             if (ScoreUsShakeTarget != null && scoreUsShakeTimer > 0f)

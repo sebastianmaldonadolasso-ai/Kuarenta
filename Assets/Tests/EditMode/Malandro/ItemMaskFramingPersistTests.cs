@@ -166,7 +166,7 @@ namespace Malandro.Tests
             // Tier Base baked in prefab (no Create during OnValidate).
             StringAssert.Contains("m_Name: Tier Base", yaml);
             StringAssert.Contains("TierBaseImage:", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 114.368, y: 114.368}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 228.736, y: 228.736}", yaml);
         }
 
         [Test]
@@ -180,7 +180,7 @@ namespace Malandro.Tests
             string mathSrc = File.ReadAllText(mathPath);
             StringAssert.Contains("float framingSide = ItemMath.DefaultSquareMaskSize;", slotSrc);
             StringAssert.DoesNotContain("framing.ResolvedSquareMaskSize", slotSrc);
-            StringAssert.Contains("DefaultSquareMaskSize = 114.368f", mathSrc);
+            StringAssert.Contains("DefaultSquareMaskSize = 228.736f", mathSrc);
         }
 
         [Test]

@@ -3,7 +3,7 @@ namespace Malandro.Core
     /// <summary>
     /// Paridad GM <c>obj_bk_mesa.activar_impacto_caida</c>:
     /// offset = intensidad × (timer/duration) × random[-1,1].
-    /// Intensidades en px room 4K; en canvas 1080p usar × GmScale (0.5).
+    /// Intensidades en px room 4K; en canvas 4K usar × GmScale (1).
     /// </summary>
     public static class TableShakeMath
     {
@@ -14,7 +14,7 @@ namespace Malandro.Core
 
         public static float IntensityFor(bool superCaida, float gmScale)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             float gm = superCaida ? IntensitySuperCaidaGm : IntensityCaidaGm;
             return gm * s;
         }

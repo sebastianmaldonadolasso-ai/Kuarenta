@@ -6,17 +6,17 @@ namespace Malandro.Core
     public static class HandDealMath
     {
         public const float DefaultMoveLerp = 0.14f;
-        public const float DefaultArrivePx = 13f;
-        public const float DefaultOriginXCanvas = 1150f;
-        public const float DefaultOriginYOffsetCanvas = -18f;
-        public const float DefaultStackStepX = 2f;
-        public const float DefaultStackStepY = 1f;
+        public const float DefaultArrivePx = 26f;
+        public const float DefaultOriginXCanvas = 2300f;
+        public const float DefaultOriginYOffsetCanvas = -36f;
+        public const float DefaultStackStepX = 4f;
+        public const float DefaultStackStepY = 2f;
         public const float DefaultPreDelaySec = 30f / 60f;
 
-        /// <summary>GM: room_width + max(380, 6%*width) relativo al centro room/2, ÷2.</summary>
+        /// <summary>GM: room_width + max(380, 6%*width) relativo al centro room/2, × GmScale.</summary>
         public static float OriginXFromGmRoom(float roomWidth, float gmScale)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             float deck = roomWidth + Max(380f, Round(roomWidth * 0.06f));
             float center = roomWidth * 0.5f;
             return (deck - center) * s;

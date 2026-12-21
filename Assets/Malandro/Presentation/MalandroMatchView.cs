@@ -25,7 +25,7 @@ namespace Malandro.Presentation
         [SerializeField] private GameObject tableCardPrefab;
 
         // Copiados desde MatchLayoutSettings en Start (editables vía SO).
-        private float GmScale = 0.5f;
+        private float GmScale = 1f;
         private float MesaYNorm = 0.37f;
         private float HandYNorm = 0.85f;
         private float MesaSpacingGm = 500f;
@@ -102,12 +102,12 @@ namespace Malandro.Presentation
         private float HoldPreviewShakeAmountGm = 10f;
         private Vector2 HoldSpritePivot = new Vector2(358f / 611f, (592f - 391f) / 592f);
         private Vector2 HoldSelectedPivot = new Vector2(0.5f, (592f - 369.5f) / 592f);
-        private Vector2 HoldGlowSize = new Vector2(611f, 592f);
+        private Vector2 HoldGlowSize = new Vector2(1222f, 1184f);
         private float HoldSelectedAnimSpeed = 8f / 60f;
         private float HoldSlotOffsetExtra = 1.35f;
         private float HoldSlotLiftGm = 50f;
-        private Vector2 HandShadowOffset = new Vector2(5f, -17f);
-        private Vector2 TableShadowOffset = new Vector2(1f, -2.5f);
+        private Vector2 HandShadowOffset = new Vector2(10f, -34f);
+        private Vector2 TableShadowOffset = new Vector2(2f, -5f);
 
         private static readonly Color Gold = Hex("#D8B56D");
         private static readonly Color Ivory = Hex("#F4ECD8");
@@ -1337,7 +1337,7 @@ namespace Malandro.Presentation
             Text text = go.AddComponent<Text>();
             text.font = uiFont;
             // GM MENU_UI_FONT_PX=38; best-fit hasta caja×1.65 como drawHoldPreviewFrontLabel.
-            text.fontSize = 38;
+            text.fontSize = 76;
             text.fontStyle = FontStyle.Normal;
             text.color = Color.black;
             text.alignment = TextAnchor.MiddleCenter;

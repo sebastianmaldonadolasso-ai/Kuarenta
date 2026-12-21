@@ -387,7 +387,7 @@ namespace Malandro.Editor
                 RectTransform created = CreateRect(
                     root, "Amulet Tooltip",
                     new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                    new Vector2(250f, 58f), new Vector2(280f, 120f));
+                    new Vector2(500f, 116f), new Vector2(560f, 240f));
                 Image bg = created.gameObject.AddComponent<Image>();
                 bg.raycastTarget = false;
                 bg.color = new Color(0.08f, 0.07f, 0.06f, 0.92f);
@@ -397,11 +397,11 @@ namespace Malandro.Editor
                     created, "Label",
                     new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
                     Vector2.zero, Vector2.zero);
-                labelRt.offsetMin = new Vector2(10f, 8f);
-                labelRt.offsetMax = new Vector2(-10f, -8f);
+                labelRt.offsetMin = new Vector2(20f, 16f);
+                labelRt.offsetMax = new Vector2(-20f, -16f);
                 Text label = labelRt.gameObject.AddComponent<Text>();
                 label.font = LoadHudFont();
-                label.fontSize = 22;
+                label.fontSize = 44;
                 label.alignment = TextAnchor.MiddleLeft;
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
                 label.verticalOverflow = VerticalWrapMode.Overflow;
@@ -1226,9 +1226,9 @@ namespace Malandro.Editor
                 panelImg.color = new Color(0.05f, 0.08f, 0.1f, 0.85f);
 
             if (panelT == null)
-                panelRt.sizeDelta = new Vector2(280f, 320f);
-            else if (panelRt.sizeDelta.y < 370f)
-                panelRt.sizeDelta = new Vector2(Mathf.Max(280f, panelRt.sizeDelta.x), 390f);
+                panelRt.sizeDelta = new Vector2(560f, 640f);
+            else if (panelRt.sizeDelta.y < 740f)
+                panelRt.sizeDelta = new Vector2(Mathf.Max(560f, panelRt.sizeDelta.x), 780f);
 
             Font font = LoadHudFont();
             menu.Panel = panelGo;
@@ -1286,7 +1286,7 @@ namespace Malandro.Editor
             text.text = string.Empty;
             text.alignment = TextAnchor.UpperLeft;
             text.color = new Color(1f, 0.85f, 0.4f, 1f);
-            text.fontSize = 14;
+            text.fontSize = 28;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
@@ -1345,10 +1345,10 @@ namespace Malandro.Editor
                 label.text = labelText;
                 label.alignment = TextAnchor.MiddleCenter;
                 label.color = Color.white;
-                label.fontSize = 16;
+                label.fontSize = 32;
                 label.resizeTextForBestFit = true;
-                label.resizeTextMinSize = 11;
-                label.resizeTextMaxSize = 18;
+                label.resizeTextMinSize = 22;
+                label.resizeTextMaxSize = 36;
                 label.raycastTarget = false;
             }
 
@@ -1433,8 +1433,8 @@ namespace Malandro.Editor
                 maskRt.anchorMin = Vector2.zero;
                 maskRt.anchorMax = Vector2.one;
                 maskRt.pivot = new Vector2(0.5f, 0.5f);
-                maskRt.offsetMin = new Vector2(40f, 60f);
-                maskRt.offsetMax = new Vector2(-40f, -40f);
+                maskRt.offsetMin = new Vector2(80f, 120f);
+                maskRt.offsetMax = new Vector2(-80f, -80f);
             }
 
             Image maskImage = maskGo.GetComponent<Image>();
@@ -1887,11 +1887,11 @@ namespace Malandro.Editor
 
             Text throwLabel = CreateBannerLabel(front, "ThrowLabel", "LANZAR", font,
                 new Vector2(118f * s.GmScale, 502f * s.GmScale),
-                new Vector2(296f * s.GmScale, 104f * s.GmScale), 52f, s.HoldSpritePivot);
+                new Vector2(296f * s.GmScale, 104f * s.GmScale), 104f, s.HoldSpritePivot);
             throwLabel.enabled = false;
             Text holdLabel = CreateBannerLabel(front, "HoldLabel", "MANTENER", font,
                 new Vector2(292f * s.GmScale, 334f * s.GmScale),
-                new Vector2(470f * s.GmScale, 100f * s.GmScale), 22f, s.HoldSpritePivot);
+                new Vector2(470f * s.GmScale, 100f * s.GmScale), 44f, s.HoldSpritePivot);
             holdLabel.enabled = false;
 
             shadow.SetSiblingIndex(0);
@@ -1944,7 +1944,7 @@ namespace Malandro.Editor
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.referenceResolution = new Vector2(3840, 2160);
             scaler.matchWidthOrHeight = 0.5f;
             RectTransform root = canvasObject.GetComponent<RectTransform>();
             MatchUiRefs refs = canvasObject.GetComponent<MatchUiRefs>();
@@ -1978,13 +1978,13 @@ namespace Malandro.Editor
             BuildSeatFull(root, refs, SeatId.RivalB, presentation);
 
             // Orígenes de lanzamiento editables (GM: compañero izq, rivales der, jugador mano).
-            refs.ThrowOriginPartner = CreateThrowOrigin(refs.PartnerPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(40f, 80f));
-            refs.ThrowOriginRivalA = CreateThrowOrigin(refs.RivalAPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(-40f, 60f));
-            refs.ThrowOriginRivalB = CreateThrowOrigin(refs.RivalBPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(-40f, 60f));
+            refs.ThrowOriginPartner = CreateThrowOrigin(refs.PartnerPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(80f, 160f));
+            refs.ThrowOriginRivalA = CreateThrowOrigin(refs.RivalAPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(-80f, 120f));
+            refs.ThrowOriginRivalB = CreateThrowOrigin(refs.RivalBPortrait.rectTransform, "Throw Origin", new Vector2(0.5f, 0f), new Vector2(-80f, 120f));
 
             BuildPowerups(root, presentation);
 
-            float mesaY = 540f - (1080f * s.MesaYNorm);
+            float mesaY = 1080f - (2160f * s.MesaYNorm);
             float spacing = s.MesaSpacing;
             float cardSize = s.CardSize;
             float gridSize = spacing * 2f + cardSize;
@@ -2005,19 +2005,19 @@ namespace Malandro.Editor
             }
 
             RectTransform history = CreatePanel(root, "History", new Vector2(0, 0.5f), new Vector2(0, 0.5f),
-                new Vector2(0, 0.5f), new Vector2(310, 0), new Vector2(280, 360), new Color(0.04f, 0.08f, 0.07f, 0.88f));
+                new Vector2(0, 0.5f), new Vector2(620, 0), new Vector2(560, 720), new Color(0.04f, 0.08f, 0.07f, 0.88f));
             refs.HistoryPanelRoot = history.gameObject;
-            AddText(history, "History title", "Historial", 14, Gold, TextAnchor.MiddleLeft, font,
-                new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -14), new Vector2(200, 24));
-            refs.HistoryLabel = AddText(history, "History body", "", 12, Ivory, TextAnchor.UpperLeft, font,
+            AddText(history, "History title", "Historial", 28, Gold, TextAnchor.MiddleLeft, font,
+                new Vector2(0, 1), new Vector2(0, 1), new Vector2(32, -28), new Vector2(400, 48));
+            refs.HistoryLabel = AddText(history, "History body", "", 24, Ivory, TextAnchor.UpperLeft, font,
                 new Vector2(0, 0), new Vector2(1, 1), Vector2.zero, Vector2.zero);
-            refs.HistoryLabel.rectTransform.offsetMin = new Vector2(14, 12);
-            refs.HistoryLabel.rectTransform.offsetMax = new Vector2(-14, -40);
+            refs.HistoryLabel.rectTransform.offsetMin = new Vector2(28, 24);
+            refs.HistoryLabel.rectTransform.offsetMax = new Vector2(-28, -80);
             refs.HistoryPanelRoot.SetActive(false);
 
-            float handY = 540f - (1080f * s.HandYNorm);
+            float handY = 1080f - (2160f * s.HandYNorm);
             refs.HandContent = CreateRect(root, "Hand cards", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0, handY), new Vector2(1400, 320));
+                new Vector2(0.5f, 0.5f), new Vector2(0, handY), new Vector2(2800, 640));
             // Marker visual del slot hold (editable); runtime usa fórmula + marker si se mueve.
             refs.HoldSlotMarker = CreateRect(refs.HandContent, "Hold Slot Marker",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -2025,8 +2025,8 @@ namespace Malandro.Editor
             refs.ThrowOriginPlayer = CreateThrowOrigin(refs.HandContent, "Throw Origin Player",
                 new Vector2(0.5f, 0.5f), Vector2.zero);
 
-            refs.FeedbackLabel = AddText(root, "Feedback", "", 14, Ivory, TextAnchor.MiddleCenter, font,
-                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(900, 32));
+            refs.FeedbackLabel = AddText(root, "Feedback", "", 28, Ivory, TextAnchor.MiddleCenter, font,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(1800, 64));
             refs.FeedbackLabel.color = new Color(Ivory.r, Ivory.g, Ivory.b, 0.85f);
 
             refs.PauseOverlay = new GameObject("Pause overlay", typeof(RectTransform), typeof(Image));
@@ -2036,25 +2036,25 @@ namespace Malandro.Editor
             dim.color = new Color(0.015f, 0.035f, 0.03f, 0.82f);
             dim.raycastTarget = true;
             RectTransform pauseModal = CreatePanel(refs.PauseOverlay.transform, "Pause modal", new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 360), PanelDark);
-            AddText(pauseModal, "Pause title", "Pausa", 28, Gold, TextAnchor.MiddleCenter, font,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(400, 40));
-            AddText(pauseModal, "Pause hint", "Escape para continuar", 14, Ivory, TextAnchor.MiddleCenter, font,
-                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(400, 28));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920, 720), PanelDark);
+            AddText(pauseModal, "Pause title", "Pausa", 56, Gold, TextAnchor.MiddleCenter, font,
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(800, 80));
+            AddText(pauseModal, "Pause hint", "Escape para continuar", 28, Ivory, TextAnchor.MiddleCenter, font,
+                new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -136), new Vector2(800, 56));
             refs.HistoryToggleButton = CreateButton(pauseModal, "History toggle", "Historial", Gold, font,
-                new Vector2(0, 40), new Vector2(320, 48));
+                new Vector2(0, 80), new Vector2(640, 96));
             refs.HistoryToggleLabel = refs.HistoryToggleButton.GetComponentInChildren<Text>();
             refs.RestartButton = CreateButton(pauseModal, "Restart", "Nueva partida", Red, font,
-                new Vector2(0, -20), new Vector2(220, 48));
+                new Vector2(0, -40), new Vector2(440, 96));
             refs.ResumeButton = CreateButton(pauseModal, "Resume", "Continuar", new Color(0.36f, 0.64f, 0.44f), font,
-                new Vector2(0, -80), new Vector2(220, 48));
+                new Vector2(0, -160), new Vector2(440, 96));
             refs.PauseOverlay.SetActive(false);
 
             refs.FlightLayerRoot = CreateFull(root, "Card flights");
             BuildFxOverlayShell(root, refs, font);
 
             refs.CursorRect = CreateRect(root, "Cursor", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(64, 64));
+                new Vector2(0.15f, 0.85f), Vector2.zero, new Vector2(128, 128));
             refs.CursorImage = refs.CursorRect.gameObject.AddComponent<Image>();
             refs.CursorImage.preserveAspect = true;
             refs.CursorImage.raycastTarget = false;
@@ -2084,8 +2084,8 @@ namespace Malandro.Editor
             labelRt.anchorMin = new Vector2(1f, 0.5f);
             labelRt.anchorMax = new Vector2(1f, 0.5f);
             labelRt.pivot = new Vector2(1f, 0.5f);
-            labelRt.sizeDelta = new Vector2(900f, 220f);
-            labelRt.anchoredPosition = new Vector2(-80f, 0f);
+            labelRt.sizeDelta = new Vector2(1800f, 440f);
+            labelRt.anchoredPosition = new Vector2(-160f, 0f);
             refs.FxBannerLabel = labelGo.GetComponent<Text>();
             refs.FxBannerLabel.font = font;
             refs.FxBannerLabel.alignment = TextAnchor.MiddleRight;
@@ -2100,7 +2100,7 @@ namespace Malandro.Editor
             refs.FxBannerFrame.preserveAspect = false;
 
             RectTransform vfxRt = CreateRect(fxRoot, "VFX Caida", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800f, 520f));
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 1040f));
             refs.FxCaidaImage = vfxRt.gameObject.AddComponent<Image>();
             refs.FxCaidaImage.raycastTarget = false;
             refs.FxCaidaImage.preserveAspect = true;
@@ -2110,7 +2110,7 @@ namespace Malandro.Editor
             limpiaLabelGo.transform.SetParent(refs.FxLimpiaRoot, false);
             RectTransform limpiaRt = limpiaLabelGo.GetComponent<RectTransform>();
             limpiaRt.anchorMin = limpiaRt.anchorMax = limpiaRt.pivot = new Vector2(0.5f, 0.5f);
-            limpiaRt.sizeDelta = new Vector2(800f, 200f);
+            limpiaRt.sizeDelta = new Vector2(1600f, 400f);
             refs.FxLimpiaLabel = limpiaLabelGo.GetComponent<Text>();
             refs.FxLimpiaLabel.font = font;
             refs.FxLimpiaLabel.alignment = TextAnchor.MiddleCenter;
@@ -2166,7 +2166,7 @@ namespace Malandro.Editor
 
             RectTransform carton = CreateRect(panel, "Carton anchor",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -40f), new Vector2(40f, 40f));
+                new Vector2(0f, -80f), new Vector2(80f, 80f));
             if (us) refs.CartonUsAnchor = carton;
             else refs.CartonThemAnchor = carton;
         }
@@ -2366,7 +2366,7 @@ namespace Malandro.Editor
             RectTransform rt;
             Vector2 size = settings != null ? settings.BadgeSize : new Vector2(
                 DamageFeedbackMath.BadgeWidthCanvas(), DamageFeedbackMath.BadgeHeightCanvas());
-            float ox = settings != null ? settings.DeltaOffsetXCanvas : 97.5f;
+            float ox = settings != null ? settings.DeltaOffsetXCanvas : 195f;
             if (!us) ox = -ox;
             if (existing == null)
             {
@@ -2408,27 +2408,27 @@ namespace Malandro.Editor
             Transform existing = root.Find(name);
             RectTransform rt;
             float yNorm = settings != null ? settings.CalloutYNorm : 0.39f;
-            float y = (yNorm - 0.5f) * 1080f;
-            float x = us ? -420f : 420f;
+            float y = (yNorm - 0.5f) * 2160f;
+            float x = us ? -840f : 840f;
             if (existing == null)
             {
                 rt = CreateRect(root, name,
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(x, y), new Vector2(360f, 280f));
-                int numSize = settings != null ? Mathf.RoundToInt(settings.CalloutNumberFontSize) : 96;
-                int hitSize = settings != null ? Mathf.RoundToInt(settings.CalloutHitFontSize) : 28;
-                int subSize = settings != null ? Mathf.RoundToInt(settings.CalloutSublabelFontSize) : 36;
-                int bdSize = settings != null ? Mathf.RoundToInt(settings.CalloutBreakdownFontSize) : 22;
+                    new Vector2(x, y), new Vector2(720f, 560f));
+                int numSize = settings != null ? Mathf.RoundToInt(settings.CalloutNumberFontSize) : 192;
+                int hitSize = settings != null ? Mathf.RoundToInt(settings.CalloutHitFontSize) : 56;
+                int subSize = settings != null ? Mathf.RoundToInt(settings.CalloutSublabelFontSize) : 72;
+                int bdSize = settings != null ? Mathf.RoundToInt(settings.CalloutBreakdownFontSize) : 44;
                 Text number = AddText(rt, "Number", "2", numSize, Color.white, TextAnchor.MiddleCenter, font,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(200f, 120f));
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(400f, 240f));
                 number.resizeTextForBestFit = true;
                 number.resizeTextMaxSize = numSize;
                 Text hit = AddText(rt, "Hit Label", "HIT", hitSize, Color.white, TextAnchor.MiddleLeft, font,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(110f, 70f), new Vector2(160f, 40f));
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(220f, 140f), new Vector2(320f, 80f));
                 Text sub = AddText(rt, "Sublabel", "CAÍDA", subSize, Color.white, TextAnchor.MiddleCenter, font,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(320f, 48f));
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -140f), new Vector2(640f, 96f));
                 Text bd = AddText(rt, "Breakdown", "", bdSize, Color.white, TextAnchor.MiddleCenter, font,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(320f, 36f));
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -220f), new Vector2(640f, 72f));
                 bd.gameObject.SetActive(false);
                 // Sombra vía Outline no; GM usa offset negro — Color shadow with duplicate would be heavy; white Bangers is OK.
                 rt.gameObject.SetActive(false);
@@ -2479,7 +2479,7 @@ namespace Malandro.Editor
             if (existing == null)
             {
                 rt = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(120f, 48f));
+                    new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(240f, 96f));
                 Text label = rt.gameObject.AddComponent<Text>();
                 label.font = font;
                 label.alignment = TextAnchor.MiddleCenter;
@@ -2705,7 +2705,7 @@ namespace Malandro.Editor
             {
                 land = CreateRect(pileRt, "Landing Anchor",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(40f, 40f));
+                    Vector2.zero, new Vector2(80f, 80f));
             }
             else land = landT as RectTransform;
             view.LandingAnchor = land;
@@ -2716,7 +2716,7 @@ namespace Malandro.Editor
             {
                 stack = CreateRect(pileRt, "Stack Root",
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(40f, 40f));
+                    Vector2.zero, new Vector2(80f, 80f));
             }
             else stack = stackT as RectTransform;
             view.StackRoot = stack;
@@ -2849,7 +2849,7 @@ namespace Malandro.Editor
 
         private static RectTransform CreateThrowOrigin(RectTransform parent, string name, Vector2 anchor, Vector2 localPos)
         {
-            RectTransform origin = CreateRect(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f), localPos, new Vector2(24f, 24f));
+            RectTransform origin = CreateRect(parent, name, anchor, anchor, new Vector2(0.5f, 0.5f), localPos, new Vector2(48f, 48f));
             // Marcador semi-visible en editor; no raycast en Play.
             Image img = origin.gameObject.AddComponent<Image>();
             img.color = new Color(1f, 0.85f, 0.3f, 0.35f);
@@ -2866,7 +2866,7 @@ namespace Malandro.Editor
         private static void EnsurePowerupsExist(RectTransform root, MatchPresentationLibrary presentation)
         {
             if (root == null) return;
-            float slotW = 128f, slotH = 124f, gap = 11f, startX = 21f, y = 180f;
+            float slotW = 256f, slotH = 248f, gap = 22f, startX = 42f, y = 360f;
             for (int i = 0; i < 2; i++)
             {
                 string name = "Powerup " + i;
@@ -2889,7 +2889,7 @@ namespace Malandro.Editor
                 if (i == 0 && presentation != null && presentation.PowerupItemSample != null)
                 {
                     RectTransform icon = CreateRect(slot, "Item", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88, 88));
+                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(176, 176));
                     Image iconImg = icon.gameObject.AddComponent<Image>();
                     iconImg.sprite = presentation.PowerupItemSample;
                     iconImg.preserveAspect = true;
@@ -2937,10 +2937,10 @@ namespace Malandro.Editor
                 : new Color(0.9f, 0.45f, 0.15f, 0.5f);
             CreateRect(pileRt, "Landing Anchor",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(40f, 40f));
+                Vector2.zero, new Vector2(80f, 80f));
             CreateRect(pileRt, "Stack Root",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(40f, 40f));
+                Vector2.zero, new Vector2(80f, 80f));
         }
 
         /// <summary>
@@ -3125,7 +3125,7 @@ namespace Malandro.Editor
             rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
             Text text = go.AddComponent<Text>();
             text.font = font;
-            text.fontSize = 38;
+            text.fontSize = 76;
             text.color = Color.black;
             text.alignment = TextAnchor.MiddleCenter;
             text.text = value;

@@ -106,9 +106,9 @@ namespace Malandro.Core
         public const int MaxTier = (int)ItemTier.Dorado;
 
         /// <summary>Lado del cuadrado de máscara del Powerup. Mismo tamaño para todo ítem.</summary>
-        public const float DefaultSquareMaskSize = 114.368f;
+        public const float DefaultSquareMaskSize = 228.736f;
         public const float MinSquareMaskSize = 8f;
-        public const float MaxSquareMaskSize = 512f;
+        public const float MaxSquareMaskSize = 1024f;
 
         public static int ClampTier(int tier)
         {

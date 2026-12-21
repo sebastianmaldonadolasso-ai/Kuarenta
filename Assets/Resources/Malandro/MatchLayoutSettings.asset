@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MatchLayoutSettings
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.MatchLayoutSettings
   AiAlwaysHold: 1
-  GmScale: 0.5
+  GmScale: 1
   MesaYNorm: 0.37
   HandYNorm: 0.85
   MesaSpacingGm: 500
@@ -44,34 +44,34 @@ MonoBehaviour:
   HoldPreviewShakeAmountGm: 10
   HoldSpritePivot: {x: 0.5859247, y: 0.33952704}
   HoldSelectedPivot: {x: 0.5, y: 0.3758446}
-  HoldGlowSize: {x: 611, y: 592}
+  HoldGlowSize: {x: 1222, y: 1184}
   HoldSelectedAnimSpeed: 0.13333334
   HoldSlotOffsetExtra: 1.35
   HoldSlotLiftGm: 50
-  HandShadowOffset: {x: 5, y: -17}
-  TableShadowOffset: {x: 1, y: -2.5}
+  HandShadowOffset: {x: 10, y: -34}
+  TableShadowOffset: {x: 2, y: -5}
   MoveLerpPerFrame: 0.2
   DealMoveLerpPerFrame: 0.14
   AngleLerpPerFrame: 0.1
-  ArriveTablePx: 5
-  ArriveHandPx: 13
+  ArriveTablePx: 10
+  ArriveHandPx: 26
   CaptureStopDelaySec: 0.053333335
   CaptureImpactDelaySec: 0.13333334
   CaptureArriveOffsetGm: {x: -14, y: -12}
   DealStaggerDelaySec: 0.44
   DealSequential: 1
-  DealOriginXCanvas: 1150
-  DealOriginYOffsetCanvas: -18
-  DealStackStepXCanvas: 2
-  DealStackStepYCanvas: 1
+  DealOriginXCanvas: 2300
+  DealOriginYOffsetCanvas: -36
+  DealStackStepXCanvas: 4
+  DealStackStepYCanvas: 2
   DealPreDelaySec: 0.5
   DealUnlockOnArrive: 1
   FlightStartScale: 0.9
   FlightStartAngleDeg: 10
-  ThrowFallbackPlayer: {x: 0, y: -324}
-  ThrowFallbackPartner: {x: -860, y: 0}
-  ThrowFallbackRivalA: {x: 860, y: 180}
-  ThrowFallbackRivalB: {x: 860, y: -40}
+  ThrowFallbackPlayer: {x: 0, y: -648}
+  ThrowFallbackPartner: {x: -1720, y: 0}
+  ThrowFallbackRivalA: {x: 1720, y: 360}
+  ThrowFallbackRivalB: {x: 1720, y: -80}
   FxBannerDurationSec: 1.3333334
   FxCaidaFrameFps: 24
   FxSuperCaidaFrameFps: 24
@@ -87,8 +87,8 @@ MonoBehaviour:
   FxBannerOnNormalCaida: 0
   FxRespectGmSequenceOrder: 1
   FxBeforeCaptureMotion: 1
-  CaidaVfxOffsetCanvas: {x: -80, y: -209}
-  SuperCaidaVfxOffsetCanvas: {x: -80, y: -209}
+  CaidaVfxOffsetCanvas: {x: -160, y: -418}
+  SuperCaidaVfxOffsetCanvas: {x: -160, y: -418}
   CaidaImpactSfxNorm: 0.4
   TurnPauseSeconds: 0.8333333
   TurnPauseExtraKnockdownSec: 0.14
@@ -115,7 +115,7 @@ MonoBehaviour:
   PileAngleMaxDeg: 7
   CaptureFlipDurationSec: 0.36666667
   CaptureFlipMinSquash: 0.07
-  PileFrameSize: {x: 268, y: 266}
+  PileFrameSize: {x: 536, y: 532}
   PlayerTeam: {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
   RivalTeam: {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
   TestSeat: 1
@@ -126,15 +126,15 @@ MonoBehaviour:
   CartonPowerBarBackgroundColor: {r: 1, g: 1, b: 1, a: 1}
   CartonPowerBarFillColor: {r: 0.45, g: 0.82, b: 0.95, a: 1}
   CartonPowerBarReadyColor: {r: 0.85, g: 0.12, b: 0.12, a: 1}
-  CartonPowerBarSize: {x: 220, y: 18}
-  CartonPowerBarOffsetUnderPile: {x: 0, y: -20}
+  CartonPowerBarSize: {x: 440, y: 36}
+  CartonPowerBarOffsetUnderPile: {x: 0, y: -40}
   RivalAAutoUseCartonPower: 1
   PortraitDimFactor: 0.5
   PortraitTintSeconds: 0.12
   SeatTurnSlideEnabled: 1
   SeatTurnMoveLerp: 0.12
-  PartnerTurnOffsetX: 70
-  RivalTurnOffsetX: -60
+  PartnerTurnOffsetX: 140
+  RivalTurnOffsetX: -120
   LightOnlyWhenCurrentTurn: 1
   ThinkDuringAiDecide: 1
   TableShakeEnabled: 1

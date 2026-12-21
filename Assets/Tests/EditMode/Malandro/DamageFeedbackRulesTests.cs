@@ -78,8 +78,8 @@ namespace Malandro.Tests
         [Test]
         public void BadgeOffset_MirrorsForRival()
         {
-            Assert.That(DamageFeedbackMath.BadgeOffsetXCanvas(true, 0.5f), Is.EqualTo(97.5f).Within(0.01f));
-            Assert.That(DamageFeedbackMath.BadgeOffsetXCanvas(false, 0.5f), Is.EqualTo(-97.5f).Within(0.01f));
+            Assert.That(DamageFeedbackMath.BadgeOffsetXCanvas(true, 1f), Is.EqualTo(195f).Within(0.01f));
+            Assert.That(DamageFeedbackMath.BadgeOffsetXCanvas(false, 1f), Is.EqualTo(-195f).Within(0.01f));
         }
 
         [Test]
@@ -99,10 +99,10 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void BadgeSize_MatchesGmSpriteHalfScale()
+        public void BadgeSize_MatchesGmSpriteNative()
         {
-            Assert.That(DamageFeedbackMath.BadgeWidthCanvas(0.5f), Is.EqualTo(105.5f).Within(0.01f));
-            Assert.That(DamageFeedbackMath.BadgeHeightCanvas(0.5f), Is.EqualTo(104f).Within(0.01f));
+            Assert.That(DamageFeedbackMath.BadgeWidthCanvas(1f), Is.EqualTo(211f).Within(0.01f));
+            Assert.That(DamageFeedbackMath.BadgeHeightCanvas(1f), Is.EqualTo(208f).Within(0.01f));
         }
 
         [Test]

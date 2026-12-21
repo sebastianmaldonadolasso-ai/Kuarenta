@@ -48,7 +48,7 @@ namespace Malandro.Core
 
         public static float HeightOffsetCanvas(float t01, float gmScale)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             // Canvas Y up: invertir signo GM.
             return -HeightOffsetGm(t01) * s;
         }

@@ -15,9 +15,9 @@ namespace Malandro.Core
         public const float DefaultAngleMinDeg = 2f;
         public const float DefaultAngleMaxDeg = 7f;
 
-        /// <summary>GM <c>bg_carton_*</c> 535×533 en room; canvas half-res ≈ 267.5×266.5.</summary>
-        public const float DefaultFrameWidthCanvas = 268f;
-        public const float DefaultFrameHeightCanvas = 266f;
+        /// <summary>GM <c>bg_carton_*</c> 535×533 en room 4K; canvas 1:1 ≈ 536×532.</summary>
+        public const float DefaultFrameWidthCanvas = 536f;
+        public const float DefaultFrameHeightCanvas = 532f;
 
         /// <summary>El contador numérico sobre el montón no se muestra (Randi).</summary>
         public const bool DefaultShowCountLabel = false;
@@ -80,11 +80,11 @@ namespace Malandro.Core
             return (float)(sign * mag);
         }
 
-        /// <summary>Posición canvas centro desde norma GM room (0–1) en ref 1920×1080 centro.</summary>
+        /// <summary>Posición canvas centro desde norma GM room (0–1) en ref 3840×2160 centro.</summary>
         public static void CanvasCenterFromGmNorm(float xNorm, float yNorm, out float canvasX, out float canvasY)
         {
-            const float w = 1920f;
-            const float h = 1080f;
+            const float w = 3840f;
+            const float h = 2160f;
             canvasX = xNorm * w - w * 0.5f;
             canvasY = h * 0.5f - yNorm * h;
         }

@@ -41,7 +41,7 @@ namespace Malandro.Presentation
             public float ImpactSpinDuration = CaptureImpactSpinMath.DurationSec();
             public float ImpactSpinBaseAngle;
             public Vector2 ImpactSpinBasePos;
-            public float ImpactSpinGmScale = 0.5f;
+            public float ImpactSpinGmScale = 1f;
             public Action OnImpactSpinDone;
         }
 
@@ -186,7 +186,7 @@ namespace Malandro.Presentation
             flight.ImpactSpinTimer = flight.ImpactSpinDuration;
             flight.ImpactSpinBaseAngle = flight.Angle;
             flight.ImpactSpinBasePos = flight.Pos;
-            flight.ImpactSpinGmScale = gmScale > 0f ? gmScale : 0.5f;
+            flight.ImpactSpinGmScale = gmScale > 0f ? gmScale : 1f;
             flight.OnImpactSpinDone = onDone;
             // Congela retarget hasta fin de spin.
             flight.Arrived = true;

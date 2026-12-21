@@ -30,7 +30,7 @@ namespace Malandro.Core
         // Badge sprite GM bg_puntaje_resta_bk
         public const float BadgeSpriteWidthGm = 211f;
         public const float BadgeSpriteHeightGm = 208f;
-        public const float DefaultGmScale = 0.5f;
+        public const float DefaultGmScale = 1f;
 
         // Score hit tint (GM puntaje_panel_hit_*)
         public const float ScoreHitTintMix = 0.4f;
@@ -123,7 +123,7 @@ namespace Malandro.Core
 
         public static float BadgeOffsetXCanvas(bool targetUs, float gmScale)
         {
-            float s = gmScale > 0f ? gmScale : 0.5f;
+            float s = gmScale > 0f ? gmScale : 1f;
             float ox = DeltaOffsetXGm * s;
             return targetUs ? ox : -ox;
         }

@@ -94,7 +94,7 @@ namespace Malandro.Editor
         private static void ForceApplyBannerFraming(SuperCaidaBannerView banner)
         {
             if (banner == null) return;
-            // Misma caja que Play antes de Apply (máscara 768×472.7 @ DesignSize 1920×1080).
+            // Misma caja que Play antes de Apply (máscara 1536×945.3 @ DesignSize 3840×2160).
             banner.ApplyDesignSizeAndLayerOrder();
             if (banner.PortraitMask == null) return;
             CharacterPortraitMaskView.SetSuspendFramingApply(false);

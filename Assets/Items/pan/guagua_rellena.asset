@@ -43,8 +43,8 @@ MonoBehaviour:
     Situation: 0
     CustomKey: 
     MaskOffset: {x: 0, y: 0}
-    MaskSize: 114.368
-    Offset: {x: -12.000015, y: -92.666626}
+    MaskSize: 228.736
+    Offset: {x: -24.00003, y: -185.333252}
     Zoom: 1.15
     RotationDegrees: 0
     FlipHorizontal: 0

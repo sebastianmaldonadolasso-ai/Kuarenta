@@ -133,7 +133,7 @@ namespace Malandro.Presentation
 
             if (displayedCount <= 0 || backSprite == null) return;
 
-            float gmScale = layout != null ? layout.GmScale : 0.5f;
+            float gmScale = layout != null ? layout.GmScale : 1f;
             float stepX = (layout != null ? layout.PileStepXGm : CardPileMath.DefaultStepXGm) * gmScale;
             float stepY = (layout != null ? layout.PileStepYGm : CardPileMath.DefaultStepYGm) * gmScale;
             float scaleBase = layout != null ? layout.PileScaleBase : CardPileMath.DefaultScaleBase;

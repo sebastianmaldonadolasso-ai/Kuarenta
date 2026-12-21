@@ -20,6 +20,14 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void MatchCanvasPrefab_Uses4kReferenceResolution()
+        {
+            Assert.That(File.Exists(PrefabPath), Is.True, "Falta MatchCanvas.prefab");
+            string yaml = File.ReadAllText(PrefabPath);
+            StringAssert.Contains("m_ReferenceResolution: {x: 3840, y: 2160}", yaml);
+        }
+
+        [Test]
         public void MatchCanvasPrefab_DeclaresRequiredVisualNodes()
         {
             Assert.That(File.Exists(PrefabPath), Is.True, "Falta MatchCanvas.prefab");

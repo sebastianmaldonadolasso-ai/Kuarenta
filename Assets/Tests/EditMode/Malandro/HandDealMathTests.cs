@@ -8,8 +8,8 @@ namespace Malandro.Tests
         [Test]
         public void OriginX_FromGmRoomHalfScale()
         {
-            // 3840 + max(380,230) = 4220; centro 1920; (4220-1920)*0.5 = 1150
-            Assert.That(HandDealMath.OriginXFromGmRoom(3840f, 0.5f), Is.EqualTo(1150f).Within(0.01f));
+            // 3840 + max(380,230) = 4220; centro 1920; (4220-1920)*1 = 2300
+            Assert.That(HandDealMath.OriginXFromGmRoom(3840f, 1f), Is.EqualTo(2300f).Within(0.01f));
         }
 
         [Test]

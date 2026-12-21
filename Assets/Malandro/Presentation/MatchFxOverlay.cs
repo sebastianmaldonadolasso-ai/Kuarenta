@@ -791,7 +791,7 @@ namespace Malandro.Presentation
         {
             while (limpiaParticles.Count < count)
             {
-                Image img = CreateImage(limpiaRoot, "Limpia Particle " + limpiaParticles.Count, new Vector2(0.5f, 0.5f), new Vector2(200f, 200f));
+                Image img = CreateImage(limpiaRoot, "Limpia Particle " + limpiaParticles.Count, new Vector2(0.5f, 0.5f), new Vector2(400f, 400f));
                 img.preserveAspect = true;
                 limpiaParticles.Add(img);
             }
@@ -951,7 +951,7 @@ namespace Malandro.Presentation
 
         private float GmScale()
         {
-            return settings != null && settings.GmScale > 0f ? settings.GmScale : 0.5f;
+            return settings != null && settings.GmScale > 0f ? settings.GmScale : 1f;
         }
 
         /// <summary>Solo partículas limpia efímeras (excepción documentada).</summary>

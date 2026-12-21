@@ -63,14 +63,14 @@ namespace Malandro.Tests
 
             // DesignSize: misma caja Prefab Mode / Play (no stretch al Canvas Environment).
             StringAssert.Contains("UseDesignSize: 1", yaml);
-            StringAssert.Contains("DesignSize: {x: 1920, y: 1080}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 1920, y: 1080}", yaml);
+            StringAssert.Contains("DesignSize: {x: 3840, y: 2160}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 3840, y: 2160}", yaml);
             StringAssert.Contains("m_AnchorMin: {x: 0.5, y: 0.5}", yaml);
 
             // Edits de Label (texto/caja) deben vivir en el prefab y no pisarse en Play.
-            StringAssert.Contains("m_FontSize: 193", yaml);
+            StringAssert.Contains("m_FontSize: 386", yaml);
             StringAssert.Contains("m_LocalScale: {x: 1.6529071, y: 1.6529071, z: 1.6529071}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 900, y: 220}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 1800, y: 440}", yaml);
         }
 
         [Test]
@@ -87,16 +87,16 @@ namespace Malandro.Tests
             Assert.That(yaml.Contains("m_Name: Banner BG"), Is.False,
                 "Banner BG huérfano en MatchCanvas; debe vivir solo en SuperCaidaBanner.prefab");
 
-            // Nested instance: DesignSize 1920×1080 (no stretch sizeDelta 0 que dependía del padre).
+            // Nested instance: DesignSize 3840×2160 (no stretch sizeDelta 0 que dependía del padre).
             StringAssert.Contains("propertyPath: m_SizeDelta.x", yaml);
-            Assert.That(yaml.Contains("propertyPath: m_SizeDelta.x\n      value: 1920")
-                        || yaml.Contains("propertyPath: m_SizeDelta.x\r\n      value: 1920"),
+            Assert.That(yaml.Contains("propertyPath: m_SizeDelta.x\n      value: 3840")
+                        || yaml.Contains("propertyPath: m_SizeDelta.x\r\n      value: 3840"),
                 Is.True,
-                "MatchCanvas nested SuperCaidaBanner debe override sizeDelta.x=1920");
-            Assert.That(yaml.Contains("propertyPath: m_SizeDelta.y\n      value: 1080")
-                        || yaml.Contains("propertyPath: m_SizeDelta.y\r\n      value: 1080"),
+                "MatchCanvas nested SuperCaidaBanner debe override sizeDelta.x=3840");
+            Assert.That(yaml.Contains("propertyPath: m_SizeDelta.y\n      value: 2160")
+                        || yaml.Contains("propertyPath: m_SizeDelta.y\r\n      value: 2160"),
                 Is.True,
-                "MatchCanvas nested SuperCaidaBanner debe override sizeDelta.y=1080");
+                "MatchCanvas nested SuperCaidaBanner debe override sizeDelta.y=2160");
 
             // No debe haber override de fontSize/scale del Label (Randi edita en SuperCaidaBanner.prefab).
             Assert.That(yaml.Contains("propertyPath: m_FontData.m_FontSize"), Is.False);

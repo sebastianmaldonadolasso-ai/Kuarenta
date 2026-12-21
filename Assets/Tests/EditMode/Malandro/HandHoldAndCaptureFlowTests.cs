@@ -113,8 +113,8 @@ namespace Malandro.Tests
             Assert.That(TableShakeMath.IntensitySuperCaidaGm, Is.EqualTo(28f));
             Assert.That(TableShakeMath.DurationCaidaSec, Is.EqualTo(0.3f).Within(0.0001f));
             Assert.That(TableShakeMath.DurationSuperCaidaSec, Is.EqualTo(0.45f).Within(0.0001f));
-            Assert.That(TableShakeMath.IntensityFor(false, 0.5f), Is.EqualTo(7f).Within(0.001f));
-            Assert.That(TableShakeMath.IntensityFor(true, 0.5f), Is.EqualTo(14f).Within(0.001f));
+            Assert.That(TableShakeMath.IntensityFor(false, 1f), Is.EqualTo(14f).Within(0.001f));
+            Assert.That(TableShakeMath.IntensityFor(true, 1f), Is.EqualTo(28f).Within(0.001f));
         }
 
         [Test]

@@ -1,57 +1,57 @@
 namespace Malandro.Core
 {
     /// <summary>
-    /// Layout GM de paneles de asiento + puntaje en canvas 1920×1080
-    /// (room nativo 3840×2160 ÷ 2). Origen top-left, Y↓ en GM → Y↑ Unity = −y.
+    /// Layout GM de paneles de asiento + puntaje en canvas 3840×2160
+    /// (room nativo 3840×2160, escala 1). Origen top-left, Y↓ en GM → Y↑ Unity = −y.
     /// </summary>
     public static class SeatHudLayoutMath
     {
-        public const float RefWidth = 1920f;
-        public const float RefHeight = 1080f;
+        public const float RefWidth = 3840f;
+        public const float RefHeight = 2160f;
 
-        // Partner (Companero) — half of (-223,661) 805×1202
-        public const float PartnerX = -111.5f;
-        public const float PartnerY = 330.5f;
-        public const float PartnerW = 402.5f;
-        public const float PartnerH = 601f;
-        public const float PartnerTurnOffsetX = 70f;
+        // Partner (Companero) — GM (-223,661) 805×1202
+        public const float PartnerX = -223f;
+        public const float PartnerY = 661f;
+        public const float PartnerW = 805f;
+        public const float PartnerH = 1202f;
+        public const float PartnerTurnOffsetX = 140f;
 
-        // Rival A (CPU1 top) — half of (3280,661) 693×600
-        public const float RivalAX = 1640f;
-        public const float RivalAY = 330.5f;
-        public const float RivalW = 346.5f;
-        public const float RivalH = 300f;
-        public const float RivalTurnOffsetX = -60f;
+        // Rival A (CPU1 top) — GM (3280,661) 693×600
+        public const float RivalAX = 3280f;
+        public const float RivalAY = 661f;
+        public const float RivalW = 693f;
+        public const float RivalH = 600f;
+        public const float RivalTurnOffsetX = -120f;
 
-        // Rival B (CPU2 bottom) — half of (3280,1191)
-        public const float RivalBX = 1640f;
-        public const float RivalBY = 595.5f;
+        // Rival B (CPU2 bottom) — GM (3280,1191)
+        public const float RivalBX = 3280f;
+        public const float RivalBY = 1191f;
 
-        public const float ArrowInset = 12.5f; // 25/2
-        public const float ArrowW = 49f;       // 98/2
-        public const float ArrowH = 61f;       // 122/2
+        public const float ArrowInset = 25f;
+        public const float ArrowW = 98f;
+        public const float ArrowH = 122f;
 
-        public const float ThinkPad = 4f;          // 8/2
-        public const float ThinkInsetCentro = 11f; // 22/2
-        public const float ThinkScale = 0.504f;
+        public const float ThinkPad = 8f;
+        public const float ThinkInsetCentro = 22f;
+        public const float ThinkScale = 1.008f;
         public const float ThinkBubbleNativeW = 300f;
         public const float ThinkBubbleNativeH = 250f;
 
-        // Score panels half of 600×702
-        public const float ScoreW = 300f;
-        public const float ScoreH = 351f;
+        // Score panels 600×702
+        public const float ScoreW = 600f;
+        public const float ScoreH = 702f;
         public const float ScoreUsX = 0f;
         public const float ScoreUsY = 0f;
-        public const float ScoreThemX = 1620f; // 3240/2
+        public const float ScoreThemX = 3240f;
         public const float ScoreThemY = 0f;
 
-        // Square _c half of 401×394 at ~(79.5, 154) TL
-        public const float ScoreSquareW = 200.5f;
-        public const float ScoreSquareH = 197f;
-        public const float ScoreSquareUsX = 79.5f;
-        public const float ScoreSquareUsY = 154f;
-        public const float ScoreSquareThemX = 79.5f; // same inset mirrored in panel local
-        public const float ScoreSquareThemY = 154f;
+        // Square _c 401×394 at ~(159, 308) TL
+        public const float ScoreSquareW = 401f;
+        public const float ScoreSquareH = 394f;
+        public const float ScoreSquareUsX = 159f;
+        public const float ScoreSquareUsY = 308f;
+        public const float ScoreSquareThemX = 159f;
+        public const float ScoreSquareThemY = 308f;
 
         public static void GetSeatRect(SeatId seat, bool turnActive, out float x, out float y, out float w, out float h)
         {
@@ -89,7 +89,7 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Arrow top-left inside seat local space (GM inset 25 native / 12.5 half).
+        /// Arrow top-left inside seat local space (GM inset 25).
         /// Partner: right edge; rivals: left edge. Vertically centered.
         /// </summary>
         public static void GetArrowLocalTopLeft(SeatId seat, float seatW, float seatH, out float localX, out float localY)
