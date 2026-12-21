@@ -26,7 +26,7 @@ namespace Malandro.Content
         public ItemDefinition ItemSlot1;
 
         [Header("Amuletos pasivos")]
-        [Tooltip("Cantidad de slots de amuleto. Por defecto 5. El HUD muestra solo los del equipo local.")]
+        [Tooltip("Cantidad de slots de amuleto. Por defecto 5. Editable. El HUD muestra los del equipo local y del rival.")]
         public int AmuletSlotCount = 5;
         public ItemDefinition AmuletSlot0;
         public ItemDefinition AmuletSlot1;

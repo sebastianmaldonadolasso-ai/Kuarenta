@@ -266,7 +266,8 @@ namespace Malandro.Editor
 
                 refs.ItemSlot0 = EnsureOneItemSlot(root, refs.ItemSlot0, "Powerup 0", ItemSlotId.Slot0);
                 refs.ItemSlot1 = EnsureOneItemSlot(root, refs.ItemSlot1, "Powerup 1", ItemSlotId.Slot1);
-                refs.AmuletSlots = EnsureAmuletSlots(root, refs.AmuletSlots);
+                refs.AmuletSlots = EnsureAmuletSlots(root, refs.AmuletSlots, rivalSide: false);
+                refs.RivalAmuletSlots = EnsureAmuletSlots(root, refs.RivalAmuletSlots, rivalSide: true);
                 refs.AmuletTooltip = EnsureAmuletTooltip(root, refs.AmuletTooltip);
                 PrefabUtility.SaveAsPrefabAsset(rootGo, path);
             }
@@ -299,26 +300,31 @@ namespace Malandro.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static AmuletSlotView[] EnsureAmuletSlots(RectTransform root, AmuletSlotView[] existing)
+        private static AmuletSlotView[] EnsureAmuletSlots(
+            RectTransform root, AmuletSlotView[] existing, bool rivalSide)
         {
             if (root == null) return existing;
             AmuletSlotView[] slots = new AmuletSlotView[5];
             for (int i = 0; i < 5; i++)
             {
                 AmuletSlotView view = existing != null && i < existing.Length ? existing[i] : null;
-                string nodeName = "Amulet " + i;
+                string nodeName = rivalSide ? "Rival Amulet " + i : "Amulet " + i;
                 if (view == null)
                 {
                     Transform found = root.Find(nodeName);
                     if (found == null)
                     {
+                        float x = rivalSide ? RivalAmuletX(i) : 170f + i * 72f;
+                        float y = rivalSide ? RivalAmuletY(i) : 24f;
                         RectTransform created = CreateRect(
                             root, nodeName,
                             new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                            new Vector2(170f + i * 72f, 24f), new Vector2(68f, 68f));
+                            new Vector2(x, y), new Vector2(68f, 68f));
+                        if (rivalSide)
+                            created.localScale = new Vector3(0.3625717f, 0.3625717f, 0.3625717f);
                         Image bg = created.gameObject.AddComponent<Image>();
-                        bg.raycastTarget = false;
-                        bg.color = new Color(1f, 1f, 1f, 0.15f);
+                        bg.raycastTarget = rivalSide;
+                        bg.color = new Color(1f, 1f, 1f, rivalSide ? 0.12f : 0.15f);
                         view = created.gameObject.AddComponent<AmuletSlotView>();
                     }
                     else
@@ -329,6 +335,7 @@ namespace Malandro.Editor
                 }
 
                 view.SlotIndex = i;
+                view.RivalSide = rivalSide;
                 view.DefaultMask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(ItemIconMaskPath);
                 EnsureAmuletMaskChildren(view);
                 view.EnsureWired();
@@ -337,6 +344,30 @@ namespace Malandro.Editor
             }
 
             return slots;
+        }
+
+        private static float RivalAmuletX(int index)
+        {
+            switch (index)
+            {
+                case 1: return 1661.95f;
+                case 2: return 1662.25f;
+                case 3: return 1662.65f;
+                case 4: return 1663.05f;
+                default: return 1662.00f;
+            }
+        }
+
+        private static float RivalAmuletY(int index)
+        {
+            switch (index)
+            {
+                case 1: return 635.80f;
+                case 2: return 585.40f;
+                case 3: return 535.40f;
+                case 4: return 485.60f;
+                default: return 687.85f;
+            }
         }
 
         private static AmuletTooltipView EnsureAmuletTooltip(RectTransform root, AmuletTooltipView existing)

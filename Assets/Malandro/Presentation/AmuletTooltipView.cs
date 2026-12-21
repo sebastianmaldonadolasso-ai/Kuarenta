@@ -117,6 +117,16 @@ namespace Malandro.Presentation
             Vector3 local = parent.InverseTransformPoint(rightCenter);
             local.x += BesideOffset.x + tip.rect.width * tip.pivot.x;
             local.y += BesideOffset.y + tip.rect.height * (tip.pivot.y - 0.5f);
+
+            float tipRight = local.x + tip.rect.width * (1f - tip.pivot.x);
+            if (tipRight > parent.rect.xMax)
+            {
+                Vector3 leftCenter = (corners[0] + corners[1]) * 0.5f;
+                local = parent.InverseTransformPoint(leftCenter);
+                local.x -= BesideOffset.x + tip.rect.width * (1f - tip.pivot.x);
+                local.y += BesideOffset.y + tip.rect.height * (tip.pivot.y - 0.5f);
+            }
+
             tip.localPosition = new Vector3(local.x, local.y, tip.localPosition.z);
         }
 
@@ -129,7 +139,7 @@ namespace Malandro.Presentation
             for (int i = 0; i < views.Length; i++)
             {
                 AmuletSlotView view = views[i];
-                if (view == null) continue;
+                if (view == null || view.RivalSide) continue;
                 ItemDefinition item = view.EquippedItem();
                 if (item == null) continue;
                 if (view.SlotIndex < bestIndex)

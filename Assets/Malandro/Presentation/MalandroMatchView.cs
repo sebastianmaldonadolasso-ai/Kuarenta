@@ -1428,13 +1428,21 @@ namespace Malandro.Presentation
 
         private void RefreshAmuletSlots()
         {
-            if (ui == null || ui.AmuletSlots == null) return;
-            int count = playerTeam != null ? playerTeam.ResolvedAmuletSlotCount : 5;
-            for (int i = 0; i < ui.AmuletSlots.Length; i++)
+            if (ui == null) return;
+            RefreshAmuletSlotRow(ui.AmuletSlots, playerTeam, rivalSide: false);
+            RefreshAmuletSlotRow(ui.RivalAmuletSlots, rivalTeam, rivalSide: true);
+        }
+
+        private static void RefreshAmuletSlotRow(AmuletSlotView[] slots, TeamDefinition team, bool rivalSide)
+        {
+            if (slots == null) return;
+            int count = team != null ? team.ResolvedAmuletSlotCount : 5;
+            for (int i = 0; i < slots.Length; i++)
             {
-                AmuletSlotView slot = ui.AmuletSlots[i];
+                AmuletSlotView slot = slots[i];
                 if (slot == null) continue;
-                slot.OwnerTeam = playerTeam;
+                slot.OwnerTeam = team;
+                slot.RivalSide = rivalSide;
                 slot.SlotIndex = i;
                 bool shown = i < count;
                 if (slot.gameObject.activeSelf != shown)

@@ -18,6 +18,8 @@ namespace Malandro.Presentation
     {
         public int SlotIndex;
         public TeamDefinition OwnerTeam;
+        [Tooltip("Si está activo, el slot muestra el equipo rival de MatchLayoutSettings. El OwnerTeam de Play lo asigna la partida.")]
+        public bool RivalSide;
         public RectTransform SlotRoot;
         public Image BackgroundImage;
         public RectTransform MaskRoot;
@@ -270,12 +272,13 @@ namespace Malandro.Presentation
                 MatchLayoutSettings layoutAsset =
                     AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(
                         "Assets/Resources/Malandro/MatchLayoutSettings.asset");
-                if (layoutAsset != null && layoutAsset.PlayerTeam != null)
-                    return layoutAsset.PlayerTeam;
+                if (layoutAsset != null)
+                    return RivalSide ? layoutAsset.RivalTeam : layoutAsset.PlayerTeam;
             }
 #endif
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
-            return layout != null ? layout.PlayerTeam : null;
+            if (layout == null) return null;
+            return RivalSide ? layout.RivalTeam : layout.PlayerTeam;
         }
     }
 }
