@@ -19,9 +19,11 @@ MonoBehaviour:
     Portuguese: Brigada B12
   SeatA: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
   SeatB: {fileID: 11400000, guid: 66c6d54ea7234266b2accfa995af8569, type: 2}
+  ItemSlot0: {fileID: 0}
+  ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
-  AmuletSlot0: {fileID: 0}
-  AmuletSlot1: {fileID: 0}
+  AmuletSlot0: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
+  AmuletSlot1: {fileID: 11400000, guid: 8d3f0b27c5e14a69b2d4e8f01a6c9b73, type: 2}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
   AmuletSlot4: {fileID: 0}
