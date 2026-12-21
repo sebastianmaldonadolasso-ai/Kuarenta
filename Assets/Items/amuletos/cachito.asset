@@ -24,7 +24,7 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. En cada mano, por cada valor distinto de la mano inicial de t\xFA, hay 30% de que el compa\xF1ero reciba una carta de ese valor si todav\xEDa no la tiene. Si lo llevan los rivales, el primer asiento es Rival A y el compa\xF1ero es Rival B. La carta sale solo de las que siguen sin repartir. No se le quita una carta ya repartida a otro asiento. Si no queda ninguna, esa tirada no cambia nada. El compa\xF1ero sigue con 5 cartas. Dura mientras est\xE1 equipado."
+      Text: "Al comienzo de cada mano, tienes un 30% de probabilidad de que t\xFA y tu compa\xF1ero reciban una carta del mismo valor en sus manos iniciales."
   Tier: 1
   TypeFlags: 0
   PassiveAmulet: 1

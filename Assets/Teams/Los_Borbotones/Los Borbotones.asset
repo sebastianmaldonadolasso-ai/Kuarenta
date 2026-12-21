@@ -19,9 +19,11 @@ MonoBehaviour:
     Portuguese: Os Borbotones
   SeatA: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
   SeatB: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
+  ItemSlot0: {fileID: 0}
+  ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
-  AmuletSlot0: {fileID: 0}
-  AmuletSlot1: {fileID: 0}
+  AmuletSlot0: {fileID: 11400000, guid: e7c1a9b34d8f4062a5b0d3e8c1f79426, type: 2}
+  AmuletSlot1: {fileID: 11400000, guid: b6e1c4a83d924f70a8c5d2e9f1b04763, type: 2}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
   AmuletSlot4: {fileID: 0}
