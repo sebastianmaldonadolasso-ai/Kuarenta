@@ -24,7 +24,7 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Pasivo. La primera ca\xEDda o superca\xEDda de cada ronda que da\xF1ar\xEDa a tu equipo no hace da\xF1o de ca\xEDda. Las siguientes de esa ronda s\xED da\xF1an. Si esa jugada tambi\xE9n hace limpia, la limpia s\xED da\xF1a. Se reinicia al empezar cada ronda. Dura mientras est\xE1 equipado."
+      Text: "La primera ca\xEDda o superca\xEDda de cada ronda no te hace da\xF1o de ca\xEDda. "
   Tier: 1
   TypeFlags: 0
   PassiveAmulet: 1
