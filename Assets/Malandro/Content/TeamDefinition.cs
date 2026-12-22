@@ -34,6 +34,19 @@ namespace Malandro.Content
         public ItemDefinition AmuletSlot3;
         public ItemDefinition AmuletSlot4;
 
+        [Header("Portrait de equipo (máscara)")]
+        [Tooltip("Foto del equipo. El encuadre vive en este asset, igual que el portrait de personaje.")]
+        public Sprite Portrait;
+        [Tooltip("Máscara del portrait. Vacío = usa la máscara de la vista en SeleccionEquipo.")]
+        public MaskDefinition PortraitMask;
+        [Tooltip("Offset del arte dentro de la máscara, en píxeles locales.")]
+        public Vector2 PortraitOffset;
+        [Min(0.1f)] public float PortraitZoom = 1f;
+        [Tooltip("Rotación Z en grados.")]
+        public float PortraitRotationDegrees;
+        public bool PortraitFlipHorizontal;
+        public bool PortraitFlipVertical;
+
         [Header("Meta")]
         public AudioClip ThemeMusic;
         [Tooltip("Historia del equipo (idealmente por idioma).")]
@@ -106,12 +119,36 @@ namespace Malandro.Content
             return string.IsNullOrWhiteSpace(n) ? name : n;
         }
 
+        public ArtFraming ResolvedPortraitFraming()
+        {
+            ArtFraming framing = new ArtFraming
+            {
+                OffsetX = PortraitOffset.x,
+                OffsetY = PortraitOffset.y,
+                Zoom = PortraitZoom < CharacterArtMath.MinZoom ? 1f : PortraitZoom,
+                RotationDegrees = PortraitRotationDegrees,
+                FlipX = PortraitFlipHorizontal,
+                FlipY = PortraitFlipVertical
+            };
+            framing = ArtFraming.ClampZoom(framing, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
+            return framing;
+        }
+
+        public MaskDefinition ResolvedPortraitMask(MaskDefinition fallback)
+        {
+            return PortraitMask != null ? PortraitMask : fallback;
+        }
+
         private void OnValidate()
         {
             if (Name == null) Name = new LocalizedText4();
             if (History == null) History = new LocalizedText4();
             if (AmuletSlotCount < 0) AmuletSlotCount = 0;
             if (AmuletSlotCount > 5) AmuletSlotCount = 5;
+            if (PortraitZoom < CharacterArtMath.MinZoom) PortraitZoom = 1f;
+            if (PortraitZoom > CharacterArtMath.MaxZoom) PortraitZoom = CharacterArtMath.MaxZoom;
+            PortraitRotationDegrees = CharacterArtMath.NormalizeRotationDegrees(PortraitRotationDegrees);
         }
     }
 }
