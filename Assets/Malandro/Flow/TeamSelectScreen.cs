@@ -54,6 +54,8 @@ namespace Malandro.Flow
 
         private void OnEnable()
         {
+            if (Application.isPlaying)
+                TeamSelectionState.ClearConfirmation();
             ShowSelected();
         }
 
@@ -130,6 +132,7 @@ namespace Malandro.Flow
         public void ContinueFlow()
         {
             RememberSelection();
+            TeamSelectionState.Confirm();
             if (!string.IsNullOrEmpty(ContinueScene))
                 SceneManager.LoadScene(ContinueScene);
         }
@@ -207,8 +210,7 @@ namespace Malandro.Flow
 
         private void RememberSelection()
         {
-            TeamSelectionState.SelectedIndex = SelectedIndex;
-            TeamSelectionState.SelectedTeam = CurrentTeam();
+            TeamSelectionState.Remember(CurrentTeam(), SelectedIndex);
         }
 
         private void ShowItemSlot(TeamDefinition team, ItemDefinition item)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Flow;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -120,7 +121,10 @@ namespace Malandro.Presentation
             }
 #endif
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
-            return layout != null ? layout.PlayerTeam : null;
+            TeamDefinition layoutTeam = layout != null ? layout.PlayerTeam : null;
+            if (!Application.isPlaying) return layoutTeam;
+            TeamDefinition chosen = TeamSelectionState.ConfirmedTeam();
+            return chosen != null ? chosen : layoutTeam;
         }
 
         public void OnPointerClick(PointerEventData eventData)

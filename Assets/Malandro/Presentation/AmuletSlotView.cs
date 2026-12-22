@@ -1,5 +1,6 @@
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Flow;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -278,7 +279,10 @@ namespace Malandro.Presentation
 #endif
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
             if (layout == null) return null;
-            return RivalSide ? layout.RivalTeam : layout.PlayerTeam;
+            if (RivalSide) return layout.RivalTeam;
+            if (!Application.isPlaying) return layout.PlayerTeam;
+            TeamDefinition chosen = TeamSelectionState.ConfirmedTeam();
+            return chosen != null ? chosen : layout.PlayerTeam;
         }
     }
 }

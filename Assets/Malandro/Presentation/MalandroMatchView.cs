@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Malandro.App;
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Flow;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -439,6 +440,13 @@ namespace Malandro.Presentation
             aiAlwaysHold = layout.AiAlwaysHold;
             playerTeam = layout.PlayerTeam;
             rivalTeam = layout.RivalTeam;
+            TeamDefinition chosen = TeamSelectionState.ConfirmedTeam();
+            if (chosen != null)
+            {
+                playerTeam = chosen;
+                if (rivalTeam == playerTeam && layout.PlayerTeam != null && layout.PlayerTeam != playerTeam)
+                    rivalTeam = layout.PlayerTeam;
+            }
             cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
             cartonPowerBarFillColor = layout.CartonPowerBarFillColor;
             cartonPowerBarReadyColor = layout.CartonPowerBarReadyColor;
