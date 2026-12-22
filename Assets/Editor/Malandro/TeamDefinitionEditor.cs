@@ -12,6 +12,11 @@ namespace Malandro.Editor
     {
         private int draggingSlot = -1;
         private Vector2 lastMouse;
+        private static readonly Color PreviewBackground = new Color(0.08f, 0.08f, 0.08f, 1f);
+        private static readonly System.Collections.Generic.Dictionary<long, Texture2D> MaskCoverCache =
+            new System.Collections.Generic.Dictionary<long, Texture2D>();
+        private static readonly System.Collections.Generic.Dictionary<EntityId, Texture2D> ReadableMaskCache =
+            new System.Collections.Generic.Dictionary<EntityId, Texture2D>();
 
         public override void OnInspectorGUI()
         {
@@ -132,21 +137,58 @@ namespace Malandro.Editor
             }
             EditorGUILayout.EndHorizontal();
 
-            Vector2 maskSize = sharedMask != null
-                ? sharedMask.ResolvedSize
+            MaskDefinition previewMask = ResolvePreviewMask(slot, sharedMask);
+            Vector2 maskSize = previewMask != null
+                ? previewMask.ResolvedSize
                 : (slot == 2 ? new Vector2(256f, 256f) : new Vector2(980f, 1180f));
+            Sprite maskSprite = previewMask != null ? previewMask.ResolvedMaskSprite : null;
             float previewH = 240f;
             float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
             Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
-            DrawPortraitPreview(previewRect, portrait, maskSize);
+            DrawPortraitPreview(previewRect, portrait, maskSize, maskSprite);
             HandlePreviewInput(previewRect, team, portrait, slot, maskSize, ref changed);
         }
 
-        private static void DrawPortraitPreview(Rect previewRect, TeamMemberPortrait portrait, Vector2 maskSize)
+        private static MaskDefinition ResolvePreviewMask(int slot, MaskDefinition assigned)
         {
-            EditorGUI.DrawRect(previewRect, new Color(0.08f, 0.08f, 0.08f, 1f));
+            if (assigned != null) return assigned;
+
+            if (slot == 2)
+            {
+                TeamThumbnailView[] thumbs = Object.FindObjectsByType<TeamThumbnailView>(
+                    FindObjectsInactive.Include);
+                for (int i = 0; i < thumbs.Length; i++)
+                {
+                    if (thumbs[i] != null && thumbs[i].SquareMask != null)
+                        return thumbs[i].SquareMask;
+                }
+
+                return AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                    "Assets/Malandro/Content/Masks/TeamThumbnailSquare.asset");
+            }
+
+            TeamPhotoMaskView[] photos = Object.FindObjectsByType<TeamPhotoMaskView>(
+                FindObjectsInactive.Include);
+            for (int i = 0; i < photos.Length; i++)
+            {
+                if (photos[i] != null && photos[i].PhotoMask != null)
+                    return photos[i].PhotoMask;
+            }
+
+            return AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                "Assets/Malandro/Content/Masks/TeamPhotoMask.asset");
+        }
+
+        private static void DrawPortraitPreview(
+            Rect previewRect,
+            TeamMemberPortrait portrait,
+            Vector2 maskSize,
+            Sprite maskSprite)
+        {
+            EditorGUI.DrawRect(previewRect, PreviewBackground);
             Sprite art = portrait.Sprite;
             if (art == null || art.texture == null) return;
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
 
             float sizeW, sizeH, posX, posY, sx, sy, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
@@ -158,8 +200,8 @@ namespace Malandro.Editor
             float scale = previewRect.height / Mathf.Max(1f, maskSize.y);
             float drawW = sizeW * Mathf.Abs(sx) * scale;
             float drawH = sizeH * Mathf.Abs(sy) * scale;
-            float cx = previewRect.center.x + posX * scale;
-            float cy = previewRect.center.y - posY * scale;
+            float cx = previewRect.width * 0.5f + posX * scale;
+            float cy = previewRect.height * 0.5f - posY * scale;
             Rect artRect = new Rect(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
 
             Rect tex = art.textureRect;
@@ -179,11 +221,103 @@ namespace Malandro.Editor
                 uv.height = -uv.height;
             }
 
+            GUI.BeginClip(previewRect);
             Matrix4x4 previous = GUI.matrix;
-            GUIUtility.RotateAroundPivot(-rot, new Vector2(cx, cy));
-            GUI.DrawTextureWithTexCoords(artRect, art.texture, uv, true);
-            GUI.matrix = previous;
+            try
+            {
+                GUIUtility.RotateAroundPivot(-rot, new Vector2(cx, cy));
+                GUI.DrawTextureWithTexCoords(artRect, art.texture, uv, true);
+            }
+            finally
+            {
+                GUI.matrix = previous;
+            }
+
+            Texture2D cover = GetMaskCover(maskSprite, previewRect);
+            if (cover != null)
+            {
+                GUI.DrawTexture(
+                    new Rect(0f, 0f, previewRect.width, previewRect.height),
+                    cover,
+                    ScaleMode.StretchToFill,
+                    true);
+            }
+
+            GUI.EndClip();
             Handles.DrawSolidRectangleWithOutline(previewRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
+        }
+
+        private static Texture2D GetMaskCover(Sprite maskSprite, Rect previewRect)
+        {
+            if (maskSprite == null || maskSprite.texture == null) return null;
+
+            int width = Mathf.Max(8, Mathf.RoundToInt(previewRect.width));
+            int height = Mathf.Max(8, Mathf.RoundToInt(previewRect.height));
+            long key = maskSprite.GetEntityId().GetHashCode();
+            key = key * 31 + width;
+            key = key * 31 + height;
+            key = key * 31 + Mathf.RoundToInt(maskSprite.textureRect.x);
+            key = key * 31 + Mathf.RoundToInt(maskSprite.textureRect.y);
+
+            Texture2D cached;
+            if (MaskCoverCache.TryGetValue(key, out cached) && cached != null)
+                return cached;
+
+            Texture2D source = ReadableMaskTexture(maskSprite.texture);
+            if (source == null) return null;
+
+            Rect spriteRect = maskSprite.textureRect;
+            Color32[] pixels = new Color32[width * height];
+            Color32 background = new Color32(20, 20, 20, 255);
+            for (int y = 0; y < height; y++)
+            {
+                float v = (y + 0.5f) / height;
+                float maskY = spriteRect.y + v * spriteRect.height;
+                for (int x = 0; x < width; x++)
+                {
+                    float u = (x + 0.5f) / width;
+                    float maskX = spriteRect.x + u * spriteRect.width;
+                    float alpha = source.GetPixelBilinear(
+                        maskX / source.width,
+                        maskY / source.height).a;
+                    background.a = (byte)Mathf.Clamp(Mathf.RoundToInt((1f - alpha) * 255f), 0, 255);
+                    pixels[y * width + x] = background;
+                }
+            }
+
+            Texture2D cover = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            cover.hideFlags = HideFlags.HideAndDontSave;
+            cover.wrapMode = TextureWrapMode.Clamp;
+            cover.filterMode = FilterMode.Bilinear;
+            cover.SetPixels32(pixels);
+            cover.Apply(false, true);
+            MaskCoverCache[key] = cover;
+            return cover;
+        }
+
+        private static Texture2D ReadableMaskTexture(Texture texture)
+        {
+            Texture2D readable = texture as Texture2D;
+            if (readable != null && readable.isReadable) return readable;
+
+            EntityId id = texture.GetEntityId();
+            Texture2D cached;
+            if (ReadableMaskCache.TryGetValue(id, out cached) && cached != null)
+                return cached;
+
+            RenderTexture rt = RenderTexture.GetTemporary(
+                texture.width, texture.height, 0, RenderTextureFormat.ARGB32);
+            RenderTexture previous = RenderTexture.active;
+            Graphics.Blit(texture, rt);
+            RenderTexture.active = rt;
+            Texture2D copy = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false);
+            copy.hideFlags = HideFlags.HideAndDontSave;
+            copy.ReadPixels(new Rect(0f, 0f, texture.width, texture.height), 0, 0);
+            copy.Apply(false, false);
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            ReadableMaskCache[id] = copy;
+            return copy;
         }
 
         private void HandlePreviewInput(
