@@ -28,10 +28,16 @@ namespace Malandro.Flow
         [Tooltip("Recorta el portrait al cuadrado también en Scene.")]
         public Material PortraitClipMaterial;
 
+        private TeamDefinition shownTeam;
+        private Material clipInstance;
+
         private void OnEnable()
         {
             ApplyFill();
             ApplySquareClip();
+            EnsureClipInstance();
+            if (shownTeam != null)
+                Show(shownTeam);
         }
 
         private void OnValidate()
@@ -46,8 +52,10 @@ namespace Malandro.Flow
 
         public void Show(TeamDefinition team)
         {
+            shownTeam = team;
             ApplyFill();
             ApplySquareClip();
+            EnsureClipInstance();
             if (Portrait == null) return;
 
             MaskDefinition mask = team != null
@@ -123,11 +131,30 @@ namespace Malandro.Flow
             if (Portrait.MaskRoot == null) return;
 
             Image art = Portrait.ArtImage;
-            if (art.material == null || art.material.shader != PortraitClipMaterial.shader)
-                art.material = PortraitClipMaterial;
+            EnsureClipInstance();
+            if (clipInstance != null && art.material != clipInstance)
+                art.material = clipInstance;
 
             PushClip(art.material);
             PushClip(art.materialForRendering);
+        }
+
+        private void EnsureClipInstance()
+        {
+            if (PortraitClipMaterial == null || clipInstance != null) return;
+            clipInstance = new Material(PortraitClipMaterial);
+            clipInstance.name = PortraitClipMaterial.name + " Thumbnail";
+            clipInstance.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        private void OnDestroy()
+        {
+            if (clipInstance == null) return;
+            if (Application.isPlaying)
+                Destroy(clipInstance);
+            else
+                DestroyImmediate(clipInstance);
+            clipInstance = null;
         }
 
         private void PushClip(Material material)

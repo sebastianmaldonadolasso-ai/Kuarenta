@@ -139,7 +139,9 @@ namespace Malandro.Flow
 
             MaskImage.type = Image.Type.Simple;
             MaskImage.preserveAspect = false;
-            MaskImage.color = Color.white;
+            // En Scene el Mask no oculta su gráfico y el sprite blanco tapa photo_background.
+            // En Play el stencil necesita el gráfico opaco, con showMaskGraphic apagado.
+            MaskImage.color = Application.isPlaying ? Color.white : new Color(1f, 1f, 1f, 0f);
             MaskImage.enabled = true;
             MaskImage.maskable = true;
             if (MaskImage.canvasRenderer != null)
@@ -147,7 +149,6 @@ namespace Malandro.Flow
 
             if (UiMask != null)
             {
-                // En Play el stencil de Mask sí recorta. En Scene no, y ahí recorta el shader.
                 UiMask.enabled = Application.isPlaying;
                 UiMask.showMaskGraphic = false;
             }
