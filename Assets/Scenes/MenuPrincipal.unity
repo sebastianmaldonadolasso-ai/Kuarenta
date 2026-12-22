@@ -531,6 +531,7 @@ GameObject:
   - component: {fileID: 3204}
   - component: {fileID: 3205}
   - component: {fileID: 3207}
+  - component: {fileID: 3208}
   m_Layer: 0
   m_Name: Play
   m_TagString: Untagged
@@ -674,6 +675,21 @@ MonoBehaviour:
   Thickness: 8
   OutlineColor: {r: 1, g: 1, b: 1, a: 1}
   HoverOutlineColor: {r: 1, g: 0.85, b: 0.35, a: 1}
+--- !u!114 &3208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d8a1c6e9b2f47a3a5e0c8d17f6b2941, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.MenuButtonTextColor
+  Label: {fileID: 3213}
+  TextColor: {r: 1, g: 1, b: 1, a: 1}
+  HoverTextColor: {r: 1, g: 0.85, b: 0.35, a: 1}
 --- !u!1 &3210
 GameObject:
   m_ObjectHideFlags: 0
@@ -767,6 +783,7 @@ GameObject:
   - component: {fileID: 3304}
   - component: {fileID: 3305}
   - component: {fileID: 3307}
+  - component: {fileID: 3308}
   m_Layer: 0
   m_Name: Quit
   m_TagString: Untagged
@@ -909,6 +926,21 @@ MonoBehaviour:
   Thickness: 8
   OutlineColor: {r: 1, g: 1, b: 1, a: 1}
   HoverOutlineColor: {r: 1, g: 0.85, b: 0.35, a: 1}
+--- !u!114 &3308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d8a1c6e9b2f47a3a5e0c8d17f6b2941, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.MenuButtonTextColor
+  Label: {fileID: 3313}
+  TextColor: {r: 1, g: 1, b: 1, a: 1}
+  HoverTextColor: {r: 1, g: 0.85, b: 0.35, a: 1}
 --- !u!1 &3310
 GameObject:
   m_ObjectHideFlags: 0
