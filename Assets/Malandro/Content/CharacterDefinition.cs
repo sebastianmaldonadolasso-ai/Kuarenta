@@ -16,6 +16,8 @@ namespace Malandro.Content
         public string Id;
         [Tooltip("Nombre visible en HUD / UI.")]
         public string DisplayName;
+        [Tooltip("Nombre en 4 idiomas para INFORMACIÓN. Vacío = DisplayName.")]
+        public LocalizedText4 DisplayNames = new LocalizedText4();
         [Tooltip("Si está activa, este personaje puede usar el poder de cartón (SuperCaída).")]
         public bool SuperCaida;
 
@@ -83,6 +85,21 @@ namespace Malandro.Content
                 if (!string.IsNullOrWhiteSpace(DisplayName)) return DisplayName.Trim();
                 return ResolvedId;
             }
+        }
+
+        public LocalizedText4 ResolvedNameSlots()
+        {
+            if (DisplayNames != null && !string.IsNullOrWhiteSpace(DisplayNames.ResolveSpanishOrAny()))
+                return DisplayNames;
+
+            string plain = ResolvedDisplayName;
+            return new LocalizedText4
+            {
+                English = plain,
+                French = plain,
+                Spanish = plain,
+                Portuguese = plain
+            };
         }
 
         public Sprite ResolveArt(CharacterArtSituation situation, bool holdActive, int portraitIndex = 0)

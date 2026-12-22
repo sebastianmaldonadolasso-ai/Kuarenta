@@ -145,9 +145,9 @@ namespace Malandro.Flow
             if (Photo != null)
                 Photo.ShowTeam(team);
 
-            SetText(TeamNameText, team != null ? team.ResolvedDisplayName() : string.Empty);
-            SetText(MemberAText, FormatMember(MemberAPrefix, team != null ? team.SeatA : null));
-            SetText(MemberBText, FormatMember(MemberBPrefix, team != null ? team.SeatB : null));
+            SetValue(TeamNameText, team != null ? team.Name : null);
+            SetMember(MemberAText, team != null ? team.SeatA : null);
+            SetMember(MemberBText, team != null ? team.SeatB : null);
 
             string history = team != null && team.History != null
                 ? team.History.ResolveSpanishOrAny()
@@ -220,13 +220,29 @@ namespace Malandro.Flow
             return null;
         }
 
-        private static string FormatMember(LocalizedText4 prefix, CharacterDefinition character)
+        private static void SetValue(Text label, LocalizedText4 copy)
         {
-            string head = prefix != null ? prefix.ResolveSpanishOrAny() : string.Empty;
-            string name = character != null ? character.ResolvedDisplayName : string.Empty;
-            if (string.IsNullOrEmpty(head)) return name;
-            if (string.IsNullOrEmpty(name)) return head;
-            return head + " " + name;
+            TeamSelectValueText value = label != null ? label.GetComponent<TeamSelectValueText>() : null;
+            if (value != null)
+            {
+                value.SetCopy(copy);
+                return;
+            }
+
+            SetText(label, copy != null ? copy.ResolveSpanishOrAny() : string.Empty);
+        }
+
+        private static void SetMember(Text label, CharacterDefinition character)
+        {
+            TeamSelectValueText value = label != null ? label.GetComponent<TeamSelectValueText>() : null;
+            if (value != null)
+            {
+                if (character == null) value.SetPlain(string.Empty);
+                else value.SetCopy(character.ResolvedNameSlots());
+                return;
+            }
+
+            SetText(label, character != null ? character.ResolvedDisplayName : string.Empty);
         }
 
         private static void SetText(Text label, string value)
