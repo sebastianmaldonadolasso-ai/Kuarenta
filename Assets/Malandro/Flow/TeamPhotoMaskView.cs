@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Máscara de la foto de equipo. El RectTransform, la máscara y el Art
-    /// se editan en el Inspector. El sprite y el encuadre salen del asset Team.
+    /// Foto de equipo. Member A y Member B son las dos ilustraciones.
+    /// Sprite, máscara y encuadre salen del asset Team. Los RectTransform se editan en el Inspector.
     /// </summary>
     [DisallowMultipleComponent]
     [ExecuteAlways]
@@ -18,17 +18,16 @@ namespace Malandro.Flow
         public Mask UiMask;
         public MaskDefinition PhotoMask;
 
-        [Tooltip("Hijo Art del portrait de equipo, recortado por la máscara.")]
+        [Tooltip("Art único anterior. La foto muestra Member A y Member B.")]
         public RectTransform ArtRect;
         public Image ArtImage;
 
-        [Tooltip("Si true, el arte cubre la máscara antes del offset y zoom del asset Team.")]
         public bool CoverMask = true;
 
-        [Tooltip("Portrait del asiento A. Se oculta cuando el equipo tiene Portrait.")]
+        [Tooltip("Ilustración del miembro A, con máscara de portrait.")]
         public CharacterPortraitMaskViewRef MemberA;
 
-        [Tooltip("Portrait del asiento B. Se oculta cuando el equipo tiene Portrait.")]
+        [Tooltip("Ilustración del miembro B, con máscara de portrait.")]
         public CharacterPortraitMaskViewRef MemberB;
 
         private void OnEnable()
@@ -43,11 +42,6 @@ namespace Malandro.Flow
 
         public void ApplyMask()
         {
-            ApplyMask(PhotoMask);
-        }
-
-        public void ApplyMask(MaskDefinition mask)
-        {
             if (MaskRoot == null)
                 MaskRoot = transform as RectTransform;
             if (MaskImage == null)
@@ -61,92 +55,54 @@ namespace Malandro.Flow
             }
             if (ArtImage == null && ArtRect != null)
                 ArtImage = ArtRect.GetComponent<Image>();
-            if (MaskImage == null || mask == null) return;
+            if (MaskImage == null || PhotoMask == null) return;
 
-            Sprite sprite = mask.ResolvedMaskSprite;
+            Sprite sprite = PhotoMask.ResolvedMaskSprite;
             if (sprite != null && MaskImage.sprite != sprite)
                 MaskImage.sprite = sprite;
             MaskImage.type = Image.Type.Simple;
-            MaskImage.preserveAspect = false;
             if (UiMask != null)
                 UiMask.showMaskGraphic = false;
         }
 
         public void ShowTeam(TeamDefinition team)
         {
-            MaskDefinition mask = team != null ? team.ResolvedPortraitMask(PhotoMask) : PhotoMask;
-            ApplyMask(mask);
+            ApplyMask();
+            ClearLegacyArt();
+            ShowMember(MemberA, team, TeamSlot.A);
+            ShowMember(MemberB, team, TeamSlot.B);
+        }
 
-            bool hasPortrait = team != null && team.Portrait != null && ArtImage != null;
-            SetMembersVisible(!hasPortrait);
+        private void ShowMember(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot)
+        {
+            if (member == null || member.View == null) return;
+            if (!member.View.gameObject.activeSelf)
+                member.View.gameObject.SetActive(true);
 
-            if (!hasPortrait)
+            TeamMemberPortrait portrait = team != null ? team.GetMemberPortrait(slot) : null;
+            if (portrait != null && portrait.Sprite != null)
             {
-                ClearArt();
-                if (MemberA != null)
-                    MemberA.Show(team != null ? team.SeatA : null);
-                if (MemberB != null)
-                    MemberB.Show(team != null ? team.SeatB : null);
+                MaskDefinition fallback = member.View.DefaultMask;
+                member.View.ApplyExternalPortrait(
+                    portrait.Sprite,
+                    portrait.ResolvedMask(fallback),
+                    portrait.ResolvedFraming(),
+                    member.View.CoverMask);
                 return;
             }
 
-            if (MaskImage != null)
-                MaskImage.enabled = true;
-            if (UiMask != null)
-                UiMask.enabled = true;
-
-            ArtImage.sprite = team.Portrait;
-            ArtImage.color = Color.white;
-            ArtImage.maskable = true;
-            ArtImage.enabled = true;
-            ArtImage.preserveAspect = false;
-            ApplyFraming(team.Portrait, team.ResolvedPortraitFraming());
+            member.View.ClearExternalPortrait();
+            CharacterDefinition character = null;
+            if (team != null)
+                character = slot == TeamSlot.B ? team.SeatB : team.SeatA;
+            member.Show(character);
         }
 
-        private void ApplyFraming(Sprite art, ArtFraming framing)
-        {
-            if (ArtRect == null || art == null) return;
-
-            RectTransform maskRt = MaskRoot != null ? MaskRoot : transform as RectTransform;
-            Rect maskRect = maskRt != null ? maskRt.rect : new Rect(0, 0, 100, 100);
-            float maskW = Mathf.Abs(maskRect.width);
-            float maskH = Mathf.Abs(maskRect.height);
-            if (maskW < 1f) maskW = 100f;
-            if (maskH < 1f) maskH = 100f;
-
-            float sizeW, sizeH, posX, posY, sx, sy, rot;
-            CharacterArtMath.ComputeMaskedArtLayout(
-                maskW, maskH,
-                art.rect.width, art.rect.height,
-                framing, CoverMask,
-                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
-
-            ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
-            ArtRect.pivot = new Vector2(0.5f, 0.5f);
-            ArtRect.sizeDelta = new Vector2(sizeW, sizeH);
-            ArtRect.anchoredPosition = new Vector2(posX, posY);
-            ArtRect.localScale = new Vector3(sx, sy, 1f);
-            ArtRect.localRotation = Quaternion.Euler(0f, 0f, rot);
-        }
-
-        private void ClearArt()
+        private void ClearLegacyArt()
         {
             if (ArtImage == null) return;
             ArtImage.sprite = null;
             ArtImage.enabled = false;
-        }
-
-        private void SetMembersVisible(bool visible)
-        {
-            SetMemberVisible(MemberA, visible);
-            SetMemberVisible(MemberB, visible);
-        }
-
-        private static void SetMemberVisible(CharacterPortraitMaskViewRef member, bool visible)
-        {
-            if (member == null || member.View == null) return;
-            if (member.View.gameObject.activeSelf != visible)
-                member.View.gameObject.SetActive(visible);
         }
     }
 
@@ -159,6 +115,7 @@ namespace Malandro.Flow
         public void Show(CharacterDefinition character)
         {
             if (View == null) return;
+            View.ClearExternalPortrait();
             View.PreviewCharacter = character;
             View.Apply(character, false);
         }

@@ -44,6 +44,7 @@ namespace Malandro.Presentation
         private bool lastHold;
         private CharacterArtSituation lastSituation = CharacterArtSituation.Portrait;
         private MaskDefinition lastMaskOverride;
+        private bool externalPortraitHeld;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -101,6 +102,7 @@ namespace Malandro.Presentation
         /// </summary>
         public void RefreshPreview()
         {
+            if (externalPortraitHeld) return;
             if (suspendFramingApply && !Application.isPlaying) return;
             CharacterDefinition character = ResolveEditModePreviewCharacter();
             Apply(character, EditorHoldPreviewActive(character), ResolveApplySituation(), 0);
@@ -188,6 +190,7 @@ namespace Malandro.Presentation
                 CharacterArtSituation situation = view.ResolveApplySituation();
                 if (matchesApplied && view.lastApplied != null && view.IsBannerMaskPreview)
                     situation = view.lastSituation;
+                if (view.externalPortraitHeld) continue;
                 view.Apply(applyChar, hold, situation, 0);
             }
 
@@ -326,6 +329,7 @@ namespace Malandro.Presentation
             int portraitIndex = 0,
             MaskDefinition maskOverride = null)
         {
+            if (externalPortraitHeld) return;
             if (suspendFramingApply && !Application.isPlaying)
                 return;
             EnsureWired();
@@ -377,10 +381,48 @@ namespace Malandro.Presentation
         }
 
         /// <summary>
+        /// Muestra un sprite externo con máscara y encuadre propios, sin leer CharacterDefinition.
+        /// Usado por la foto de equipo. RefreshPreview no pisa este arte hasta ClearExternalPortrait.
+        /// </summary>
+        public void ApplyExternalPortrait(Sprite art, MaskDefinition mask, ArtFraming framing, bool coverMask)
+        {
+            externalPortraitHeld = true;
+            EnsureWired();
+            if (ArtImage == null) return;
+
+            MaskDefinition useMask = mask != null ? mask : DefaultMask;
+            ConfigureMaskGraphic(useMask);
+
+            if (art == null)
+            {
+                ClearArt();
+                SetMaskedVisible(false);
+                return;
+            }
+
+            SetMaskedVisible(true);
+            ArtImage.sprite = art;
+            ArtImage.color = Color.white;
+            ArtImage.maskable = true;
+            ArtImage.enabled = true;
+            ArtImage.raycastTarget = true;
+            bool previousCover = CoverMask;
+            CoverMask = coverMask;
+            ApplyFramingToArt(art, framing);
+            CoverMask = previousCover;
+        }
+
+        public void ClearExternalPortrait()
+        {
+            externalPortraitHeld = false;
+        }
+
+        /// <summary>
         /// Solo asigna sprite/máscara sin pisar RectTransform del Art (Rect tool / captura).
         /// </summary>
         public void EnsurePreviewArtSpriteOnly()
         {
+            if (externalPortraitHeld) return;
             EnsureWired();
             ConfigureMaskGraphic();
             CharacterDefinition ch = lastApplied != null ? lastApplied : PreviewCharacter;

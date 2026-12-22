@@ -34,18 +34,11 @@ namespace Malandro.Content
         public ItemDefinition AmuletSlot3;
         public ItemDefinition AmuletSlot4;
 
-        [Header("Portrait de equipo (máscara)")]
-        [Tooltip("Foto del equipo. El encuadre vive en este asset, igual que el portrait de personaje.")]
-        public Sprite Portrait;
-        [Tooltip("Máscara del portrait. Vacío = usa la máscara de la vista en SeleccionEquipo.")]
-        public MaskDefinition PortraitMask;
-        [Tooltip("Offset del arte dentro de la máscara, en píxeles locales.")]
-        public Vector2 PortraitOffset;
-        [Min(0.1f)] public float PortraitZoom = 1f;
-        [Tooltip("Rotación Z en grados.")]
-        public float PortraitRotationDegrees;
-        public bool PortraitFlipHorizontal;
-        public bool PortraitFlipVertical;
+        [Header("Portraits de la foto de equipo")]
+        [Tooltip("Ilustración del miembro A dentro de su máscara.")]
+        public TeamMemberPortrait MemberAPortrait = new TeamMemberPortrait();
+        [Tooltip("Ilustración del miembro B dentro de su máscara.")]
+        public TeamMemberPortrait MemberBPortrait = new TeamMemberPortrait();
 
         [Header("Meta")]
         public AudioClip ThemeMusic;
@@ -119,36 +112,68 @@ namespace Malandro.Content
             return string.IsNullOrWhiteSpace(n) ? name : n;
         }
 
-        public ArtFraming ResolvedPortraitFraming()
+        public TeamMemberPortrait GetMemberPortrait(TeamSlot slot)
         {
-            ArtFraming framing = new ArtFraming
-            {
-                OffsetX = PortraitOffset.x,
-                OffsetY = PortraitOffset.y,
-                Zoom = PortraitZoom < CharacterArtMath.MinZoom ? 1f : PortraitZoom,
-                RotationDegrees = PortraitRotationDegrees,
-                FlipX = PortraitFlipHorizontal,
-                FlipY = PortraitFlipVertical
-            };
-            framing = ArtFraming.ClampZoom(framing, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
-            framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
-            return framing;
-        }
-
-        public MaskDefinition ResolvedPortraitMask(MaskDefinition fallback)
-        {
-            return PortraitMask != null ? PortraitMask : fallback;
+            return slot == TeamSlot.B ? MemberBPortrait : MemberAPortrait;
         }
 
         private void OnValidate()
         {
             if (Name == null) Name = new LocalizedText4();
             if (History == null) History = new LocalizedText4();
+            if (MemberAPortrait == null) MemberAPortrait = new TeamMemberPortrait();
+            if (MemberBPortrait == null) MemberBPortrait = new TeamMemberPortrait();
+            MemberAPortrait.Clamp();
+            MemberBPortrait.Clamp();
             if (AmuletSlotCount < 0) AmuletSlotCount = 0;
             if (AmuletSlotCount > 5) AmuletSlotCount = 5;
-            if (PortraitZoom < CharacterArtMath.MinZoom) PortraitZoom = 1f;
-            if (PortraitZoom > CharacterArtMath.MaxZoom) PortraitZoom = CharacterArtMath.MaxZoom;
-            PortraitRotationDegrees = CharacterArtMath.NormalizeRotationDegrees(PortraitRotationDegrees);
+        }
+    }
+
+    /// <summary>
+    /// Ilustración de un miembro dentro de la foto de equipo.
+    /// Mismo encuadre que el portrait de personaje: sprite, máscara, offset, zoom, rotación y flip.
+    /// </summary>
+    [System.Serializable]
+    public sealed class TeamMemberPortrait
+    {
+        public Sprite Sprite;
+        [Tooltip("Máscara de esta ilustración. Vacío = usa la máscara de la vista Member en SeleccionEquipo.")]
+        public MaskDefinition Mask;
+        [Tooltip("Offset del arte dentro de la máscara, en píxeles locales.")]
+        public Vector2 Offset;
+        [Min(0.1f)] public float Zoom = 1f;
+        [Tooltip("Rotación Z en grados.")]
+        public float RotationDegrees;
+        public bool FlipHorizontal;
+        public bool FlipVertical;
+
+        public ArtFraming ResolvedFraming()
+        {
+            ArtFraming framing = new ArtFraming
+            {
+                OffsetX = Offset.x,
+                OffsetY = Offset.y,
+                Zoom = Zoom < CharacterArtMath.MinZoom ? 1f : Zoom,
+                RotationDegrees = RotationDegrees,
+                FlipX = FlipHorizontal,
+                FlipY = FlipVertical
+            };
+            framing = ArtFraming.ClampZoom(framing, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
+            return framing;
+        }
+
+        public MaskDefinition ResolvedMask(MaskDefinition fallback)
+        {
+            return Mask != null ? Mask : fallback;
+        }
+
+        public void Clamp()
+        {
+            if (Zoom < CharacterArtMath.MinZoom) Zoom = 1f;
+            if (Zoom > CharacterArtMath.MaxZoom) Zoom = CharacterArtMath.MaxZoom;
+            RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(RotationDegrees);
         }
     }
 }

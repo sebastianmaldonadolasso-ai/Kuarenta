@@ -10,12 +10,14 @@ namespace Malandro.Editor
     [CustomEditor(typeof(TeamDefinition))]
     public sealed class TeamDefinitionEditor : UnityEditor.Editor
     {
-        private bool dragging;
+        private int draggingSlot = -1;
         private Vector2 lastMouse;
 
         public override void OnInspectorGUI()
         {
             TeamDefinition team = (TeamDefinition)target;
+            if (team.MemberAPortrait == null) team.MemberAPortrait = new TeamMemberPortrait();
+            if (team.MemberBPortrait == null) team.MemberBPortrait = new TeamMemberPortrait();
 
             EditorGUI.BeginChangeCheck();
             DrawDefaultInspector();
@@ -25,8 +27,8 @@ namespace Malandro.Editor
             EditorGUILayout.HelpBox(
                 "SeatA → Player (Us) o RivalA (Them).\n"
                 + "SeatB → Partner (Us) o RivalB (Them).\n"
-                + "Portrait, Portrait Mask y el encuadre (offset, zoom, rotación, flip) se guardan en este asset Team.\n"
-                + "SeleccionEquipo muestra ese portrait dentro de la máscara al elegir el equipo.\n"
+                + "Member A Portrait y Member B Portrait guardan sprite, máscara, offset, zoom, rotación y flip en este asset Team.\n"
+                + "SeleccionEquipo muestra las dos ilustraciones en la foto del equipo elegido.\n"
                 + "ItemSlot0 / ItemSlot1 → slots de ítem del equipo (HUD Powerup 0/1).\n"
                 + "AmuletSlotCount (5) y AmuletSlot0-4 → amuletos pasivos. El HUD muestra solo los del equipo local.\n"
                 + "En Edit Mode, Powerup 0/1 de Scene muestran esos ítems (arte y framing) sin Play.\n"
@@ -34,7 +36,8 @@ namespace Malandro.Editor
                 + "los paneles de MatchCanvas en Edit Mode se actualizan al cambiar SeatA/SeatB.",
                 MessageType.Info);
 
-            DrawPortraitFraming(team, ref changed);
+            DrawMemberFraming(team, team.MemberAPortrait, 0, "Member A", ref changed);
+            DrawMemberFraming(team, team.MemberBPortrait, 1, "Member B", ref changed);
 
             if (GUILayout.Button(
                     new GUIContent(
@@ -57,38 +60,43 @@ namespace Malandro.Editor
             }
         }
 
-        private void DrawPortraitFraming(TeamDefinition team, ref bool changed)
+        private void DrawMemberFraming(
+            TeamDefinition team,
+            TeamMemberPortrait portrait,
+            int slot,
+            string label,
+            ref bool changed)
         {
             EditorGUILayout.Space(10f);
-            EditorGUILayout.LabelField("Portrait de equipo — encuadre en la máscara", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(label + " — encuadre en la máscara", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "Arrastrá la previa = pan. Rueda = zoom.\n"
-                + "Los valores se guardan en Portrait Offset, Zoom, Rotation y Flip de este asset.",
+                + "Sprite, máscara, offset, zoom, rotación y flip se guardan en " + label + " Portrait de este asset.",
                 MessageType.Info);
 
-            if (team.Portrait == null)
+            if (portrait.Sprite == null)
             {
                 EditorGUILayout.HelpBox(
-                    "Portrait vacío: asigná el Sprite de la foto del equipo arriba. "
-                    + "Sin Portrait, SeleccionEquipo sigue mostrando los portraits de SeatA y SeatB.",
+                    label + " Sprite vacío: asignalo en " + label + " Portrait. "
+                    + "Mientras esté vacío, SeleccionEquipo usa el portrait del personaje del asiento.",
                     MessageType.Warning);
                 return;
             }
 
             EditorGUI.BeginChangeCheck();
-            Vector2 offset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara)", team.PortraitOffset);
-            float zoom = EditorGUILayout.Slider("Zoom", team.PortraitZoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
-            float rotation = EditorGUILayout.FloatField("Rotación (°)", team.PortraitRotationDegrees);
-            bool flipX = EditorGUILayout.Toggle("Flip horizontal", team.PortraitFlipHorizontal);
-            bool flipY = EditorGUILayout.Toggle("Flip vertical", team.PortraitFlipVertical);
+            Vector2 offset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara)", portrait.Offset);
+            float zoom = EditorGUILayout.Slider("Zoom", portrait.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float rotation = EditorGUILayout.FloatField("Rotación (°)", portrait.RotationDegrees);
+            bool flipX = EditorGUILayout.Toggle("Flip horizontal", portrait.FlipHorizontal);
+            bool flipY = EditorGUILayout.Toggle("Flip vertical", portrait.FlipVertical);
             if (EditorGUI.EndChangeCheck())
             {
-                Undo.RecordObject(team, "Edit team portrait framing");
-                team.PortraitOffset = offset;
-                team.PortraitZoom = zoom;
-                team.PortraitRotationDegrees = CharacterArtMath.NormalizeRotationDegrees(rotation);
-                team.PortraitFlipHorizontal = flipX;
-                team.PortraitFlipVertical = flipY;
+                Undo.RecordObject(team, "Edit team member portrait framing");
+                portrait.Offset = offset;
+                portrait.Zoom = zoom;
+                portrait.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(rotation);
+                portrait.FlipHorizontal = flipX;
+                portrait.FlipVertical = flipY;
                 EditorUtility.SetDirty(team);
                 changed = true;
             }
@@ -96,40 +104,40 @@ namespace Malandro.Editor
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Rotar -90°"))
             {
-                Undo.RecordObject(team, "Rotate team portrait");
-                team.PortraitRotationDegrees = CharacterArtMath.NormalizeRotationDegrees(team.PortraitRotationDegrees - 90f);
+                Undo.RecordObject(team, "Rotate team member portrait");
+                portrait.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(portrait.RotationDegrees - 90f);
                 EditorUtility.SetDirty(team);
                 changed = true;
             }
             if (GUILayout.Button("Rotar +90°"))
             {
-                Undo.RecordObject(team, "Rotate team portrait");
-                team.PortraitRotationDegrees = CharacterArtMath.NormalizeRotationDegrees(team.PortraitRotationDegrees + 90f);
+                Undo.RecordObject(team, "Rotate team member portrait");
+                portrait.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(portrait.RotationDegrees + 90f);
                 EditorUtility.SetDirty(team);
                 changed = true;
             }
             EditorGUILayout.EndHorizontal();
 
-            MaskDefinition mask = team.ResolvedPortraitMask(null);
-            Vector2 maskSize = mask != null ? mask.ResolvedSize : new Vector2(980f, 1180f);
+            MaskDefinition mask = portrait.ResolvedMask(null);
+            Vector2 maskSize = mask != null ? mask.ResolvedSize : new Vector2(220f, 320f);
             float previewH = 240f;
             float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
             Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
-            DrawPortraitPreview(previewRect, team, maskSize);
-            HandlePreviewInput(previewRect, team, maskSize, ref changed);
+            DrawPortraitPreview(previewRect, portrait, maskSize);
+            HandlePreviewInput(previewRect, team, portrait, slot, maskSize, ref changed);
         }
 
-        private static void DrawPortraitPreview(Rect previewRect, TeamDefinition team, Vector2 maskSize)
+        private static void DrawPortraitPreview(Rect previewRect, TeamMemberPortrait portrait, Vector2 maskSize)
         {
             EditorGUI.DrawRect(previewRect, new Color(0.08f, 0.08f, 0.08f, 1f));
-            Sprite art = team.Portrait;
+            Sprite art = portrait.Sprite;
             if (art == null || art.texture == null) return;
 
             float sizeW, sizeH, posX, posY, sx, sy, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
                 maskSize.x, maskSize.y,
                 art.rect.width, art.rect.height,
-                team.ResolvedPortraitFraming(), true,
+                portrait.ResolvedFraming(), true,
                 out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
 
             float scale = previewRect.height / Mathf.Max(1f, maskSize.y);
@@ -163,7 +171,13 @@ namespace Malandro.Editor
             Handles.DrawSolidRectangleWithOutline(previewRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
         }
 
-        private void HandlePreviewInput(Rect previewRect, TeamDefinition team, Vector2 maskSize, ref bool changed)
+        private void HandlePreviewInput(
+            Rect previewRect,
+            TeamDefinition team,
+            TeamMemberPortrait portrait,
+            int slot,
+            Vector2 maskSize,
+            ref bool changed)
         {
             Event e = Event.current;
             if (e == null) return;
@@ -171,31 +185,31 @@ namespace Malandro.Editor
 
             if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
             {
-                dragging = true;
+                draggingSlot = slot;
                 lastMouse = e.mousePosition;
                 e.Use();
             }
-            else if (e.type == EventType.MouseDrag && dragging)
+            else if (e.type == EventType.MouseDrag && draggingSlot == slot)
             {
                 Vector2 delta = e.mousePosition - lastMouse;
                 lastMouse = e.mousePosition;
-                Undo.RecordObject(team, "Pan team portrait");
-                team.PortraitOffset += new Vector2(delta.x / scale, -delta.y / scale);
+                Undo.RecordObject(team, "Pan team member portrait");
+                portrait.Offset += new Vector2(delta.x / scale, -delta.y / scale);
                 EditorUtility.SetDirty(team);
                 changed = true;
                 e.Use();
                 Repaint();
             }
-            else if (e.type == EventType.MouseUp && dragging)
+            else if (e.type == EventType.MouseUp && draggingSlot == slot)
             {
-                dragging = false;
+                draggingSlot = -1;
                 e.Use();
             }
             else if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
             {
-                Undo.RecordObject(team, "Zoom team portrait");
-                team.PortraitZoom = Mathf.Clamp(
-                    team.PortraitZoom - e.delta.y * 0.05f,
+                Undo.RecordObject(team, "Zoom team member portrait");
+                portrait.Zoom = Mathf.Clamp(
+                    portrait.Zoom - e.delta.y * 0.05f,
                     CharacterArtMath.MinZoom,
                     CharacterArtMath.MaxZoom);
                 EditorUtility.SetDirty(team);
