@@ -91,6 +91,7 @@ namespace Malandro.Presentation
         private void EditorConfigureMaskIfAlive()
         {
             if (this == null || Application.isPlaying) return;
+            if (externalPortraitHeld && UiMask != null && !UiMask.enabled) return;
             ConfigureMaskGraphic();
         }
 #endif
@@ -386,12 +387,34 @@ namespace Malandro.Presentation
         /// </summary>
         public void ApplyExternalPortrait(Sprite art, MaskDefinition mask, ArtFraming framing, bool coverMask)
         {
+            ApplyExternalPortrait(art, mask, framing, coverMask, true);
+        }
+
+        public void ApplyExternalPortrait(
+            Sprite art,
+            MaskDefinition mask,
+            ArtFraming framing,
+            bool coverMask,
+            bool clipWithOwnMask)
+        {
             externalPortraitHeld = true;
             EnsureWired();
             if (ArtImage == null) return;
 
-            MaskDefinition useMask = mask != null ? mask : DefaultMask;
-            ConfigureMaskGraphic(useMask);
+            if (clipWithOwnMask)
+            {
+                MaskDefinition useMask = mask != null ? mask : DefaultMask;
+                ConfigureMaskGraphic(useMask);
+                if (UiMask != null)
+                    UiMask.enabled = true;
+            }
+            else
+            {
+                if (UiMask != null)
+                    UiMask.enabled = false;
+                if (MaskImage != null)
+                    MaskImage.enabled = false;
+            }
 
             if (art == null)
             {

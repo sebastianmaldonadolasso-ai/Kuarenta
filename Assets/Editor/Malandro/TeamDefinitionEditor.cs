@@ -27,8 +27,8 @@ namespace Malandro.Editor
             EditorGUILayout.HelpBox(
                 "SeatA → Player (Us) o RivalA (Them).\n"
                 + "SeatB → Partner (Us) o RivalB (Them).\n"
-                + "Member A Portrait y Member B Portrait guardan sprite, máscara, offset, zoom, rotación y flip en este asset Team.\n"
-                + "SeleccionEquipo muestra las dos ilustraciones en la foto del equipo elegido.\n"
+                + "Portrait Mask es la máscara compartida por Member A y Member B.\n"
+                + "Cada miembro guarda sprite, offset, zoom, rotación y flip. SeleccionEquipo recorta ambos con esa máscara, detrás de photo_frame.\n"
                 + "ItemSlot0 / ItemSlot1 → slots de ítem del equipo (HUD Powerup 0/1).\n"
                 + "AmuletSlotCount (5) y AmuletSlot0-4 → amuletos pasivos. El HUD muestra solo los del equipo local.\n"
                 + "En Edit Mode, Powerup 0/1 de Scene muestran esos ítems (arte y framing) sin Play.\n"
@@ -36,8 +36,8 @@ namespace Malandro.Editor
                 + "los paneles de MatchCanvas en Edit Mode se actualizan al cambiar SeatA/SeatB.",
                 MessageType.Info);
 
-            DrawMemberFraming(team, team.MemberAPortrait, 0, "Member A", ref changed);
-            DrawMemberFraming(team, team.MemberBPortrait, 1, "Member B", ref changed);
+            DrawMemberFraming(team, team.MemberAPortrait, 0, "Member A", team.ResolvedPortraitMask(null), ref changed);
+            DrawMemberFraming(team, team.MemberBPortrait, 1, "Member B", team.ResolvedPortraitMask(null), ref changed);
 
             if (GUILayout.Button(
                     new GUIContent(
@@ -65,13 +65,14 @@ namespace Malandro.Editor
             TeamMemberPortrait portrait,
             int slot,
             string label,
+            MaskDefinition sharedMask,
             ref bool changed)
         {
             EditorGUILayout.Space(10f);
-            EditorGUILayout.LabelField(label + " — encuadre en la máscara", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(label + " — encuadre en la máscara compartida", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "Arrastrá la previa = pan. Rueda = zoom.\n"
-                + "Sprite, máscara, offset, zoom, rotación y flip se guardan en " + label + " Portrait de este asset.",
+                + "Sprite, offset, zoom, rotación y flip se guardan en " + label + " Portrait. La máscara es Portrait Mask del Team.",
                 MessageType.Info);
 
             if (portrait.Sprite == null)
@@ -118,8 +119,7 @@ namespace Malandro.Editor
             }
             EditorGUILayout.EndHorizontal();
 
-            MaskDefinition mask = portrait.ResolvedMask(null);
-            Vector2 maskSize = mask != null ? mask.ResolvedSize : new Vector2(220f, 320f);
+            Vector2 maskSize = sharedMask != null ? sharedMask.ResolvedSize : new Vector2(980f, 1180f);
             float previewH = 240f;
             float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
             Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));

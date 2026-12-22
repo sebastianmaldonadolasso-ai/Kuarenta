@@ -67,10 +67,30 @@ namespace Malandro.Flow
 
         public void ShowTeam(TeamDefinition team)
         {
-            ApplyMask();
+            MaskDefinition mask = team != null ? team.ResolvedPortraitMask(PhotoMask) : PhotoMask;
+            ApplySharedMask(mask);
             ClearLegacyArt();
             ShowMember(MemberA, team, TeamSlot.A);
             ShowMember(MemberB, team, TeamSlot.B);
+        }
+
+        public void ApplySharedMask(MaskDefinition mask)
+        {
+            ApplyMask();
+            if (MaskImage == null || mask == null) return;
+
+            Sprite sprite = mask.ResolvedMaskSprite;
+            if (sprite != null && MaskImage.sprite != sprite)
+                MaskImage.sprite = sprite;
+            MaskImage.type = Image.Type.Simple;
+            MaskImage.preserveAspect = false;
+            MaskImage.color = Color.white;
+            MaskImage.enabled = true;
+            if (UiMask != null)
+            {
+                UiMask.enabled = true;
+                UiMask.showMaskGraphic = false;
+            }
         }
 
         private void ShowMember(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot)
@@ -82,12 +102,12 @@ namespace Malandro.Flow
             TeamMemberPortrait portrait = team != null ? team.GetMemberPortrait(slot) : null;
             if (portrait != null && portrait.Sprite != null)
             {
-                MaskDefinition fallback = member.View.DefaultMask;
                 member.View.ApplyExternalPortrait(
                     portrait.Sprite,
-                    portrait.ResolvedMask(fallback),
+                    null,
                     portrait.ResolvedFraming(),
-                    member.View.CoverMask);
+                    member.View.CoverMask,
+                    false);
                 return;
             }
 
@@ -96,6 +116,16 @@ namespace Malandro.Flow
             if (team != null)
                 character = slot == TeamSlot.B ? team.SeatB : team.SeatA;
             member.Show(character);
+            ReleaseMemberMask(member.View);
+        }
+
+        private static void ReleaseMemberMask(Malandro.Presentation.CharacterPortraitMaskView view)
+        {
+            if (view == null) return;
+            if (view.UiMask != null)
+                view.UiMask.enabled = false;
+            if (view.MaskImage != null)
+                view.MaskImage.enabled = false;
         }
 
         private void ClearLegacyArt()

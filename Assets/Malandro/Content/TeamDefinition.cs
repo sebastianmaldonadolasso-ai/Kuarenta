@@ -35,9 +35,11 @@ namespace Malandro.Content
         public ItemDefinition AmuletSlot4;
 
         [Header("Portraits de la foto de equipo")]
-        [Tooltip("Ilustración del miembro A dentro de su máscara.")]
+        [Tooltip("Máscara compartida por Member A y Member B. Vacío = usa la máscara de Team Photo Mask en SeleccionEquipo.")]
+        public MaskDefinition PortraitMask;
+        [Tooltip("Ilustración del miembro A. El recorte usa Portrait Mask.")]
         public TeamMemberPortrait MemberAPortrait = new TeamMemberPortrait();
-        [Tooltip("Ilustración del miembro B dentro de su máscara.")]
+        [Tooltip("Ilustración del miembro B. El recorte usa Portrait Mask.")]
         public TeamMemberPortrait MemberBPortrait = new TeamMemberPortrait();
 
         [Header("Meta")]
@@ -117,6 +119,11 @@ namespace Malandro.Content
             return slot == TeamSlot.B ? MemberBPortrait : MemberAPortrait;
         }
 
+        public MaskDefinition ResolvedPortraitMask(MaskDefinition fallback)
+        {
+            return PortraitMask != null ? PortraitMask : fallback;
+        }
+
         private void OnValidate()
         {
             if (Name == null) Name = new LocalizedText4();
@@ -132,15 +139,13 @@ namespace Malandro.Content
 
     /// <summary>
     /// Ilustración de un miembro dentro de la foto de equipo.
-    /// Mismo encuadre que el portrait de personaje: sprite, máscara, offset, zoom, rotación y flip.
+    /// El sprite y el encuadre son de este miembro. La máscara es la compartida del Team.
     /// </summary>
     [System.Serializable]
     public sealed class TeamMemberPortrait
     {
         public Sprite Sprite;
-        [Tooltip("Máscara de esta ilustración. Vacío = usa la máscara de la vista Member en SeleccionEquipo.")]
-        public MaskDefinition Mask;
-        [Tooltip("Offset del arte dentro de la máscara, en píxeles locales.")]
+        [Tooltip("Offset del arte dentro de la máscara compartida, en píxeles locales.")]
         public Vector2 Offset;
         [Min(0.1f)] public float Zoom = 1f;
         [Tooltip("Rotación Z en grados.")]
@@ -162,11 +167,6 @@ namespace Malandro.Content
             framing = ArtFraming.ClampZoom(framing, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
             framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
             return framing;
-        }
-
-        public MaskDefinition ResolvedMask(MaskDefinition fallback)
-        {
-            return Mask != null ? Mask : fallback;
         }
 
         public void Clamp()
