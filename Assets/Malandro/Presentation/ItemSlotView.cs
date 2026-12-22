@@ -46,6 +46,8 @@ namespace Malandro.Presentation
         public TeamDefinition OwnerTeam;
         [Tooltip("Si true, el arte cubre la máscara antes de offset/zoom.")]
         public bool CoverMask = true;
+        [Tooltip("Si false, no guarda el ítem en la memoria de Powerup 0/1. Usar en SeleccionEquipo.")]
+        public bool RememberSlotItem = true;
 
         /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>
         public event Action<ItemSlotView> UseClicked;
@@ -328,7 +330,7 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
                 // SessionState: tras Play/Stop lastApplied se pierde; el GUID sobrevive.
                 // El override de Play no debe quedar como ítem de Edit Mode.
-                if (playMatchOverride == null || playMatchOverride != item)
+                if (RememberSlotItem && (playMatchOverride == null || playMatchOverride != item))
                     RememberAppliedItem(SlotId, item);
 #endif
             }

@@ -25,6 +25,7 @@ namespace Malandro.Flow
         public CharacterPortraitMaskView[] ThumbnailPortraits;
         public Image[] ThumbnailFrames;
         public Image ItemIcon;
+        public ItemSlotView ItemSlot;
         public Text TeamNameText;
         public Text MemberAText;
         public Text MemberBText;
@@ -161,7 +162,8 @@ namespace Malandro.Flow
             SetValue(DeseoText, team != null ? team.Deseo : null);
 
             ItemDefinition item = ResolveItem(team);
-            if (ItemIcon != null)
+            ShowItemSlot(team, item);
+            if (ItemIcon != null && ItemSlot == null)
             {
                 Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
                 ItemIcon.sprite = art;
@@ -207,6 +209,22 @@ namespace Malandro.Flow
         {
             TeamSelectionState.SelectedIndex = SelectedIndex;
             TeamSelectionState.SelectedTeam = CurrentTeam();
+        }
+
+        private void ShowItemSlot(TeamDefinition team, ItemDefinition item)
+        {
+            if (ItemSlot == null) return;
+
+            ItemSlot.OwnerTeam = team;
+            ItemSlot.PreviewItem = item;
+            ItemSlot.RememberSlotItem = false;
+            if (ItemSlot.gameObject.activeSelf != (item != null))
+                ItemSlot.gameObject.SetActive(item != null);
+            if (item != null)
+                ItemSlot.Apply(item, applyMaskBoxFromFraming: true);
+
+            if (ItemIcon != null && ItemIcon.gameObject.activeSelf)
+                ItemIcon.gameObject.SetActive(false);
         }
 
         private static ItemDefinition ResolveItem(TeamDefinition team)
