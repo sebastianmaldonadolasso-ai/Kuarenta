@@ -62,7 +62,7 @@ namespace Malandro.Presentation
         private void OnEnable()
         {
             EnsureWired();
-            if (!Application.isPlaying)
+            if (!Application.isPlaying && !UsesSharedTeamPhotoClip())
                 RefreshPreview();
         }
 
@@ -91,6 +91,7 @@ namespace Malandro.Presentation
         private void EditorConfigureMaskIfAlive()
         {
             if (this == null || Application.isPlaying) return;
+            if (UsesSharedTeamPhotoClip()) return;
             if (externalPortraitHeld && UiMask != null && !UiMask.enabled) return;
             ConfigureMaskGraphic();
         }
@@ -104,6 +105,7 @@ namespace Malandro.Presentation
         public void RefreshPreview()
         {
             if (externalPortraitHeld) return;
+            if (UsesSharedTeamPhotoClip()) return;
             if (suspendFramingApply && !Application.isPlaying) return;
             CharacterDefinition character = ResolveEditModePreviewCharacter();
             Apply(character, EditorHoldPreviewActive(character), ResolveApplySituation(), 0);
@@ -461,6 +463,15 @@ namespace Malandro.Presentation
             ArtImage.color = Color.white;
             ArtImage.maskable = true;
             SetMaskedVisible(true);
+        }
+
+        /// <summary>
+        /// Member A/B cuelgan de Team Photo Mask. Ese padre recorta las dos ilustraciones.
+        /// </summary>
+        public bool UsesSharedTeamPhotoClip()
+        {
+            Transform parent = transform.parent;
+            return parent != null && parent.GetComponent<Malandro.Flow.TeamPhotoMaskView>() != null;
         }
 
         private void EnsureWired()

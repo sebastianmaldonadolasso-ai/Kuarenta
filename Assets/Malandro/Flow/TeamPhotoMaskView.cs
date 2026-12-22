@@ -2,6 +2,9 @@ using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace Malandro.Flow
 {
@@ -16,6 +19,7 @@ namespace Malandro.Flow
         public RectTransform MaskRoot;
         public Image MaskImage;
         public Mask UiMask;
+        public RectMask2D RectClip;
         public MaskDefinition PhotoMask;
 
         [Tooltip("Art único anterior. La foto muestra Member A y Member B.")]
@@ -33,11 +37,20 @@ namespace Malandro.Flow
         private void OnEnable()
         {
             ApplyMask();
+            QueueSceneClip();
         }
 
         private void OnValidate()
         {
             ApplyMask();
+            QueueSceneClip();
+        }
+
+        private void OnDisable()
+        {
+#if UNITY_EDITOR
+            EditorApplication.delayCall -= ApplySceneClipIfAlive;
+#endif
         }
 
         public void ApplyMask()
@@ -48,6 +61,8 @@ namespace Malandro.Flow
                 MaskImage = GetComponent<Image>();
             if (UiMask == null)
                 UiMask = GetComponent<Mask>();
+            if (RectClip == null)
+                RectClip = GetComponent<RectMask2D>();
             if (ArtRect == null)
             {
                 Transform art = transform.Find("Team Portrait Art");
@@ -55,14 +70,8 @@ namespace Malandro.Flow
             }
             if (ArtImage == null && ArtRect != null)
                 ArtImage = ArtRect.GetComponent<Image>();
-            if (MaskImage == null || PhotoMask == null) return;
 
-            Sprite sprite = PhotoMask.ResolvedMaskSprite;
-            if (sprite != null && MaskImage.sprite != sprite)
-                MaskImage.sprite = sprite;
-            MaskImage.type = Image.Type.Simple;
-            if (UiMask != null)
-                UiMask.showMaskGraphic = false;
+            ApplyClipGraphic(PhotoMask);
         }
 
         public void ShowTeam(TeamDefinition team)
@@ -77,20 +86,60 @@ namespace Malandro.Flow
         public void ApplySharedMask(MaskDefinition mask)
         {
             ApplyMask();
-            if (MaskImage == null || mask == null) return;
+            ApplyClipGraphic(mask != null ? mask : PhotoMask);
+            ReleaseMemberMasks();
+        }
 
-            Sprite sprite = mask.ResolvedMaskSprite;
-            if (sprite != null && MaskImage.sprite != sprite)
-                MaskImage.sprite = sprite;
+        private void QueueSceneClip()
+        {
+#if UNITY_EDITOR
+            if (Application.isPlaying) return;
+            EditorApplication.delayCall -= ApplySceneClipIfAlive;
+            EditorApplication.delayCall += ApplySceneClipIfAlive;
+#endif
+        }
+
+        private void ApplySceneClipIfAlive()
+        {
+#if UNITY_EDITOR
+            EditorApplication.delayCall -= ApplySceneClipIfAlive;
+#endif
+            if (this == null) return;
+            ApplySharedMask(PhotoMask);
+        }
+
+        private void ApplyClipGraphic(MaskDefinition mask)
+        {
+            if (MaskImage == null) return;
+
+            Sprite sprite = mask != null ? mask.ResolvedMaskSprite : null;
+            if (HasMaskTexture(sprite))
+            {
+                if (MaskImage.sprite != sprite)
+                    MaskImage.sprite = sprite;
+            }
+            else if (!HasMaskTexture(MaskImage.sprite))
+            {
+                // Un sprite sin textura deja el stencil vacío y el arte se sale del marco.
+                MaskImage.sprite = null;
+            }
+
             MaskImage.type = Image.Type.Simple;
             MaskImage.preserveAspect = false;
             MaskImage.color = Color.white;
             MaskImage.enabled = true;
+            MaskImage.maskable = true;
+
             if (UiMask != null)
             {
                 UiMask.enabled = true;
                 UiMask.showMaskGraphic = false;
             }
+
+            if (RectClip == null)
+                RectClip = GetComponent<RectMask2D>();
+            if (RectClip != null)
+                RectClip.enabled = true;
         }
 
         private void ShowMember(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot)
@@ -108,6 +157,7 @@ namespace Malandro.Flow
                     portrait.ResolvedFraming(),
                     member.View.CoverMask,
                     false);
+                ReleaseMemberMask(member.View);
                 return;
             }
 
@@ -119,6 +169,14 @@ namespace Malandro.Flow
             ReleaseMemberMask(member.View);
         }
 
+        private void ReleaseMemberMasks()
+        {
+            if (MemberA != null)
+                ReleaseMemberMask(MemberA.View);
+            if (MemberB != null)
+                ReleaseMemberMask(MemberB.View);
+        }
+
         private static void ReleaseMemberMask(Malandro.Presentation.CharacterPortraitMaskView view)
         {
             if (view == null) return;
@@ -126,6 +184,13 @@ namespace Malandro.Flow
                 view.UiMask.enabled = false;
             if (view.MaskImage != null)
                 view.MaskImage.enabled = false;
+            if (view.ArtImage != null)
+                view.ArtImage.maskable = true;
+        }
+
+        private static bool HasMaskTexture(Sprite sprite)
+        {
+            return sprite != null && sprite.texture != null;
         }
 
         private void ClearLegacyArt()
