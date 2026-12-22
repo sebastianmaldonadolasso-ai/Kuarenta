@@ -21,6 +21,7 @@ namespace Malandro.Flow
         public TeamDefinition[] Teams;
 
         public TeamPhotoMaskView Photo;
+        public TeamThumbnailView[] Thumbnails;
         public CharacterPortraitMaskView[] ThumbnailPortraits;
         public Image[] ThumbnailFrames;
         public Image ItemIcon;
@@ -176,24 +177,17 @@ namespace Malandro.Flow
                 SetText(ItemDescriptionText, string.Empty);
             }
 
-            RefreshThumbnails(team);
+            RefreshThumbnails();
         }
 
-        private void RefreshThumbnails(TeamDefinition selected)
+        private void RefreshThumbnails()
         {
             if (Teams == null) return;
             for (int i = 0; i < Teams.Length; i++)
             {
                 TeamDefinition team = Teams[i];
-                if (ThumbnailPortraits != null && i < ThumbnailPortraits.Length && ThumbnailPortraits[i] != null)
-                {
-                    CharacterDefinition preview = team != null ? team.SeatA : null;
-                    ThumbnailPortraits[i].PreviewCharacter = preview;
-                    ThumbnailPortraits[i].Apply(preview, false);
-                }
-
-                if (ThumbnailFrames != null && i < ThumbnailFrames.Length && ThumbnailFrames[i] != null)
-                    ThumbnailFrames[i].color = team == selected ? ThumbnailSelected : ThumbnailIdle;
+                if (Thumbnails != null && i < Thumbnails.Length && Thumbnails[i] != null)
+                    Thumbnails[i].Show(team);
             }
         }
 

@@ -62,7 +62,7 @@ namespace Malandro.Presentation
         private void OnEnable()
         {
             EnsureWired();
-            if (!Application.isPlaying && !UsesSharedTeamPhotoClip())
+            if (!Application.isPlaying && !UsesSharedTeamPhotoClip() && !UsesTeamThumbnailPortrait())
                 RefreshPreview();
         }
 
@@ -91,7 +91,7 @@ namespace Malandro.Presentation
         private void EditorConfigureMaskIfAlive()
         {
             if (this == null || Application.isPlaying) return;
-            if (UsesSharedTeamPhotoClip()) return;
+            if (UsesSharedTeamPhotoClip() || UsesTeamThumbnailPortrait()) return;
             if (externalPortraitHeld && UiMask != null && !UiMask.enabled) return;
             ConfigureMaskGraphic();
         }
@@ -105,7 +105,7 @@ namespace Malandro.Presentation
         public void RefreshPreview()
         {
             if (externalPortraitHeld) return;
-            if (UsesSharedTeamPhotoClip()) return;
+            if (UsesSharedTeamPhotoClip() || UsesTeamThumbnailPortrait()) return;
             if (suspendFramingApply && !Application.isPlaying) return;
             CharacterDefinition character = ResolveEditModePreviewCharacter();
             Apply(character, EditorHoldPreviewActive(character), ResolveApplySituation(), 0);
@@ -472,6 +472,15 @@ namespace Malandro.Presentation
         {
             Transform parent = transform.parent;
             return parent != null && parent.GetComponent<Malandro.Flow.TeamPhotoMaskView>() != null;
+        }
+
+        /// <summary>
+        /// Portrait de una miniatura. El encuadre lo aplica TeamThumbnailView desde el Team.
+        /// </summary>
+        public bool UsesTeamThumbnailPortrait()
+        {
+            Transform parent = transform.parent;
+            return parent != null && parent.GetComponent<Malandro.Flow.TeamThumbnailView>() != null;
         }
 
         private void EnsureWired()

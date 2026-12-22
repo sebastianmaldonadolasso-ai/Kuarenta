@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83cd2a9f026946b1b494b7ecca2aed68, type: 3}
+  m_Name: TeamThumbnailSquare
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.MaskDefinition
+  SourceKind: 1
+  AlphaMaskSprite: {fileID: 0}
+  GenWidth: 256
+  GenHeight: 256
+  GenCornerRadius: 0
+  GenPixelsPerUnit: 1
+  generatedSprite: {fileID: 0}

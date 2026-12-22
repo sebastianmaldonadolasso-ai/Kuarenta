@@ -42,6 +42,14 @@ MonoBehaviour:
     RotationDegrees: 0
     FlipHorizontal: 1
     FlipVertical: 0
+  ThumbnailMask: {fileID: 11400000, guid: a7c3e91b4d2f4860b5e8c1a9d4f70263, type: 2}
+  ThumbnailPortrait:
+    Sprite: {fileID: -7960608948029356370, guid: 619e1a0558b2cf04892f2ba94ff43f89, type: 3}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   ThemeMusic: {fileID: 0}
   History:
     English: 

@@ -42,6 +42,12 @@ namespace Malandro.Content
         [Tooltip("Ilustración del miembro B. El recorte usa Portrait Mask.")]
         public TeamMemberPortrait MemberBPortrait = new TeamMemberPortrait();
 
+        [Header("Miniatura (solo asiento A)")]
+        [Tooltip("Máscara cuadrada de la miniatura. Vacío = usa la máscara cuadrada de la miniatura en SeleccionEquipo.")]
+        public MaskDefinition ThumbnailMask;
+        [Tooltip("Portrait del asiento A en la miniatura. Sprite, offset, zoom, rotación y flip.")]
+        public TeamMemberPortrait ThumbnailPortrait = new TeamMemberPortrait();
+
         [Header("Meta")]
         public AudioClip ThemeMusic;
         [Tooltip("Historia del equipo (idealmente por idioma).")]
@@ -124,14 +130,26 @@ namespace Malandro.Content
             return PortraitMask != null ? PortraitMask : fallback;
         }
 
+        public MaskDefinition ResolvedThumbnailMask(MaskDefinition fallback)
+        {
+            return ThumbnailMask != null ? ThumbnailMask : fallback;
+        }
+
+        public TeamMemberPortrait ResolvedThumbnailPortrait()
+        {
+            return ThumbnailPortrait;
+        }
+
         private void OnValidate()
         {
             if (Name == null) Name = new LocalizedText4();
             if (History == null) History = new LocalizedText4();
             if (MemberAPortrait == null) MemberAPortrait = new TeamMemberPortrait();
             if (MemberBPortrait == null) MemberBPortrait = new TeamMemberPortrait();
+            if (ThumbnailPortrait == null) ThumbnailPortrait = new TeamMemberPortrait();
             MemberAPortrait.Clamp();
             MemberBPortrait.Clamp();
+            ThumbnailPortrait.Clamp();
             if (AmuletSlotCount < 0) AmuletSlotCount = 0;
             if (AmuletSlotCount > 5) AmuletSlotCount = 5;
         }

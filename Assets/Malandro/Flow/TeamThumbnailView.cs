@@ -1,0 +1,144 @@
+using Malandro.Content;
+using Malandro.Core;
+using Malandro.Presentation;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Malandro.Flow
+{
+    /// <summary>
+    /// Miniatura de un equipo. De abajo hacia arriba: sólido de color, portrait del asiento A, thumbnail_frame.
+    /// El color se edita aquí. Sprite, máscara y encuadre salen del asset Team.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [ExecuteAlways]
+    public sealed class TeamThumbnailView : MonoBehaviour
+    {
+        [Tooltip("Sólido de color detrás del portrait. Editable en el Inspector.")]
+        public Color FillColor = new Color(0.18f, 0.14f, 0.12f, 1f);
+
+        public Image FillImage;
+        public CharacterPortraitMaskView Portrait;
+        public Image FrameImage;
+        public RectMask2D RectClip;
+
+        [Tooltip("Máscara cuadrada si el Team no asigna Thumbnail Mask.")]
+        public MaskDefinition SquareMask;
+
+        [Tooltip("Recorta el portrait al cuadrado también en Scene.")]
+        public Material PortraitClipMaterial;
+
+        private void OnEnable()
+        {
+            ApplyFill();
+            ApplySquareClip();
+        }
+
+        private void OnValidate()
+        {
+            ApplyFill();
+        }
+
+        private void LateUpdate()
+        {
+            ApplyPortraitClip();
+        }
+
+        public void Show(TeamDefinition team)
+        {
+            ApplyFill();
+            ApplySquareClip();
+            if (Portrait == null) return;
+
+            MaskDefinition mask = team != null
+                ? team.ResolvedThumbnailMask(SquareMask)
+                : SquareMask;
+            TeamMemberPortrait portrait = team != null ? team.ResolvedThumbnailPortrait() : null;
+            Sprite sprite = portrait != null ? portrait.Sprite : null;
+            ArtFraming framing = portrait != null ? portrait.ResolvedFraming() : ArtFraming.Default;
+
+            if (sprite == null)
+            {
+                Portrait.ClearExternalPortrait();
+                if (Portrait.ArtImage != null)
+                {
+                    Portrait.ArtImage.sprite = null;
+                    Portrait.ArtImage.enabled = false;
+                }
+                return;
+            }
+
+            Portrait.ApplyExternalPortrait(sprite, mask, framing, Portrait.CoverMask, true);
+            ApplySquareMaskGraphic(mask);
+            ApplyPortraitClip();
+        }
+
+        public void ApplyFill()
+        {
+            if (FillImage == null) return;
+            FillImage.sprite = null;
+            FillImage.color = FillColor;
+            FillImage.enabled = true;
+            FillImage.raycastTarget = false;
+            FillImage.maskable = false;
+        }
+
+        private void ApplySquareClip()
+        {
+            if (RectClip == null && Portrait != null)
+                RectClip = Portrait.GetComponent<RectMask2D>();
+            if (RectClip != null)
+                RectClip.enabled = true;
+        }
+
+        private void ApplySquareMaskGraphic(MaskDefinition mask)
+        {
+            if (Portrait == null || Portrait.MaskImage == null) return;
+
+            Image maskImage = Portrait.MaskImage;
+            Sprite sprite = mask != null ? mask.ResolvedMaskSprite : null;
+            if (sprite != null && sprite.texture != null)
+                maskImage.sprite = sprite;
+            else
+                maskImage.sprite = null;
+
+            maskImage.type = Image.Type.Simple;
+            maskImage.preserveAspect = false;
+            maskImage.color = Color.white;
+            maskImage.enabled = true;
+            maskImage.maskable = false;
+            maskImage.raycastTarget = false;
+
+            if (Portrait.UiMask != null)
+            {
+                Portrait.UiMask.enabled = true;
+                Portrait.UiMask.showMaskGraphic = false;
+            }
+        }
+
+        private void ApplyPortraitClip()
+        {
+            if (PortraitClipMaterial == null || Portrait == null || Portrait.ArtImage == null)
+                return;
+            if (Portrait.MaskRoot == null) return;
+
+            Image art = Portrait.ArtImage;
+            if (art.material == null || art.material.shader != PortraitClipMaterial.shader)
+                art.material = PortraitClipMaterial;
+
+            PushClip(art.material);
+            PushClip(art.materialForRendering);
+        }
+
+        private void PushClip(Material material)
+        {
+            if (material == null || Portrait == null || Portrait.MaskRoot == null) return;
+            Rect rect = Portrait.MaskRoot.rect;
+            material.SetMatrix("_ClipWorldToLocal", Portrait.MaskRoot.worldToLocalMatrix);
+            material.SetVector(
+                "_ClipRectLocal",
+                new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
+            material.SetFloat("_ClipEnabled", Application.isPlaying ? 0f : 1f);
+        }
+    }
+}
