@@ -5,16 +5,19 @@ using UnityEngine.UI;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Outline del botón de menú. Activar, grosor, color y color al hover
-    /// se editan en el Inspector. El arte del botón no se cambia aquí.
+    /// Contorno del botón de menú. El arte negro de button_base no se puede
+    /// teñir con el Outline de Unity, así que el contorno es un Image de escena
+    /// detrás del botón. Activar, grosor, color y hover se editan en el Inspector.
     /// </summary>
     [DisallowMultipleComponent]
     [ExecuteAlways]
-    [RequireComponent(typeof(Outline))]
     public sealed class MenuButtonOutline : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
-        [Tooltip("Outline de este botón. Si queda vacío, se usa el del mismo GameObject.")]
-        public Outline Outline;
+        [Tooltip("RectTransform de este botón.")]
+        public RectTransform Target;
+
+        [Tooltip("Image de escena que dibuja el contorno, detrás del botón.")]
+        public Image OutlineImage;
 
         [Tooltip("Activa o apaga el outline.")]
         public bool OutlineEnabled = true;
@@ -65,14 +68,23 @@ namespace Malandro.Flow
 
         private void Apply()
         {
-            if (Outline == null)
-                Outline = GetComponent<Outline>();
-            if (Outline == null) return;
+            if (Target == null)
+                Target = transform as RectTransform;
+            if (Target == null || OutlineImage == null) return;
 
-            Outline.enabled = OutlineEnabled;
-            Outline.effectDistance = new Vector2(Thickness, -Thickness);
-            Outline.effectColor = hovered ? HoverOutlineColor : OutlineColor;
-            Outline.useGraphicAlpha = true;
+            OutlineImage.enabled = OutlineEnabled;
+            OutlineImage.raycastTarget = false;
+            OutlineImage.sprite = null;
+            OutlineImage.color = hovered ? HoverOutlineColor : OutlineColor;
+
+            RectTransform outlineRt = OutlineImage.rectTransform;
+            outlineRt.anchorMin = Target.anchorMin;
+            outlineRt.anchorMax = Target.anchorMax;
+            outlineRt.pivot = Target.pivot;
+            outlineRt.anchoredPosition = Target.anchoredPosition;
+            outlineRt.sizeDelta = Target.sizeDelta + new Vector2(Thickness * 2f, Thickness * 2f);
+            outlineRt.localRotation = Target.localRotation;
+            outlineRt.localScale = Target.localScale;
         }
     }
 }
