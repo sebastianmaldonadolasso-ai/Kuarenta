@@ -14,8 +14,12 @@ namespace Malandro.Flow
     [ExecuteAlways]
     public sealed class TeamThumbnailView : MonoBehaviour
     {
+        [SerializeField]
         [Tooltip("Sólido de color detrás del portrait. Editable en el Inspector.")]
-        public Color FillColor = new Color(0.18f, 0.14f, 0.12f, 1f);
+        private Color FillColor = new Color(0.18f, 0.14f, 0.12f, 1f);
+
+        private Color lastAppliedFill;
+        private bool hasAppliedFill;
 
         public Image FillImage;
         public CharacterPortraitMaskView Portrait;
@@ -42,18 +46,41 @@ namespace Malandro.Flow
 
         private void OnValidate()
         {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.delayCall += ApplyFillIfAlive;
+#else
+            ApplyFill();
+#endif
+        }
+
+#if UNITY_EDITOR
+        private void ApplyFillIfAlive()
+        {
+            UnityEditor.EditorApplication.delayCall -= ApplyFillIfAlive;
+            if (this == null) return;
             ApplyFill();
         }
+#endif
 
         private void LateUpdate()
         {
+            PersistEditedFillImage();
             ApplyPortraitClip();
+        }
+
+        public Color SerializedFillColor
+        {
+            get { return FillColor; }
+            set
+            {
+                FillColor = value;
+                ApplyFill();
+            }
         }
 
         public void Show(TeamDefinition team)
         {
             shownTeam = team;
-            ApplyFill();
             ApplySquareClip();
             EnsureClipInstance();
             if (Portrait == null) return;
@@ -85,10 +112,44 @@ namespace Malandro.Flow
         {
             if (FillImage == null) return;
             FillImage.sprite = null;
-            FillImage.color = FillColor;
+            if (FillImage.color != FillColor)
+                FillImage.color = FillColor;
             FillImage.enabled = true;
             FillImage.raycastTarget = false;
             FillImage.maskable = false;
+            lastAppliedFill = FillColor;
+            hasAppliedFill = true;
+        }
+
+        private void PersistEditedFillImage()
+        {
+            if (FillImage == null) return;
+            if (!hasAppliedFill)
+            {
+                ApplyFill();
+                return;
+            }
+
+            if (FillImage.color == FillColor)
+            {
+                lastAppliedFill = FillColor;
+                return;
+            }
+
+            // FillColor cambió en el Inspector: pintar el sólido, sin tocar el valor guardado.
+            if (FillImage.color == lastAppliedFill)
+            {
+                ApplyFill();
+                return;
+            }
+
+            // El color se editó en el Image Fill. Guardarlo en FillColor para que el refresco no lo pise.
+            FillColor = FillImage.color;
+            lastAppliedFill = FillColor;
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                UnityEditor.EditorUtility.SetDirty(this);
+#endif
         }
 
         private void ApplySquareClip()
