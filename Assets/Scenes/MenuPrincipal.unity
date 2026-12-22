@@ -528,6 +528,8 @@ GameObject:
   - component: {fileID: 3203}
   - component: {fileID: 3204}
   - component: {fileID: 3205}
+  - component: {fileID: 3206}
+  - component: {fileID: 3207}
   m_Layer: 0
   m_Name: Play
   m_TagString: Untagged
@@ -651,6 +653,38 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.SceneLoadButton
   Button: {fileID: 3204}
   SceneName: SeleccionEquipo
+--- !u!114 &3206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 1, g: 1, b: 1, a: 1}
+  m_EffectDistance: {x: 8, y: -8}
+  m_UseGraphicAlpha: 1
+--- !u!114 &3207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3afd21655d34f2eb7217bcfeaf78f3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.MenuButtonOutline
+  Outline: {fileID: 3206}
+  OutlineEnabled: 1
+  Thickness: 8
+  OutlineColor: {r: 1, g: 1, b: 1, a: 1}
+  HoverOutlineColor: {r: 1, g: 0.85, b: 0.35, a: 1}
 --- !u!1 &3210
 GameObject:
   m_ObjectHideFlags: 0
@@ -743,6 +777,8 @@ GameObject:
   - component: {fileID: 3303}
   - component: {fileID: 3304}
   - component: {fileID: 3305}
+  - component: {fileID: 3306}
+  - component: {fileID: 3307}
   m_Layer: 0
   m_Name: Quit
   m_TagString: Untagged
@@ -865,6 +901,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.QuitGameButton
   Button: {fileID: 3304}
+--- !u!114 &3306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 1, g: 1, b: 1, a: 1}
+  m_EffectDistance: {x: 8, y: -8}
+  m_UseGraphicAlpha: 1
+--- !u!114 &3307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3afd21655d34f2eb7217bcfeaf78f3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.MenuButtonOutline
+  Outline: {fileID: 3306}
+  OutlineEnabled: 1
+  Thickness: 8
+  OutlineColor: {r: 1, g: 1, b: 1, a: 1}
+  HoverOutlineColor: {r: 1, g: 0.85, b: 0.35, a: 1}
 --- !u!1 &3310
 GameObject:
   m_ObjectHideFlags: 0
