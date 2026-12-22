@@ -52,6 +52,10 @@ namespace Malandro.Content
         public AudioClip ThemeMusic;
         [Tooltip("Historia del equipo (idealmente por idioma).")]
         public LocalizedText4 History = new LocalizedText4();
+        [Header("Descripción de gameplay")]
+        [InspectorName("Descripción de gameplay")]
+        [Tooltip("Texto libre que se muestra en SeleccionEquipo, debajo de Equipo / Miembro 1 / Miembro 2.")]
+        public LocalizedText4 GameplayDescription = new LocalizedText4();
         [Tooltip("Si true, puede elegirse como equipo jugable en campaña futura.")]
         public bool IsPlayable;
 
@@ -144,6 +148,7 @@ namespace Malandro.Content
         {
             if (Name == null) Name = new LocalizedText4();
             if (History == null) History = new LocalizedText4();
+            if (GameplayDescription == null) GameplayDescription = new LocalizedText4();
             if (MemberAPortrait == null) MemberAPortrait = new TeamMemberPortrait();
             if (MemberBPortrait == null) MemberBPortrait = new TeamMemberPortrait();
             if (ThumbnailPortrait == null) ThumbnailPortrait = new TeamMemberPortrait();
