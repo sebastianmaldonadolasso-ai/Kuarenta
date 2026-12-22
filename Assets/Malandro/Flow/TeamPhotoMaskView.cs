@@ -22,6 +22,9 @@ namespace Malandro.Flow
         public RectMask2D RectClip;
         public MaskDefinition PhotoMask;
 
+        [Tooltip("Material de Member A y Member B. Recorta el portrait al cuadrado de Team Photo Mask, también en Scene.")]
+        public Material PortraitClipMaterial;
+
         [Tooltip("Art único anterior. La foto muestra Member A y Member B.")]
         public RectTransform ArtRect;
         public Image ArtImage;
@@ -44,6 +47,11 @@ namespace Malandro.Flow
         {
             ApplyMask();
             QueueSceneClip();
+        }
+
+        private void LateUpdate()
+        {
+            ApplyPortraitClip();
         }
 
         private void OnDisable()
@@ -72,6 +80,7 @@ namespace Malandro.Flow
                 ArtImage = ArtRect.GetComponent<Image>();
 
             ApplyClipGraphic(PhotoMask);
+            ApplyPortraitClip();
         }
 
         public void ShowTeam(TeamDefinition team)
@@ -88,6 +97,7 @@ namespace Malandro.Flow
             ApplyMask();
             ApplyClipGraphic(mask != null ? mask : PhotoMask);
             ReleaseMemberMasks();
+            ApplyPortraitClip();
         }
 
         private void QueueSceneClip()
@@ -167,6 +177,42 @@ namespace Malandro.Flow
                 character = slot == TeamSlot.B ? team.SeatB : team.SeatA;
             member.Show(character);
             ReleaseMemberMask(member.View);
+        }
+
+        private void ApplyPortraitClip()
+        {
+            if (PortraitClipMaterial == null || MaskRoot == null) return;
+
+            Rect rect = MaskRoot.rect;
+            PortraitClipMaterial.SetMatrix("_ClipWorldToLocal", MaskRoot.worldToLocalMatrix);
+            PortraitClipMaterial.SetVector(
+                "_ClipRectLocal",
+                new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
+
+            ApplyPortraitClipTo(MemberA);
+            ApplyPortraitClipTo(MemberB);
+        }
+
+        private void ApplyPortraitClipTo(CharacterPortraitMaskViewRef member)
+        {
+            if (member == null || member.View == null || member.View.ArtImage == null) return;
+
+            Image art = member.View.ArtImage;
+            if (art.material == null || art.material.shader != PortraitClipMaterial.shader)
+                art.material = PortraitClipMaterial;
+
+            PushClip(art.material);
+            PushClip(art.materialForRendering);
+        }
+
+        private void PushClip(Material material)
+        {
+            if (material == null || MaskRoot == null) return;
+            Rect rect = MaskRoot.rect;
+            material.SetMatrix("_ClipWorldToLocal", MaskRoot.worldToLocalMatrix);
+            material.SetVector(
+                "_ClipRectLocal",
+                new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
         }
 
         private void ReleaseMemberMasks()
