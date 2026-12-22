@@ -667,7 +667,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.MenuButtonOutline
   Target: {fileID: 3201}
+  ButtonImage: {fileID: 3203}
   OutlineImage: {fileID: 3223}
+  OutlineMaterial: {fileID: 2100000, guid: 3c177194426a4aaa8ab230c0babcc120, type: 2}
   OutlineEnabled: 1
   Thickness: 8
   OutlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -900,7 +902,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.MenuButtonOutline
   Target: {fileID: 3301}
+  ButtonImage: {fileID: 3303}
   OutlineImage: {fileID: 3323}
+  OutlineMaterial: {fileID: 2100000, guid: 3c177194426a4aaa8ab230c0babcc120, type: 2}
   OutlineEnabled: 1
   Thickness: 8
   OutlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -1206,7 +1210,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 3c177194426a4aaa8ab230c0babcc120, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -1281,7 +1285,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 3c177194426a4aaa8ab230c0babcc120, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
