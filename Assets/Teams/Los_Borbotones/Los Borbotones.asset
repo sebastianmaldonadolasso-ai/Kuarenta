@@ -22,7 +22,7 @@ MonoBehaviour:
   ItemSlot0: {fileID: 0}
   ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
-  AmuletSlot0: {fileID: 11400000, guid: e7c1a9b34d8f4062a5b0d3e8c1f79426, type: 2}
+  AmuletSlot0: {fileID: 11400000, guid: 8d3f0b27c5e14a69b2d4e8f01a6c9b73, type: 2}
   AmuletSlot1: {fileID: 11400000, guid: b6e1c4a83d924f70a8c5d2e9f1b04763, type: 2}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
@@ -59,11 +59,11 @@ MonoBehaviour:
   GameplayDescription:
     English: 
     French: 
-    Spanish: "EQUIPO EQUILIBRADO QUE PRIORIZA\nHACER DAÑO POR CAÍDA."
+    Spanish: "EQUIPO EQUILIBRADO QUE PRIORIZA\nHACER DA\xD1O POR CA\xCDDA."
     Portuguese: 
   Deseo:
     English: 
     French: 
-    Spanish: "QUE MI PAPÁ RECUPERE EL BRAZO\nQUE PERDIÓ EN SU TRABAJO"
+    Spanish: "QUE MI PAP\xC1 RECUPERE EL BRAZO\nQUE PERDI\xD3 EN SU TRABAJO"
     Portuguese: 
   IsPlayable: 1

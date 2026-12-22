@@ -505,7 +505,7 @@ MonoBehaviour:
     French: PAS D'OBJET
     Spanish: SIN ITEM
     Portuguese: SEM ITEM
-  SelectedIndex: 0
+  SelectedIndex: 1
   ThumbnailIdle: {r: 0.15, g: 0.12, b: 0.1, a: 0.85}
   ThumbnailSelected: {r: 0.85, g: 0.78, b: 0.55, a: 1}
   ContinueScene: SeleccionDeck
@@ -2048,7 +2048,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3800}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -2232,7 +2232,7 @@ MonoBehaviour:
   ArtRect: {fileID: 3817}
   ArtImage: {fileID: 3819}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: a5475dabd4d14557af0ff5a538558da8, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: d904a3ff6ab9a6b47a96f5d0958bfd19, type: 2}
   PreviewSituation: 0
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
@@ -2263,15 +2263,15 @@ RectTransform:
   m_GameObject: {fileID: 3816}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.15, y: 1.15, z: 1}
+  m_LocalScale: {x: 1.3, y: 1.3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3811}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 5.9442225, y: -200.44475}
-  m_SizeDelta: {x: 782.0212, y: 1080}
+  m_AnchoredPosition: {x: 6.555603, y: -239.27759}
+  m_SizeDelta: {x: 601.61584, y: 1080}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3818
 CanvasRenderer:
@@ -2301,7 +2301,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -7960608948029356370, guid: 619e1a0558b2cf04892f2ba94ff43f89, type: 3}
+  m_Sprite: {fileID: 7668724301274531232, guid: b3b807329b5ceba42a80f8091a7489c4, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2420,7 +2420,7 @@ MonoBehaviour:
   ArtRect: {fileID: 3827}
   ArtImage: {fileID: 3829}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: 3b5738e22f0d494dafbaba54c78ed7e8, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: a16910477e682e44f94ec742984fe19b, type: 2}
   PreviewSituation: 0
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
@@ -2451,15 +2451,15 @@ RectTransform:
   m_GameObject: {fileID: 3826}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: -1.15, y: 1.15, z: 1}
+  m_LocalScale: {x: 1.15, y: 1.15, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3821}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 95.05538, y: -367.11148}
-  m_SizeDelta: {x: 732.15356, y: 1080}
+  m_AnchoredPosition: {x: 81.94446, y: -222.88974}
+  m_SizeDelta: {x: 510.2599, y: 1080}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3828
 CanvasRenderer:
@@ -2489,7 +2489,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5796003916156797448, guid: 6219c261d6e794a49b4b80e0d59f81e0, type: 3}
+  m_Sprite: {fileID: 871618012707545938, guid: 9534a6807227ea7438f6755ea47479ff, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3356,7 +3356,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Los Borbotones
+  m_Text: PCerdos
 --- !u!114 &4114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3371,10 +3371,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.TeamSelectValueText
   Target: {fileID: 4113}
   Copy:
-    English: The Borbotones
-    French: Les Borbotones
-    Spanish: Los Borbotones
-    Portuguese: Os Borbotones
+    English: PCerdos
+    French: PCerdos
+    Spanish: PCerdos
+    Portuguese: PCerdos
 --- !u!1 &4120
 GameObject:
   m_ObjectHideFlags: 0
@@ -3454,7 +3454,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Dante
+  m_Text: Selena
 --- !u!114 &4124
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3469,10 +3469,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.TeamSelectValueText
   Target: {fileID: 4123}
   Copy:
-    English: Dante
-    French: Dante
-    Spanish: Dante
-    Portuguese: Dante
+    English: Selena
+    French: Selena
+    Spanish: Selena
+    Portuguese: Selena
 --- !u!1 &4130
 GameObject:
   m_ObjectHideFlags: 0
@@ -3552,7 +3552,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Perro
+  m_Text: Rigardo
 --- !u!114 &4134
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3567,10 +3567,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.TeamSelectValueText
   Target: {fileID: 4133}
   Copy:
-    English: Perro
-    French: Perro
-    Spanish: Perro
-    Portuguese: Perro
+    English: Rigardo
+    French: Rigardo
+    Spanish: Rigardo
+    Portuguese: Rigardo
 --- !u!1 &4140
 GameObject:
   m_ObjectHideFlags: 0
@@ -4000,7 +4000,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4300}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -4057,8 +4057,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 140, y: -30}
-  m_SizeDelta: {x: -300, y: 70}
+  m_AnchoredPosition: {x: 113.1, y: 4}
+  m_SizeDelta: {x: -516.8262, y: 50.2885}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &4312
 CanvasRenderer:
@@ -4090,18 +4090,18 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
-    m_FontSize: 40
+    m_FontSize: 51
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 51
     m_Alignment: 0
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Cachito
+  m_Text: Canica
 --- !u!1 &4320
 GameObject:
   m_ObjectHideFlags: 0
@@ -4136,8 +4136,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 140, y: -40}
-  m_SizeDelta: {x: -300, y: -120}
+  m_AnchoredPosition: {x: 122.31299, y: 14.5}
+  m_SizeDelta: {x: -492.0298, y: -161}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4322
 CanvasRenderer:
@@ -4160,7 +4160,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.12, g: 0.1, b: 0.08, a: 1}
+  m_Color: {r: 0.91764706, g: 0.87058824, b: 0.75686276, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4169,18 +4169,18 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
-    m_FontSize: 30
+    m_FontSize: 35
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 30
+    m_MaxSize: 35
     m_Alignment: 0
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
-    m_LineSpacing: 1
-  m_Text: "Al comienzo de cada mano, tienes un 30% de probabilidad de que t\xFA y tu compa\xF1ero reciban una carta del mismo valor en sus manos iniciales."
+    m_LineSpacing: 1.09
+  m_Text: "Al activarse, gasta 5 cartas del cart\xF3n del equipo y el rival pierde 3 HP."
 --- !u!1 &4330
 GameObject:
   m_ObjectHideFlags: 0
@@ -5341,14 +5341,14 @@ RectTransform:
   m_GameObject: {fileID: 5210}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.75, y: 1.75, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5231}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: -22.04445, y: -165.68901}
   m_SizeDelta: {x: 150, y: 269.2748}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5212
@@ -5705,7 +5705,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 150, y: 0}
+  m_AnchoredPosition: {x: 226, y: 39}
   m_SizeDelta: {x: 256, y: 248}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &210188277
@@ -5770,8 +5770,8 @@ MonoBehaviour:
   ArtImage: {fileID: 283003465}
   DefaultMask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
   SlotId: 0
-  PreviewItem: {fileID: 11400000, guid: e7c1a9b34d8f4062a5b0d3e8c1f79426, type: 2}
-  OwnerTeam: {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
+  PreviewItem: {fileID: 11400000, guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c, type: 2}
+  OwnerTeam: {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
   CoverMask: 1
   RememberSlotItem: 0
 --- !u!1 &283003463
@@ -5808,8 +5808,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 228.736, y: 247.667}
+  m_AnchoredPosition: {x: 0, y: -1.333374}
+  m_SizeDelta: {x: 228.736, y: 230.24854}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &283003465
 MonoBehaviour:
@@ -5831,7 +5831,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -3622665594908618979, guid: f2cc5bc10fbacf442803403cfe1b4311, type: 3}
+  m_Sprite: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -6144,7 +6144,7 @@ MonoBehaviour:
   Copy:
     English: 
     French: 
-    Spanish: "EQUIPO EQUILIBRADO QUE PRIORIZA\nHACER DA\xD1O POR CA\xCDDA."
+    Spanish: "Equipo que prioriza el da\xF1o por cart\xF3n"
     Portuguese: 
 --- !u!222 &1708244984
 CanvasRenderer:
@@ -6187,7 +6187,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "EQUIPO EQUILIBRADO QUE PRIORIZA\nHACER DA\xD1O POR CA\xCDDA."
+  m_Text: "Equipo que prioriza el da\xF1o por cart\xF3n"
 --- !u!1 &1801434540
 GameObject:
   m_ObjectHideFlags: 0
@@ -6242,7 +6242,7 @@ MonoBehaviour:
   Copy:
     English: 
     French: 
-    Spanish: "QUE MI PAP\xC1 RECUPERE EL BRAZO\nQUE PERDI\xD3 EN SU TRABAJO"
+    Spanish: "Quisiera revivir a mi mam\xE1."
     Portuguese: 
 --- !u!222 &1801434543
 CanvasRenderer:
@@ -6285,7 +6285,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "QUE MI PAP\xC1 RECUPERE EL BRAZO\nQUE PERDI\xD3 EN SU TRABAJO"
+  m_Text: "Quisiera revivir a mi mam\xE1."
 --- !u!1 &1852425227
 GameObject:
   m_ObjectHideFlags: 0
