@@ -18,6 +18,7 @@ namespace Malandro.Editor
             TeamDefinition team = (TeamDefinition)target;
             if (team.MemberAPortrait == null) team.MemberAPortrait = new TeamMemberPortrait();
             if (team.MemberBPortrait == null) team.MemberBPortrait = new TeamMemberPortrait();
+            if (team.ThumbnailPortrait == null) team.ThumbnailPortrait = new TeamMemberPortrait();
 
             EditorGUI.BeginChangeCheck();
             DrawDefaultInspector();
@@ -29,6 +30,7 @@ namespace Malandro.Editor
                 + "SeatB → Partner (Us) o RivalB (Them).\n"
                 + "Portrait Mask es la máscara compartida por Member A y Member B.\n"
                 + "Cada miembro guarda sprite, offset, zoom, rotación y flip. SeleccionEquipo recorta ambos con esa máscara, detrás de photo_frame.\n"
+                + "Thumbnail Portrait es solo el asiento A de la miniatura. En el asset: arrastrá la previa = pan, rueda = zoom. En Scene: seleccioná Portrait o Art de Thumbnail 1 o 2, arrastrá = pan, rueda = zoom, handle = rotación.\n"
                 + "ItemSlot0 / ItemSlot1 → slots de ítem del equipo (HUD Powerup 0/1).\n"
                 + "AmuletSlotCount (5) y AmuletSlot0-4 → amuletos pasivos. El HUD muestra solo los del equipo local.\n"
                 + "En Edit Mode, Powerup 0/1 de Scene muestran esos ítems (arte y framing) sin Play.\n"
@@ -38,6 +40,13 @@ namespace Malandro.Editor
 
             DrawMemberFraming(team, team.MemberAPortrait, 0, "Member A", team.ResolvedPortraitMask(null), ref changed);
             DrawMemberFraming(team, team.MemberBPortrait, 1, "Member B", team.ResolvedPortraitMask(null), ref changed);
+            DrawMemberFraming(
+                team,
+                team.ThumbnailPortrait,
+                2,
+                "Thumbnail",
+                team.ResolvedThumbnailMask(null),
+                ref changed);
 
             if (GUILayout.Button(
                     new GUIContent(
@@ -72,14 +81,18 @@ namespace Malandro.Editor
             EditorGUILayout.LabelField(label + " — encuadre en la máscara compartida", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "Arrastrá la previa = pan. Rueda = zoom.\n"
-                + "Sprite, offset, zoom, rotación y flip se guardan en " + label + " Portrait. La máscara es Portrait Mask del Team.",
+                + (slot == 2
+                    ? "Sprite, offset, zoom, rotación y flip se guardan en Thumbnail Portrait. La máscara es Thumbnail Mask. En Scene, seleccioná Portrait o Art de la miniatura y arrastrá."
+                    : "Sprite, offset, zoom, rotación y flip se guardan en " + label + " Portrait. La máscara es Portrait Mask del Team."),
                 MessageType.Info);
 
             if (portrait.Sprite == null)
             {
                 EditorGUILayout.HelpBox(
                     label + " Sprite vacío: asignalo en " + label + " Portrait. "
-                    + "Mientras esté vacío, SeleccionEquipo usa el portrait del personaje del asiento.",
+                    + (slot == 2
+                        ? "Sin sprite, la miniatura no muestra personaje."
+                        : "Mientras esté vacío, SeleccionEquipo usa el portrait del personaje del asiento."),
                     MessageType.Warning);
                 return;
             }
@@ -119,7 +132,9 @@ namespace Malandro.Editor
             }
             EditorGUILayout.EndHorizontal();
 
-            Vector2 maskSize = sharedMask != null ? sharedMask.ResolvedSize : new Vector2(980f, 1180f);
+            Vector2 maskSize = sharedMask != null
+                ? sharedMask.ResolvedSize
+                : (slot == 2 ? new Vector2(256f, 256f) : new Vector2(980f, 1180f));
             float previewH = 240f;
             float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
             Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
