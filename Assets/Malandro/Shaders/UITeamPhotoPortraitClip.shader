@@ -5,7 +5,8 @@ Shader "Malandro/UITeamPhotoPortraitClip"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
         _ClipRectLocal ("Clip Rect Local", Vector) = (-100000,-100000,100000,100000)
-        _ClipVertexMode ("Clip Vertex Mode", Float) = 0
+        _ClipRect ("Clip Rect", Vector) = (-32767,-32767,32767,32767)
+        _ClipEnabled ("Clip Enabled", Float) = 1
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
         _StencilOp ("Stencil Operation", Float) = 0
@@ -72,7 +73,7 @@ Shader "Malandro/UITeamPhotoPortraitClip"
             float4 _ClipRect;
             float4 _ClipRectLocal;
             float4x4 _ClipWorldToLocal;
-            float _ClipVertexMode;
+            float _ClipEnabled;
 
             v2f vert(appdata_t v)
             {
@@ -81,11 +82,10 @@ Shader "Malandro/UITeamPhotoPortraitClip"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.texcoord = v.texcoord;
                 o.color = v.color * _Color;
-                // En Play el canvas ya deja el vértice en mundo y unity_ObjectToWorld
-                // vuelve a transformar. Eso saca todos los píxeles del rectángulo y el clip los borra.
-                float3 world = _ClipVertexMode > 0.5
-                    ? v.vertex.xyz
-                    : mul(unity_ObjectToWorld, v.vertex).xyz;
+                // Scene: el vértice sigue local y unity_ObjectToWorld es la matriz del Art.
+                // Play / Game view: el canvas Overlay dibuja con matriz identidad y el
+                // vértice queda en espacio de vista, que no coincide con worldToLocalMatrix.
+                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.maskLocal = mul(_ClipWorldToLocal, float4(world, 1)).xyz;
                 return o;
             }
@@ -94,12 +94,15 @@ Shader "Malandro/UITeamPhotoPortraitClip"
             {
                 fixed4 col = tex2D(_MainTex, i.texcoord) * i.color;
 
-                float inside =
-                    step(_ClipRectLocal.x, i.maskLocal.x) *
-                    step(_ClipRectLocal.y, i.maskLocal.y) *
-                    step(i.maskLocal.x, _ClipRectLocal.z) *
-                    step(i.maskLocal.y, _ClipRectLocal.w);
-                col.a *= inside;
+                if (_ClipEnabled > 0.5)
+                {
+                    float inside =
+                        step(_ClipRectLocal.x, i.maskLocal.x) *
+                        step(_ClipRectLocal.y, i.maskLocal.y) *
+                        step(i.maskLocal.x, _ClipRectLocal.z) *
+                        step(i.maskLocal.y, _ClipRectLocal.w);
+                    col.a *= inside;
+                }
                 clip(col.a - 0.001);
 
                 #ifdef UNITY_UI_CLIP_RECT

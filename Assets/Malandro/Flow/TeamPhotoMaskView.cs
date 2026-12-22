@@ -142,10 +142,13 @@ namespace Malandro.Flow
             MaskImage.color = Color.white;
             MaskImage.enabled = true;
             MaskImage.maskable = true;
+            if (MaskImage.canvasRenderer != null)
+                MaskImage.canvasRenderer.cullTransparentMesh = false;
 
             if (UiMask != null)
             {
-                UiMask.enabled = true;
+                // En Play el stencil de Mask sí recorta. En Scene no, y ahí recorta el shader.
+                UiMask.enabled = Application.isPlaying;
                 UiMask.showMaskGraphic = false;
             }
 
@@ -210,7 +213,9 @@ namespace Malandro.Flow
             material.SetVector(
                 "_ClipRectLocal",
                 new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
-            material.SetFloat("_ClipVertexMode", Application.isPlaying ? 1f : 0f);
+            // En Play el recorte del shader usa un espacio que no coincide con la máscara
+            // y descarta a Dante y al perro. El stencil de Mask recorta en Game view.
+            material.SetFloat("_ClipEnabled", Application.isPlaying ? 0f : 1f);
         }
 
         private void ReleaseMemberMasks()
