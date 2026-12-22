@@ -5,6 +5,7 @@ Shader "Malandro/UITeamPhotoPortraitClip"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
         _ClipRectLocal ("Clip Rect Local", Vector) = (-100000,-100000,100000,100000)
+        _ClipVertexMode ("Clip Vertex Mode", Float) = 0
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
         _StencilOp ("Stencil Operation", Float) = 0
@@ -71,6 +72,7 @@ Shader "Malandro/UITeamPhotoPortraitClip"
             float4 _ClipRect;
             float4 _ClipRectLocal;
             float4x4 _ClipWorldToLocal;
+            float _ClipVertexMode;
 
             v2f vert(appdata_t v)
             {
@@ -79,7 +81,11 @@ Shader "Malandro/UITeamPhotoPortraitClip"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.texcoord = v.texcoord;
                 o.color = v.color * _Color;
-                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                // En Play el canvas ya deja el vértice en mundo y unity_ObjectToWorld
+                // vuelve a transformar. Eso saca todos los píxeles del rectángulo y el clip los borra.
+                float3 world = _ClipVertexMode > 0.5
+                    ? v.vertex.xyz
+                    : mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.maskLocal = mul(_ClipWorldToLocal, float4(world, 1)).xyz;
                 return o;
             }

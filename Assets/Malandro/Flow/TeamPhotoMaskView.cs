@@ -41,6 +41,8 @@ namespace Malandro.Flow
         {
             ApplyMask();
             QueueSceneClip();
+            Canvas.willRenderCanvases -= ApplyPortraitClip;
+            Canvas.willRenderCanvases += ApplyPortraitClip;
         }
 
         private void OnValidate()
@@ -56,6 +58,7 @@ namespace Malandro.Flow
 
         private void OnDisable()
         {
+            Canvas.willRenderCanvases -= ApplyPortraitClip;
 #if UNITY_EDITOR
             EditorApplication.delayCall -= ApplySceneClipIfAlive;
 #endif
@@ -183,12 +186,6 @@ namespace Malandro.Flow
         {
             if (PortraitClipMaterial == null || MaskRoot == null) return;
 
-            Rect rect = MaskRoot.rect;
-            PortraitClipMaterial.SetMatrix("_ClipWorldToLocal", MaskRoot.worldToLocalMatrix);
-            PortraitClipMaterial.SetVector(
-                "_ClipRectLocal",
-                new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
-
             ApplyPortraitClipTo(MemberA);
             ApplyPortraitClipTo(MemberB);
         }
@@ -213,6 +210,7 @@ namespace Malandro.Flow
             material.SetVector(
                 "_ClipRectLocal",
                 new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
+            material.SetFloat("_ClipVertexMode", Application.isPlaying ? 1f : 0f);
         }
 
         private void ReleaseMemberMasks()
