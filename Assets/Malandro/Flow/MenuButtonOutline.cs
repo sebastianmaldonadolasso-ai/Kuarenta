@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace Malandro.Flow
 {
@@ -37,17 +40,28 @@ namespace Malandro.Flow
         public Color HoverOutlineColor = new Color(1f, 0.85f, 0.35f, 1f);
 
         private bool hovered;
+        private bool applyQueued;
         private Material runtimeMaterial;
 
         private void OnEnable()
         {
+#if UNITY_EDITOR
+            // CheckConsistency puede llamar OnEnable; sizeDelta no es seguro ahí.
+            if (!Application.isPlaying)
+            {
+                QueueApply();
+                return;
+            }
+#endif
             Apply();
         }
 
         private void OnValidate()
         {
             if (Thickness < 0f) Thickness = 0f;
-            Apply();
+            // No tocar RectTransform aquí: sizeDelta dispara OnRectTransformDimensionsChange
+            // y Unity rechaza ese SendMessage durante OnValidate / CheckConsistency.
+            QueueApply();
         }
 
         private void Update()
@@ -57,6 +71,11 @@ namespace Malandro.Flow
 
         private void OnDestroy()
         {
+#if UNITY_EDITOR
+            EditorApplication.delayCall -= ApplyQueued;
+#endif
+            applyQueued = false;
+
             if (runtimeMaterial == null) return;
             if (Application.isPlaying)
                 Destroy(runtimeMaterial);
@@ -82,6 +101,28 @@ namespace Malandro.Flow
             hovered = false;
         }
 
+        private void QueueApply()
+        {
+            if (applyQueued) return;
+            applyQueued = true;
+#if UNITY_EDITOR
+            EditorApplication.delayCall += ApplyQueued;
+#else
+            Apply();
+            applyQueued = false;
+#endif
+        }
+
+        private void ApplyQueued()
+        {
+#if UNITY_EDITOR
+            EditorApplication.delayCall -= ApplyQueued;
+#endif
+            applyQueued = false;
+            if (this == null) return;
+            Apply();
+        }
+
         private void Apply()
         {
             if (Target == null)
@@ -90,24 +131,20 @@ namespace Malandro.Flow
                 ButtonImage = GetComponent<Image>();
             if (Target == null || OutlineImage == null) return;
 
-            OutlineImage.enabled = OutlineEnabled;
-            OutlineImage.raycastTarget = false;
+            if (OutlineImage.enabled != OutlineEnabled)
+                OutlineImage.enabled = OutlineEnabled;
+            if (OutlineImage.raycastTarget)
+                OutlineImage.raycastTarget = false;
             if (OutlineImage.sprite != null)
                 OutlineImage.sprite = null;
-            OutlineImage.color = Color.white;
+            if (OutlineImage.color != Color.white)
+                OutlineImage.color = Color.white;
 
             Vector2 buttonSize = Target.rect.size;
             if (buttonSize.x < 1f || buttonSize.y < 1f)
                 buttonSize = Target.sizeDelta;
 
-            RectTransform outlineRt = OutlineImage.rectTransform;
-            outlineRt.anchorMin = Target.anchorMin;
-            outlineRt.anchorMax = Target.anchorMax;
-            outlineRt.pivot = Target.pivot;
-            outlineRt.anchoredPosition = Target.anchoredPosition;
-            outlineRt.sizeDelta = Target.sizeDelta + new Vector2(Thickness * 2f, Thickness * 2f);
-            outlineRt.localRotation = Target.localRotation;
-            outlineRt.localScale = Target.localScale;
+            SyncOutlineRect();
 
             Material mat = EnsureMaterial();
             if (mat == null) return;
@@ -126,6 +163,27 @@ namespace Malandro.Flow
             mat.SetColor("_OutlineColor", outlineColor);
             mat.SetFloat("_Thickness", Thickness);
             mat.SetVector("_ButtonSize", new Vector4(buttonSize.x, buttonSize.y, 0f, 0f));
+        }
+
+        private void SyncOutlineRect()
+        {
+            RectTransform outlineRt = OutlineImage.rectTransform;
+            Vector2 outlineSize = Target.sizeDelta + new Vector2(Thickness * 2f, Thickness * 2f);
+
+            if (outlineRt.anchorMin != Target.anchorMin)
+                outlineRt.anchorMin = Target.anchorMin;
+            if (outlineRt.anchorMax != Target.anchorMax)
+                outlineRt.anchorMax = Target.anchorMax;
+            if (outlineRt.pivot != Target.pivot)
+                outlineRt.pivot = Target.pivot;
+            if (outlineRt.anchoredPosition != Target.anchoredPosition)
+                outlineRt.anchoredPosition = Target.anchoredPosition;
+            if (outlineRt.sizeDelta != outlineSize)
+                outlineRt.sizeDelta = outlineSize;
+            if (outlineRt.localRotation != Target.localRotation)
+                outlineRt.localRotation = Target.localRotation;
+            if (outlineRt.localScale != Target.localScale)
+                outlineRt.localScale = Target.localScale;
         }
 
         private Material EnsureMaterial()
