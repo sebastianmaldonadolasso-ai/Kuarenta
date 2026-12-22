@@ -59,6 +59,11 @@ MonoBehaviour:
   GameplayDescription:
     English: 
     French: 
+    Spanish: "Equipo que prioriza el da\xF1o por cart\xF3n"
+    Portuguese: 
+  Deseo:
+    English: 
+    French: 
     Spanish: 
     Portuguese: 
   IsPlayable: 1

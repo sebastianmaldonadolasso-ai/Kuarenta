@@ -30,6 +30,7 @@ namespace Malandro.Flow
         public Text MemberBText;
         public Text HistoryText;
         public Text GameplayDescriptionText;
+        public Text DeseoText;
         public Text ItemNameText;
         public Text ItemDescriptionText;
 
@@ -157,6 +158,7 @@ namespace Malandro.Flow
                 history = EmptyHistory.ResolveSpanishOrAny();
             SetText(HistoryText, history);
             SetValue(GameplayDescriptionText, team != null ? team.GameplayDescription : null);
+            SetValue(DeseoText, team != null ? team.Deseo : null);
 
             ItemDefinition item = ResolveItem(team);
             if (ItemIcon != null)
