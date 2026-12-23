@@ -67,6 +67,7 @@ namespace Malandro.Flow
         private DeckDefinition shownDeck;
         private string shownName;
         private string shownDescription;
+        private string shownDeckSnapshot;
 
         private void OnEnable()
         {
@@ -77,6 +78,8 @@ namespace Malandro.Flow
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RestoreThumbnailLayout;
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += RestoreThumbnailLayout;
+            UnityEditor.EditorApplication.update -= WatchDeckAssets;
+            UnityEditor.EditorApplication.update += WatchDeckAssets;
 #endif
             thumbnailBaseScale = null;
             thumbnailBaseAlpha = null;
@@ -105,6 +108,7 @@ namespace Malandro.Flow
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
             UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RestoreThumbnailLayout;
+            UnityEditor.EditorApplication.update -= WatchDeckAssets;
 #endif
         }
 
@@ -112,13 +116,75 @@ namespace Malandro.Flow
         {
 #if UNITY_EDITOR
             EditorApplication.delayCall -= ShowSelectedIfAlive;
+            EditorApplication.update -= WatchDeckAssets;
 #endif
         }
 
         private void Update()
         {
             if (!Application.isPlaying)
-                PullManualDeckEdits();
+                WatchDeckAssets();
+        }
+
+        /// <summary>
+        /// En Scene, un cambio del asset del mazo no llama OnValidate de esta pantalla.
+        /// Si el Inspector del deck cambia, se vuelve a pintar sin entrar en Play.
+        /// </summary>
+        private void WatchDeckAssets()
+        {
+            if (Application.isPlaying) return;
+            if (this == null) return;
+
+            PullManualDeckEdits();
+            string snapshot = BuildDeckSnapshot();
+            if (snapshot == shownDeckSnapshot) return;
+            ShowSelected();
+        }
+
+        private string BuildDeckSnapshot()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(SelectedIndex).Append('|').Append(LockedThumbnail != null ? LockedThumbnail.GetEntityId().ToString() : "0");
+            if (Decks == null) return sb.ToString();
+
+            for (int i = 0; i < Decks.Length; i++)
+            {
+                DeckDefinition deck = Decks[i];
+                sb.Append('#').Append(i).Append(':');
+                if (deck == null)
+                {
+                    sb.Append("null");
+                    continue;
+                }
+
+                sb.Append(deck.GetEntityId().ToString()).Append('|');
+                sb.Append(deck.DeckId).Append('|');
+                AppendCopy(sb, deck.Name);
+                AppendCopy(sb, deck.Description);
+                AppendCopy(sb, deck.History);
+                sb.Append(deck.Difficulty).Append('|');
+                sb.Append(deck.Unlocked ? 1 : 0).Append('|');
+                sb.Append(deck.Thumbnail != null ? deck.Thumbnail.GetEntityId().ToString() : "0").Append('|');
+                sb.Append(deck.LockedThumbnail != null ? deck.LockedThumbnail.GetEntityId().ToString() : "0").Append('|');
+                sb.Append(deck.CardBack != null ? deck.CardBack.GetEntityId().ToString() : "0").Append('|');
+                sb.Append(deck.Faces != null ? deck.Faces.GetEntityId().ToString() : "0");
+            }
+
+            return sb.ToString();
+        }
+
+        private static void AppendCopy(System.Text.StringBuilder sb, LocalizedText4 copy)
+        {
+            if (copy == null)
+            {
+                sb.Append("|||");
+                return;
+            }
+
+            sb.Append(copy.English).Append('|');
+            sb.Append(copy.French).Append('|');
+            sb.Append(copy.Spanish).Append('|');
+            sb.Append(copy.Portuguese).Append('|');
         }
 
         private void ShowSelectedIfAlive()
@@ -206,6 +272,7 @@ namespace Malandro.Flow
             ShowPreviewCards(deck);
             ShowDifficulty(deck);
             RefreshThumbnails();
+            shownDeckSnapshot = BuildDeckSnapshot();
         }
 
         private void SyncDeckTexts(DeckDefinition deck)
