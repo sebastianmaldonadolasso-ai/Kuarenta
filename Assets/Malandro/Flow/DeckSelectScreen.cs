@@ -50,7 +50,7 @@ namespace Malandro.Flow
         [Tooltip("Escena de Continuar. El flujo actual sigue a Mapa.")]
         public string ContinueScene = "Mapa";
 
-        [Tooltip("Escena de Salir.")]
+        [Tooltip("Escena de Atrás. El flujo vuelve a SeleccionEquipo.")]
         public string BackScene = "SeleccionEquipo";
 
         // El sorteo vive solo en esta visita a la escena. No se guarda en el archivo.

@@ -834,7 +834,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: SALIR
+  m_Text: "ATR\xC1S"
 --- !u!114 &3214
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -849,10 +849,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 3213}
   Copy:
-    English: EXIT
-    French: QUITTER
-    Spanish: SALIR
-    Portuguese: SAIR
+    English: BACK
+    French: RETOUR
+    Spanish: "ATR\xC1S"
+    Portuguese: VOLTAR
 --- !u!1 &3400
 GameObject:
   m_ObjectHideFlags: 0
