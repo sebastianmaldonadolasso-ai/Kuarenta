@@ -449,6 +449,9 @@ namespace Malandro.Presentation
                 if (rivalTeam == playerTeam && layout.PlayerTeam != null && layout.PlayerTeam != playerTeam)
                     rivalTeam = layout.PlayerTeam;
             }
+            TeamDefinition mapRival = Malandro.Flow.RunMapState.CombatRival();
+            if (Malandro.Flow.RunMapState.HasPendingCombat() && mapRival != null)
+                rivalTeam = mapRival;
             cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
             cartonPowerBarFillColor = layout.CartonPowerBarFillColor;
             cartonPowerBarReadyColor = layout.CartonPowerBarReadyColor;
@@ -638,6 +641,20 @@ namespace Malandro.Presentation
             HandleKeyboard();
             HandlePointer();
             TickAi();
+            TryReturnToMapAfterVictory();
+        }
+
+        private bool returnedToMap;
+
+        private void TryReturnToMapAfterVictory()
+        {
+            if (returnedToMap || !Application.isPlaying) return;
+            if (simulation == null || simulation.State == null || !simulation.State.MatchOver) return;
+            if (!Malandro.Flow.RunMapState.HasPendingCombat()) return;
+            if (simulation.State.Result != MatchResult.Victory) return;
+            returnedToMap = true;
+            Malandro.Flow.RunMapState.CompletePendingCombat();
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Mapa");
         }
 
         /// <summary>

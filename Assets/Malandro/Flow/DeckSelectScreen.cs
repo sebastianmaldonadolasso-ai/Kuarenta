@@ -271,6 +271,7 @@ namespace Malandro.Flow
 
             RememberSelection();
             DeckSelectionState.Confirm();
+            RunMapState.RequestNewRun();
             if (!string.IsNullOrEmpty(ContinueScene))
                 SceneManager.LoadScene(ContinueScene);
         }
