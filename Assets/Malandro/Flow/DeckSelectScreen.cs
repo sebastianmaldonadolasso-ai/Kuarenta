@@ -27,7 +27,8 @@ namespace Malandro.Flow
         public DeckPreviewCard CardB;
         public Text DeckNameText;
         public Text DeckDescriptionText;
-        public Text[] DifficultyStars;
+        [Tooltip("Estrellas de dificultad. Cada una es un Image de escena con el PNG star.")]
+        public Image[] DifficultyStars;
         public Image[] Thumbnails;
 
         [Tooltip("Miniatura bloqueada si el mazo no trae la suya.")]
@@ -384,7 +385,7 @@ namespace Malandro.Flow
             int difficulty = deck != null ? Mathf.Clamp(deck.Difficulty, 1, 5) : 0;
             for (int i = 0; i < DifficultyStars.Length; i++)
             {
-                Text star = DifficultyStars[i];
+                Image star = DifficultyStars[i];
                 if (star == null) continue;
                 if (!star.gameObject.activeSelf)
                     star.gameObject.SetActive(true);
