@@ -26,7 +26,7 @@ namespace Malandro.Flow
             for (int i = 0; i < Segments.Length; i++)
             {
                 Image segment = Segments[i];
-                if (segment == null) continue;
+                if (segment == null || !segment) continue;
                 Color color = TraversedColor;
                 color.a = traversed ? 1f : 0f;
                 segment.color = color;

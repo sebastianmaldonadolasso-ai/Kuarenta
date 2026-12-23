@@ -654,6 +654,7 @@ namespace Malandro.Presentation
             if (simulation.State.Result != MatchResult.Victory) return;
             returnedToMap = true;
             Malandro.Flow.RunMapState.CompletePendingCombat();
+            Malandro.Flow.EditorInspectorGuard.ReleaseSceneSelection();
             UnityEngine.SceneManagement.SceneManager.LoadScene("Mapa");
         }
 

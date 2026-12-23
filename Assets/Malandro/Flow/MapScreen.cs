@@ -158,7 +158,10 @@ namespace Malandro.Flow
             TeamDefinition rival = RivalFor(node.NodeId);
             RunMapState.BeginCombat(from, node.NodeId, rival);
             if (!string.IsNullOrEmpty(MatchScene))
+            {
+                EditorInspectorGuard.ReleaseSceneSelection();
                 SceneManager.LoadScene(MatchScene);
+            }
         }
 
         private TeamDefinition RivalFor(int nodeId)

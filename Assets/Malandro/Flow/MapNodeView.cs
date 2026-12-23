@@ -23,7 +23,7 @@ namespace Malandro.Flow
         public void ShowHover(bool on)
         {
             hovered = on;
-            if (Icon == null) return;
+            if (Icon == null || !Icon) return;
             Sprite next = on && HoverSprite != null ? HoverSprite : NormalSprite;
             if (Icon.sprite != next)
                 Icon.sprite = next;
