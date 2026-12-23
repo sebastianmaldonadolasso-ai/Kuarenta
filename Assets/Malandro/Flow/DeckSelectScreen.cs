@@ -204,22 +204,34 @@ namespace Malandro.Flow
         public void ShowPrevious()
         {
             if (Decks == null || Decks.Length == 0) return;
-            SelectedIndex = (SelectedIndex - 1 + Decks.Length) % Decks.Length;
+            int next = (SelectedIndex - 1 + Decks.Length) % Decks.Length;
+            if (!IsUnlocked(next)) return;
+            SelectedIndex = next;
             ShowSelected();
         }
 
         public void ShowNext()
         {
             if (Decks == null || Decks.Length == 0) return;
-            SelectedIndex = (SelectedIndex + 1) % Decks.Length;
+            int next = (SelectedIndex + 1) % Decks.Length;
+            if (!IsUnlocked(next)) return;
+            SelectedIndex = next;
             ShowSelected();
         }
 
         public void SelectIndex(int index)
         {
             if (Decks == null || index < 0 || index >= Decks.Length) return;
+            if (!IsUnlocked(index)) return;
             SelectedIndex = index;
             ShowSelected();
+        }
+
+        private bool IsUnlocked(int index)
+        {
+            if (Decks == null || index < 0 || index >= Decks.Length) return false;
+            DeckDefinition deck = Decks[index];
+            return deck != null && deck.Unlocked;
         }
 
         public void SelectRandom()
