@@ -834,7 +834,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "ATR\xC1S"
+  m_Text: Regresar
 --- !u!114 &3214
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -851,7 +851,7 @@ MonoBehaviour:
   Copy:
     English: BACK
     French: RETOUR
-    Spanish: "ATR\xC1S"
+    Spanish: Regresar
     Portuguese: VOLTAR
 --- !u!1 &3400
 GameObject:
@@ -2675,7 +2675,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
-    m_FontSize: 85
+    m_FontSize: 73
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -2729,7 +2729,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 804.17505, y: 148.30127}
+  m_AnchoredPosition: {x: 804.17505, y: 188}
   m_SizeDelta: {x: 1394.3501, y: 481.3974}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1059457322
@@ -4678,7 +4678,7 @@ RectTransform:
   m_GameObject: {fileID: 1862781545}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.69352, y: 0.69352, z: 0.69352}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 826703065}
@@ -4690,7 +4690,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1180, y: -280}
+  m_AnchoredPosition: {x: 923.5, y: -257.6}
   m_SizeDelta: {x: 1100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1902016871
@@ -4739,7 +4739,7 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1902016871}
   m_Enabled: 1
-  m_Alpha: 1
+  m_Alpha: 0.22
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
