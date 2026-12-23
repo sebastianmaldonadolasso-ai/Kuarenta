@@ -1,13 +1,13 @@
+using System.Collections;
 using Malandro.Content;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Malandro.Flow
 {
     /// <summary>
     /// Mapa de la run. Nodos, caminos, token y popup viven en la escena.
-    /// El código no mueve esos objetos: solo el token sigue al nodo actual.
+    /// El código no mueve el layout: el token recorre el camino y la estela se pinta detrás.
     /// </summary>
     [DisallowMultipleComponent]
     [ExecuteAlways]
@@ -25,6 +25,12 @@ namespace Malandro.Flow
         [Tooltip("Desplazamiento del token respecto al centro del nodo.")]
         public Vector2 TokenOffset = new Vector2(0f, 70f);
 
+        [Tooltip("Velocidad del token sobre el camino, en unidades del canvas por segundo.")]
+        public float TokenSpeed = 720f;
+
+        private bool traveling;
+        private Coroutine travel;
+
         private void OnEnable()
         {
             if (Application.isPlaying)
@@ -32,8 +38,19 @@ namespace Malandro.Flow
             Refresh();
         }
 
+        private void OnDisable()
+        {
+            if (travel != null)
+            {
+                StopCoroutine(travel);
+                travel = null;
+            }
+            traveling = false;
+        }
+
         public bool CanChoose(int nodeId)
         {
+            if (traveling) return false;
             MapNodeView node = FindNode(nodeId);
             if (node == null) return false;
             int current = CurrentNodeId();
@@ -54,19 +71,11 @@ namespace Malandro.Flow
             if (nodeId != from)
             {
                 int path = FindPathIndex(from, nodeId);
-                RunMapState.MoveTo(nodeId, path);
-            }
-
-            if (IsCombat(node))
-            {
-                StartCombat(node, from);
+                travel = StartCoroutine(TravelThenResolve(from, nodeId, path, node));
                 return;
             }
 
-            RunMapState.MarkCleared(nodeId);
-            Refresh();
-            if (node.Kind == MapNodeKind.Event || node.Kind == MapNodeKind.Store)
-                ShowPopup(true);
+            ResolveArrival(node, from);
         }
 
         public void ClosePopup()
@@ -76,17 +85,135 @@ namespace Malandro.Flow
 
         public void Refresh()
         {
+            if (traveling) return;
             int current = CurrentNodeId();
             PlaceToken(current);
-            if (Paths != null)
+            if (Paths == null) return;
+            for (int i = 0; i < Paths.Length; i++)
             {
-                for (int i = 0; i < Paths.Length; i++)
-                {
-                    if (Paths[i] == null) continue;
-                    bool taken = Application.isPlaying && RunMapState.IsPathTaken(i);
-                    Paths[i].ShowTraversed(taken);
-                }
+                if (Paths[i] == null) continue;
+                ShowPathProgress(i);
             }
+        }
+
+        private IEnumerator TravelThenResolve(int from, int to, int pathIndex, MapNodeView node)
+        {
+            traveling = true;
+            yield return WalkPath(from, to, pathIndex);
+            RunMapState.MoveTo(to, pathIndex);
+            traveling = false;
+            travel = null;
+            Refresh();
+            ResolveArrival(node, from);
+        }
+
+        private IEnumerator WalkPath(int from, int to, int pathIndex)
+        {
+            MapPathView path = PathAt(pathIndex);
+            Vector2 cursor;
+            if (!TryNodePoint(from, out cursor))
+                yield break;
+
+            PlaceAt(cursor);
+            if (path == null || path.SegmentCount <= 0)
+            {
+                Vector2 destination;
+                if (TryNodePoint(to, out destination))
+                    yield return MoveToken(cursor, destination);
+                yield break;
+            }
+
+            bool reverse = path.ToNode == from;
+            int total = path.SegmentCount;
+            RunMapState.SetPathPaint(pathIndex, 0, from);
+            path.ShowPainted(0, reverse);
+
+            for (int step = 0; step < total; step++)
+            {
+                int index = reverse ? total - 1 - step : step;
+                Vector2 a;
+                Vector2 b;
+                if (!path.TrySegmentEnds(index, out a, out b))
+                    continue;
+
+                Vector2 entry = a;
+                Vector2 exit = b;
+                if ((b - cursor).sqrMagnitude < (a - cursor).sqrMagnitude)
+                {
+                    entry = b;
+                    exit = a;
+                }
+
+                if ((entry - cursor).sqrMagnitude > 1f)
+                    yield return MoveToken(cursor, entry);
+                yield return MoveToken(entry, exit);
+                cursor = exit;
+                path.SetSegment(index, true);
+                RunMapState.SetPathPaint(pathIndex, step + 1, from);
+            }
+
+            Vector2 end;
+            if (TryNodePoint(to, out end) && (end - cursor).sqrMagnitude > 1f)
+                yield return MoveToken(cursor, end);
+        }
+
+        private IEnumerator MoveToken(Vector2 from, Vector2 to)
+        {
+            float distance = Vector2.Distance(from, to);
+            float speed = TokenSpeed > 1f ? TokenSpeed : 1f;
+            float duration = distance / speed;
+            if (duration <= 0.0001f)
+            {
+                PlaceAt(to);
+                yield break;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / duration);
+                PlaceAt(Vector2.Lerp(from, to, u));
+                yield return null;
+            }
+            PlaceAt(to);
+        }
+
+        private void ResolveArrival(MapNodeView node, int from)
+        {
+            if (node == null) return;
+            if (IsCombat(node))
+            {
+                StartCombat(node, from);
+                return;
+            }
+
+            RunMapState.MarkCleared(node.NodeId);
+            Refresh();
+            if (node.Kind == MapNodeKind.Event || node.Kind == MapNodeKind.Store)
+                ShowPopup(true);
+        }
+
+        private void ShowPathProgress(int pathIndex)
+        {
+            MapPathView path = Paths[pathIndex];
+            if (path == null) return;
+            if (!Application.isPlaying)
+            {
+                path.ShowTraversed(false);
+                return;
+            }
+
+            if (RunMapState.IsPathTaken(pathIndex))
+            {
+                path.ShowTraversed(true);
+                return;
+            }
+
+            int painted = RunMapState.PaintedSegments(pathIndex);
+            int travelFrom = RunMapState.PathTravelFrom(pathIndex);
+            bool reverse = travelFrom >= 0 && travelFrom == path.ToNode;
+            path.ShowPainted(painted, reverse);
         }
 
         private void EnsureRun()
@@ -176,12 +303,26 @@ namespace Malandro.Flow
 
         private void PlaceToken(int nodeId)
         {
+            Vector2 point;
+            if (!TryNodePoint(nodeId, out point)) return;
+            PlaceAt(point);
+        }
+
+        private void PlaceAt(Vector2 point)
+        {
             if (Token == null) return;
+            Token.anchoredPosition = point + TokenOffset;
+        }
+
+        private bool TryNodePoint(int nodeId, out Vector2 point)
+        {
+            point = Vector2.zero;
             MapNodeView node = FindNode(nodeId);
-            if (node == null) return;
+            if (node == null) return false;
             RectTransform nodeRect = node.transform as RectTransform;
-            if (nodeRect == null) return;
-            Token.anchoredPosition = nodeRect.anchoredPosition + TokenOffset;
+            if (nodeRect == null) return false;
+            point = nodeRect.anchoredPosition;
+            return true;
         }
 
         private void ShowPopup(bool show)
@@ -227,6 +368,12 @@ namespace Malandro.Flow
                     return i;
             }
             return -1;
+        }
+
+        private MapPathView PathAt(int pathIndex)
+        {
+            if (Paths == null || pathIndex < 0 || pathIndex >= Paths.Length) return null;
+            return Paths[pathIndex];
         }
 
         private static bool IsCombat(MapNodeView node)

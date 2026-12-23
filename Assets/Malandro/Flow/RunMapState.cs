@@ -20,6 +20,8 @@ namespace Malandro.Flow
         public static TeamDefinition PendingRival;
         public static bool[] Cleared;
         public static bool[] PathTaken;
+        public static int[] PathPainted;
+        public static int[] PathPaintFrom;
         public static int[] RivalIndex;
         public static int[] EventOnNode;
 
@@ -31,6 +33,8 @@ namespace Malandro.Flow
         private const string RivalGuidKey = "Malandro.RunMap.RivalGuid";
         private const string ClearedKey = "Malandro.RunMap.Cleared";
         private const string PathKey = "Malandro.RunMap.Path";
+        private const string PathPaintedKey = "Malandro.RunMap.PathPainted";
+        private const string PathFromKey = "Malandro.RunMap.PathFrom";
         private const string RivalIndexKey = "Malandro.RunMap.RivalIndex";
         private const string EventKey = "Malandro.RunMap.Event";
 
@@ -62,6 +66,8 @@ namespace Malandro.Flow
             PendingRival = null;
             Cleared = new bool[nodeCount];
             PathTaken = new bool[pathCount];
+            PathPainted = new int[pathCount];
+            PathPaintFrom = new int[pathCount];
             if (nodeCount > 0) Cleared[0] = true;
             RivalIndex = new int[nodeCount];
             EventOnNode = new int[nodeCount];
@@ -70,6 +76,8 @@ namespace Malandro.Flow
                 RivalIndex[i] = -1;
                 EventOnNode[i] = -1;
             }
+            for (int i = 0; i < pathCount; i++)
+                PathPaintFrom[i] = -1;
             Persist();
         }
 
@@ -91,9 +99,44 @@ namespace Malandro.Flow
         {
             RestoreIfNeeded();
             CurrentNode = node;
+            if (pathIndex >= 0)
+                MarkPathTaken(pathIndex);
+            else
+                Persist();
+        }
+
+        public static void MarkPathTaken(int pathIndex)
+        {
+            RestoreIfNeeded();
+            EnsurePathProgress();
             if (PathTaken != null && pathIndex >= 0 && pathIndex < PathTaken.Length)
                 PathTaken[pathIndex] = true;
             Persist();
+        }
+
+        public static void SetPathPaint(int pathIndex, int painted, int fromNode)
+        {
+            RestoreIfNeeded();
+            EnsurePathProgress();
+            if (PathPainted == null || pathIndex < 0 || pathIndex >= PathPainted.Length) return;
+            PathPainted[pathIndex] = painted < 0 ? 0 : painted;
+            if (PathPaintFrom != null && pathIndex < PathPaintFrom.Length)
+                PathPaintFrom[pathIndex] = fromNode;
+            Persist();
+        }
+
+        public static int PaintedSegments(int pathIndex)
+        {
+            RestoreIfNeeded();
+            if (PathPainted == null || pathIndex < 0 || pathIndex >= PathPainted.Length) return 0;
+            return PathPainted[pathIndex];
+        }
+
+        public static int PathTravelFrom(int pathIndex)
+        {
+            RestoreIfNeeded();
+            if (PathPaintFrom == null || pathIndex < 0 || pathIndex >= PathPaintFrom.Length) return -1;
+            return PathPaintFrom[pathIndex];
         }
 
         public static bool IsPathTaken(int pathIndex)
@@ -138,8 +181,10 @@ namespace Malandro.Flow
         public static void AbandonPendingCombat()
         {
             RestoreIfNeeded();
-            if (PendingFrom >= 0)
-                CurrentNode = PendingFrom;
+            // El token ya llegó al nodo antes del combate. Se queda ahí,
+            // con el tramo recorrido pintado detrás.
+            if (PendingNode >= 0)
+                CurrentNode = PendingNode;
             PendingNode = -1;
             PendingFrom = -1;
             PendingRival = null;
@@ -156,6 +201,8 @@ namespace Malandro.Flow
             SessionState.SetInt(PendingNodeKey, PendingNode);
             SessionState.SetString(ClearedKey, PackBools(Cleared));
             SessionState.SetString(PathKey, PackBools(PathTaken));
+            SessionState.SetString(PathPaintedKey, PackInts(PathPainted));
+            SessionState.SetString(PathFromKey, PackInts(PathPaintFrom));
             SessionState.SetString(RivalIndexKey, PackInts(RivalIndex));
             SessionState.SetString(EventKey, PackInts(EventOnNode));
             if (PendingRival == null)
@@ -182,6 +229,8 @@ namespace Malandro.Flow
             PendingNode = SessionState.GetInt(PendingNodeKey, -1);
             Cleared = UnpackBools(SessionState.GetString(ClearedKey, string.Empty));
             PathTaken = UnpackBools(SessionState.GetString(PathKey, string.Empty));
+            PathPainted = UnpackInts(SessionState.GetString(PathPaintedKey, string.Empty));
+            PathPaintFrom = UnpackInts(SessionState.GetString(PathFromKey, string.Empty));
             RivalIndex = UnpackInts(SessionState.GetString(RivalIndexKey, string.Empty));
             EventOnNode = UnpackInts(SessionState.GetString(EventKey, string.Empty));
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
@@ -192,6 +241,36 @@ namespace Malandro.Flow
                     PendingRival = AssetDatabase.LoadAssetAtPath<TeamDefinition>(path);
             }
 #endif
+        }
+
+        private static void EnsurePathProgress()
+        {
+            int count = PathTaken != null ? PathTaken.Length : 0;
+            if (count <= 0) return;
+            if (PathPainted == null || PathPainted.Length != count)
+            {
+                int[] next = new int[count];
+                if (PathPainted != null)
+                {
+                    int copy = PathPainted.Length < count ? PathPainted.Length : count;
+                    for (int i = 0; i < copy; i++)
+                        next[i] = PathPainted[i];
+                }
+                PathPainted = next;
+            }
+            if (PathPaintFrom == null || PathPaintFrom.Length != count)
+            {
+                int[] next = new int[count];
+                for (int i = 0; i < count; i++)
+                    next[i] = -1;
+                if (PathPaintFrom != null)
+                {
+                    int copy = PathPaintFrom.Length < count ? PathPaintFrom.Length : count;
+                    for (int i = 0; i < copy; i++)
+                        next[i] = PathPaintFrom[i];
+                }
+                PathPaintFrom = next;
+            }
         }
 
         private static string PackBools(bool[] values)
