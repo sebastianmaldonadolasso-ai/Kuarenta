@@ -508,6 +508,8 @@ MonoBehaviour:
   SelectedIndex: 1
   ThumbnailIdle: {r: 0.15, g: 0.12, b: 0.1, a: 0.85}
   ThumbnailSelected: {r: 0.85, g: 0.78, b: 0.55, a: 1}
+  InactiveThumbnailScale: 0.7
+  InactiveThumbnailOpacity: 0.6
   ContinueScene: SeleccionDeck
   BackScene: MenuPrincipal
 --- !u!1 &3100
@@ -2606,8 +2608,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -0.311}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 86, y: -386}
-  m_SizeDelta: {x: -340, y: -1014}
+  m_AnchoredPosition: {x: 97.11107, y: -386.06027}
+  m_SizeDelta: {x: -700.8245, y: -1014}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3872
 CanvasRenderer:
@@ -2644,13 +2646,13 @@ MonoBehaviour:
     m_BestFit: 0
     m_MinSize: 10
     m_MaxSize: 36
-    m_Alignment: 4
+    m_Alignment: 5
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: CAMBIAR APARIENCIA
+  m_Text: Foto del equipo
 --- !u!114 &3874
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2667,7 +2669,7 @@ MonoBehaviour:
   Copy:
     English: CHANGE APPEARANCE
     French: CHANGER D'APPARENCE
-    Spanish: CAMBIAR APARIENCIA
+    Spanish: Foto del equipo
     Portuguese: MUDAR APARENCIA
 --- !u!1 &3900
 GameObject:
@@ -4655,6 +4657,7 @@ GameObject:
   - component: {fileID: 5104}
   - component: {fileID: 5107}
   - component: {fileID: 5108}
+  - component: {fileID: 5109}
   m_Layer: 0
   m_Name: Thumbnail 1
   m_TagString: Untagged
@@ -4801,6 +4804,18 @@ MonoBehaviour:
   RectClip: {fileID: 5137}
   SquareMask: {fileID: 11400000, guid: a7c3e91b4d2f4860b5e8c1a9d4f70263, type: 2}
   PortraitClipMaterial: {fileID: 2100000, guid: c4e8a1b29d7f4e6a8c0d2f4b6a8e1357, type: 2}
+--- !u!225 &5109
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5100}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &5110
 GameObject:
   m_ObjectHideFlags: 0
@@ -5168,6 +5183,7 @@ GameObject:
   - component: {fileID: 5204}
   - component: {fileID: 5207}
   - component: {fileID: 5208}
+  - component: {fileID: 5209}
   m_Layer: 0
   m_Name: Thumbnail 2
   m_TagString: Untagged
@@ -5314,6 +5330,18 @@ MonoBehaviour:
   RectClip: {fileID: 5237}
   SquareMask: {fileID: 11400000, guid: a7c3e91b4d2f4860b5e8c1a9d4f70263, type: 2}
   PortraitClipMaterial: {fileID: 2100000, guid: c4e8a1b29d7f4e6a8c0d2f4b6a8e1357, type: 2}
+--- !u!225 &5209
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5200}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &5210
 GameObject:
   m_ObjectHideFlags: 0
