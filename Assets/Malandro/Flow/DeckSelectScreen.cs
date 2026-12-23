@@ -53,13 +53,14 @@ namespace Malandro.Flow
         [Tooltip("Escena de Salir.")]
         public string BackScene = "SeleccionEquipo";
 
-        [Tooltip("Palos y rangos de las dos cartas de vista previa. 11, 12 y 13 son J, Q y K.")]
-        public int PreviewSuitA;
-        public int PreviewRankA;
-        public int PreviewSuitB;
-        public int PreviewRankB;
-        public bool PreviewChosen;
-        public int PreviewDeckIndex = -1;
+        // El sorteo vive solo en esta visita a la escena. No se guarda en el archivo.
+        [System.NonSerialized] public int PreviewSuitA;
+        [System.NonSerialized] public int PreviewRankA;
+        [System.NonSerialized] public int PreviewSuitB;
+        [System.NonSerialized] public int PreviewRankB;
+        [System.NonSerialized] public bool PreviewChosen;
+        [System.NonSerialized] public int PreviewDeckIndex = -1;
+        private bool previewRolledThisVisit;
 
         private Vector3[] thumbnailBaseScale;
         private float[] thumbnailBaseAlpha;
@@ -88,6 +89,9 @@ namespace Malandro.Flow
             thumbnailAppliedAlpha = null;
             if (Application.isPlaying)
                 DeckSelectionState.ClearConfirmation();
+            previewRolledThisVisit = false;
+            PreviewChosen = false;
+            PreviewDeckIndex = -1;
             ShowSelected();
         }
 
@@ -329,7 +333,7 @@ namespace Malandro.Flow
 
         private void ShowPreviewCards(DeckDefinition deck)
         {
-            bool resetFlip = !PreviewChosen || PreviewDeckIndex != SelectedIndex || !IsCourtRank(PreviewRankA) || !IsCourtRank(PreviewRankB);
+            bool resetFlip = !previewRolledThisVisit || !PreviewChosen || PreviewDeckIndex != SelectedIndex || !IsCourtRank(PreviewRankA) || !IsCourtRank(PreviewRankB);
             if (resetFlip)
                 ChoosePreviewCards(deck);
 
@@ -365,10 +369,7 @@ namespace Malandro.Flow
             PreviewRankB = faces[second].Rank;
             PreviewChosen = true;
             PreviewDeckIndex = SelectedIndex;
-#if UNITY_EDITOR
-            if (!Application.isPlaying)
-                EditorUtility.SetDirty(this);
-#endif
+            previewRolledThisVisit = true;
         }
 
         private static void ShowCard(DeckPreviewCard card, Sprite front, Sprite back, bool resetFlip)
@@ -624,12 +625,29 @@ namespace Malandro.Flow
         {
             if (scene != gameObject.scene) return;
             RestoreThumbnailLayout();
+            ClearSavedPreviewFaces();
         }
 
         private void OnSceneSaved(UnityEngine.SceneManagement.Scene scene)
         {
             if (scene != gameObject.scene) return;
             ApplyThumbnailEmphasis();
+            ShowPreviewCards(CurrentDeck());
+        }
+
+        private void ClearSavedPreviewFaces()
+        {
+            ClearCardFace(CardA);
+            ClearCardFace(CardB);
+        }
+
+        private static void ClearCardFace(DeckPreviewCard card)
+        {
+            if (card == null) return;
+            if (card.Front != null)
+                card.Front.sprite = null;
+            if (card.Back != null)
+                card.Back.sprite = null;
         }
 #endif
 
