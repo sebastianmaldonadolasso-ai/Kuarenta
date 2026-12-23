@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6660f30eefb7104e8e6d159eb7f813a, type: 3}
+  m_Name: Deck10
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.DeckDefinition
+  DeckId: deck10
+  Name:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  Description:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  History:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  Difficulty: 1
+  Thumbnail: {fileID: 0}
+  LockedThumbnail: {fileID: 8505217263848110628, guid: 6fdf77705a6b9bc43a131e585a7d9598, type: 3}
+  Unlocked: 0
+  CardBack: {fileID: 0}
+  Faces: {fileID: 0}

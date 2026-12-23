@@ -305,6 +305,8 @@ namespace Malandro.Presentation
             simulation = new MatchSimulation(null, false);
             SyncAmuletEquipment();
             simulation.StartNewMatch();
+            ApplyChosenDeck();
+            activeCardBack = ResolveActiveCardBack();
             ApplyConfiguredCast();
             feedback = I18nStub.T("match.feedback.select");
             aiTimer = SettingsStore.CpuTurnDelaySeconds;
@@ -1460,12 +1462,35 @@ namespace Malandro.Presentation
             }
         }
 
+        private void ApplyChosenDeck()
+        {
+            string deckId = DeckSelectionState.ConfirmedDeckId();
+            DeckDefinition chosen = DeckSelectionState.ConfirmedDeck();
+            if (chosen != null && chosen.Faces != null)
+                art = chosen.Faces;
+            else if (deckArt != null)
+                art = deckArt.ResolveFaces(string.IsNullOrEmpty(deckId) ? deckArt.ActiveDeckId : deckId, art);
+
+            if (simulation == null || simulation.State == null) return;
+            if (!string.IsNullOrEmpty(deckId))
+                simulation.State.ActiveDeckId = deckId;
+        }
+
         private Sprite ResolveActiveCardBack()
         {
-            string deckId = art != null ? art.DeckId : "aurora";
+            DeckDefinition chosen = DeckSelectionState.ConfirmedDeck();
+            if (chosen != null && chosen.CardBack != null)
+                return chosen.CardBack;
+
+            string deckId = DeckSelectionState.ConfirmedDeckId();
+            if (string.IsNullOrEmpty(deckId))
+                deckId = art != null ? art.DeckId : "aurora";
             if (deckArt != null)
             {
-                Sprite fromCatalog = deckArt.ResolveBack(deckArt.ActiveDeckId, null);
+                string catalogId = string.IsNullOrEmpty(DeckSelectionState.ConfirmedDeckId())
+                    ? deckArt.ActiveDeckId
+                    : deckId;
+                Sprite fromCatalog = deckArt.ResolveBack(catalogId, null);
                 if (fromCatalog != null) return fromCatalog;
                 fromCatalog = deckArt.ResolveBack(deckId, null);
                 if (fromCatalog != null) return fromCatalog;

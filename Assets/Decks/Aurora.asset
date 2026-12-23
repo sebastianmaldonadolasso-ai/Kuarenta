@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6660f30eefb7104e8e6d159eb7f813a, type: 3}
+  m_Name: Aurora
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.DeckDefinition
+  DeckId: aurora
+  Name:
+    English: Aurora
+    French: Aurora
+    Spanish: Aurora
+    Portuguese: Aurora
+  Description:
+    English: After a knockdown, deal 1 extra damage for each chain card.
+    French: "Apr\xE8s une chute, inflige 1 d\xE9g\xE2t de plus par carte de la cha\xEEne."
+    Spanish: "Tras una ca\xEDda, suma 1 de da\xF1o por cada carta de la cadena."
+    Portuguese: "Ap\xF3s uma queda, soma 1 de dano por cada carta da corrente."
+  History:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  Difficulty: 1
+  Thumbnail: {fileID: -3326714167427784297, guid: 91598820b8fec0f439cdeb9d061fcbdc, type: 3}
+  LockedThumbnail: {fileID: 8505217263848110628, guid: 6fdf77705a6b9bc43a131e585a7d9598, type: 3}
+  Unlocked: 1
+  CardBack: {fileID: 1809363707948818839, guid: 8f3104b0d6fc0fc41b1157b991a5505d, type: 3}
+  Faces: {fileID: 11400000, guid: 6dd2af70b8c045d428f1605b539a4627, type: 2}
