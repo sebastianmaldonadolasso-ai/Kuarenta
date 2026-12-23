@@ -46,6 +46,21 @@ namespace Malandro.Flow
         public Color ThumbnailIdle = new Color(0.15f, 0.12f, 0.1f, 0.85f);
         public Color ThumbnailSelected = new Color(0.85f, 0.78f, 0.55f, 1f);
 
+        [InspectorName("Escala del thumbnail inactivo")]
+        [Range(0.1f, 1f)]
+        [Tooltip("El thumbnail del equipo que no se está viendo se multiplica por este valor. 0.7 = 30% más pequeño.")]
+        public float InactiveThumbnailScale = 0.7f;
+
+        [InspectorName("Opacidad del thumbnail inactivo")]
+        [Range(0f, 1f)]
+        [Tooltip("Opacidad del thumbnail del equipo que no se está viendo. 0.6 = opacidad al 60%.")]
+        public float InactiveThumbnailOpacity = 0.6f;
+
+        private Vector3[] thumbnailBaseScale;
+        private float[] thumbnailBaseAlpha;
+        private Vector3[] thumbnailAppliedScale;
+        private float[] thumbnailAppliedAlpha;
+
         [Tooltip("Escena de Continuar. El flujo actual sigue a SeleccionDeck.")]
         public string ContinueScene = "SeleccionDeck";
 
@@ -54,6 +69,14 @@ namespace Malandro.Flow
 
         private void OnEnable()
         {
+#if UNITY_EDITOR
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RestoreThumbnailLayout;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += RestoreThumbnailLayout;
+#endif
             if (Application.isPlaying)
                 TeamSelectionState.ClearConfirmation();
             ShowSelected();
@@ -67,6 +90,16 @@ namespace Malandro.Flow
             EditorApplication.delayCall += ShowSelectedIfAlive;
 #else
             ShowSelected();
+#endif
+        }
+
+        private void OnDisable()
+        {
+            RestoreThumbnailLayout();
+#if UNITY_EDITOR
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
+            UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RestoreThumbnailLayout;
 #endif
         }
 
@@ -198,7 +231,108 @@ namespace Malandro.Flow
                 if (Thumbnails != null && i < Thumbnails.Length && Thumbnails[i] != null)
                     Thumbnails[i].Show(team);
             }
+
+            ApplyThumbnailEmphasis();
         }
+
+        private void ApplyThumbnailEmphasis()
+        {
+            if (Thumbnails == null) return;
+            EnsureThumbnailBases();
+
+            float inactiveScale = Mathf.Clamp(InactiveThumbnailScale, 0.1f, 1f);
+            float inactiveOpacity = Mathf.Clamp01(InactiveThumbnailOpacity);
+
+            for (int i = 0; i < Thumbnails.Length; i++)
+            {
+                TeamThumbnailView thumb = Thumbnails[i];
+                if (thumb == null) continue;
+
+                RectTransform rect = thumb.transform as RectTransform;
+                if (rect == null) continue;
+
+                bool active = i == SelectedIndex;
+                Vector3 baseScale = thumbnailBaseScale[i];
+                float baseAlpha = thumbnailBaseAlpha[i];
+
+                if (active && thumbnailAppliedScale != null && rect.localScale != thumbnailAppliedScale[i])
+                {
+                    baseScale = rect.localScale;
+                    thumbnailBaseScale[i] = baseScale;
+                }
+
+                Vector3 scale = active ? baseScale : baseScale * inactiveScale;
+                float alpha = active ? baseAlpha : baseAlpha * inactiveOpacity;
+
+                rect.localScale = scale;
+                CanvasGroup group = thumb.GetComponent<CanvasGroup>();
+                if (group == null)
+                    group = thumb.gameObject.AddComponent<CanvasGroup>();
+                group.alpha = alpha;
+                group.blocksRaycasts = true;
+                group.interactable = true;
+
+                thumbnailAppliedScale[i] = scale;
+                thumbnailAppliedAlpha[i] = alpha;
+            }
+        }
+
+        private void EnsureThumbnailBases()
+        {
+            int count = Thumbnails.Length;
+            if (thumbnailBaseScale != null && thumbnailBaseScale.Length == count) return;
+
+            thumbnailBaseScale = new Vector3[count];
+            thumbnailBaseAlpha = new float[count];
+            thumbnailAppliedScale = new Vector3[count];
+            thumbnailAppliedAlpha = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                TeamThumbnailView thumb = Thumbnails[i];
+                if (thumb == null)
+                {
+                    thumbnailBaseScale[i] = Vector3.one;
+                    thumbnailBaseAlpha[i] = 1f;
+                    continue;
+                }
+
+                thumbnailBaseScale[i] = thumb.transform.localScale;
+                CanvasGroup group = thumb.GetComponent<CanvasGroup>();
+                thumbnailBaseAlpha[i] = group != null ? group.alpha : 1f;
+                thumbnailAppliedScale[i] = thumbnailBaseScale[i];
+                thumbnailAppliedAlpha[i] = thumbnailBaseAlpha[i];
+            }
+        }
+
+        private void RestoreThumbnailLayout()
+        {
+            if (Thumbnails == null || thumbnailBaseScale == null) return;
+
+            for (int i = 0; i < Thumbnails.Length && i < thumbnailBaseScale.Length; i++)
+            {
+                TeamThumbnailView thumb = Thumbnails[i];
+                if (thumb == null) continue;
+                thumb.transform.localScale = thumbnailBaseScale[i];
+                CanvasGroup group = thumb.GetComponent<CanvasGroup>();
+                if (group != null)
+                    group.alpha = thumbnailBaseAlpha[i];
+            }
+        }
+
+#if UNITY_EDITOR
+        private void OnSceneSaving(UnityEngine.SceneManagement.Scene scene, string path)
+        {
+            if (scene != gameObject.scene) return;
+            RestoreThumbnailLayout();
+        }
+
+        private void OnSceneSaved(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (scene != gameObject.scene) return;
+            ApplyThumbnailEmphasis();
+        }
+#endif
 
         private TeamDefinition CurrentTeam()
         {
