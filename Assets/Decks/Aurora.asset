@@ -16,12 +16,12 @@ MonoBehaviour:
   Name:
     English: Aurora
     French: Aurora
-    Spanish: Aurora
+    Spanish: Deck Aurora
     Portuguese: Aurora
   Description:
     English: After a knockdown, deal 1 extra damage for each chain card.
     French: "Apr\xE8s une chute, inflige 1 d\xE9g\xE2t de plus par carte de la cha\xEEne."
-    Spanish: "Tras una ca\xEDda, suma 1 de da\xF1o por cada carta de la cadena."
+    Spanish: "Esta no es la baraja est\xE1ndar del juego.\nTe da una bonificaci\xF3n +1 de da\xF1o por cada carta que te llevas en una escalera s\xED es que la empiezas con una ca\xEDda"
     Portuguese: "Ap\xF3s uma queda, soma 1 de dano por cada carta da corrente."
   History:
     English: 
