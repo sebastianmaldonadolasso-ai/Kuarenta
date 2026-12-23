@@ -9,6 +9,7 @@ namespace Malandro.Flow
     /// <summary>
     /// Run del mapa. Continuar en SeleccionDeck pide una run nueva.
     /// El combate pendiente y el rival viven aquí hasta ganar y volver a Mapa.
+    /// Al entrar a Play la run anterior se borra. Volver de un combate no entra a Play otra vez, así que esa run sigue.
     /// </summary>
     public static class RunMapState
     {
@@ -37,6 +38,39 @@ namespace Malandro.Flow
         private const string PathFromKey = "Malandro.RunMap.PathFrom";
         private const string RivalIndexKey = "Malandro.RunMap.RivalIndex";
         private const string EventKey = "Malandro.RunMap.Event";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ResetForNewPlay()
+        {
+            // SessionState y los estáticos sobreviven al salir de Play
+            // porque el domain reload está apagado. Un Play nuevo empieza de cero.
+            Active = false;
+            NewRunRequested = false;
+            CurrentNode = 0;
+            PendingFrom = -1;
+            PendingNode = -1;
+            PendingRival = null;
+            Cleared = null;
+            PathTaken = null;
+            PathPainted = null;
+            PathPaintFrom = null;
+            RivalIndex = null;
+            EventOnNode = null;
+#if UNITY_EDITOR
+            SessionState.EraseBool(ActiveKey);
+            SessionState.EraseBool(NewRunKey);
+            SessionState.EraseInt(CurrentKey);
+            SessionState.EraseInt(PendingFromKey);
+            SessionState.EraseInt(PendingNodeKey);
+            SessionState.EraseString(RivalGuidKey);
+            SessionState.EraseString(ClearedKey);
+            SessionState.EraseString(PathKey);
+            SessionState.EraseString(PathPaintedKey);
+            SessionState.EraseString(PathFromKey);
+            SessionState.EraseString(RivalIndexKey);
+            SessionState.EraseString(EventKey);
+#endif
+        }
 
         public static void RequestNewRun()
         {
