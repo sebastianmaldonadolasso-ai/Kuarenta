@@ -77,6 +77,10 @@ namespace Malandro.Flow
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RestoreThumbnailLayout;
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += RestoreThumbnailLayout;
 #endif
+            thumbnailBaseScale = null;
+            thumbnailBaseAlpha = null;
+            thumbnailAppliedScale = null;
+            thumbnailAppliedAlpha = null;
             if (Application.isPlaying)
                 TeamSelectionState.ClearConfirmation();
             ShowSelected();
@@ -239,6 +243,7 @@ namespace Malandro.Flow
         {
             if (Thumbnails == null) return;
             EnsureThumbnailBases();
+            RepairEmphasizedBases();
 
             float inactiveScale = Mathf.Clamp(InactiveThumbnailScale, 0.1f, 1f);
             float inactiveOpacity = Mathf.Clamp01(InactiveThumbnailOpacity);
@@ -257,8 +262,12 @@ namespace Malandro.Flow
 
                 if (active && thumbnailAppliedScale != null && rect.localScale != thumbnailAppliedScale[i])
                 {
-                    baseScale = rect.localScale;
-                    thumbnailBaseScale[i] = baseScale;
+                    Vector3 inactiveScaleNow = thumbnailBaseScale[i] * inactiveScale;
+                    if (rect.localScale != inactiveScaleNow)
+                    {
+                        baseScale = rect.localScale;
+                        thumbnailBaseScale[i] = baseScale;
+                    }
                 }
 
                 Vector3 scale = active ? baseScale : baseScale * inactiveScale;
@@ -297,12 +306,51 @@ namespace Malandro.Flow
                     continue;
                 }
 
-                thumbnailBaseScale[i] = thumb.transform.localScale;
+                Vector3 scale = thumb.transform.localScale;
                 CanvasGroup group = thumb.GetComponent<CanvasGroup>();
-                thumbnailBaseAlpha[i] = group != null ? group.alpha : 1f;
-                thumbnailAppliedScale[i] = thumbnailBaseScale[i];
-                thumbnailAppliedAlpha[i] = thumbnailBaseAlpha[i];
+                float alpha = group != null ? group.alpha : 1f;
+                RecoverLayoutIfEmphasized(ref scale, ref alpha);
+                thumbnailBaseScale[i] = scale;
+                thumbnailBaseAlpha[i] = alpha;
+                thumbnailAppliedScale[i] = thumb.transform.localScale;
+                thumbnailAppliedAlpha[i] = group != null ? group.alpha : 1f;
             }
+        }
+
+        private void RecoverLayoutIfEmphasized(ref Vector3 scale, ref float alpha)
+        {
+            float inactiveScale = Mathf.Clamp(InactiveThumbnailScale, 0.1f, 1f);
+            float inactiveOpacity = Mathf.Clamp01(InactiveThumbnailOpacity);
+            if (inactiveOpacity <= 0.001f || inactiveScale <= 0.001f) return;
+            // Play o un reload pueden empezar con el thumbnail ya reducido.
+            // Esa escala y esa opacidad no son el tamaño normal del layout.
+            int guard = 0;
+            while (guard < 4 && alpha < 0.999f && LooksLikeInactiveOpacity(alpha, inactiveOpacity))
+            {
+                scale /= inactiveScale;
+                alpha = Mathf.Clamp01(alpha / inactiveOpacity);
+                guard++;
+            }
+        }
+
+        private void RepairEmphasizedBases()
+        {
+            if (thumbnailBaseScale == null || thumbnailBaseAlpha == null) return;
+            for (int i = 0; i < thumbnailBaseScale.Length; i++)
+            {
+                Vector3 scale = thumbnailBaseScale[i];
+                float alpha = thumbnailBaseAlpha[i];
+                RecoverLayoutIfEmphasized(ref scale, ref alpha);
+                thumbnailBaseScale[i] = scale;
+                thumbnailBaseAlpha[i] = alpha;
+            }
+        }
+
+        private static bool LooksLikeInactiveOpacity(float alpha, float inactiveOpacity)
+        {
+            if (Mathf.Abs(alpha - inactiveOpacity) <= 0.02f) return true;
+            float twice = inactiveOpacity * inactiveOpacity;
+            return Mathf.Abs(alpha - twice) <= 0.02f;
         }
 
         private void RestoreThumbnailLayout()
