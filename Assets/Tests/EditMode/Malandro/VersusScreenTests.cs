@@ -41,11 +41,26 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Deck Card", yaml);
             StringAssert.Contains("m_Name: Deck Frame", yaml);
             StringAssert.Contains("m_Name: JUGAR", yaml);
-            StringAssert.Contains("m_Text: VS", yaml);
-            StringAssert.Contains("m_Text: JUGAR", yaml);
+            StringAssert.Contains("m_Text: JUGAR!", yaml);
             StringAssert.Contains("Malandro.Flow.VersusScreen", yaml);
             StringAssert.Contains("Malandro.Flow.TeamPhotoMaskView", yaml);
             StringAssert.Contains("m_Name: Frame Off", yaml);
+        }
+
+        [Test]
+        public void VersusItemView_ScalesFramingToSlotMask()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemView.cs"));
+            StringAssert.Contains("ResolvedSquareMaskSize", src);
+            StringAssert.Contains("artFraming.OffsetY *= fit", src);
+        }
+
+        [Test]
+        public void TeamPhotoMaskView_UsesOwnClipMaterial()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/TeamPhotoMaskView.cs"));
+            StringAssert.Contains("clipInstance", src);
+            StringAssert.Contains("HideAndDontSave", src);
         }
     }
 }

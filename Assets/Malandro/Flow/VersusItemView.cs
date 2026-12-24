@@ -87,6 +87,14 @@ namespace Malandro.Flow
                 side = ItemMath.DefaultSquareMaskSize;
 
             ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
+            // El offset del ítem está en píxeles de su máscara de combate. El slot VS es más chico.
+            float authored = framing != null ? framing.ResolvedSquareMaskSize : ItemMath.DefaultSquareMaskSize;
+            if (authored > 1f && Mathf.Abs(side - authored) > 0.5f)
+            {
+                float fit = side / authored;
+                artFraming.OffsetX *= fit;
+                artFraming.OffsetY *= fit;
+            }
             float artW = Mathf.Max(1f, art.rect.width);
             float artH = Mathf.Max(1f, art.rect.height);
             float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;

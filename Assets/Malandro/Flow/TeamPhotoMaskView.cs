@@ -31,6 +31,8 @@ namespace Malandro.Flow
 
         public bool CoverMask = true;
 
+        private Material clipInstance;
+
         [Tooltip("Ilustración del miembro A, con máscara de portrait.")]
         public CharacterPortraitMaskViewRef MemberA;
 
@@ -62,6 +64,16 @@ namespace Malandro.Flow
 #if UNITY_EDITOR
             EditorApplication.delayCall -= ApplySceneClipIfAlive;
 #endif
+        }
+
+        private void OnDestroy()
+        {
+            if (clipInstance == null) return;
+            if (Application.isPlaying)
+                Destroy(clipInstance);
+            else
+                DestroyImmediate(clipInstance);
+            clipInstance = null;
         }
 
         public void ApplyMask()
@@ -199,11 +211,21 @@ namespace Malandro.Flow
             if (member == null || member.View == null || member.View.ArtImage == null) return;
 
             Image art = member.View.ArtImage;
-            if (art.material == null || art.material.shader != PortraitClipMaterial.shader)
-                art.material = PortraitClipMaterial;
+            EnsureClipInstance();
+            Material clip = clipInstance != null ? clipInstance : PortraitClipMaterial;
+            if (art.material != clip)
+                art.material = clip;
 
             PushClip(art.material);
             PushClip(art.materialForRendering);
+        }
+
+        private void EnsureClipInstance()
+        {
+            if (PortraitClipMaterial == null || clipInstance != null) return;
+            clipInstance = new Material(PortraitClipMaterial);
+            clipInstance.name = PortraitClipMaterial.name + " TeamPhoto";
+            clipInstance.hideFlags = HideFlags.HideAndDontSave;
         }
 
         private void PushClip(Material material)
