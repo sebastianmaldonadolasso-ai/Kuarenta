@@ -1,0 +1,51 @@
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Malandro.Tests
+{
+    /// <summary>
+    /// Contrato de la pantalla VS. El asmdef de tests no referencia Flow.
+    /// </summary>
+    public sealed class VersusScreenTests
+    {
+        [Test]
+        public void MapScreen_FightOpensVersus()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MapScreen.cs"));
+            StringAssert.Contains("VersusScene", src);
+            StringAssert.Contains("LoadScene(scene)", src);
+        }
+
+        [Test]
+        public void VersusScreen_PlayLoadsMatchAndKeepsAuthoredLabels()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusScreen.cs"));
+            StringAssert.Contains("PlayMatch", src);
+            StringAssert.Contains("MalandroMatch", src);
+            StringAssert.Contains("CombatRival", src);
+            StringAssert.Contains("GetAmuletSlot", src);
+            StringAssert.DoesNotContain("title.text", src);
+        }
+
+        [Test]
+        public void VsScene_HasEditableVersusLayout()
+        {
+            string path = Path.Combine(Application.dataPath, "Scenes/VS.unity");
+            Assert.That(File.Exists(path), Is.True);
+            string yaml = File.ReadAllText(path);
+            StringAssert.Contains("m_ReferenceResolution: {x: 3840, y: 2160}", yaml);
+            StringAssert.Contains("m_Name: Background", yaml);
+            StringAssert.Contains("m_Name: Player", yaml);
+            StringAssert.Contains("m_Name: Rival", yaml);
+            StringAssert.Contains("m_Name: Deck Card", yaml);
+            StringAssert.Contains("m_Name: Deck Frame", yaml);
+            StringAssert.Contains("m_Name: JUGAR", yaml);
+            StringAssert.Contains("m_Text: VS", yaml);
+            StringAssert.Contains("m_Text: JUGAR", yaml);
+            StringAssert.Contains("Malandro.Flow.VersusScreen", yaml);
+            StringAssert.Contains("Malandro.Flow.TeamPhotoMaskView", yaml);
+            StringAssert.Contains("m_Name: Frame Off", yaml);
+        }
+    }
+}

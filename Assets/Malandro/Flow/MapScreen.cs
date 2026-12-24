@@ -21,7 +21,10 @@ namespace Malandro.Flow
         public MapStartOffer StartOffer;
         public TeamDefinition[] RivalPool;
 
-        [Tooltip("Escena del combate.")]
+        [Tooltip("Pantalla VS antes de la pelea. JUGAR entra al combate.")]
+        public string VersusScene = "VS";
+
+        [Tooltip("Escena del combate. La usa la pantalla VS.")]
         public string MatchScene = "MalandroMatch";
 
         [Tooltip("Desplazamiento del token respecto al centro del nodo.")]
@@ -313,10 +316,11 @@ namespace Malandro.Flow
         {
             TeamDefinition rival = RivalFor(node.NodeId);
             RunMapState.BeginCombat(from, node.NodeId, rival);
-            if (!string.IsNullOrEmpty(MatchScene))
+            string scene = !string.IsNullOrEmpty(VersusScene) ? VersusScene : MatchScene;
+            if (!string.IsNullOrEmpty(scene))
             {
                 EditorInspectorGuard.ReleaseSceneSelection();
-                SceneManager.LoadScene(MatchScene);
+                SceneManager.LoadScene(scene);
             }
         }
 

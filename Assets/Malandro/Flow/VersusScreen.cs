@@ -1,0 +1,214 @@
+using Malandro.Content;
+using Malandro.Presentation;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Malandro.Flow
+{
+    /// <summary>
+    /// Pantalla VS entre el mapa y la pelea. Fotos, nombres, ítems, deck y JUGAR viven en la escena.
+    /// El código pinta el equipo, el rival del mapa y el mazo elegido. No mueve el layout.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [ExecuteAlways]
+    public sealed class VersusScreen : MonoBehaviour
+    {
+        public Image Background;
+        public TeamPhotoMaskView PlayerPhoto;
+        public TeamPhotoMaskView RivalPhoto;
+        public Image PlayerBackground;
+        public Image RivalBackground;
+        public Text PlayerName;
+        public LocalizedUiText PlayerNameCopy;
+        public Text RivalName;
+        public LocalizedUiText RivalNameCopy;
+        public VersusItemView[] PlayerItems;
+        public VersusItemView[] PlayerAmulets;
+        public VersusItemView[] RivalItems;
+        public VersusItemView[] RivalAmulets;
+        public Image DeckCard;
+        public Image DeckFrame;
+        public Button PlayButton;
+
+        [Tooltip("Fondo del equipo jugador. background1 Los Borbotones, background2 PCerdos.")]
+        public Sprite BorbotonesBackground;
+        public Sprite PcerdosBackground;
+
+        [Tooltip("Equipos de vista en Edit Mode, para ver la pantalla sin Play.")]
+        public TeamDefinition PreviewPlayer;
+        public TeamDefinition PreviewRival;
+
+        [Tooltip("Escena del combate.")]
+        public string MatchScene = "MalandroMatch";
+
+        private bool wired;
+
+        private void OnEnable()
+        {
+            Wire();
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            TeamDefinition player = ResolvePlayer();
+            TeamDefinition rival = ResolveRival();
+            ShowSide(player, PlayerPhoto, PlayerBackground, PlayerName, PlayerNameCopy, PlayerItems, PlayerAmulets, true);
+            ShowSide(rival, RivalPhoto, RivalBackground, RivalName, RivalNameCopy, RivalItems, RivalAmulets, false);
+            ShowDeck();
+        }
+
+        public void PlayMatch()
+        {
+            if (!Application.isPlaying) return;
+            if (string.IsNullOrEmpty(MatchScene)) return;
+            EditorInspectorGuard.ReleaseSceneSelection();
+            SceneManager.LoadScene(MatchScene);
+        }
+
+        private void Wire()
+        {
+            if (wired || PlayButton == null) return;
+            wired = true;
+            PlayButton.onClick.RemoveListener(PlayMatch);
+            PlayButton.onClick.AddListener(PlayMatch);
+        }
+
+        private TeamDefinition ResolvePlayer()
+        {
+            if (!Application.isPlaying)
+                return PreviewPlayer;
+            TeamDefinition confirmed = TeamSelectionState.ConfirmedTeam();
+            return confirmed != null ? confirmed : PreviewPlayer;
+        }
+
+        private TeamDefinition ResolveRival()
+        {
+            if (!Application.isPlaying)
+                return PreviewRival;
+            RunMapState.EnsureRestored();
+            TeamDefinition rival = RunMapState.CombatRival();
+            return rival != null ? rival : PreviewRival;
+        }
+
+        private void ShowSide(
+            TeamDefinition team,
+            TeamPhotoMaskView photo,
+            Image background,
+            Text nameText,
+            LocalizedUiText nameCopy,
+            VersusItemView[] items,
+            VersusItemView[] amulets,
+            bool playerSide)
+        {
+            if (photo != null)
+                photo.ShowTeam(team);
+
+            if (background != null)
+            {
+                Sprite sprite = playerSide ? PlayerBackgroundFor(team) : background.sprite;
+                if (playerSide)
+                {
+                    background.sprite = sprite;
+                    background.enabled = sprite != null;
+                }
+                background.color = Color.white;
+                background.raycastTarget = false;
+                background.preserveAspect = true;
+            }
+
+            ApplyName(team, nameText, nameCopy);
+            ShowItems(team, items, false);
+            ShowItems(team, amulets, true);
+        }
+
+        private Sprite PlayerBackgroundFor(TeamDefinition team)
+        {
+            if (team == null) return null;
+            if (IsTeam(team, "Los Borbotones") || IsTeam(team, "Los_Borbotones"))
+                return BorbotonesBackground;
+            if (IsTeam(team, "PCerdos"))
+                return PcerdosBackground;
+            return null;
+        }
+
+        private static bool IsTeam(TeamDefinition team, string id)
+        {
+            if (team == null || string.IsNullOrEmpty(id)) return false;
+            if (string.Equals(team.name, id, System.StringComparison.OrdinalIgnoreCase))
+                return true;
+            return team.Name != null
+                && string.Equals(team.Name.ResolveSpanishOrAny(), id, System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ApplyName(TeamDefinition team, Text nameText, LocalizedUiText nameCopy)
+        {
+            if (team == null || team.Name == null) return;
+            if (nameCopy == null && nameText != null)
+                nameCopy = nameText.GetComponent<LocalizedUiText>();
+            if (nameCopy != null)
+            {
+                if (nameCopy.Copy == null)
+                    nameCopy.Copy = new LocalizedText4();
+                nameCopy.Copy.English = team.Name.English;
+                nameCopy.Copy.French = team.Name.French;
+                nameCopy.Copy.Spanish = team.Name.Spanish;
+                nameCopy.Copy.Portuguese = team.Name.Portuguese;
+                nameCopy.Apply();
+                return;
+            }
+
+            if (nameText != null)
+                nameText.text = team.ResolvedDisplayName();
+        }
+
+        private static void ShowItems(TeamDefinition team, VersusItemView[] views, bool amulets)
+        {
+            if (views == null) return;
+            for (int i = 0; i < views.Length; i++)
+            {
+                if (views[i] == null) continue;
+                ItemDefinition item = null;
+                if (team != null)
+                    item = amulets ? team.GetAmuletSlot(i) : team.GetItemSlot(i);
+                views[i].Show(item);
+            }
+        }
+
+        private void ShowDeck()
+        {
+            if (DeckCard == null) return;
+            Sprite back = ResolveDeckBack();
+            DeckCard.sprite = back;
+            DeckCard.enabled = back != null;
+            DeckCard.color = Color.white;
+            DeckCard.preserveAspect = true;
+            DeckCard.raycastTarget = false;
+            if (DeckFrame != null)
+            {
+                DeckFrame.color = Color.white;
+                DeckFrame.raycastTarget = false;
+                DeckFrame.preserveAspect = true;
+            }
+        }
+
+        private static Sprite ResolveDeckBack()
+        {
+            DeckDefinition deck = DeckSelectionState.ConfirmedDeck();
+            if (deck != null && deck.CardBack != null)
+                return deck.CardBack;
+
+            DeckArtCatalog catalog = Resources.Load<DeckArtCatalog>("Malandro/DeckArtCatalog");
+            if (catalog != null)
+            {
+                string id = deck != null ? deck.DeckId : catalog.ActiveDeckId;
+                Sprite fromCatalog = catalog.ResolveBack(id, null);
+                if (fromCatalog != null) return fromCatalog;
+            }
+
+            CardArtLibrary faces = Resources.Load<CardArtLibrary>("Malandro/CardArtLibrary");
+            return faces != null ? faces.GetBack() : null;
+        }
+    }
+}
