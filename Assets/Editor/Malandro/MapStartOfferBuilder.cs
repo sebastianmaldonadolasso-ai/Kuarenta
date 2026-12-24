@@ -165,8 +165,9 @@ namespace Malandro.Editor
             GameObject frame = CreateUi("Frame", icon.transform);
             Stretch(frame.GetComponent<RectTransform>());
             Image frameImg = frame.AddComponent<Image>();
-            frameImg.color = new Color(1f, 1f, 1f, 0.15f);
+            frameImg.color = new Color(1f, 1f, 1f, 0f);
             frameImg.raycastTarget = false;
+            frameImg.enabled = false;
 
             Text description = CreateLabel(option.transform, "Description", font, "Descripción del ítem",
                 "Item description", "Description de l'objet", "Descripción del ítem", "Descrição do item",
