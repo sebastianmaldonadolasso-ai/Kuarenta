@@ -2,6 +2,7 @@ using System.Collections;
 using Malandro.Content;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Malandro.Flow
 {
@@ -30,16 +31,22 @@ namespace Malandro.Flow
 
         private bool traveling;
         private Coroutine travel;
+        private Button popupCloseButton;
+        private bool popupCloseWired;
 
         private void OnEnable()
         {
             if (Application.isPlaying)
+            {
                 EnsureRun();
+                WirePopupClose();
+            }
             Refresh();
         }
 
         private void OnDisable()
         {
+            UnwirePopupClose();
             if (travel != null)
             {
                 StopCoroutine(travel);
@@ -353,6 +360,49 @@ namespace Malandro.Flow
         {
             if (Popup != null && Popup.activeSelf != show)
                 Popup.SetActive(show);
+        }
+
+        private void WirePopupClose()
+        {
+            UnwirePopupClose();
+            Button button = FindPopupCloseButton();
+            if (button == null) return;
+
+            MapPopupClose closer = button.GetComponent<MapPopupClose>();
+            if (closer != null)
+            {
+                if (closer.Screen == null)
+                    closer.Screen = this;
+                return;
+            }
+
+            popupCloseButton = button;
+            popupCloseButton.onClick.AddListener(ClosePopup);
+            popupCloseWired = true;
+        }
+
+        private void UnwirePopupClose()
+        {
+            if (popupCloseWired && popupCloseButton != null)
+                popupCloseButton.onClick.RemoveListener(ClosePopup);
+            popupCloseButton = null;
+            popupCloseWired = false;
+        }
+
+        private Button FindPopupCloseButton()
+        {
+            if (Popup == null) return null;
+            Transform close = Popup.transform.Find("Panel/Close");
+            if (close != null)
+                return close.GetComponent<Button>();
+
+            Button[] buttons = Popup.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] != null && buttons[i].name == "Close")
+                    return buttons[i];
+            }
+            return null;
         }
 
         private int CurrentNodeId()
