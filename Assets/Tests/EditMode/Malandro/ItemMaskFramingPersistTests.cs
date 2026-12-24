@@ -124,8 +124,9 @@ namespace Malandro.Tests
             string path = Path.Combine(Application.dataPath, "Malandro/Presentation/ItemSlotView.cs");
             Assert.That(File.Exists(path), Is.True);
             string src = File.ReadAllText(path);
-            StringAssert.Contains("ItemDefinition playItem = ResolveEditModeItem();", src);
+            StringAssert.Contains(": ResolveTeamItem();", src);
             StringAssert.Contains("Apply(playItem, applyMaskBoxFromFraming: true);", src);
+            StringAssert.DoesNotContain("ItemDefinition playItem = ResolveEditModeItem();", src);
         }
 
         [Test]
@@ -135,7 +136,8 @@ namespace Malandro.Tests
             Assert.That(File.Exists(path), Is.True);
             string src = File.ReadAllText(path);
             StringAssert.Contains("Sin ítem en este Powerup.", src);
-            StringAssert.Contains("if (item == null && team == playerTeam)", src);
+            StringAssert.Contains("slot.ClearPlayItem();", src);
+            StringAssert.DoesNotContain("if (item == null && team == playerTeam)", src);
             int sinItem = src.IndexOf("Sin ítem en este Powerup.", StringComparison.Ordinal);
             Assert.That(sinItem, Is.GreaterThanOrEqualTo(0));
             string after = src.Substring(sinItem, Math.Min(120, src.Length - sinItem));

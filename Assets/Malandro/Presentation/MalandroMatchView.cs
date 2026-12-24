@@ -3592,14 +3592,12 @@ namespace Malandro.Presentation
             slot.UseClicked -= OnItemSlotUseClicked;
             slot.UseClicked += OnItemSlotUseClicked;
             ItemDefinition item = team != null ? team.GetItemSlot(slotId) : null;
-            // HUD jugador: si el equipo aún no tiene slot, usar el mismo resolve
-            // que el preview (ficha / last-applied). No aplicar eso a rivales.
-            if (item == null && team == playerTeam)
-                item = slot.ResolveEditModeItem();
             if (Application.isPlaying && slot.PlayMatchOverride != null && team == playerTeam)
                 item = slot.PlayMatchOverride;
             if (item != null)
                 slot.Apply(item, applyMaskBoxFromFraming: true);
+            else if (Application.isPlaying)
+                slot.ClearPlayItem();
             slot.SetHudIconState(ItemHudIconState.Available);
         }
 
@@ -3609,8 +3607,13 @@ namespace Malandro.Presentation
             if (paused || resolving) return;
 
             ItemDefinition item = slot.LastAppliedItem;
+            if (item == null && slot.PlayMatchOverride != null)
+                item = slot.PlayMatchOverride;
             if (item == null)
-                item = slot.ResolveEditModeItem();
+            {
+                TeamDefinition owner = slot.ResolveOwnerTeam();
+                item = owner != null ? owner.GetItemSlot(slot.SlotId) : null;
+            }
             if (item == null)
             {
                 feedback = "Sin ítem en este Powerup.";

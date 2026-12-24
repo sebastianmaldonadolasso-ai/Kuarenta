@@ -85,16 +85,16 @@ namespace Malandro.Presentation
                 RefreshPreview();
             else
             {
-                // Play: OnEnable no llamaba RefreshPreview, así LastAppliedItem
-                // quedaba null si el equipo no tenía slot. El HUD igual mostraba
-                // el arte de escena y el click respondía «Sin ítem».
+                // Play: solo el override de F5 o el slot del equipo.
+                // El slot del equipo incluye la recompensa de la run si llenó un hueco.
+                // No usar el ítem recordado de Edit Mode ni el preview del Inspector.
                 ItemDefinition playItem = playMatchOverride != null
                     ? playMatchOverride
-                    : ResolveEditModeItem();
+                    : ResolveTeamItem();
                 if (playItem != null)
                     Apply(playItem, applyMaskBoxFromFraming: true);
                 else
-                    ApplyUseVisual();
+                    ClearPlayItem();
             }
         }
 
@@ -227,6 +227,14 @@ namespace Malandro.Presentation
         public void ClearPlayMatchOverride()
         {
             playMatchOverride = null;
+        }
+
+        /// <summary>Deja el Powerup vacío en Play. No borra el preview de Edit Mode.</summary>
+        public void ClearPlayItem()
+        {
+            if (!Application.isPlaying) return;
+            lastApplied = null;
+            Apply(null, applyMaskBoxFromFraming: true);
         }
 
         public ItemDefinition PlayMatchOverride
