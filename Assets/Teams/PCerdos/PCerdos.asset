@@ -20,13 +20,13 @@ MonoBehaviour:
   SeatA: {fileID: 11400000, guid: d904a3ff6ab9a6b47a96f5d0958bfd19, type: 2}
   SeatB: {fileID: 11400000, guid: a16910477e682e44f94ec742984fe19b, type: 2}
   ItemSlot0: {fileID: 11400000, guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c, type: 2}
-  ItemSlot1: {fileID: 11400000, guid: 4e8b1c7a9d2f4b60a3c5e7f8091d2b4c, type: 2}
+  ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
   AmuletSlot0: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
-  AmuletSlot1: {fileID: 11400000, guid: 8d3f0b27c5e14a69b2d4e8f01a6c9b73, type: 2}
-  AmuletSlot2: {fileID: 11400000, guid: d4b7e2a91c8f4056b3e0a7d1c9f58246, type: 2}
-  AmuletSlot3: {fileID: 11400000, guid: f1a8d3c64e2b4790a5d7c1e8b0f43629, type: 2}
-  AmuletSlot4: {fileID: 11400000, guid: d4b7e2a91c8f4056b3e0a7d1c9f58246, type: 2}
+  AmuletSlot1: {fileID: 0}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
   PortraitMask: {fileID: 0}
   MemberAPortrait:
     Sprite: {fileID: 7668724301274531232, guid: b3b807329b5ceba42a80f8091a7489c4, type: 3}

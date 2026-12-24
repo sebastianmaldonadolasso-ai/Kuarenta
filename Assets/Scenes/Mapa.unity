@@ -503,6 +503,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 90377ad487964d49b4523e732642fed0, type: 2}
   MatchScene: MalandroMatch
   TokenOffset: {x: 0, y: 70}
+  TokenSpeed: 720
 --- !u!1 &3100
 GameObject:
   m_ObjectHideFlags: 0
@@ -7780,7 +7781,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -10890,7 +10891,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 84
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
