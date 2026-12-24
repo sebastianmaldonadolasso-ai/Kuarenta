@@ -44,16 +44,16 @@ MonoBehaviour:
     FlipVertical: 0
   VersusMemberAPortrait:
     Sprite: {fileID: -7960608948029356370, guid: 619e1a0558b2cf04892f2ba94ff43f89, type: 3}
-    Offset: {x: 5.9442225, y: -200.44475}
-    Zoom: 1.15
+    Offset: {x: -29.944674, y: -246.88913}
+    Zoom: 1.4499999
     Scale: 1
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
   VersusMemberBPortrait:
     Sprite: {fileID: 5796003916156797448, guid: 6219c261d6e794a49b4b80e0d59f81e0, type: 3}
-    Offset: {x: 95.05538, y: -367.11148}
-    Zoom: 1.15
+    Offset: {x: 122.49982, y: -352.33386}
+    Zoom: 1.4499999
     Scale: 1
     RotationDegrees: 0
     FlipHorizontal: 1

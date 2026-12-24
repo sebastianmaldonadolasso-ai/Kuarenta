@@ -27,6 +27,45 @@ MonoBehaviour:
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
   AmuletSlot4: {fileID: 0}
+  PortraitMask: {fileID: 0}
+  MemberAPortrait:
+    Sprite: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  MemberBPortrait:
+    Sprite: {fileID: 4070131529327763853, guid: 4e5e90999726a0b4292360a0b440fe21, type: 3}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberAPortrait:
+    Sprite: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
+    Offset: {x: -0.000012397766, y: -196.33342}
+    Zoom: 1.450003
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberBPortrait:
+    Sprite: {fileID: 4070131529327763853, guid: 4e5e90999726a0b4292360a0b440fe21, type: 3}
+    Offset: {x: -65.44443, y: -211.11101}
+    Zoom: 1.4499999
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ThumbnailMask: {fileID: 0}
+  ThumbnailPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   ThemeMusic: {fileID: 0}
   History:
     English: 
