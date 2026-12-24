@@ -1248,6 +1248,12 @@ namespace Malandro.Editor
             menu.RandomizeItemsButton = EnsureFxDebugSeatButton(
                 panelGo, "Randomizar Items Button", "Randomizar ítems",
                 new Vector2(0.06f, 0.14f), new Vector2(0.94f, 0.26f), font);
+            menu.WinMatchButton = EnsureFxDebugSeatButton(
+                panelGo, "Ganar Partida Button", "Ganar partida",
+                new Vector2(0.06f, -0.12f), new Vector2(0.94f, -0.02f), font);
+            menu.LoseMatchButton = EnsureFxDebugSeatButton(
+                panelGo, "Perder Partida Button", "Perder partida",
+                new Vector2(0.06f, -0.24f), new Vector2(0.94f, -0.14f), font);
 
             // Legacy single button: hide if seat buttons exist (keep object for refs).
             Transform legacyBtn = panelGo.transform.Find("Super Caida Button");

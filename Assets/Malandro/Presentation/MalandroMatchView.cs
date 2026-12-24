@@ -641,21 +641,38 @@ namespace Malandro.Presentation
             HandleKeyboard();
             HandlePointer();
             TickAi();
-            TryReturnToMapAfterVictory();
+            TryOpenResults();
         }
 
-        private bool returnedToMap;
+        private bool openedResults;
 
-        private void TryReturnToMapAfterVictory()
+        [Tooltip("Pantalla de resultados al terminar la partida.")]
+        public string ResultsScene = "Resultados";
+
+        /// <summary>F5: cierra la partida como una victoria o derrota normal y abre resultados.</summary>
+        public void DebugFinishMatch(MatchResult result)
         {
-            if (returnedToMap || !Application.isPlaying) return;
+            if (!Application.isPlaying || simulation == null || simulation.State == null) return;
+            if (simulation.State.MatchOver) return;
+            simulation.Finish(result);
+            ReadEvents(simulation.DrainEvents());
+            RefreshUI();
+            TryOpenResults();
+        }
+
+        private void TryOpenResults()
+        {
+            if (openedResults || !Application.isPlaying) return;
             if (simulation == null || simulation.State == null || !simulation.State.MatchOver) return;
-            if (!Malandro.Flow.RunMapState.HasPendingCombat()) return;
-            if (simulation.State.Result != MatchResult.Victory) return;
-            returnedToMap = true;
-            Malandro.Flow.RunMapState.CompletePendingCombat();
+            MatchResult result = simulation.State.Result;
+            if (result != MatchResult.Victory && result != MatchResult.Defeat) return;
+            openedResults = true;
+            Malandro.Flow.MatchResultState.Remember(result);
+            if (result == MatchResult.Victory && Malandro.Flow.RunMapState.HasPendingCombat())
+                Malandro.Flow.RunMapState.CompletePendingCombat();
             Malandro.Flow.EditorInspectorGuard.ReleaseSceneSelection();
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Mapa");
+            if (!string.IsNullOrEmpty(ResultsScene))
+                UnityEngine.SceneManagement.SceneManager.LoadScene(ResultsScene);
         }
 
         /// <summary>

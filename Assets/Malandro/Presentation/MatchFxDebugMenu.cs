@@ -50,6 +50,12 @@ namespace Malandro.Presentation
         [Tooltip("DEBUG Play: randomiza los dos ítems del jugador solo en esta partida.")]
         public Button RandomizeItemsButton;
 
+        [Tooltip("DEBUG Play: termina la partida como victoria y abre resultados.")]
+        public Button WinMatchButton;
+
+        [Tooltip("DEBUG Play: termina la partida como derrota y abre resultados.")]
+        public Button LoseMatchButton;
+
         private bool wired;
         private readonly System.Random itemRandom = new System.Random();
 
@@ -94,6 +100,7 @@ namespace Malandro.Presentation
             Wire(SuperCaidaRival2Button, MatchFxDebugSeatRole.Rival2);
             WireAiAlwaysHoldControls();
             WireRandomizeItemsButton();
+            WireMatchResultButtons();
 
             // Compat: botón viejo → compañero (Us SeatB), o preview legacy si no hay botones nuevos.
             if (SuperCaidaPartnerButton == null && SuperCaidaButton != null)
@@ -132,6 +139,63 @@ namespace Malandro.Presentation
             if (RandomizeItemsButton == null) return;
             RandomizeItemsButton.onClick.RemoveAllListeners();
             RandomizeItemsButton.onClick.AddListener(RandomizeLocalMatchItems);
+        }
+
+        private void WireMatchResultButtons()
+        {
+            if (WinMatchButton == null && Panel != null)
+            {
+                Transform found = Panel.transform.Find("Ganar Partida Button");
+                if (found != null)
+                    WinMatchButton = found.GetComponent<Button>();
+            }
+
+            if (LoseMatchButton == null && Panel != null)
+            {
+                Transform found = Panel.transform.Find("Perder Partida Button");
+                if (found != null)
+                    LoseMatchButton = found.GetComponent<Button>();
+            }
+
+            if (WinMatchButton != null)
+            {
+                WinMatchButton.onClick.RemoveAllListeners();
+                WinMatchButton.onClick.AddListener(WinMatch);
+            }
+
+            if (LoseMatchButton != null)
+            {
+                LoseMatchButton.onClick.RemoveAllListeners();
+                LoseMatchButton.onClick.AddListener(LoseMatch);
+            }
+        }
+
+        public void WinMatch()
+        {
+            FinishMatch(MatchResult.Victory);
+        }
+
+        public void LoseMatch()
+        {
+            FinishMatch(MatchResult.Defeat);
+        }
+
+        private void FinishMatch(MatchResult result)
+        {
+            if (!Application.isPlaying)
+            {
+                SetStatus("Resultado: solo en Play.");
+                return;
+            }
+
+            MalandroMatchView view = FindMatchView();
+            if (view == null)
+            {
+                SetStatus("Resultado: no hay partida.");
+                return;
+            }
+
+            view.DebugFinishMatch(result);
         }
 
         /// <summary>DEBUG Play: dos ítems al azar. No escribe el equipo.</summary>

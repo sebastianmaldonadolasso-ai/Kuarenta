@@ -910,6 +910,22 @@ namespace Malandro.Core
                 carton.RemoveAt(0);
         }
 
+        /// <summary>Cierra la partida con el mismo final que una victoria o derrota normal.</summary>
+        public void Finish(MatchResult result)
+        {
+            if (State == null || State.MatchOver) return;
+            if (result != MatchResult.Victory && result != MatchResult.Defeat) return;
+            events.Clear();
+            EndMatch(result);
+        }
+
+        public List<MatchEvent> DrainEvents()
+        {
+            var copy = new List<MatchEvent>(events);
+            events.Clear();
+            return copy;
+        }
+
         private void EndMatch(MatchResult result)
         {
             State.Result = result;
