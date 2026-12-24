@@ -78,6 +78,9 @@ namespace Malandro.Tests
             StringAssert.Contains("GetVersusMemberPortrait", photo);
             StringAssert.Contains("GetMemberPortrait", photo);
             StringAssert.Contains("Foto versus", editor);
+            StringAssert.Contains("PhotoSize", editor);
+            StringAssert.Contains("FitUniformCanvas", editor);
+            StringAssert.Contains("MemberScale", editor);
             StringAssert.Contains("VersusMemberAPortrait", team);
             StringAssert.Contains("HideInInspector", team);
         }

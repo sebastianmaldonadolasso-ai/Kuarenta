@@ -465,35 +465,86 @@ namespace Malandro.Editor
             }
             EditorGUILayout.EndHorizontal();
 
-            Vector2 maskSize = ResolveVersusMaskSize();
+            VersusPreviewCanvas canvas = ResolveVersusPreviewCanvas(team, slot);
             float previewH = 240f;
-            float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
+            float previewW = previewH * (canvas.PhotoSize.x / Mathf.Max(1f, canvas.PhotoSize.y));
             Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
-            DrawVersusPreview(previewRect, portrait, maskSize);
-            HandleVersusPreviewInput(previewRect, team, portrait, slot, maskSize, ref changed);
+            DrawVersusPreview(previewRect, portrait, canvas);
+            HandleVersusPreviewInput(previewRect, team, portrait, slot, canvas, ref changed);
         }
 
-        private static Vector2 ResolveVersusMaskSize()
+        private struct VersusPreviewCanvas
         {
+            public Vector2 PhotoSize;
+            public Vector2 MemberSize;
+            public Vector2 MemberPosition;
+            public float MemberScale;
+            public bool CoverMask;
+            public Sprite MaskSprite;
+        }
+
+        private static VersusPreviewCanvas ResolveVersusPreviewCanvas(TeamDefinition team, int slot)
+        {
+            VersusPreviewCanvas canvas = new VersusPreviewCanvas
+            {
+                PhotoSize = new Vector2(773f, 895f),
+                MemberSize = new Vector2(340f, 760f),
+                MemberPosition = slot == 4 ? new Vector2(160f, 0f) : new Vector2(-228f, 136f),
+                MemberScale = 1f,
+                CoverMask = true,
+                MaskSprite = null
+            };
+
             VersusScreen[] screens = Object.FindObjectsByType<VersusScreen>(FindObjectsInactive.Include);
+            VersusScreen screen = null;
             for (int i = 0; i < screens.Length; i++)
             {
-                VersusScreen screen = screens[i];
-                if (screen == null || screen.PlayerPhoto == null || screen.PlayerPhoto.MemberA == null)
-                    continue;
-                var view = screen.PlayerPhoto.MemberA.View;
-                if (view == null) continue;
-                RectTransform rt = view.transform as RectTransform;
-                if (rt == null) continue;
-                Rect rect = rt.rect;
-                if (rect.width > 1f && rect.height > 1f)
-                    return new Vector2(rect.width, rect.height);
+                if (screens[i] != null)
+                {
+                    screen = screens[i];
+                    break;
+                }
             }
 
-            return new Vector2(340f, 760f);
+            TeamPhotoMaskView photo = null;
+            if (screen != null)
+            {
+                if (screen.PreviewPlayer == team) photo = screen.PlayerPhoto;
+                else if (screen.PreviewRival == team) photo = screen.RivalPhoto;
+                else photo = screen.PlayerPhoto != null ? screen.PlayerPhoto : screen.RivalPhoto;
+            }
+
+            if (photo == null) return canvas;
+
+            RectTransform photoRt = photo.MaskRoot != null ? photo.MaskRoot : photo.transform as RectTransform;
+            if (photoRt != null && photoRt.rect.width > 1f && photoRt.rect.height > 1f)
+                canvas.PhotoSize = new Vector2(photoRt.rect.width, photoRt.rect.height);
+
+            MaskDefinition mask = photo.PhotoMask;
+            if (mask != null)
+                canvas.MaskSprite = mask.ResolvedMaskSprite;
+            else if (photo.MaskImage != null)
+                canvas.MaskSprite = photo.MaskImage.sprite;
+
+            CharacterPortraitMaskViewRef memberRef = slot == 4 ? photo.MemberB : photo.MemberA;
+            CharacterPortraitMaskView view = memberRef != null ? memberRef.View : null;
+            if (view == null) return canvas;
+
+            RectTransform memberRt = view.MaskRoot != null ? view.MaskRoot : view.transform as RectTransform;
+            if (memberRt != null)
+            {
+                if (memberRt.rect.width > 1f && memberRt.rect.height > 1f)
+                    canvas.MemberSize = new Vector2(memberRt.rect.width, memberRt.rect.height);
+                canvas.MemberPosition = memberRt.anchoredPosition;
+                float scale = Mathf.Abs(memberRt.localScale.x);
+                if (scale > 0.01f) canvas.MemberScale = scale;
+            }
+
+            canvas.CoverMask = view.CoverMask;
+            return canvas;
         }
 
-        private static void DrawVersusPreview(Rect previewRect, TeamVersusPortrait portrait, Vector2 maskSize)
+        private static void DrawVersusPreview(Rect previewRect, TeamVersusPortrait portrait, VersusPreviewCanvas canvas)
         {
             EditorGUI.DrawRect(previewRect, PreviewBackground);
             Sprite art = portrait.Sprite;
@@ -502,16 +553,21 @@ namespace Malandro.Editor
 
             float sizeW, sizeH, posX, posY, sx, sy, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
-                maskSize.x, maskSize.y,
+                canvas.MemberSize.x, canvas.MemberSize.y,
                 art.rect.width, art.rect.height,
-                portrait.ResolvedFraming(), true,
+                portrait.ResolvedFraming(), canvas.CoverMask,
                 out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
 
-            float scale = previewRect.height / Mathf.Max(1f, maskSize.y);
-            float drawW = sizeW * Mathf.Abs(sx) * scale;
-            float drawH = sizeH * Mathf.Abs(sy) * scale;
-            float cx = previewRect.width * 0.5f + posX * scale;
-            float cy = previewRect.height * 0.5f - posY * scale;
+            // Escala uniforme: el sprite no se aplasta. El lienzo es la máscara de Team Photo Mask.
+            Rect canvasRect = FitUniformCanvas(previewRect, canvas.PhotoSize);
+            float scale = canvasRect.height / Mathf.Max(1f, canvas.PhotoSize.y);
+            float memberScale = canvas.MemberScale;
+            float drawW = sizeW * Mathf.Abs(sx) * memberScale * scale;
+            float drawH = sizeH * Mathf.Abs(sy) * memberScale * scale;
+            float artX = canvas.MemberPosition.x + posX * memberScale;
+            float artY = canvas.MemberPosition.y + posY * memberScale;
+            float cx = canvasRect.x - previewRect.x + canvasRect.width * 0.5f + artX * scale;
+            float cy = canvasRect.y - previewRect.y + canvasRect.height * 0.5f - artY * scale;
             Rect artRect = new Rect(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
 
             Rect tex = art.textureRect;
@@ -543,8 +599,36 @@ namespace Malandro.Editor
                 GUI.matrix = previous;
             }
 
+            Texture2D cover = GetMaskCover(canvas.MaskSprite, canvasRect);
+            if (cover != null)
+            {
+                GUI.DrawTexture(
+                    new Rect(
+                        canvasRect.x - previewRect.x,
+                        canvasRect.y - previewRect.y,
+                        canvasRect.width,
+                        canvasRect.height),
+                    cover,
+                    ScaleMode.StretchToFill,
+                    true);
+            }
+
             GUI.EndClip();
-            Handles.DrawSolidRectangleWithOutline(previewRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
+            Handles.DrawSolidRectangleWithOutline(canvasRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
+        }
+
+        private static Rect FitUniformCanvas(Rect previewRect, Vector2 photoSize)
+        {
+            float photoW = Mathf.Max(1f, photoSize.x);
+            float photoH = Mathf.Max(1f, photoSize.y);
+            float scale = Mathf.Min(previewRect.width / photoW, previewRect.height / photoH);
+            float width = photoW * scale;
+            float height = photoH * scale;
+            return new Rect(
+                previewRect.x + (previewRect.width - width) * 0.5f,
+                previewRect.y + (previewRect.height - height) * 0.5f,
+                width,
+                height);
         }
 
         private void HandleVersusPreviewInput(
@@ -552,12 +636,14 @@ namespace Malandro.Editor
             TeamDefinition team,
             TeamVersusPortrait portrait,
             int slot,
-            Vector2 maskSize,
+            VersusPreviewCanvas canvas,
             ref bool changed)
         {
             Event e = Event.current;
             if (e == null) return;
-            float scale = previewRect.height / Mathf.Max(1f, maskSize.y);
+            Rect canvasRect = FitUniformCanvas(previewRect, canvas.PhotoSize);
+            float scale = canvasRect.height / Mathf.Max(1f, canvas.PhotoSize.y);
+            float memberScale = Mathf.Max(0.01f, canvas.MemberScale);
 
             if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
             {
@@ -570,7 +656,9 @@ namespace Malandro.Editor
                 Vector2 delta = e.mousePosition - lastMouse;
                 lastMouse = e.mousePosition;
                 Undo.RecordObject(team, "Pan versus portrait");
-                portrait.Offset += new Vector2(delta.x / scale, -delta.y / scale);
+                portrait.Offset += new Vector2(
+                    delta.x / (scale * memberScale),
+                    -delta.y / (scale * memberScale));
                 EditorUtility.SetDirty(team);
                 changed = true;
                 e.Use();
