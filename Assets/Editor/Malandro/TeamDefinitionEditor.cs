@@ -12,6 +12,7 @@ namespace Malandro.Editor
     {
         private int draggingSlot = -1;
         private Vector2 lastMouse;
+        private int inspectorTab;
         private static readonly Color PreviewBackground = new Color(0.08f, 0.08f, 0.08f, 1f);
         private static readonly System.Collections.Generic.Dictionary<long, Texture2D> MaskCoverCache =
             new System.Collections.Generic.Dictionary<long, Texture2D>();
@@ -23,7 +24,17 @@ namespace Malandro.Editor
             TeamDefinition team = (TeamDefinition)target;
             if (team.MemberAPortrait == null) team.MemberAPortrait = new TeamMemberPortrait();
             if (team.MemberBPortrait == null) team.MemberBPortrait = new TeamMemberPortrait();
+            if (team.VersusMemberAPortrait == null) team.VersusMemberAPortrait = new TeamVersusPortrait();
+            if (team.VersusMemberBPortrait == null) team.VersusMemberBPortrait = new TeamVersusPortrait();
             if (team.ThumbnailPortrait == null) team.ThumbnailPortrait = new TeamMemberPortrait();
+
+            inspectorTab = GUILayout.Toolbar(inspectorTab, new[] { "Equipo", "Foto versus" });
+            EditorGUILayout.Space(6f);
+            if (inspectorTab == 1)
+            {
+                DrawVersusPhoto(team);
+                return;
+            }
 
             EditorGUI.BeginChangeCheck();
             DrawDefaultInspector();
@@ -365,6 +376,232 @@ namespace Malandro.Editor
                 changed = true;
                 e.Use();
                 Repaint();
+            }
+        }
+
+        private void DrawVersusPhoto(TeamDefinition team)
+        {
+            EditorGUILayout.HelpBox(
+                "Foto versus es solo para la pantalla VS. No cambia la foto de SeleccionEquipo, el combate ni otras pantallas.\n"
+                + "Cada integrante guarda sprite, offset, zoom, tamaño, rotación y flip. Arrastrá la previa = pan. Rueda = zoom.",
+                MessageType.Info);
+
+            bool changed = false;
+            DrawVersusMember(team, team.VersusMemberAPortrait, 3, "Member A", ref changed);
+            DrawVersusMember(team, team.VersusMemberBPortrait, 4, "Member B", ref changed);
+            if (!changed) return;
+            RefreshVersusScreens();
+        }
+
+        private void DrawVersusMember(
+            TeamDefinition team,
+            TeamVersusPortrait portrait,
+            int slot,
+            string label,
+            ref bool changed)
+        {
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.LabelField(label + " — Foto versus", EditorStyles.boldLabel);
+
+            EditorGUI.BeginChangeCheck();
+            Sprite sprite = (Sprite)EditorGUILayout.ObjectField("Sprite", portrait.Sprite, typeof(Sprite), false);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(team, "Edit versus portrait sprite");
+                portrait.Sprite = sprite;
+                EditorUtility.SetDirty(team);
+                changed = true;
+            }
+
+            if (portrait.Sprite == null)
+            {
+                EditorGUILayout.HelpBox(
+                    label + " Sprite vacío: VS cubre el portrait del personaje con la máscara de esta pantalla.",
+                    MessageType.Warning);
+                if (GUILayout.Button("Copiar foto de SeleccionEquipo"))
+                {
+                    Undo.RecordObject(team, "Copy team photo into Foto versus");
+                    portrait.CopyFrom(slot == 4 ? team.MemberBPortrait : team.MemberAPortrait);
+                    EditorUtility.SetDirty(team);
+                    changed = true;
+                }
+                return;
+            }
+
+            EditorGUI.BeginChangeCheck();
+            Vector2 offset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara VS)", portrait.Offset);
+            float zoom = EditorGUILayout.Slider("Zoom", portrait.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float scale = EditorGUILayout.Slider("Tamaño", portrait.Scale, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float rotation = EditorGUILayout.FloatField("Rotación (°)", portrait.RotationDegrees);
+            bool flipX = EditorGUILayout.Toggle("Flip horizontal", portrait.FlipHorizontal);
+            bool flipY = EditorGUILayout.Toggle("Flip vertical", portrait.FlipVertical);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(team, "Edit versus portrait framing");
+                portrait.Offset = offset;
+                portrait.Zoom = zoom;
+                portrait.Scale = scale;
+                portrait.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(rotation);
+                portrait.FlipHorizontal = flipX;
+                portrait.FlipVertical = flipY;
+                EditorUtility.SetDirty(team);
+                changed = true;
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Rotar -90°"))
+            {
+                Undo.RecordObject(team, "Rotate versus portrait");
+                portrait.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(portrait.RotationDegrees - 90f);
+                EditorUtility.SetDirty(team);
+                changed = true;
+            }
+            if (GUILayout.Button("Rotar +90°"))
+            {
+                Undo.RecordObject(team, "Rotate versus portrait");
+                portrait.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(portrait.RotationDegrees + 90f);
+                EditorUtility.SetDirty(team);
+                changed = true;
+            }
+            EditorGUILayout.EndHorizontal();
+
+            Vector2 maskSize = ResolveVersusMaskSize();
+            float previewH = 240f;
+            float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
+            Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
+            DrawVersusPreview(previewRect, portrait, maskSize);
+            HandleVersusPreviewInput(previewRect, team, portrait, slot, maskSize, ref changed);
+        }
+
+        private static Vector2 ResolveVersusMaskSize()
+        {
+            VersusScreen[] screens = Object.FindObjectsByType<VersusScreen>(FindObjectsInactive.Include);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                VersusScreen screen = screens[i];
+                if (screen == null || screen.PlayerPhoto == null || screen.PlayerPhoto.MemberA == null)
+                    continue;
+                var view = screen.PlayerPhoto.MemberA.View;
+                if (view == null) continue;
+                RectTransform rt = view.transform as RectTransform;
+                if (rt == null) continue;
+                Rect rect = rt.rect;
+                if (rect.width > 1f && rect.height > 1f)
+                    return new Vector2(rect.width, rect.height);
+            }
+
+            return new Vector2(340f, 760f);
+        }
+
+        private static void DrawVersusPreview(Rect previewRect, TeamVersusPortrait portrait, Vector2 maskSize)
+        {
+            EditorGUI.DrawRect(previewRect, PreviewBackground);
+            Sprite art = portrait.Sprite;
+            if (art == null || art.texture == null) return;
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskSize.x, maskSize.y,
+                art.rect.width, art.rect.height,
+                portrait.ResolvedFraming(), true,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
+
+            float scale = previewRect.height / Mathf.Max(1f, maskSize.y);
+            float drawW = sizeW * Mathf.Abs(sx) * scale;
+            float drawH = sizeH * Mathf.Abs(sy) * scale;
+            float cx = previewRect.width * 0.5f + posX * scale;
+            float cy = previewRect.height * 0.5f - posY * scale;
+            Rect artRect = new Rect(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
+
+            Rect tex = art.textureRect;
+            Rect uv = new Rect(
+                tex.x / art.texture.width,
+                tex.y / art.texture.height,
+                tex.width / art.texture.width,
+                tex.height / art.texture.height);
+            if (sx < 0f)
+            {
+                uv.x += uv.width;
+                uv.width = -uv.width;
+            }
+            if (sy < 0f)
+            {
+                uv.y += uv.height;
+                uv.height = -uv.height;
+            }
+
+            GUI.BeginClip(previewRect);
+            Matrix4x4 previous = GUI.matrix;
+            try
+            {
+                GUIUtility.RotateAroundPivot(-rot, new Vector2(cx, cy));
+                GUI.DrawTextureWithTexCoords(artRect, art.texture, uv, true);
+            }
+            finally
+            {
+                GUI.matrix = previous;
+            }
+
+            GUI.EndClip();
+            Handles.DrawSolidRectangleWithOutline(previewRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
+        }
+
+        private void HandleVersusPreviewInput(
+            Rect previewRect,
+            TeamDefinition team,
+            TeamVersusPortrait portrait,
+            int slot,
+            Vector2 maskSize,
+            ref bool changed)
+        {
+            Event e = Event.current;
+            if (e == null) return;
+            float scale = previewRect.height / Mathf.Max(1f, maskSize.y);
+
+            if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
+            {
+                draggingSlot = slot;
+                lastMouse = e.mousePosition;
+                e.Use();
+            }
+            else if (e.type == EventType.MouseDrag && draggingSlot == slot)
+            {
+                Vector2 delta = e.mousePosition - lastMouse;
+                lastMouse = e.mousePosition;
+                Undo.RecordObject(team, "Pan versus portrait");
+                portrait.Offset += new Vector2(delta.x / scale, -delta.y / scale);
+                EditorUtility.SetDirty(team);
+                changed = true;
+                e.Use();
+                Repaint();
+            }
+            else if (e.type == EventType.MouseUp && draggingSlot == slot)
+            {
+                draggingSlot = -1;
+                e.Use();
+            }
+            else if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
+            {
+                Undo.RecordObject(team, "Zoom versus portrait");
+                portrait.Zoom = Mathf.Clamp(
+                    portrait.Zoom - e.delta.y * 0.05f,
+                    CharacterArtMath.MinZoom,
+                    CharacterArtMath.MaxZoom);
+                EditorUtility.SetDirty(team);
+                changed = true;
+                e.Use();
+                Repaint();
+            }
+        }
+
+        private static void RefreshVersusScreens()
+        {
+            VersusScreen[] screens = Object.FindObjectsByType<VersusScreen>(FindObjectsInactive.Include);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                if (screens[i] != null)
+                    screens[i].Refresh();
             }
         }
 

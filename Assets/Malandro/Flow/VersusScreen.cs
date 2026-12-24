@@ -126,7 +126,7 @@ namespace Malandro.Flow
             bool playerSide)
         {
             if (photo != null)
-                photo.ShowTeam(team);
+                photo.ShowVersusTeam(team);
 
             if (background != null)
             {

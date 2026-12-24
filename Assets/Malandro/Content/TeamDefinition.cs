@@ -42,6 +42,9 @@ namespace Malandro.Content
         [Tooltip("Ilustración del miembro B. El recorte usa Portrait Mask.")]
         public TeamMemberPortrait MemberBPortrait = new TeamMemberPortrait();
 
+        [HideInInspector] public TeamVersusPortrait VersusMemberAPortrait = new TeamVersusPortrait();
+        [HideInInspector] public TeamVersusPortrait VersusMemberBPortrait = new TeamVersusPortrait();
+
         [Header("Miniatura (solo asiento A)")]
         [Tooltip("Máscara cuadrada de la miniatura. Vacío = usa la máscara cuadrada de la miniatura en SeleccionEquipo.")]
         public MaskDefinition ThumbnailMask;
@@ -160,6 +163,12 @@ namespace Malandro.Content
             return slot == TeamSlot.B ? MemberBPortrait : MemberAPortrait;
         }
 
+        /// <summary>Foto de este equipo solo para la pantalla VS.</summary>
+        public TeamVersusPortrait GetVersusMemberPortrait(TeamSlot slot)
+        {
+            return slot == TeamSlot.B ? VersusMemberBPortrait : VersusMemberAPortrait;
+        }
+
         public MaskDefinition ResolvedPortraitMask(MaskDefinition fallback)
         {
             return PortraitMask != null ? PortraitMask : fallback;
@@ -183,9 +192,13 @@ namespace Malandro.Content
             if (Deseo == null) Deseo = new LocalizedText4();
             if (MemberAPortrait == null) MemberAPortrait = new TeamMemberPortrait();
             if (MemberBPortrait == null) MemberBPortrait = new TeamMemberPortrait();
+            if (VersusMemberAPortrait == null) VersusMemberAPortrait = new TeamVersusPortrait();
+            if (VersusMemberBPortrait == null) VersusMemberBPortrait = new TeamVersusPortrait();
             if (ThumbnailPortrait == null) ThumbnailPortrait = new TeamMemberPortrait();
             MemberAPortrait.Clamp();
             MemberBPortrait.Clamp();
+            VersusMemberAPortrait.Clamp();
+            VersusMemberBPortrait.Clamp();
             ThumbnailPortrait.Clamp();
             if (AmuletSlotCount < 0) AmuletSlotCount = 0;
             if (AmuletSlotCount > 5) AmuletSlotCount = 5;
@@ -229,6 +242,71 @@ namespace Malandro.Content
             if (Zoom < CharacterArtMath.MinZoom) Zoom = 1f;
             if (Zoom > CharacterArtMath.MaxZoom) Zoom = CharacterArtMath.MaxZoom;
             RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(RotationDegrees);
+        }
+    }
+
+    /// <summary>
+    /// Foto de un miembro solo en la pantalla VS. No la leen SeleccionEquipo, el combate ni otras pantallas.
+    /// </summary>
+    [System.Serializable]
+    public sealed class TeamVersusPortrait
+    {
+        public Sprite Sprite;
+        [Tooltip("Offset del arte dentro de la máscara del miembro en VS, en píxeles locales.")]
+        public Vector2 Offset;
+        [Min(0.1f)] public float Zoom = 1f;
+        [Tooltip("Tamaño del portrait en VS. 1 = el encuadre de Zoom.")]
+        [Min(0.1f)] public float Scale = 1f;
+        [Tooltip("Rotación Z en grados.")]
+        public float RotationDegrees;
+        public bool FlipHorizontal;
+        public bool FlipVertical;
+
+        public float ResolvedScale
+        {
+            get
+            {
+                if (Scale < CharacterArtMath.MinZoom) return 1f;
+                if (Scale > CharacterArtMath.MaxZoom) return CharacterArtMath.MaxZoom;
+                return Scale;
+            }
+        }
+
+        public ArtFraming ResolvedFraming()
+        {
+            ArtFraming framing = new ArtFraming
+            {
+                OffsetX = Offset.x,
+                OffsetY = Offset.y,
+                Zoom = (Zoom < CharacterArtMath.MinZoom ? 1f : Zoom) * ResolvedScale,
+                RotationDegrees = RotationDegrees,
+                FlipX = FlipHorizontal,
+                FlipY = FlipVertical
+            };
+            framing = ArtFraming.ClampZoom(framing, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
+            return framing;
+        }
+
+        public void Clamp()
+        {
+            if (Zoom < CharacterArtMath.MinZoom) Zoom = 1f;
+            if (Zoom > CharacterArtMath.MaxZoom) Zoom = CharacterArtMath.MaxZoom;
+            if (Scale < CharacterArtMath.MinZoom) Scale = 1f;
+            if (Scale > CharacterArtMath.MaxZoom) Scale = CharacterArtMath.MaxZoom;
+            RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(RotationDegrees);
+        }
+
+        public void CopyFrom(TeamMemberPortrait source)
+        {
+            if (source == null) return;
+            Sprite = source.Sprite;
+            Offset = source.Offset;
+            Zoom = source.Zoom;
+            Scale = 1f;
+            RotationDegrees = source.RotationDegrees;
+            FlipHorizontal = source.FlipHorizontal;
+            FlipVertical = source.FlipVertical;
         }
     }
 }

@@ -64,5 +64,22 @@ namespace Malandro.Tests
             StringAssert.Contains("clipInstance", src);
             StringAssert.Contains("HideAndDontSave", src);
         }
+
+        [Test]
+        public void VersusPhoto_IsReadOnlyByVersusScreen()
+        {
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusScreen.cs"));
+            string select = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/TeamSelectScreen.cs"));
+            string photo = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/TeamPhotoMaskView.cs"));
+            string editor = File.ReadAllText(Path.Combine(Application.dataPath, "Editor/Malandro/TeamDefinitionEditor.cs"));
+            string team = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
+            StringAssert.Contains("ShowVersusTeam", versus);
+            StringAssert.DoesNotContain("ShowVersusTeam", select);
+            StringAssert.Contains("GetVersusMemberPortrait", photo);
+            StringAssert.Contains("GetMemberPortrait", photo);
+            StringAssert.Contains("Foto versus", editor);
+            StringAssert.Contains("VersusMemberAPortrait", team);
+            StringAssert.Contains("HideInInspector", team);
+        }
     }
 }

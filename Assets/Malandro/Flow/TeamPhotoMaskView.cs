@@ -103,8 +103,18 @@ namespace Malandro.Flow
             MaskDefinition mask = team != null ? team.ResolvedPortraitMask(PhotoMask) : PhotoMask;
             ApplySharedMask(mask);
             ClearLegacyArt();
-            ShowMember(MemberA, team, TeamSlot.A);
-            ShowMember(MemberB, team, TeamSlot.B);
+            ShowMember(MemberA, team, TeamSlot.A, false);
+            ShowMember(MemberB, team, TeamSlot.B, false);
+        }
+
+        /// <summary>Foto de la pantalla VS. Lee Foto versus del Team, no la foto de SeleccionEquipo.</summary>
+        public void ShowVersusTeam(TeamDefinition team)
+        {
+            MaskDefinition mask = team != null ? team.ResolvedPortraitMask(PhotoMask) : PhotoMask;
+            ApplySharedMask(mask);
+            ClearLegacyArt();
+            ShowMember(MemberA, team, TeamSlot.A, true);
+            ShowMember(MemberB, team, TeamSlot.B, true);
         }
 
         public void ApplySharedMask(MaskDefinition mask)
@@ -171,11 +181,17 @@ namespace Malandro.Flow
                 RectClip.enabled = true;
         }
 
-        private void ShowMember(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot)
+        private void ShowMember(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot, bool versus)
         {
             if (member == null || member.View == null) return;
             if (!member.View.gameObject.activeSelf)
                 member.View.gameObject.SetActive(true);
+
+            if (versus)
+            {
+                ShowVersusMember(member, team, slot);
+                return;
+            }
 
             TeamMemberPortrait portrait = team != null ? team.GetMemberPortrait(slot) : null;
             if (portrait != null && portrait.Sprite != null)
@@ -190,6 +206,49 @@ namespace Malandro.Flow
                 return;
             }
 
+            ShowCharacterFallback(member, team, slot);
+        }
+
+        private void ShowVersusMember(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot)
+        {
+            TeamVersusPortrait portrait = team != null ? team.GetVersusMemberPortrait(slot) : null;
+            if (portrait != null && portrait.Sprite != null)
+            {
+                member.View.ApplyExternalPortrait(
+                    portrait.Sprite,
+                    null,
+                    portrait.ResolvedFraming(),
+                    member.View.CoverMask,
+                    false);
+                ReleaseMemberMask(member.View);
+                return;
+            }
+
+            // Sin Foto versus, el portrait del personaje se cubre con la máscara de VS.
+            // El encuadre del asiento de combate deja el arte gigante en esta pantalla.
+            CharacterDefinition character = null;
+            if (team != null)
+                character = slot == TeamSlot.B ? team.SeatB : team.SeatA;
+            Sprite art = character != null
+                ? CharacterArtResolve.ResolveSprite(character, CharacterArtSituation.Portrait, false, 0)
+                : null;
+            if (art != null)
+            {
+                member.View.ApplyExternalPortrait(
+                    art,
+                    null,
+                    ArtFraming.Default,
+                    member.View.CoverMask,
+                    false);
+                ReleaseMemberMask(member.View);
+                return;
+            }
+
+            ShowCharacterFallback(member, team, slot);
+        }
+
+        private void ShowCharacterFallback(CharacterPortraitMaskViewRef member, TeamDefinition team, TeamSlot slot)
+        {
             member.View.ClearExternalPortrait();
             CharacterDefinition character = null;
             if (team != null)
