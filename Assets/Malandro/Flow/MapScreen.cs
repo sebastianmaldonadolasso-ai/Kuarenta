@@ -18,6 +18,7 @@ namespace Malandro.Flow
         public MapPathView[] Paths;
         public RectTransform Token;
         public GameObject Popup;
+        public MapStartOffer StartOffer;
         public TeamDefinition[] RivalPool;
 
         [Tooltip("Escena del combate.")]
@@ -40,6 +41,8 @@ namespace Malandro.Flow
             {
                 EnsureRun();
                 WirePopupClose();
+                if (StartOffer != null)
+                    StartOffer.ShowForCurrentRun();
             }
             Refresh();
         }
@@ -58,6 +61,7 @@ namespace Malandro.Flow
         public bool CanChoose(int nodeId)
         {
             if (traveling) return false;
+            if (StartOffer != null && StartOffer.IsOpen) return false;
             MapNodeView node = FindNode(nodeId);
             if (node == null) return false;
             int current = CurrentNodeId();

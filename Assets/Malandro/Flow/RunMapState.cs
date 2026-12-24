@@ -25,6 +25,12 @@ namespace Malandro.Flow
         public static int[] PathPaintFrom;
         public static int[] RivalIndex;
         public static int[] EventOnNode;
+        public static bool StartOfferPending;
+        public static string[] StartOfferGuids;
+        public static int BonusItemSlot = -1;
+        public static ItemDefinition BonusItem;
+        public static int BonusAmuletSlot = -1;
+        public static ItemDefinition BonusAmulet;
 
         private const string ActiveKey = "Malandro.RunMap.Active";
         private const string NewRunKey = "Malandro.RunMap.NewRun";
@@ -38,6 +44,12 @@ namespace Malandro.Flow
         private const string PathFromKey = "Malandro.RunMap.PathFrom";
         private const string RivalIndexKey = "Malandro.RunMap.RivalIndex";
         private const string EventKey = "Malandro.RunMap.Event";
+        private const string OfferPendingKey = "Malandro.RunMap.OfferPending";
+        private const string OfferGuidsKey = "Malandro.RunMap.OfferGuids";
+        private const string BonusItemSlotKey = "Malandro.RunMap.BonusItemSlot";
+        private const string BonusItemGuidKey = "Malandro.RunMap.BonusItemGuid";
+        private const string BonusAmuletSlotKey = "Malandro.RunMap.BonusAmuletSlot";
+        private const string BonusAmuletGuidKey = "Malandro.RunMap.BonusAmuletGuid";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetForNewPlay()
@@ -56,6 +68,7 @@ namespace Malandro.Flow
             PathPaintFrom = null;
             RivalIndex = null;
             EventOnNode = null;
+            ClearStartOffer();
 #if UNITY_EDITOR
             SessionState.EraseBool(ActiveKey);
             SessionState.EraseBool(NewRunKey);
@@ -69,6 +82,12 @@ namespace Malandro.Flow
             SessionState.EraseString(PathFromKey);
             SessionState.EraseString(RivalIndexKey);
             SessionState.EraseString(EventKey);
+            SessionState.EraseBool(OfferPendingKey);
+            SessionState.EraseString(OfferGuidsKey);
+            SessionState.EraseInt(BonusItemSlotKey);
+            SessionState.EraseString(BonusItemGuidKey);
+            SessionState.EraseInt(BonusAmuletSlotKey);
+            SessionState.EraseString(BonusAmuletGuidKey);
 #endif
         }
 
@@ -79,6 +98,7 @@ namespace Malandro.Flow
             PendingNode = -1;
             PendingFrom = -1;
             PendingRival = null;
+            ClearStartOffer();
             Persist();
         }
 
@@ -112,6 +132,78 @@ namespace Malandro.Flow
             }
             for (int i = 0; i < pathCount; i++)
                 PathPaintFrom[i] = -1;
+            ClearStartOffer();
+            StartOfferPending = true;
+            Persist();
+        }
+
+        public static void ClearStartOffer()
+        {
+            StartOfferPending = false;
+            StartOfferGuids = null;
+            BonusItemSlot = -1;
+            BonusItem = null;
+            BonusAmuletSlot = -1;
+            BonusAmulet = null;
+        }
+
+        public static bool IsStartOfferPending()
+        {
+            RestoreIfNeeded();
+            return Active && StartOfferPending;
+        }
+
+        /// <summary>
+        /// Ítem de la run en un slot de powerup que el equipo dejó vacío.
+        /// No reemplaza el ítem escrito en la ficha del equipo.
+        /// </summary>
+        public static ItemDefinition BonusItemFor(TeamDefinition team, int slot)
+        {
+            RestoreIfNeeded();
+            if (!Active || team == null || BonusItem == null || BonusItemSlot != slot)
+                return null;
+            if (TeamSelectionState.ConfirmedTeam() != team) return null;
+            return BonusItem;
+        }
+
+        /// <summary>
+        /// Amuleto de la run en un slot que el equipo dejó vacío.
+        /// No reemplaza el amuleto escrito en la ficha del equipo.
+        /// </summary>
+        public static ItemDefinition BonusAmuletFor(TeamDefinition team, int slot)
+        {
+            RestoreIfNeeded();
+            if (!Active || team == null || BonusAmulet == null || BonusAmuletSlot != slot)
+                return null;
+            if (TeamSelectionState.ConfirmedTeam() != team) return null;
+            return BonusAmulet;
+        }
+
+        public static void RememberStartOffer(string[] guids)
+        {
+            StartOfferGuids = guids;
+            Persist();
+        }
+
+        public static void ResolveStartOfferNone()
+        {
+            StartOfferPending = false;
+            Persist();
+        }
+
+        public static void ResolveStartOfferItem(int slot, ItemDefinition item)
+        {
+            BonusItemSlot = slot;
+            BonusItem = item;
+            StartOfferPending = false;
+            Persist();
+        }
+
+        public static void ResolveStartOfferAmulet(int slot, ItemDefinition item)
+        {
+            BonusAmuletSlot = slot;
+            BonusAmulet = item;
+            StartOfferPending = false;
             Persist();
         }
 
@@ -239,6 +331,12 @@ namespace Malandro.Flow
             SessionState.SetString(PathFromKey, PackInts(PathPaintFrom));
             SessionState.SetString(RivalIndexKey, PackInts(RivalIndex));
             SessionState.SetString(EventKey, PackInts(EventOnNode));
+            SessionState.SetBool(OfferPendingKey, StartOfferPending);
+            SessionState.SetString(OfferGuidsKey, PackStrings(StartOfferGuids));
+            SessionState.SetInt(BonusItemSlotKey, BonusItemSlot);
+            SessionState.SetString(BonusItemGuidKey, GuidOf(BonusItem));
+            SessionState.SetInt(BonusAmuletSlotKey, BonusAmuletSlot);
+            SessionState.SetString(BonusAmuletGuidKey, GuidOf(BonusAmulet));
             if (PendingRival == null)
             {
                 SessionState.EraseString(RivalGuidKey);
@@ -267,6 +365,12 @@ namespace Malandro.Flow
             PathPaintFrom = UnpackInts(SessionState.GetString(PathFromKey, string.Empty));
             RivalIndex = UnpackInts(SessionState.GetString(RivalIndexKey, string.Empty));
             EventOnNode = UnpackInts(SessionState.GetString(EventKey, string.Empty));
+            StartOfferPending = SessionState.GetBool(OfferPendingKey, false);
+            StartOfferGuids = UnpackStrings(SessionState.GetString(OfferGuidsKey, string.Empty));
+            BonusItemSlot = SessionState.GetInt(BonusItemSlotKey, -1);
+            BonusItem = LoadItem(SessionState.GetString(BonusItemGuidKey, string.Empty));
+            BonusAmuletSlot = SessionState.GetInt(BonusAmuletSlotKey, -1);
+            BonusAmulet = LoadItem(SessionState.GetString(BonusAmuletGuidKey, string.Empty));
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
             if (!string.IsNullOrEmpty(guid))
             {
@@ -323,6 +427,42 @@ namespace Malandro.Flow
             for (int i = 0; i < packed.Length; i++)
                 values[i] = packed[i] == '1';
             return values;
+        }
+
+        private static string GuidOf(UnityEngine.Object asset)
+        {
+#if UNITY_EDITOR
+            if (asset == null) return string.Empty;
+            string path = AssetDatabase.GetAssetPath(asset);
+            if (string.IsNullOrEmpty(path)) return string.Empty;
+            return AssetDatabase.AssetPathToGUID(path) ?? string.Empty;
+#else
+            return string.Empty;
+#endif
+        }
+
+        private static ItemDefinition LoadItem(string guid)
+        {
+#if UNITY_EDITOR
+            if (string.IsNullOrEmpty(guid)) return null;
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.IsNullOrEmpty(path)) return null;
+            return AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+#else
+            return null;
+#endif
+        }
+
+        private static string PackStrings(string[] values)
+        {
+            if (values == null || values.Length == 0) return string.Empty;
+            return string.Join("|", values);
+        }
+
+        private static string[] UnpackStrings(string packed)
+        {
+            if (string.IsNullOrEmpty(packed)) return null;
+            return packed.Split('|');
         }
 
         private static string PackInts(int[] values)

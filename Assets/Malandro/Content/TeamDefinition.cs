@@ -70,7 +70,9 @@ namespace Malandro.Content
 
         public ItemDefinition GetItemSlot(ItemSlotId slot)
         {
-            return slot == ItemSlotId.Slot1 ? ItemSlot1 : ItemSlot0;
+            ItemDefinition authored = slot == ItemSlotId.Slot1 ? ItemSlot1 : ItemSlot0;
+            if (authored != null) return authored;
+            return Malandro.Flow.RunMapState.BonusItemFor(this, (int)slot);
         }
 
         public ItemDefinition GetItemSlot(int index)
@@ -90,6 +92,31 @@ namespace Malandro.Content
         }
 
         public ItemDefinition GetAmuletSlot(int index)
+        {
+            ItemDefinition authored;
+            switch (index)
+            {
+                case 0: authored = AmuletSlot0; break;
+                case 1: authored = AmuletSlot1; break;
+                case 2: authored = AmuletSlot2; break;
+                case 3: authored = AmuletSlot3; break;
+                case 4: authored = AmuletSlot4; break;
+                default: return null;
+            }
+            if (authored != null) return authored;
+            return Malandro.Flow.RunMapState.BonusAmuletFor(this, index);
+        }
+
+        /// <summary>Slot escrito en la ficha, sin el ítem ganado en la run.</summary>
+        public ItemDefinition AuthoredItemSlot(int index)
+        {
+            if (index == 1) return ItemSlot1;
+            if (index == 0) return ItemSlot0;
+            return null;
+        }
+
+        /// <summary>Amuleto escrito en la ficha, sin el amuleto ganado en la run.</summary>
+        public ItemDefinition AuthoredAmuletSlot(int index)
         {
             switch (index)
             {

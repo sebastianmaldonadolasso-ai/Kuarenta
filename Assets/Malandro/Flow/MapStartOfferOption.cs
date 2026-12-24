@@ -1,0 +1,154 @@
+using Malandro.Content;
+using Malandro.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Malandro.Flow
+{
+    /// <summary>
+    /// Una opción del popup de inicio. Icono, descripción y tipo viven en la escena.
+    /// El código pinta el ítem ofrecido y no mueve el layout.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MapStartOfferOption : MonoBehaviour
+    {
+        public Button Button;
+        public RectTransform MaskRoot;
+        public Image MaskImage;
+        public Mask UiMask;
+        public Image TierBaseImage;
+        public RectTransform ArtRect;
+        public Image ArtImage;
+        public MaskDefinition DefaultMask;
+        public Text Description;
+        public LocalizedUiText DescriptionCopy;
+        public GameObject KindItem;
+        public GameObject KindPassive;
+        public bool CoverMask = true;
+
+        [System.NonSerialized] public ItemDefinition Item;
+
+        public void Show(ItemDefinition item)
+        {
+            Item = item;
+            if (Button == null)
+                Button = GetComponent<Button>();
+            ApplyIcon(item);
+            ApplyDescription(item);
+            bool passive = item != null && item.PassiveAmulet;
+            if (KindItem != null && KindItem.activeSelf == passive)
+                KindItem.SetActive(!passive);
+            if (KindPassive != null && KindPassive.activeSelf != passive)
+                KindPassive.SetActive(passive);
+            gameObject.SetActive(item != null);
+        }
+
+        private void ApplyDescription(ItemDefinition item)
+        {
+            if (DescriptionCopy == null && Description != null)
+                DescriptionCopy = Description.GetComponent<LocalizedUiText>();
+            if (item == null || item.CodexDescription == null) return;
+
+            string en = item.CodexDescription.GetText(LocaleCodes.English);
+            string fr = item.CodexDescription.GetText(LocaleCodes.French);
+            string es = item.CodexDescription.GetText(LocaleCodes.Spanish);
+            string pt = item.CodexDescription.GetText(LocaleCodes.Portuguese);
+            if (DescriptionCopy != null)
+            {
+                if (DescriptionCopy.Copy == null)
+                    DescriptionCopy.Copy = new LocalizedText4();
+                DescriptionCopy.Copy.English = en;
+                DescriptionCopy.Copy.French = fr;
+                DescriptionCopy.Copy.Spanish = es;
+                DescriptionCopy.Copy.Portuguese = pt;
+                DescriptionCopy.Apply();
+                return;
+            }
+
+            if (Description != null)
+                Description.text = item.CodexDescription.ResolveSpanishOrAny();
+        }
+
+        private void ApplyIcon(ItemDefinition item)
+        {
+            Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
+            ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
+            MaskDefinition maskDef = framing != null && framing.Mask != null
+                ? framing.Mask
+                : DefaultMask;
+
+            float framingSide = ItemMath.DefaultSquareMaskSize;
+            Vector2 maskOffset = framing != null ? framing.MaskOffset : Vector2.zero;
+            if (MaskRoot != null)
+            {
+                MaskRoot.gameObject.SetActive(true);
+                MaskRoot.anchorMin = MaskRoot.anchorMax = new Vector2(0.5f, 0.5f);
+                MaskRoot.pivot = new Vector2(0.5f, 0.5f);
+                MaskRoot.sizeDelta = new Vector2(framingSide, framingSide);
+                MaskRoot.anchoredPosition = maskOffset;
+                MaskRoot.localScale = Vector3.one;
+                MaskRoot.localRotation = Quaternion.identity;
+            }
+
+            if (MaskImage != null)
+            {
+                Sprite maskSprite = maskDef != null ? maskDef.ResolvedMaskSprite : null;
+                if (maskSprite != null)
+                    MaskImage.sprite = maskSprite;
+                MaskImage.enabled = true;
+                MaskImage.color = Color.white;
+                MaskImage.raycastTarget = false;
+            }
+
+            if (UiMask != null)
+            {
+                UiMask.enabled = true;
+                UiMask.showMaskGraphic = false;
+            }
+
+            if (TierBaseImage != null)
+            {
+                Sprite tier = item != null ? ItemTierBaseResolve.Resolve(item.Tier) : null;
+                TierBaseImage.sprite = tier;
+                TierBaseImage.enabled = tier != null;
+                TierBaseImage.color = Color.white;
+                TierBaseImage.raycastTarget = false;
+                TierBaseImage.preserveAspect = true;
+            }
+
+            if (ArtImage == null || ArtRect == null) return;
+            ArtImage.preserveAspect = true;
+            ArtImage.raycastTarget = false;
+            if (art == null)
+            {
+                ArtImage.sprite = null;
+                ArtImage.enabled = false;
+                return;
+            }
+
+            ArtImage.enabled = true;
+            ArtImage.sprite = art;
+
+            float side = MaskRoot != null
+                ? ItemMath.SquareMaskSizeFromSizeDelta(MaskRoot.sizeDelta.x, MaskRoot.sizeDelta.y)
+                : framingSide;
+            if (side < ItemMath.MinSquareMaskSize)
+                side = framingSide;
+
+            ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
+            float artW = Mathf.Max(1f, art.rect.width);
+            float artH = Mathf.Max(1f, art.rect.height);
+            float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                side, side, artW, artH, artFraming, CoverMask,
+                out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rot);
+
+            ArtRect.anchorMin = ArtRect.anchorMax = new Vector2(0.5f, 0.5f);
+            ArtRect.pivot = new Vector2(0.5f, 0.5f);
+            ArtRect.sizeDelta = new Vector2(Mathf.Max(1f, sizeW), Mathf.Max(1f, sizeH));
+            ArtRect.anchoredPosition = new Vector2(posX, posY);
+            ArtRect.localScale = new Vector3(scaleX, scaleY, 1f);
+            ArtRect.localRotation = Quaternion.Euler(0f, 0f, rot);
+        }
+    }
+}
