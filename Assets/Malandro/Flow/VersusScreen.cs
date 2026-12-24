@@ -69,10 +69,33 @@ namespace Malandro.Flow
 
         private void Wire()
         {
-            if (wired || PlayButton == null) return;
+            if (PlayButton == null) return;
+            EnsurePlayReceivesClicks();
+            if (wired) return;
             wired = true;
             PlayButton.onClick.RemoveListener(PlayMatch);
             PlayButton.onClick.AddListener(PlayMatch);
+        }
+
+        /// <summary>
+        /// El Image de JUGAR puede estar apagado para ocultar deck_button.
+        /// Un Graphic desactivado no recibe el click, y el Label venía sin raycast.
+        /// </summary>
+        private void EnsurePlayReceivesClicks()
+        {
+            if (!Application.isPlaying || PlayButton == null) return;
+            Graphic target = PlayButton.targetGraphic;
+            if (target != null && target.isActiveAndEnabled && target.raycastTarget)
+                return;
+
+            Graphic[] graphics = PlayButton.GetComponentsInChildren<Graphic>(true);
+            for (int i = 0; i < graphics.Length; i++)
+            {
+                Graphic graphic = graphics[i];
+                if (graphic == null || graphic == target) continue;
+                if (!graphic.gameObject.activeInHierarchy) continue;
+                graphic.raycastTarget = true;
+            }
         }
 
         private TeamDefinition ResolvePlayer()

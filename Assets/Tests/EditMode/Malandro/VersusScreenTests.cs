@@ -25,6 +25,8 @@ namespace Malandro.Tests
             StringAssert.Contains("MalandroMatch", src);
             StringAssert.Contains("CombatRival", src);
             StringAssert.Contains("GetAmuletSlot", src);
+            StringAssert.Contains("EnsurePlayReceivesClicks", src);
+            StringAssert.Contains("raycastTarget = true", src);
             StringAssert.DoesNotContain("title.text", src);
         }
 
