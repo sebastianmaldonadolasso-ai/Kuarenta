@@ -238,19 +238,37 @@ namespace Malandro.Flow
             {
                 MapNodeView node = Nodes[i];
                 if (node == null || !IsCombat(node)) continue;
-                int pick = Random.Range(0, RivalPool.Length);
-                if (RivalPool.Length > 1 && player != null)
-                {
-                    int guard = 0;
-                    while (RivalPool[pick] == player && guard < 8)
-                    {
-                        pick = Random.Range(0, RivalPool.Length);
-                        guard++;
-                    }
-                }
-                RunMapState.RivalIndex[node.NodeId] = pick;
+                RunMapState.RivalIndex[node.NodeId] = PickRivalIndex(player);
             }
             RunMapState.Persist();
+        }
+
+        /// <summary>
+        /// Elige al azar un equipo del pool. El equipo confirmado del jugador queda fuera.
+        /// </summary>
+        private int PickRivalIndex(TeamDefinition player)
+        {
+            int eligible = 0;
+            for (int i = 0; i < RivalPool.Length; i++)
+            {
+                if (IsEligibleRival(RivalPool[i], player))
+                    eligible++;
+            }
+            if (eligible <= 0) return -1;
+
+            int choice = Random.Range(0, eligible);
+            for (int i = 0; i < RivalPool.Length; i++)
+            {
+                if (!IsEligibleRival(RivalPool[i], player)) continue;
+                if (choice == 0) return i;
+                choice--;
+            }
+            return -1;
+        }
+
+        private static bool IsEligibleRival(TeamDefinition team, TeamDefinition player)
+        {
+            return team != null && team != player;
         }
 
         private void ShuffleEvents()
@@ -294,11 +312,17 @@ namespace Malandro.Flow
         private TeamDefinition RivalFor(int nodeId)
         {
             if (RivalPool == null || RivalPool.Length == 0) return null;
-            if (RunMapState.RivalIndex == null || nodeId < 0 || nodeId >= RunMapState.RivalIndex.Length)
-                return RivalPool[0];
-            int index = RunMapState.RivalIndex[nodeId];
-            if (index < 0 || index >= RivalPool.Length) return RivalPool[0];
-            return RivalPool[index];
+            TeamDefinition player = TeamSelectionState.ConfirmedTeam();
+            if (RunMapState.RivalIndex != null && nodeId >= 0 && nodeId < RunMapState.RivalIndex.Length)
+            {
+                int index = RunMapState.RivalIndex[nodeId];
+                if (index >= 0 && index < RivalPool.Length && IsEligibleRival(RivalPool[index], player))
+                    return RivalPool[index];
+            }
+
+            int fallback = PickRivalIndex(player);
+            if (fallback < 0) return null;
+            return RivalPool[fallback];
         }
 
         private void PlaceToken(int nodeId)

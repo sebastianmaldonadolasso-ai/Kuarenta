@@ -450,7 +450,7 @@ namespace Malandro.Presentation
                     rivalTeam = layout.PlayerTeam;
             }
             TeamDefinition mapRival = Malandro.Flow.RunMapState.CombatRival();
-            if (Malandro.Flow.RunMapState.HasPendingCombat() && mapRival != null)
+            if (Malandro.Flow.RunMapState.HasPendingCombat() && mapRival != null && mapRival != playerTeam)
                 rivalTeam = mapRival;
             cartonPowerBarBackgroundColor = layout.CartonPowerBarBackgroundColor;
             cartonPowerBarFillColor = layout.CartonPowerBarFillColor;
