@@ -194,8 +194,7 @@ namespace Malandro.Flow
                 int count = team.ResolvedAmuletSlotCount;
                 for (int i = 0; i < count; i++)
                 {
-                    if (team.AuthoredAmuletSlot(i) != null) continue;
-                    if (RunMapState.BonusAmulet != null && RunMapState.BonusAmuletSlot == i) continue;
+                    if (team.GetAmuletSlot(i) != null) continue;
                     RunMapState.ResolveStartOfferAmulet(i, item);
                     return true;
                 }
@@ -205,8 +204,7 @@ namespace Malandro.Flow
 
             for (int i = 0; i < ItemMath.SlotsPerTeam; i++)
             {
-                if (team.AuthoredItemSlot(i) != null) continue;
-                if (RunMapState.BonusItem != null && RunMapState.BonusItemSlot == i) continue;
+                if (team.GetItemSlot(i) != null) continue;
                 RunMapState.ResolveStartOfferItem(i, item);
                 return true;
             }

@@ -31,6 +31,11 @@ namespace Malandro.Flow
         public static ItemDefinition BonusItem;
         public static int BonusAmuletSlot = -1;
         public static ItemDefinition BonusAmulet;
+        public static ItemDefinition[] BonusItems;
+        public static ItemDefinition[] BonusAmulets;
+        public static bool MatchRewardPending;
+        public static bool MatchRewardResolved;
+        public static string[] MatchRewardGuids;
 
         private const string ActiveKey = "Malandro.RunMap.Active";
         private const string NewRunKey = "Malandro.RunMap.NewRun";
@@ -50,6 +55,13 @@ namespace Malandro.Flow
         private const string BonusItemGuidKey = "Malandro.RunMap.BonusItemGuid";
         private const string BonusAmuletSlotKey = "Malandro.RunMap.BonusAmuletSlot";
         private const string BonusAmuletGuidKey = "Malandro.RunMap.BonusAmuletGuid";
+        private const string BonusItemsKey = "Malandro.RunMap.BonusItems";
+        private const string BonusAmuletsKey = "Malandro.RunMap.BonusAmulets";
+        private const string MatchRewardPendingKey = "Malandro.RunMap.MatchRewardPending";
+        private const string MatchRewardResolvedKey = "Malandro.RunMap.MatchRewardResolved";
+        private const string MatchRewardGuidsKey = "Malandro.RunMap.MatchRewardGuids";
+        private const int ItemBonusCount = 2;
+        private const int AmuletBonusCount = 5;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetForNewPlay()
@@ -69,6 +81,7 @@ namespace Malandro.Flow
             RivalIndex = null;
             EventOnNode = null;
             ClearStartOffer();
+            ClearMatchReward();
 #if UNITY_EDITOR
             SessionState.EraseBool(ActiveKey);
             SessionState.EraseBool(NewRunKey);
@@ -88,6 +101,11 @@ namespace Malandro.Flow
             SessionState.EraseString(BonusItemGuidKey);
             SessionState.EraseInt(BonusAmuletSlotKey);
             SessionState.EraseString(BonusAmuletGuidKey);
+            SessionState.EraseString(BonusItemsKey);
+            SessionState.EraseString(BonusAmuletsKey);
+            SessionState.EraseBool(MatchRewardPendingKey);
+            SessionState.EraseBool(MatchRewardResolvedKey);
+            SessionState.EraseString(MatchRewardGuidsKey);
 #endif
         }
 
@@ -99,6 +117,7 @@ namespace Malandro.Flow
             PendingFrom = -1;
             PendingRival = null;
             ClearStartOffer();
+            ClearMatchReward();
             Persist();
         }
 
@@ -133,6 +152,7 @@ namespace Malandro.Flow
             for (int i = 0; i < pathCount; i++)
                 PathPaintFrom[i] = -1;
             ClearStartOffer();
+            ClearMatchReward();
             StartOfferPending = true;
             Persist();
         }
@@ -145,6 +165,15 @@ namespace Malandro.Flow
             BonusItem = null;
             BonusAmuletSlot = -1;
             BonusAmulet = null;
+            BonusItems = null;
+            BonusAmulets = null;
+        }
+
+        public static void ClearMatchReward()
+        {
+            MatchRewardPending = false;
+            MatchRewardResolved = false;
+            MatchRewardGuids = null;
         }
 
         public static bool IsStartOfferPending()
@@ -160,10 +189,14 @@ namespace Malandro.Flow
         public static ItemDefinition BonusItemFor(TeamDefinition team, int slot)
         {
             RestoreIfNeeded();
-            if (!Active || team == null || BonusItem == null || BonusItemSlot != slot)
-                return null;
+            if (!Active || team == null) return null;
             if (TeamSelectionState.ConfirmedTeam() != team) return null;
-            return BonusItem;
+            EnsureBonusArrays();
+            if (slot >= 0 && slot < BonusItems.Length && BonusItems[slot] != null)
+                return BonusItems[slot];
+            if (BonusItem != null && BonusItemSlot == slot)
+                return BonusItem;
+            return null;
         }
 
         /// <summary>
@@ -173,10 +206,14 @@ namespace Malandro.Flow
         public static ItemDefinition BonusAmuletFor(TeamDefinition team, int slot)
         {
             RestoreIfNeeded();
-            if (!Active || team == null || BonusAmulet == null || BonusAmuletSlot != slot)
-                return null;
+            if (!Active || team == null) return null;
             if (TeamSelectionState.ConfirmedTeam() != team) return null;
-            return BonusAmulet;
+            EnsureBonusArrays();
+            if (slot >= 0 && slot < BonusAmulets.Length && BonusAmulets[slot] != null)
+                return BonusAmulets[slot];
+            if (BonusAmulet != null && BonusAmuletSlot == slot)
+                return BonusAmulet;
+            return null;
         }
 
         public static void RememberStartOffer(string[] guids)
@@ -193,17 +230,74 @@ namespace Malandro.Flow
 
         public static void ResolveStartOfferItem(int slot, ItemDefinition item)
         {
-            BonusItemSlot = slot;
-            BonusItem = item;
+            EquipBonusItem(slot, item);
             StartOfferPending = false;
             Persist();
         }
 
         public static void ResolveStartOfferAmulet(int slot, ItemDefinition item)
         {
+            EquipBonusAmulet(slot, item);
+            StartOfferPending = false;
+            Persist();
+        }
+
+        /// <summary>
+        /// Guarda un ítem de la run en un slot vacío. No escribe la ficha del equipo.
+        /// </summary>
+        public static void EquipBonusItem(int slot, ItemDefinition item)
+        {
+            EnsureBonusArrays();
+            if (slot < 0 || slot >= BonusItems.Length) return;
+            BonusItems[slot] = item;
+            BonusItemSlot = slot;
+            BonusItem = item;
+            Persist();
+        }
+
+        /// <summary>
+        /// Guarda un amuleto de la run en un slot vacío. No escribe la ficha del equipo.
+        /// </summary>
+        public static void EquipBonusAmulet(int slot, ItemDefinition item)
+        {
+            EnsureBonusArrays();
+            if (slot < 0 || slot >= BonusAmulets.Length) return;
+            BonusAmulets[slot] = item;
             BonusAmuletSlot = slot;
             BonusAmulet = item;
-            StartOfferPending = false;
+            Persist();
+        }
+
+        public static void EnsureRestored()
+        {
+            RestoreIfNeeded();
+        }
+
+        public static bool IsMatchRewardPending()
+        {
+            RestoreIfNeeded();
+            return Active && MatchRewardPending && !MatchRewardResolved;
+        }
+
+        public static void BeginMatchReward()
+        {
+            RestoreIfNeeded();
+            if (!Active || MatchRewardResolved) return;
+            MatchRewardPending = true;
+            Persist();
+        }
+
+        public static void RememberMatchReward(string[] guids)
+        {
+            MatchRewardGuids = guids;
+            MatchRewardPending = true;
+            Persist();
+        }
+
+        public static void ResolveMatchReward()
+        {
+            MatchRewardPending = false;
+            MatchRewardResolved = true;
             Persist();
         }
 
@@ -337,6 +431,11 @@ namespace Malandro.Flow
             SessionState.SetString(BonusItemGuidKey, GuidOf(BonusItem));
             SessionState.SetInt(BonusAmuletSlotKey, BonusAmuletSlot);
             SessionState.SetString(BonusAmuletGuidKey, GuidOf(BonusAmulet));
+            SessionState.SetString(BonusItemsKey, PackItems(BonusItems, ItemBonusCount));
+            SessionState.SetString(BonusAmuletsKey, PackItems(BonusAmulets, AmuletBonusCount));
+            SessionState.SetBool(MatchRewardPendingKey, MatchRewardPending);
+            SessionState.SetBool(MatchRewardResolvedKey, MatchRewardResolved);
+            SessionState.SetString(MatchRewardGuidsKey, PackStrings(MatchRewardGuids));
             if (PendingRival == null)
             {
                 SessionState.EraseString(RivalGuidKey);
@@ -371,6 +470,12 @@ namespace Malandro.Flow
             BonusItem = LoadItem(SessionState.GetString(BonusItemGuidKey, string.Empty));
             BonusAmuletSlot = SessionState.GetInt(BonusAmuletSlotKey, -1);
             BonusAmulet = LoadItem(SessionState.GetString(BonusAmuletGuidKey, string.Empty));
+            BonusItems = UnpackItems(SessionState.GetString(BonusItemsKey, string.Empty), ItemBonusCount);
+            BonusAmulets = UnpackItems(SessionState.GetString(BonusAmuletsKey, string.Empty), AmuletBonusCount);
+            MatchRewardPending = SessionState.GetBool(MatchRewardPendingKey, false);
+            MatchRewardResolved = SessionState.GetBool(MatchRewardResolvedKey, false);
+            MatchRewardGuids = UnpackStrings(SessionState.GetString(MatchRewardGuidsKey, string.Empty));
+            EnsureBonusArrays();
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
             if (!string.IsNullOrEmpty(guid))
             {
@@ -379,6 +484,64 @@ namespace Malandro.Flow
                     PendingRival = AssetDatabase.LoadAssetAtPath<TeamDefinition>(path);
             }
 #endif
+        }
+
+        private static void EnsureBonusArrays()
+        {
+            if (BonusItems == null || BonusItems.Length != ItemBonusCount)
+            {
+                ItemDefinition[] next = new ItemDefinition[ItemBonusCount];
+                if (BonusItems != null)
+                {
+                    int copy = BonusItems.Length < ItemBonusCount ? BonusItems.Length : ItemBonusCount;
+                    for (int i = 0; i < copy; i++)
+                        next[i] = BonusItems[i];
+                }
+                BonusItems = next;
+            }
+            if (BonusAmulets == null || BonusAmulets.Length != AmuletBonusCount)
+            {
+                ItemDefinition[] next = new ItemDefinition[AmuletBonusCount];
+                if (BonusAmulets != null)
+                {
+                    int copy = BonusAmulets.Length < AmuletBonusCount ? BonusAmulets.Length : AmuletBonusCount;
+                    for (int i = 0; i < copy; i++)
+                        next[i] = BonusAmulets[i];
+                }
+                BonusAmulets = next;
+            }
+            if (BonusItem != null && BonusItemSlot >= 0 && BonusItemSlot < BonusItems.Length
+                && BonusItems[BonusItemSlot] == null)
+                BonusItems[BonusItemSlot] = BonusItem;
+            if (BonusAmulet != null && BonusAmuletSlot >= 0 && BonusAmuletSlot < BonusAmulets.Length
+                && BonusAmulets[BonusAmuletSlot] == null)
+                BonusAmulets[BonusAmuletSlot] = BonusAmulet;
+        }
+
+        private static string PackItems(ItemDefinition[] items, int count)
+        {
+            string[] guids = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                ItemDefinition item = items != null && i < items.Length ? items[i] : null;
+                string guid = GuidOf(item);
+                guids[i] = string.IsNullOrEmpty(guid) ? "-" : guid;
+            }
+            return string.Join("|", guids);
+        }
+
+        private static ItemDefinition[] UnpackItems(string packed, int count)
+        {
+            ItemDefinition[] items = new ItemDefinition[count];
+            if (string.IsNullOrEmpty(packed)) return items;
+            string[] parts = packed.Split('|');
+            int n = parts.Length < count ? parts.Length : count;
+            for (int i = 0; i < n; i++)
+            {
+                if (parts[i] == "-" || string.IsNullOrEmpty(parts[i])) continue;
+                items[i] = LoadItem(parts[i]);
+            }
+            return items;
         }
 
         private static void EnsurePathProgress()

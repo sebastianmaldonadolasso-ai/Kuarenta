@@ -18,6 +18,7 @@ namespace Malandro.Flow
         public GameObject ContinueButton;
         public GameObject RestartButton;
         public Button MenuButton;
+        public ResultsWinReward WinReward;
 
         [Tooltip("Mapa de la run.")]
         public string MapScene = "Mapa";
@@ -41,19 +42,37 @@ namespace Malandro.Flow
                 SetActive(LoseMessage, true);
                 SetActive(ContinueButton, true);
                 SetActive(RestartButton, true);
+                if (WinReward != null && WinReward.Root != null)
+                    SetActive(WinReward.Root, true);
                 return;
             }
 
             bool won = MatchResultState.Current() == MatchResult.Victory;
             SetActive(WinMessage, won);
             SetActive(LoseMessage, !won);
-            SetActive(ContinueButton, won);
             SetActive(RestartButton, !won);
+
+            if (WinReward != null)
+            {
+                WinReward.Screen = this;
+                if (won)
+                    WinReward.ShowForWin();
+                else
+                {
+                    if (RunMapState.IsMatchRewardPending())
+                        RunMapState.ResolveMatchReward();
+                    WinReward.Hide();
+                }
+            }
+
+            bool rewardBlocks = won && WinReward != null && WinReward.BlocksContinue;
+            SetActive(ContinueButton, won && !rewardBlocks);
         }
 
         public void ContinueRun()
         {
             if (!Application.isPlaying) return;
+            if (WinReward != null && WinReward.BlocksContinue) return;
             Load(MapScene);
         }
 
