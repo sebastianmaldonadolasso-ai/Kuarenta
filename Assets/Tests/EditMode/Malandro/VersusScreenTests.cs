@@ -101,6 +101,9 @@ namespace Malandro.Tests
             StringAssert.Contains("raycastTarget = true", click);
             StringAssert.Contains("EquipBattleItem", popup);
             StringAssert.Contains("UnequipBattleSlot", popup);
+            string run = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs"));
+            StringAssert.Contains("IsBattleTeam", run);
+            StringAssert.Contains("BattleTeam", run);
             StringAssert.Contains("ResolvedCodexDescription", popup);
             StringAssert.Contains("opening", popup);
             StringAssert.Contains("ItemPopup.Hide()", versus);

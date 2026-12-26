@@ -31,6 +31,8 @@ namespace Malandro.Flow
                 FrameImage.enabled = FrameImage.sprite != null;
                 FrameImage.raycastTarget = true;
             }
+            if (View != null && View.FrameOffImage != null)
+                View.FrameOffImage.raycastTarget = true;
         }
 
         public void OnPointerClick(PointerEventData eventData)

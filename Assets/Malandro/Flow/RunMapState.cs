@@ -37,6 +37,7 @@ namespace Malandro.Flow
         public static bool MatchRewardResolved;
         public static string[] MatchRewardGuids;
         public static bool BattleLoadoutReady;
+        public static TeamDefinition BattleTeam;
         public static ItemDefinition[] BattleItems;
         public static ItemDefinition[] OwnedItems;
 
@@ -171,6 +172,7 @@ namespace Malandro.Flow
         public static void ClearItemBag()
         {
             BattleLoadoutReady = false;
+            BattleTeam = null;
             BattleItems = null;
             OwnedItems = null;
         }
@@ -309,8 +311,9 @@ namespace Malandro.Flow
         public static void EnsureBattleLoadout(TeamDefinition team)
         {
             RestoreIfNeeded();
-            if (!Active || team == null) return;
-            if (TeamSelectionState.ConfirmedTeam() != team) return;
+            if (team == null) return;
+            if (!IsBattleTeam(team, true)) return;
+            BattleTeam = team;
             SeedOwnedFromTeam(team);
             if (BattleLoadoutReady)
             {
@@ -332,12 +335,26 @@ namespace Malandro.Flow
         {
             item = null;
             RestoreIfNeeded();
-            if (!Active || !BattleLoadoutReady || team == null) return false;
-            if (TeamSelectionState.ConfirmedTeam() != team) return false;
+            if (!BattleLoadoutReady || team == null) return false;
+            if (!IsBattleTeam(team, false)) return false;
             EnsureBattleArray();
             if (slot < 0 || slot >= BattleItems.Length) return false;
             item = BattleItems[slot];
             return true;
+        }
+
+        /// <summary>
+        /// El loadout de versus vale para el equipo jugador, también si la escena VS se abre sin run.
+        /// El rival sigue leyendo la ficha del equipo.
+        /// </summary>
+        private static bool IsBattleTeam(TeamDefinition team, bool remember)
+        {
+            TeamDefinition confirmed = TeamSelectionState.ConfirmedTeam();
+            if (confirmed != null)
+                return confirmed == team;
+            if (BattleTeam != null)
+                return BattleTeam == team;
+            return remember;
         }
 
         /// <summary>
