@@ -112,6 +112,7 @@ namespace Malandro.Flow
         {
             TeamDefinition team = TeamSelectionState.ConfirmedTeam();
             if (team == null || item == null) return false;
+            RunMapState.RememberOwnedItem(item);
 
             if (item.PassiveAmulet)
             {
@@ -132,8 +133,7 @@ namespace Malandro.Flow
                 RunMapState.EquipBonusItem(i, item);
                 return true;
             }
-            Debug.LogWarning("ResultsWinReward: no hay slot de ítem libre. No se equipó " + item.ResolvedDisplayName + ".");
-            return false;
+            return true;
         }
 
         /// <summary>

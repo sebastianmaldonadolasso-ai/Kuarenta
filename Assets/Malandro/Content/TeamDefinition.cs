@@ -73,6 +73,9 @@ namespace Malandro.Content
 
         public ItemDefinition GetItemSlot(ItemSlotId slot)
         {
+            ItemDefinition battle;
+            if (Malandro.Flow.RunMapState.TryBattleItem(this, (int)slot, out battle))
+                return battle;
             ItemDefinition authored = slot == ItemSlotId.Slot1 ? ItemSlot1 : ItemSlot0;
             if (authored != null) return authored;
             return Malandro.Flow.RunMapState.BonusItemFor(this, (int)slot);

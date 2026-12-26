@@ -30,6 +30,7 @@ namespace Malandro.Flow
         public Image DeckCard;
         public Image DeckFrame;
         public Button PlayButton;
+        public VersusItemPopup ItemPopup;
 
         [Tooltip("Fondo del equipo jugador. background1 Los Borbotones, background2 PCerdos.")]
         public Sprite BorbotonesBackground;
@@ -47,7 +48,36 @@ namespace Malandro.Flow
         private void OnEnable()
         {
             Wire();
+            WirePlayerItemSlots();
+            if (Application.isPlaying)
+                RunMapState.EnsureBattleLoadout(ResolvePlayer());
             Refresh();
+            if (Application.isPlaying && ItemPopup != null)
+                ItemPopup.Hide();
+        }
+
+        private void WirePlayerItemSlots()
+        {
+            if (PlayerItems == null) return;
+            for (int i = 0; i < PlayerItems.Length; i++)
+            {
+                if (PlayerItems[i] == null) continue;
+                VersusItemSlotClick click = PlayerItems[i].GetComponent<VersusItemSlotClick>();
+                if (click == null)
+                    click = PlayerItems[i].gameObject.AddComponent<VersusItemSlotClick>();
+                click.Screen = this;
+            }
+        }
+
+        public TeamDefinition CurrentPlayerTeam()
+        {
+            return ResolvePlayer();
+        }
+
+        public void OpenItemPopup()
+        {
+            if (ItemPopup != null)
+                ItemPopup.Open();
         }
 
         public void Refresh()
@@ -142,8 +172,8 @@ namespace Malandro.Flow
             }
 
             ApplyName(team, nameText, nameCopy);
-            ShowItems(team, items, false);
-            ShowItems(team, amulets, true);
+            ShowItems(team, items, false, playerSide);
+            ShowItems(team, amulets, true, playerSide);
         }
 
         private Sprite PlayerBackgroundFor(TeamDefinition team)
@@ -186,14 +216,16 @@ namespace Malandro.Flow
                 nameText.text = team.ResolvedDisplayName();
         }
 
-        private static void ShowItems(TeamDefinition team, VersusItemView[] views, bool amulets)
+        private void ShowItems(TeamDefinition team, VersusItemView[] views, bool amulets, bool playerSide)
         {
             if (views == null) return;
             for (int i = 0; i < views.Length; i++)
             {
                 if (views[i] == null) continue;
                 ItemDefinition item = null;
-                if (team != null)
+                if (!amulets && playerSide && ItemPopup != null && ItemPopup.HasPreview)
+                    item = ItemPopup.PreviewItem(i);
+                else if (team != null)
                     item = amulets ? team.GetAmuletSlot(i) : team.GetItemSlot(i);
                 views[i].Show(item);
             }

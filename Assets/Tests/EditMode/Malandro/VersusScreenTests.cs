@@ -84,5 +84,28 @@ namespace Malandro.Tests
             StringAssert.Contains("VersusMemberAPortrait", team);
             StringAssert.Contains("HideInInspector", team);
         }
+
+        [Test]
+        public void VersusItemPopup_OpensFromPlayerItemSlots()
+        {
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusScreen.cs"));
+            string popup = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
+            string click = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemSlotClick.cs"));
+            string cell = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopupCell.cs"));
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
+            StringAssert.Contains("OpenItemPopup", versus);
+            StringAssert.Contains("WirePlayerItemSlots", versus);
+            StringAssert.DoesNotContain("RivalItems[i].gameObject.AddComponent<VersusItemSlotClick>", versus);
+            StringAssert.Contains("OpenItemPopup", click);
+            StringAssert.Contains("EquipBattleItem", popup);
+            StringAssert.Contains("UnequipBattleSlot", popup);
+            StringAssert.Contains("ResolvedCodexDescription", popup);
+            StringAssert.Contains("InputButton.Right", cell);
+            StringAssert.Contains("m_Name: Item Popup", scene);
+            StringAssert.Contains("m_Name: window", scene);
+            StringAssert.Contains("m_Name: CERRAR", scene);
+            StringAssert.Contains("Malandro.Flow.VersusItemPopup", scene);
+            StringAssert.Contains("Malandro.Flow.VersusItemSlotClick", scene);
+        }
     }
 }
