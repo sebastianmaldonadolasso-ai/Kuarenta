@@ -33,22 +33,31 @@ namespace Malandro.Flow
         private bool wired;
         private ItemDefinition detail;
 
+        private bool opening;
+
         private void OnEnable()
         {
             Wire();
-            if (Application.isPlaying)
+            // Al entrar a Play la pantalla lo cierra. Si el click lo abre,
+            // OnEnable no puede volver a cerrarlo.
+            if (Application.isPlaying && !opening)
+            {
                 Hide();
-            else
-                Refresh();
+                return;
+            }
+
+            Refresh();
         }
 
         public void Open()
         {
             Wire();
+            opening = true;
             if (Root != null && !Root.activeSelf)
                 Root.SetActive(true);
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
+            opening = false;
             Refresh();
         }
 

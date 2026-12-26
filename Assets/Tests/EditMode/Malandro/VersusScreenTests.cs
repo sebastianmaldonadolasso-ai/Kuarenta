@@ -102,6 +102,8 @@ namespace Malandro.Tests
             StringAssert.Contains("EquipBattleItem", popup);
             StringAssert.Contains("UnequipBattleSlot", popup);
             StringAssert.Contains("ResolvedCodexDescription", popup);
+            StringAssert.Contains("opening", popup);
+            StringAssert.Contains("ItemPopup.Hide()", versus);
             StringAssert.Contains("InputButton.Right", cell);
             StringAssert.Contains("m_Name: Item Popup", scene);
             StringAssert.Contains("m_Name: window", scene);
