@@ -155,7 +155,10 @@ namespace Malandro.Editor
                 if (click == null)
                     click = screen.PlayerItems[i].gameObject.AddComponent<VersusItemSlotClick>();
                 click.Screen = screen;
+                click.EnsureHit();
                 EditorUtility.SetDirty(click);
+                if (click.Hit != null)
+                    EditorUtility.SetDirty(click.Hit);
             }
         }
 

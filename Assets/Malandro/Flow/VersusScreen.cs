@@ -66,6 +66,7 @@ namespace Malandro.Flow
                 if (click == null)
                     click = PlayerItems[i].gameObject.AddComponent<VersusItemSlotClick>();
                 click.Screen = this;
+                click.EnsureHit();
             }
         }
 

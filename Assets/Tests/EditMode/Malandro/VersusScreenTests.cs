@@ -97,6 +97,8 @@ namespace Malandro.Tests
             StringAssert.Contains("WirePlayerItemSlots", versus);
             StringAssert.DoesNotContain("RivalItems[i].gameObject.AddComponent<VersusItemSlotClick>", versus);
             StringAssert.Contains("OpenItemPopup", click);
+            StringAssert.Contains("EnsureHit", click);
+            StringAssert.Contains("raycastTarget = true", click);
             StringAssert.Contains("EquipBattleItem", popup);
             StringAssert.Contains("UnequipBattleSlot", popup);
             StringAssert.Contains("ResolvedCodexDescription", popup);

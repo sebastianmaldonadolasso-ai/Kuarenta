@@ -9,6 +9,7 @@ namespace Malandro.Flow
     /// El lado del rival no usa este componente.
     /// </summary>
     [DisallowMultipleComponent]
+    [ExecuteAlways]
     public sealed class VersusItemSlotClick : MonoBehaviour, IPointerClickHandler
     {
         public VersusScreen Screen;
@@ -26,7 +27,11 @@ namespace Malandro.Flow
                 Screen.OpenItemPopup();
         }
 
-        private void EnsureHit()
+        /// <summary>
+        /// El slot no tenía Graphic. Frame, arte y máscara no reciben raycast,
+        /// así que el click atravesaba el ítem equipado.
+        /// </summary>
+        public void EnsureHit()
         {
             if (Hit == null)
                 Hit = GetComponent<Image>();
@@ -34,6 +39,18 @@ namespace Malandro.Flow
                 Hit = gameObject.AddComponent<Image>();
             Hit.color = new Color(1f, 1f, 1f, 0f);
             Hit.raycastTarget = true;
+            Hit.enabled = true;
+
+            VersusItemView view = GetComponent<VersusItemView>();
+            if (view == null) return;
+            EnableRaycast(view.FrameImage);
+            EnableRaycast(view.FrameOffImage);
+        }
+
+        private static void EnableRaycast(Image image)
+        {
+            if (image == null) return;
+            image.raycastTarget = true;
         }
     }
 }
