@@ -69,6 +69,10 @@ namespace Malandro.Flow
         private const string OwnedItemsKey = "Malandro.RunMap.OwnedItems";
         private const int ItemBonusCount = 2;
         private const int AmuletBonusCount = 5;
+        // Cleared queda en null si la versus se abre sin pasar por el mapa.
+        // RestoreIfNeeded no puede usar esa null como "todavía no restauré":
+        // un segundo restore pisaría el loadout que recién se sembró en memoria.
+        private static bool restored;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetForNewPlay()
@@ -90,6 +94,7 @@ namespace Malandro.Flow
             ClearStartOffer();
             ClearMatchReward();
             ClearItemBag();
+            restored = false;
 #if UNITY_EDITOR
             SessionState.EraseBool(ActiveKey);
             SessionState.EraseBool(NewRunKey);
@@ -598,7 +603,13 @@ namespace Malandro.Flow
         private static void RestoreIfNeeded()
         {
 #if UNITY_EDITOR
-            if (Cleared != null) return;
+            if (restored) return;
+            if (Cleared != null)
+            {
+                restored = true;
+                return;
+            }
+            restored = true;
             Active = SessionState.GetBool(ActiveKey, false);
             NewRunRequested = SessionState.GetBool(NewRunKey, false);
             CurrentNode = SessionState.GetInt(CurrentKey, 0);

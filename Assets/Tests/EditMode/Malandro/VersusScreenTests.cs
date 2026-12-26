@@ -104,6 +104,10 @@ namespace Malandro.Tests
             string run = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs"));
             StringAssert.Contains("IsBattleTeam", run);
             StringAssert.Contains("BattleTeam", run);
+            StringAssert.Contains("static bool restored", run);
+            StringAssert.Contains("if (restored) return;", run);
+            StringAssert.Contains("restored = false;", run);
+            StringAssert.Contains("AuthoredItemSlot", run);
             StringAssert.Contains("ResolvedCodexDescription", popup);
             StringAssert.Contains("opening", popup);
             StringAssert.Contains("ItemPopup.Hide()", versus);
