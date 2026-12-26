@@ -210,7 +210,7 @@ namespace Malandro.Flow
         {
             RestoreIfNeeded();
             if (!Active || team == null) return null;
-            if (TeamSelectionState.ConfirmedTeam() != team) return null;
+            if (TeamSelectionState.PlayTeam() != team) return null;
             EnsureBonusArrays();
             if (slot >= 0 && slot < BonusItems.Length && BonusItems[slot] != null)
                 return BonusItems[slot];
@@ -227,7 +227,7 @@ namespace Malandro.Flow
         {
             RestoreIfNeeded();
             if (!Active || team == null) return null;
-            if (TeamSelectionState.ConfirmedTeam() != team) return null;
+            if (TeamSelectionState.PlayTeam() != team) return null;
             EnsureBonusArrays();
             if (slot >= 0 && slot < BonusAmulets.Length && BonusAmulets[slot] != null)
                 return BonusAmulets[slot];

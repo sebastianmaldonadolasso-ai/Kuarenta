@@ -39,6 +39,7 @@ namespace Malandro.Flow
         public void ShowForCurrentRun()
         {
             if (!Application.isPlaying) return;
+            Wire();
             if (!RunMapState.IsStartOfferPending())
             {
                 Hide();
@@ -151,7 +152,7 @@ namespace Malandro.Flow
             var list = new List<ItemDefinition>();
             ItemDefinition[] pool = Pool;
             if (pool == null) return list;
-            TeamDefinition team = TeamSelectionState.ConfirmedTeam();
+            TeamDefinition team = TeamSelectionState.PlayTeam();
             for (int i = 0; i < pool.Length; i++)
             {
                 ItemDefinition item = pool[i];
@@ -182,20 +183,21 @@ namespace Malandro.Flow
         /// <summary>
         /// Equipa en el primer slot vacío del tipo que corresponde.
         /// Amuleto pasivo va a un slot de amuleto. El resto va a un slot de ítem.
+        /// El hueco se mira en la ficha y en la bolsa de la run, no en el loadout de versus.
         /// Si no hay slot libre, no elige otro destino y deja el popup abierto.
         /// </summary>
         public static bool TryEquip(ItemDefinition item)
         {
-            TeamDefinition team = TeamSelectionState.ConfirmedTeam();
+            TeamDefinition team = TeamSelectionState.PlayTeam();
             if (team == null || item == null) return false;
-            RunMapState.RememberOwnedItem(item);
 
             if (item.PassiveAmulet)
             {
                 int count = team.ResolvedAmuletSlotCount;
                 for (int i = 0; i < count; i++)
                 {
-                    if (team.GetAmuletSlot(i) != null) continue;
+                    if (team.AuthoredAmuletSlot(i) != null) continue;
+                    if (RunMapState.BonusAmuletFor(team, i) != null) continue;
                     RunMapState.ResolveStartOfferAmulet(i, item);
                     return true;
                 }
@@ -205,12 +207,13 @@ namespace Malandro.Flow
 
             for (int i = 0; i < ItemMath.SlotsPerTeam; i++)
             {
-                if (team.GetItemSlot(i) != null) continue;
+                if (team.AuthoredItemSlot(i) != null) continue;
+                if (RunMapState.BonusItemFor(team, i) != null) continue;
                 RunMapState.ResolveStartOfferItem(i, item);
                 return true;
             }
-            RunMapState.ResolveStartOfferNone();
-            return true;
+            Debug.LogWarning("MapStartOffer: no hay slot de ítem libre. No se equipó " + item.ResolvedDisplayName + ".");
+            return false;
         }
 
         private static string GuidOf(ItemDefinition item)

@@ -1,4 +1,5 @@
 using Malandro.Content;
+using Malandro.Presentation;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -45,6 +46,34 @@ namespace Malandro.Flow
             RestoreIfNeeded();
             if (!Confirmed || SelectedTeam == null) return null;
             return SelectedTeam;
+        }
+
+        /// <summary>
+        /// Equipo que juega la run. Si todavía no hay confirmación, usa el elegido
+        /// o el PlayerTeam del layout, igual que el combate.
+        /// </summary>
+        public static TeamDefinition PlayTeam()
+        {
+            TeamDefinition confirmed = ConfirmedTeam();
+            if (confirmed != null) return confirmed;
+            RestoreIfNeeded();
+            if (SelectedTeam != null) return SelectedTeam;
+            return LayoutPlayerTeam();
+        }
+
+        private static TeamDefinition LayoutPlayerTeam()
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                MatchLayoutSettings layoutAsset = AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(
+                    "Assets/Resources/Malandro/MatchLayoutSettings.asset");
+                if (layoutAsset != null && layoutAsset.PlayerTeam != null)
+                    return layoutAsset.PlayerTeam;
+            }
+#endif
+            MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            return layout != null ? layout.PlayerTeam : null;
         }
 
         private static void Persist()
