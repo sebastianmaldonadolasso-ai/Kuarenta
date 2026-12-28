@@ -47,6 +47,18 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: CERRAR", versus);
             StringAssert.Contains("m_Name: Amulet Popup", versus);
             StringAssert.Contains("m_Name: Item Popup", versus);
+
+            string match = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/MalandroMatch.unity"));
+            StringAssert.Contains("Malandro.Flow.UiHoverScale", match);
+            StringAssert.Contains("HoverScale: 1.2", match);
+            StringAssert.Contains("m_Name: Resultados", match);
+
+            string canvas = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Prefabs/Combat/MatchCanvas.prefab"));
+            StringAssert.Contains("Malandro.Flow.UiHoverScale", canvas);
+            StringAssert.Contains("HoverScale: 1.2", canvas);
+            StringAssert.Contains("m_Name: Resume", canvas);
+            StringAssert.Contains("m_Name: Restart", canvas);
+            StringAssert.Contains("m_Name: History toggle", canvas);
         }
     }
 }

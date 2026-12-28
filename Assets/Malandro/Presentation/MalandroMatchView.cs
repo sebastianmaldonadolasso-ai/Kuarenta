@@ -607,17 +607,9 @@ namespace Malandro.Presentation
         private void WireButtonHover(Button button)
         {
             if (button == null) return;
-            RectTransform rect = button.transform as RectTransform;
-            if (rect == null) return;
-            EventTrigger trigger = button.GetComponent<EventTrigger>();
-            if (trigger == null) trigger = button.gameObject.AddComponent<EventTrigger>();
-            trigger.triggers.Clear();
-            EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => rect.localScale = Vector3.one * ButtonHoverScale);
-            trigger.triggers.Add(enter);
-            EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => rect.localScale = Vector3.one);
-            trigger.triggers.Add(exit);
+            // El hover de escala vive en UiHoverScale y vuelve a la escala de reposo.
+            // No pisar localScale aquí: History, Restart y Resume ya lo tienen en la escena.
+            if (button.GetComponent<Malandro.Flow.UiHoverScale>() != null) return;
         }
 
         private void OnDestroy()
