@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: e9100ae35c5867a489e4f3662cef32e1
+guid: a2162de7738f2de4b9abcfa16f04773a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6143128502787248205
-    second: deck_box_0
+      213: -4026645743501587145
+    second: deck_aurora_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -102,7 +102,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: deck_box_0
+      name: deck_aurora_0
       rect:
         serializedVersion: 2
         x: 26
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d40163a53d6c04550800000000000000
-      internalID: 6143128502787248205
+      spriteID: 73dcf36c70b7e18c0800000000000000
+      internalID: -4026645743501587145
       vertices: []
       indices: 
       edges: []
@@ -127,7 +127,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -137,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      deck_box_0: 6143128502787248205
+      deck_aurora_0: -4026645743501587145
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

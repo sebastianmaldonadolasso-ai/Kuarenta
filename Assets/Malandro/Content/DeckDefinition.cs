@@ -45,6 +45,10 @@ namespace Malandro.Content
         [Tooltip("Caras de este mazo. Vacío = usa CardArtLibrary global.")]
         public CardArtLibrary Faces;
 
+        [Header("Caja del popup versus")]
+        [Tooltip("Imagen de la caja en el popup de versus. Vacío = el popup no muestra caja.")]
+        public Sprite BoxArt;
+
         public string ResolvedDisplayName
         {
             get
@@ -56,6 +60,17 @@ namespace Malandro.Content
                 }
 
                 return string.IsNullOrWhiteSpace(DeckId) ? name : DeckId;
+            }
+        }
+
+        /// <summary>Texto de juego escrito en la ficha. Vacío si todavía no hay descripción.</summary>
+        public string ResolvedGameplayText
+        {
+            get
+            {
+                if (Description == null) return string.Empty;
+                string text = Description.ResolveSpanishOrAny();
+                return string.IsNullOrWhiteSpace(text) ? string.Empty : text;
             }
         }
     }

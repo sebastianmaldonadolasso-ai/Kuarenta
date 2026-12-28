@@ -34,3 +34,4 @@ MonoBehaviour:
   Unlocked: 1
   CardBack: {fileID: 1809363707948818839, guid: 8f3104b0d6fc0fc41b1157b991a5505d, type: 3}
   Faces: {fileID: 11400000, guid: 6dd2af70b8c045d428f1605b539a4627, type: 2}
+  BoxArt: {fileID: -4026645743501587145, guid: a2162de7738f2de4b9abcfa16f04773a, type: 3}

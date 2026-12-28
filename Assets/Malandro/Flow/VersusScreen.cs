@@ -32,6 +32,7 @@ namespace Malandro.Flow
         public Button PlayButton;
         public VersusItemPopup ItemPopup;
         public VersusItemPopup AmuletPopup;
+        public VersusDeckPopup DeckPopup;
 
         [Tooltip("Fondo del equipo jugador. background1 Los Borbotones, background2 PCerdos.")]
         public Sprite BorbotonesBackground;
@@ -51,6 +52,7 @@ namespace Malandro.Flow
             Wire();
             WirePlayerItemSlots();
             WirePlayerAmuletSlots();
+            WireDeckClick();
             if (Application.isPlaying)
                 RunMapState.EnsureBattleLoadout(ResolvePlayer());
             Refresh();
@@ -58,6 +60,8 @@ namespace Malandro.Flow
                 ItemPopup.Hide();
             if (Application.isPlaying && AmuletPopup != null)
                 AmuletPopup.Hide();
+            if (Application.isPlaying && DeckPopup != null)
+                DeckPopup.Hide();
         }
 
         private void WirePlayerItemSlots()
@@ -83,6 +87,8 @@ namespace Malandro.Flow
         {
             if (AmuletPopup != null)
                 AmuletPopup.Hide();
+            if (DeckPopup != null)
+                DeckPopup.Hide();
             if (ItemPopup != null)
                 ItemPopup.Open();
         }
@@ -91,8 +97,36 @@ namespace Malandro.Flow
         {
             if (ItemPopup != null)
                 ItemPopup.Hide();
+            if (DeckPopup != null)
+                DeckPopup.Hide();
             if (AmuletPopup != null)
                 AmuletPopup.Open();
+        }
+
+        public void OpenDeckPopup()
+        {
+            if (ItemPopup != null)
+                ItemPopup.Hide();
+            if (AmuletPopup != null)
+                AmuletPopup.Hide();
+            if (DeckPopup != null)
+                DeckPopup.Open();
+        }
+
+        private void WireDeckClick()
+        {
+            if (DeckFrame == null) return;
+            VersusDeckClick click = DeckFrame.GetComponent<VersusDeckClick>();
+            if (click == null)
+                click = DeckFrame.gameObject.AddComponent<VersusDeckClick>();
+            click.Screen = this;
+            click.Hit = DeckFrame;
+            click.EnsureHit();
+            if (DeckFrame.GetComponent<UiHoverScale>() == null)
+            {
+                UiHoverScale hover = DeckFrame.gameObject.AddComponent<UiHoverScale>();
+                hover.HoverScale = 1.2f;
+            }
         }
 
         private void WirePlayerAmuletSlots()
@@ -276,7 +310,7 @@ namespace Malandro.Flow
             if (DeckFrame != null)
             {
                 DeckFrame.color = Color.white;
-                DeckFrame.raycastTarget = false;
+                DeckFrame.raycastTarget = true;
                 DeckFrame.preserveAspect = true;
             }
         }

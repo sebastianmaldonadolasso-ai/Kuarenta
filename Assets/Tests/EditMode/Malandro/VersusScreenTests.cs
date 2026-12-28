@@ -156,5 +156,33 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Item Popup", scene);
             StringAssert.Contains("m_Text: Items", scene);
         }
+
+        [Test]
+        public void VersusDeckPopup_OpensFromPlayerDeck()
+        {
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusScreen.cs"));
+            string popup = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusDeckPopup.cs"));
+            string click = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusDeckClick.cs"));
+            string deck = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/DeckDefinition.cs"));
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
+            StringAssert.Contains("OpenDeckPopup", versus);
+            StringAssert.Contains("WireDeckClick", versus);
+            StringAssert.Contains("DeckPopup.Hide()", versus);
+            StringAssert.Contains("OpenDeckPopup", click);
+            StringAssert.Contains("BoxArt", deck);
+            StringAssert.Contains("ResolvedGameplayText", deck);
+            StringAssert.Contains("DeckName.text", popup);
+            StringAssert.Contains("GameplayText.text", popup);
+            StringAssert.DoesNotContain("title", popup);
+            StringAssert.Contains("CloseButton", popup);
+            StringAssert.Contains("Confirm()", File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/DeckSelectionState.cs")));
+            StringAssert.DoesNotContain("DeckSelectionState.Confirm()", popup);
+            StringAssert.DoesNotContain("DeckSelectionState.Remember", popup);
+            StringAssert.Contains("m_Name: Deck Popup", scene);
+            StringAssert.Contains("m_Name: DECK", scene);
+            StringAssert.Contains("m_Text: DECK", scene);
+            StringAssert.Contains("Malandro.Flow.VersusDeckPopup", scene);
+            StringAssert.Contains("Malandro.Flow.VersusDeckClick", scene);
+        }
     }
 }
