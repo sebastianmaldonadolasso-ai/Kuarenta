@@ -78,17 +78,8 @@ namespace Malandro.Flow
                 : DefaultMask;
 
             float framingSide = ItemMath.DefaultSquareMaskSize;
-            Vector2 maskOffset = framing != null ? framing.MaskOffset : Vector2.zero;
             if (MaskRoot != null)
-            {
                 MaskRoot.gameObject.SetActive(true);
-                MaskRoot.anchorMin = MaskRoot.anchorMax = new Vector2(0.5f, 0.5f);
-                MaskRoot.pivot = new Vector2(0.5f, 0.5f);
-                MaskRoot.sizeDelta = new Vector2(framingSide, framingSide);
-                MaskRoot.anchoredPosition = maskOffset;
-                MaskRoot.localScale = Vector3.one;
-                MaskRoot.localRotation = Quaternion.identity;
-            }
 
             if (MaskImage != null)
             {

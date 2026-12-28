@@ -21,6 +21,9 @@ namespace Malandro.Tests
         private static string RunSourcePath =>
             Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs");
 
+        private static string OfferOptionSourcePath =>
+            Path.Combine(Application.dataPath, "Malandro/Flow/MapStartOfferOption.cs");
+
         [Test]
         public void Resultados_DeclaresTwoRewardOptionsAnd4kCanvas()
         {
@@ -35,6 +38,17 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Volver a empezar", yaml);
             StringAssert.Contains("Malandro.Flow.ResultsWinReward", yaml);
             StringAssert.Contains("Malandro.Flow.MapStartOfferOption", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 1480, y: 620}", yaml);
+            StringAssert.Contains("m_FontSize: 52", yaml);
+        }
+
+        [Test]
+        public void MapStartOfferOption_KeepsInspectorMaskLayout()
+        {
+            string src = File.ReadAllText(OfferOptionSourcePath);
+            StringAssert.DoesNotContain("MaskRoot.sizeDelta =", src);
+            StringAssert.DoesNotContain("MaskRoot.anchoredPosition =", src);
+            StringAssert.DoesNotContain("MaskRoot.anchorMin =", src);
         }
 
         [Test]

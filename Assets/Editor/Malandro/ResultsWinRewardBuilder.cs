@@ -79,15 +79,15 @@ namespace Malandro.Editor
             RectTransform rootRt = root.GetComponent<RectTransform>();
             rootRt.anchorMin = rootRt.anchorMax = new Vector2(0.5f, 0.5f);
             rootRt.pivot = new Vector2(0.5f, 0.5f);
-            rootRt.anchoredPosition = new Vector2(0f, -170f);
-            rootRt.sizeDelta = new Vector2(3200f, 500f);
+            rootRt.anchoredPosition = new Vector2(0f, -300f);
+            rootRt.sizeDelta = new Vector2(3200f, 760f);
 
             CreateLabel(root.transform, "Title", font, "Elige una recompensa",
                 "Choose a reward", "Choisis une récompense", "Elige una recompensa", "Escolha uma recompensa",
                 new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(2800f, 100f), 64);
 
-            CreateOption(root.transform, 0, font, mask, new Vector2(-780f, -40f));
-            CreateOption(root.transform, 1, font, mask, new Vector2(780f, -40f));
+            CreateOption(root.transform, 0, font, mask, new Vector2(-780f, -50f));
+            CreateOption(root.transform, 1, font, mask, new Vector2(780f, -50f));
             return root;
         }
 
@@ -98,7 +98,7 @@ namespace Malandro.Editor
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos;
-            rt.sizeDelta = new Vector2(1480f, 400f);
+            rt.sizeDelta = new Vector2(1480f, 620f);
             Image bg = option.AddComponent<Image>();
             bg.color = new Color(0.18f, 0.18f, 0.2f, 1f);
             Button button = option.AddComponent<Button>();
@@ -108,8 +108,8 @@ namespace Malandro.Editor
             RectTransform iconRt = icon.GetComponent<RectTransform>();
             iconRt.anchorMin = iconRt.anchorMax = new Vector2(0.5f, 1f);
             iconRt.pivot = new Vector2(0.5f, 1f);
-            iconRt.anchoredPosition = new Vector2(0f, -28f);
-            iconRt.sizeDelta = new Vector2(200f, 200f);
+            iconRt.anchoredPosition = new Vector2(0f, -20f);
+            iconRt.sizeDelta = new Vector2(260f, 260f);
 
             GameObject maskGo = CreateUi("Item Mask", icon.transform);
             RectTransform maskRt = maskGo.GetComponent<RectTransform>();
@@ -146,7 +146,7 @@ namespace Malandro.Editor
 
             Text description = CreateLabel(option.transform, "Description", font, "Descripción del ítem",
                 "Item description", "Description de l'objet", "Descripción del ítem", "Descrição do item",
-                new Vector2(0.5f, 0f), new Vector2(0f, 88f), new Vector2(1360f, 120f), 36);
+                new Vector2(0.5f, 0f), new Vector2(0f, 112f), new Vector2(1360f, 200f), 52);
             RectTransform descRt = description.rectTransform;
             descRt.anchorMin = descRt.anchorMax = new Vector2(0.5f, 0f);
             descRt.pivot = new Vector2(0.5f, 0f);
@@ -156,12 +156,12 @@ namespace Malandro.Editor
 
             CreateLabel(option.transform, "Kind Item", font, "Ítem",
                 "Item", "Objet", "Ítem", "Item",
-                new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(520f, 70f), 40);
+                new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(520f, 72f), 48);
             GameObject kindItem = option.transform.Find("Kind Item").gameObject;
 
             CreateLabel(option.transform, "Kind Passive", font, "Habilidad pasiva",
                 "Passive ability", "Capacité passive", "Habilidad pasiva", "Habilidade passiva",
-                new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(720f, 70f), 40);
+                new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(720f, 72f), 48);
             GameObject kindPassive = option.transform.Find("Kind Passive").gameObject;
             kindPassive.SetActive(false);
 
