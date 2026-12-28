@@ -109,6 +109,9 @@ namespace Malandro.Content
                 case 4: authored = AmuletSlot4; break;
                 default: return null;
             }
+            ItemDefinition battle;
+            if (Malandro.Flow.RunMapState.TryBattleAmulet(this, index, out battle))
+                return battle;
             if (authored != null) return authored;
             return Malandro.Flow.RunMapState.BonusAmuletFor(this, index);
         }

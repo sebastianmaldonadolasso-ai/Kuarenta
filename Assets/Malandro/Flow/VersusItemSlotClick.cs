@@ -14,6 +14,7 @@ namespace Malandro.Flow
     {
         public VersusScreen Screen;
         public Image Hit;
+        public bool OpensAmulets;
 
         private void OnEnable()
         {
@@ -23,7 +24,10 @@ namespace Malandro.Flow
         public void OnPointerClick(PointerEventData eventData)
         {
             if (eventData == null || eventData.button != PointerEventData.InputButton.Left) return;
-            if (Screen != null)
+            if (Screen == null) return;
+            if (OpensAmulets)
+                Screen.OpenAmuletPopup();
+            else
                 Screen.OpenItemPopup();
         }
 

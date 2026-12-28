@@ -26,6 +26,8 @@ namespace Malandro.Flow
         public Sprite BlueBackground;
         public Sprite PurpleBackground;
         public Sprite GoldBackground;
+        [Tooltip("Si está activo, este popup equipa amuletos. Si no, equipa ítems.")]
+        public bool Amulets;
 
         private readonly List<ItemDefinition> owned = new List<ItemDefinition>();
         private readonly ItemDefinition[] previewSlots = new ItemDefinition[ItemMath.SlotsPerTeam];
@@ -85,14 +87,17 @@ namespace Malandro.Flow
 
         public void Equip(ItemDefinition item)
         {
-            if (item == null || item.PassiveAmulet) return;
+            if (!Accepts(item)) return;
             TeamDefinition team = ResolveTeam();
             if (team == null) return;
 
             if (Application.isPlaying)
             {
                 RunMapState.EnsureBattleLoadout(team);
-                RunMapState.EquipBattleItem(item);
+                if (Amulets)
+                    RunMapState.EquipBattleAmulet(item);
+                else
+                    RunMapState.EquipBattleItem(item);
             }
             else
             {
@@ -115,7 +120,10 @@ namespace Malandro.Flow
             if (Application.isPlaying)
             {
                 RunMapState.EnsureBattleLoadout(team);
-                RunMapState.UnequipBattleSlot(slot);
+                if (Amulets)
+                    RunMapState.UnequipBattleAmuletSlot(slot);
+                else
+                    RunMapState.UnequipBattleSlot(slot);
             }
             else
             {
@@ -130,9 +138,17 @@ namespace Malandro.Flow
 
         public ItemDefinition PreviewItem(int slot)
         {
-            if (Application.isPlaying || !previewReady) return null;
-            if (slot < 0 || slot >= previewSlots.Length) return null;
-            return previewSlots[slot];
+            ItemDefinition item;
+            return TryPreviewItem(slot, out item) ? item : null;
+        }
+
+        public bool TryPreviewItem(int slot, out ItemDefinition item)
+        {
+            item = null;
+            if (Application.isPlaying || !previewReady) return false;
+            if (slot < 0 || slot >= previewSlots.Length) return false;
+            item = previewSlots[slot];
+            return true;
         }
 
         public bool HasPreview
@@ -193,7 +209,9 @@ namespace Malandro.Flow
             if (Application.isPlaying)
             {
                 RunMapState.EnsureBattleLoadout(team);
-                ItemDefinition[] bag = RunMapState.OwnedBattleItems();
+                ItemDefinition[] bag = Amulets
+                    ? RunMapState.OwnedBattleAmulets()
+                    : RunMapState.OwnedBattleItems();
                 if (bag == null) return;
                 for (int i = 0; i < bag.Length; i++)
                     AddOwned(bag[i]);
@@ -201,16 +219,36 @@ namespace Malandro.Flow
             }
 
             if (team == null) return;
-            for (int i = 0; i < ItemMath.SlotsPerTeam; i++)
-                AddOwned(team.AuthoredItemSlot(i));
+            if (Amulets)
+            {
+                for (int i = 0; i < team.ResolvedAmuletSlotCount; i++)
+                    AddOwned(team.AuthoredAmuletSlot(i));
+            }
+            else
+            {
+                for (int i = 0; i < ItemMath.SlotsPerTeam; i++)
+                    AddOwned(team.AuthoredItemSlot(i));
+            }
             EnsurePreview(team);
         }
 
         private void AddOwned(ItemDefinition item)
         {
-            if (item == null || item.PassiveAmulet) return;
+            if (!Accepts(item)) return;
             if (owned.Contains(item)) return;
             owned.Add(item);
+        }
+
+        private bool Accepts(ItemDefinition item)
+        {
+            if (item == null) return false;
+            return Amulets ? item.PassiveAmulet : !item.PassiveAmulet;
+        }
+
+        private ItemDefinition EquippedAt(TeamDefinition team, int slot)
+        {
+            if (team == null) return null;
+            return Amulets ? team.GetAmuletSlot(slot) : team.GetItemSlot(slot);
         }
 
         private void ShowEquipped(TeamDefinition team)
@@ -221,11 +259,11 @@ namespace Malandro.Flow
                 if (Equipped[i] == null) continue;
                 ItemDefinition item = null;
                 if (Application.isPlaying)
-                    item = team != null ? team.GetItemSlot(i) : null;
+                    item = EquippedAt(team, i);
                 else if (previewReady && i < previewSlots.Length)
                     item = previewSlots[i];
-                else if (team != null)
-                    item = team.GetItemSlot(i);
+                else
+                    item = EquippedAt(team, i);
                 Equipped[i].Show(item);
             }
         }
@@ -246,7 +284,7 @@ namespace Malandro.Flow
         {
             if (previewReady || team == null) return;
             for (int i = 0; i < previewSlots.Length; i++)
-                previewSlots[i] = team.GetItemSlot(i);
+                previewSlots[i] = EquippedAt(team, i);
             previewReady = true;
         }
 

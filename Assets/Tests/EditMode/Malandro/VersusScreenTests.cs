@@ -127,5 +127,34 @@ namespace Malandro.Tests
             StringAssert.Contains("Malandro.Flow.VersusItemPopup", scene);
             StringAssert.Contains("Malandro.Flow.VersusItemSlotClick", scene);
         }
+
+        [Test]
+        public void VersusAmuletPopup_OpensFromPlayerAmuletSlots()
+        {
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusScreen.cs"));
+            string popup = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
+            string click = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemSlotClick.cs"));
+            string run = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs"));
+            string team = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
+            StringAssert.Contains("OpenAmuletPopup", versus);
+            StringAssert.Contains("WirePlayerAmuletSlots", versus);
+            StringAssert.Contains("AmuletPopup.Hide()", versus);
+            StringAssert.DoesNotContain("RivalAmulets[i].gameObject.AddComponent<VersusItemSlotClick>", versus);
+            StringAssert.Contains("OpensAmulets", click);
+            StringAssert.Contains("OpenAmuletPopup", click);
+            StringAssert.Contains("EquipBattleAmulet", popup);
+            StringAssert.Contains("UnequipBattleAmuletSlot", popup);
+            StringAssert.Contains("OwnedBattleAmulets", popup);
+            StringAssert.Contains("public bool Amulets", popup);
+            StringAssert.DoesNotContain("Amuletos", popup);
+            StringAssert.Contains("TryBattleAmulet", team);
+            StringAssert.Contains("RememberOwnedAmulet", run);
+            StringAssert.Contains("m_Name: Amulet Popup", scene);
+            StringAssert.Contains("m_Name: Amuletos", scene);
+            StringAssert.Contains("m_Text: Amuletos", scene);
+            StringAssert.Contains("m_Name: Item Popup", scene);
+            StringAssert.Contains("m_Text: Items", scene);
+        }
     }
 }

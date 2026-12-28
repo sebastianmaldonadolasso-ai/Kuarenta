@@ -37,9 +37,12 @@ namespace Malandro.Flow
         public static bool MatchRewardResolved;
         public static string[] MatchRewardGuids;
         public static bool BattleLoadoutReady;
+        public static bool BattleAmuletsReady;
         public static TeamDefinition BattleTeam;
         public static ItemDefinition[] BattleItems;
         public static ItemDefinition[] OwnedItems;
+        public static ItemDefinition[] BattleAmulets;
+        public static ItemDefinition[] OwnedAmulets;
 
         private const string ActiveKey = "Malandro.RunMap.Active";
         private const string NewRunKey = "Malandro.RunMap.NewRun";
@@ -65,8 +68,11 @@ namespace Malandro.Flow
         private const string MatchRewardResolvedKey = "Malandro.RunMap.MatchRewardResolved";
         private const string MatchRewardGuidsKey = "Malandro.RunMap.MatchRewardGuids";
         private const string BattleReadyKey = "Malandro.RunMap.BattleReady";
+        private const string BattleAmuletsReadyKey = "Malandro.RunMap.BattleAmuletsReady";
         private const string BattleItemsKey = "Malandro.RunMap.BattleItems";
         private const string OwnedItemsKey = "Malandro.RunMap.OwnedItems";
+        private const string BattleAmuletsKey = "Malandro.RunMap.BattleAmulets";
+        private const string OwnedAmuletsKey = "Malandro.RunMap.OwnedAmulets";
         private const int ItemBonusCount = 2;
         private const int AmuletBonusCount = 5;
         // Cleared queda en null si la versus se abre sin pasar por el mapa.
@@ -120,8 +126,11 @@ namespace Malandro.Flow
             SessionState.EraseBool(MatchRewardResolvedKey);
             SessionState.EraseString(MatchRewardGuidsKey);
             SessionState.EraseBool(BattleReadyKey);
+            SessionState.EraseBool(BattleAmuletsReadyKey);
             SessionState.EraseString(BattleItemsKey);
             SessionState.EraseString(OwnedItemsKey);
+            SessionState.EraseString(BattleAmuletsKey);
+            SessionState.EraseString(OwnedAmuletsKey);
 #endif
         }
 
@@ -177,9 +186,12 @@ namespace Malandro.Flow
         public static void ClearItemBag()
         {
             BattleLoadoutReady = false;
+            BattleAmuletsReady = false;
             BattleTeam = null;
             BattleItems = null;
             OwnedItems = null;
+            BattleAmulets = null;
+            OwnedAmulets = null;
         }
 
         public static void ClearStartOffer()
@@ -313,6 +325,13 @@ namespace Malandro.Flow
             return OwnedItems;
         }
 
+        public static ItemDefinition[] OwnedBattleAmulets()
+        {
+            RestoreIfNeeded();
+            EnsureOwnedAmuletArray();
+            return OwnedAmulets;
+        }
+
         public static void EnsureBattleLoadout(TeamDefinition team)
         {
             RestoreIfNeeded();
@@ -320,9 +339,11 @@ namespace Malandro.Flow
             if (!IsBattleTeam(team, true)) return;
             BattleTeam = team;
             SeedOwnedFromTeam(team);
+            SeedOwnedAmuletsFromTeam(team);
             if (BattleLoadoutReady)
             {
                 EnsureBattleArray();
+                SeedBattleAmuletsIfNeeded(team);
                 return;
             }
 
@@ -332,8 +353,96 @@ namespace Malandro.Flow
                 ItemDefinition authored = team.AuthoredItemSlot(i);
                 BattleItems[i] = authored != null ? authored : BonusItemFor(team, i);
             }
+            SeedBattleAmuletsIfNeeded(team);
             BattleLoadoutReady = true;
             Persist();
+        }
+
+        private static void SeedBattleAmuletsIfNeeded(TeamDefinition team)
+        {
+            if (BattleAmuletsReady)
+            {
+                EnsureBattleAmuletArray();
+                return;
+            }
+
+            EnsureBattleAmuletArray();
+            for (int i = 0; i < BattleAmulets.Length; i++)
+            {
+                ItemDefinition authored = team.AuthoredAmuletSlot(i);
+                BattleAmulets[i] = authored != null ? authored : BonusAmuletFor(team, i);
+            }
+            BattleAmuletsReady = true;
+            Persist();
+        }
+
+        public static bool TryBattleAmulet(TeamDefinition team, int slot, out ItemDefinition item)
+        {
+            item = null;
+            RestoreIfNeeded();
+            if (!BattleAmuletsReady || team == null) return false;
+            if (!IsBattleTeam(team, false)) return false;
+            EnsureBattleAmuletArray();
+            if (slot < 0 || slot >= BattleAmulets.Length) return false;
+            item = BattleAmulets[slot];
+            return true;
+        }
+
+        /// <summary>
+        /// Equipa en el primer slot de amuleto vacío. Si los dos están llenos, reemplaza el segundo.
+        /// </summary>
+        public static void EquipBattleAmulet(ItemDefinition item)
+        {
+            RestoreIfNeeded();
+            if (item == null || !item.PassiveAmulet) return;
+            RememberOwnedAmulet(item);
+            EnsureBattleAmuletArray();
+            BattleAmuletsReady = true;
+            for (int i = 0; i < BattleAmulets.Length; i++)
+            {
+                if (BattleAmulets[i] == item)
+                {
+                    Persist();
+                    return;
+                }
+            }
+
+            for (int i = 0; i < BattleAmulets.Length; i++)
+            {
+                if (BattleAmulets[i] != null) continue;
+                BattleAmulets[i] = item;
+                Persist();
+                return;
+            }
+
+            BattleAmulets[BattleAmulets.Length - 1] = item;
+            Persist();
+        }
+
+        public static void UnequipBattleAmuletSlot(int slot)
+        {
+            RestoreIfNeeded();
+            EnsureBattleAmuletArray();
+            if (slot < 0 || slot >= BattleAmulets.Length) return;
+            BattleAmuletsReady = true;
+            BattleAmulets[slot] = null;
+            Persist();
+        }
+
+        public static void RememberOwnedAmulet(ItemDefinition item)
+        {
+            if (item == null || !item.PassiveAmulet) return;
+            EnsureOwnedAmuletArray();
+            for (int i = 0; i < OwnedAmulets.Length; i++)
+            {
+                if (OwnedAmulets[i] == item) return;
+            }
+
+            ItemDefinition[] next = new ItemDefinition[OwnedAmulets.Length + 1];
+            for (int i = 0; i < OwnedAmulets.Length; i++)
+                next[i] = OwnedAmulets[i];
+            next[OwnedAmulets.Length] = item;
+            OwnedAmulets = next;
         }
 
         public static bool TryBattleItem(TeamDefinition team, int slot, out ItemDefinition item)
@@ -585,8 +694,11 @@ namespace Malandro.Flow
             SessionState.SetBool(MatchRewardResolvedKey, MatchRewardResolved);
             SessionState.SetString(MatchRewardGuidsKey, PackStrings(MatchRewardGuids));
             SessionState.SetBool(BattleReadyKey, BattleLoadoutReady);
+            SessionState.SetBool(BattleAmuletsReadyKey, BattleAmuletsReady);
             SessionState.SetString(BattleItemsKey, PackItems(BattleItems, ItemBonusCount));
             SessionState.SetString(OwnedItemsKey, PackOwned(OwnedItems));
+            SessionState.SetString(BattleAmuletsKey, PackItems(BattleAmulets, ItemBonusCount));
+            SessionState.SetString(OwnedAmuletsKey, PackOwned(OwnedAmulets));
             if (PendingRival == null)
             {
                 SessionState.EraseString(RivalGuidKey);
@@ -633,8 +745,11 @@ namespace Malandro.Flow
             MatchRewardResolved = SessionState.GetBool(MatchRewardResolvedKey, false);
             MatchRewardGuids = UnpackStrings(SessionState.GetString(MatchRewardGuidsKey, string.Empty));
             BattleLoadoutReady = SessionState.GetBool(BattleReadyKey, false);
+            BattleAmuletsReady = SessionState.GetBool(BattleAmuletsReadyKey, false);
             BattleItems = UnpackItems(SessionState.GetString(BattleItemsKey, string.Empty), ItemBonusCount);
             OwnedItems = UnpackOwned(SessionState.GetString(OwnedItemsKey, string.Empty));
+            BattleAmulets = UnpackItems(SessionState.GetString(BattleAmuletsKey, string.Empty), ItemBonusCount);
+            OwnedAmulets = UnpackOwned(SessionState.GetString(OwnedAmuletsKey, string.Empty));
             EnsureBonusArrays();
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
             if (!string.IsNullOrEmpty(guid))
@@ -691,10 +806,29 @@ namespace Malandro.Flow
             BattleItems = next;
         }
 
+        private static void EnsureBattleAmuletArray()
+        {
+            if (BattleAmulets != null && BattleAmulets.Length == ItemBonusCount) return;
+            ItemDefinition[] next = new ItemDefinition[ItemBonusCount];
+            if (BattleAmulets != null)
+            {
+                int copy = BattleAmulets.Length < ItemBonusCount ? BattleAmulets.Length : ItemBonusCount;
+                for (int i = 0; i < copy; i++)
+                    next[i] = BattleAmulets[i];
+            }
+            BattleAmulets = next;
+        }
+
         private static void EnsureOwnedArray()
         {
             if (OwnedItems != null) return;
             OwnedItems = new ItemDefinition[0];
+        }
+
+        private static void EnsureOwnedAmuletArray()
+        {
+            if (OwnedAmulets != null) return;
+            OwnedAmulets = new ItemDefinition[0];
         }
 
         private static void SeedOwnedFromTeam(TeamDefinition team)
@@ -704,6 +838,16 @@ namespace Malandro.Flow
             {
                 RememberOwnedItem(team.AuthoredItemSlot(i));
                 RememberOwnedItem(BonusItemFor(team, i));
+            }
+        }
+
+        private static void SeedOwnedAmuletsFromTeam(TeamDefinition team)
+        {
+            if (team == null) return;
+            for (int i = 0; i < team.ResolvedAmuletSlotCount; i++)
+            {
+                RememberOwnedAmulet(team.AuthoredAmuletSlot(i));
+                RememberOwnedAmulet(BonusAmuletFor(team, i));
             }
         }
 

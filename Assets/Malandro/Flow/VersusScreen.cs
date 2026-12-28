@@ -31,6 +31,7 @@ namespace Malandro.Flow
         public Image DeckFrame;
         public Button PlayButton;
         public VersusItemPopup ItemPopup;
+        public VersusItemPopup AmuletPopup;
 
         [Tooltip("Fondo del equipo jugador. background1 Los Borbotones, background2 PCerdos.")]
         public Sprite BorbotonesBackground;
@@ -49,11 +50,14 @@ namespace Malandro.Flow
         {
             Wire();
             WirePlayerItemSlots();
+            WirePlayerAmuletSlots();
             if (Application.isPlaying)
                 RunMapState.EnsureBattleLoadout(ResolvePlayer());
             Refresh();
             if (Application.isPlaying && ItemPopup != null)
                 ItemPopup.Hide();
+            if (Application.isPlaying && AmuletPopup != null)
+                AmuletPopup.Hide();
         }
 
         private void WirePlayerItemSlots()
@@ -77,8 +81,33 @@ namespace Malandro.Flow
 
         public void OpenItemPopup()
         {
+            if (AmuletPopup != null)
+                AmuletPopup.Hide();
             if (ItemPopup != null)
                 ItemPopup.Open();
+        }
+
+        public void OpenAmuletPopup()
+        {
+            if (ItemPopup != null)
+                ItemPopup.Hide();
+            if (AmuletPopup != null)
+                AmuletPopup.Open();
+        }
+
+        private void WirePlayerAmuletSlots()
+        {
+            if (PlayerAmulets == null) return;
+            for (int i = 0; i < PlayerAmulets.Length; i++)
+            {
+                if (PlayerAmulets[i] == null) continue;
+                VersusItemSlotClick click = PlayerAmulets[i].GetComponent<VersusItemSlotClick>();
+                if (click == null)
+                    click = PlayerAmulets[i].gameObject.AddComponent<VersusItemSlotClick>();
+                click.Screen = this;
+                click.OpensAmulets = true;
+                click.EnsureHit();
+            }
         }
 
         public void Refresh()
@@ -224,8 +253,11 @@ namespace Malandro.Flow
             {
                 if (views[i] == null) continue;
                 ItemDefinition item = null;
-                if (!amulets && playerSide && ItemPopup != null && ItemPopup.HasPreview)
-                    item = ItemPopup.PreviewItem(i);
+                ItemDefinition preview;
+                if (!amulets && playerSide && ItemPopup != null && ItemPopup.TryPreviewItem(i, out preview))
+                    item = preview;
+                else if (amulets && playerSide && AmuletPopup != null && AmuletPopup.TryPreviewItem(i, out preview))
+                    item = preview;
                 else if (team != null)
                     item = amulets ? team.GetAmuletSlot(i) : team.GetItemSlot(i);
                 views[i].Show(item);
