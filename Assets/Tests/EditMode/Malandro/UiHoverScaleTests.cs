@@ -14,11 +14,12 @@ namespace Malandro.Tests
         {
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/UiHoverScale.cs"));
             StringAssert.Contains("public float HoverScale = 1.2f", src);
+            StringAssert.Contains("public float HoverDuration = 0.12f", src);
             StringAssert.Contains("restScale = transform.localScale", src);
-            StringAssert.Contains("transform.localScale = restScale * amount", src);
-            StringAssert.Contains("transform.localScale = restScale", src);
-            StringAssert.Contains("AlsoScale.localScale = alsoRestScale * amount", src);
-            StringAssert.Contains("AlsoScale.localScale = alsoRestScale", src);
+            StringAssert.Contains("BeginTween(restScale * amount, alsoRestScale * amount)", src);
+            StringAssert.Contains("BeginTween(restScale, alsoRestScale)", src);
+            StringAssert.Contains("ApplyScale(restScale, alsoRestScale)", src);
+            StringAssert.Contains("Time.unscaledDeltaTime", src);
             StringAssert.Contains("Application.isPlaying", src);
             StringAssert.DoesNotContain("anchoredPosition", src);
             StringAssert.DoesNotContain("sizeDelta", src);
@@ -53,6 +54,7 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Deck Card", versus);
             StringAssert.Contains("AlsoScale:", versus);
             StringAssert.Contains("HoverScale: 1.1", versus);
+            StringAssert.Contains("HoverDuration: 0.12", versus);
 
             string match = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/MalandroMatch.unity"));
             StringAssert.Contains("Malandro.Flow.UiHoverScale", match);
