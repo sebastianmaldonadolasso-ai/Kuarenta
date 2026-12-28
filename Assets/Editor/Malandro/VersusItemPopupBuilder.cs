@@ -86,11 +86,11 @@ namespace Malandro.Editor
             popup.Equipped[1] = CreateCell(windowGo.transform, "Equipped 1", new Vector2(-640f, 540f), new Vector2(220f, 220f),
                 itemMask, frameEquipped, frameOff, popup, true, 1);
 
-            popup.Grid = new VersusItemPopupCell[9];
+            popup.Grid = new VersusItemPopupCell[16];
             int index = 0;
-            for (int row = 0; row < 3; row++)
+            for (int row = 0; row < 4; row++)
             {
-                for (int col = 0; col < 3; col++)
+                for (int col = 0; col < 4; col++)
                 {
                     Vector2 pos = new Vector2(-1040f + col * 200f, 40f - row * 190f);
                     popup.Grid[index] = CreateCell(windowGo.transform, "Grid " + index, pos, new Vector2(170f, 170f),
