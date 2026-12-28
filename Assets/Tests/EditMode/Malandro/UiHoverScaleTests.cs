@@ -1,0 +1,52 @@
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Malandro.Tests
+{
+    /// <summary>
+    /// Contrato del hover: 1.2, vuelve a la escala previa, no pisa layout.
+    /// </summary>
+    public sealed class UiHoverScaleTests
+    {
+        [Test]
+        public void HoverScale_GrowsAndRestoresWithoutRewritingLayout()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/UiHoverScale.cs"));
+            StringAssert.Contains("public float HoverScale = 1.2f", src);
+            StringAssert.Contains("restScale = transform.localScale", src);
+            StringAssert.Contains("transform.localScale = restScale * amount", src);
+            StringAssert.Contains("transform.localScale = restScale", src);
+            StringAssert.Contains("Application.isPlaying", src);
+            StringAssert.DoesNotContain("anchoredPosition", src);
+            StringAssert.DoesNotContain("sizeDelta", src);
+        }
+
+        [Test]
+        public void RunScenes_HaveEditableHoverScale()
+        {
+            string[] scenes =
+            {
+                "MenuPrincipal.unity",
+                "SeleccionEquipo.unity",
+                "SeleccionDeck.unity",
+                "Mapa.unity",
+                "VS.unity",
+                "Resultados.unity"
+            };
+
+            for (int i = 0; i < scenes.Length; i++)
+            {
+                string yaml = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/" + scenes[i]));
+                StringAssert.Contains("Malandro.Flow.UiHoverScale", yaml, scenes[i]);
+                StringAssert.Contains("HoverScale: 1.2", yaml, scenes[i]);
+            }
+
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
+            StringAssert.Contains("m_Name: JUGAR", versus);
+            StringAssert.Contains("m_Name: CERRAR", versus);
+            StringAssert.Contains("m_Name: Amulet Popup", versus);
+            StringAssert.Contains("m_Name: Item Popup", versus);
+        }
+    }
+}

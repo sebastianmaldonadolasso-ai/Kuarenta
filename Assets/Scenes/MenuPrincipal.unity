@@ -532,6 +532,7 @@ GameObject:
   - component: {fileID: 3205}
   - component: {fileID: 3207}
   - component: {fileID: 3208}
+  - component: {fileID: 3209}
   m_Layer: 0
   m_Name: Play
   m_TagString: Untagged
@@ -690,6 +691,19 @@ MonoBehaviour:
   Label: {fileID: 3213}
   TextColor: {r: 1, g: 1, b: 1, a: 1}
   HoverTextColor: {r: 1, g: 0.7761234, b: 0.022012413, a: 1}
+--- !u!114 &3209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &3210
 GameObject:
   m_ObjectHideFlags: 0
@@ -859,6 +873,7 @@ GameObject:
   - component: {fileID: 3305}
   - component: {fileID: 3307}
   - component: {fileID: 3308}
+  - component: {fileID: 3309}
   m_Layer: 0
   m_Name: Quit
   m_TagString: Untagged
@@ -1016,6 +1031,19 @@ MonoBehaviour:
   Label: {fileID: 3313}
   TextColor: {r: 1, g: 1, b: 1, a: 1}
   HoverTextColor: {r: 0.98823535, g: 0.007843138, b: 0.078431375, a: 1}
+--- !u!114 &3309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &3310
 GameObject:
   m_ObjectHideFlags: 0

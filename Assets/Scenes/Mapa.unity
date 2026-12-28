@@ -504,6 +504,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a71af71b76d24de78f78c24cc0842653, type: 2}
   - {fileID: 11400000, guid: 5a2636c875e244ff92b4921a368fc3fa, type: 2}
   - {fileID: 11400000, guid: 90377ad487964d49b4523e732642fed0, type: 2}
+  VersusScene: VS
   MatchScene: MalandroMatch
   TokenOffset: {x: 0, y: 70}
   TokenSpeed: 720
@@ -628,6 +629,7 @@ GameObject:
   - component: {fileID: 3203}
   - component: {fileID: 3204}
   - component: {fileID: 3205}
+  - component: {fileID: 3206}
   m_Layer: 0
   m_Name: Back
   m_TagString: Untagged
@@ -751,6 +753,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.SceneLoadButton
   Button: {fileID: 3204}
   SceneName: SeleccionDeck
+--- !u!114 &3206
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &3210
 GameObject:
   m_ObjectHideFlags: 0
@@ -843,6 +858,7 @@ GameObject:
   - component: {fileID: 3303}
   - component: {fileID: 3304}
   - component: {fileID: 3305}
+  - component: {fileID: 3306}
   m_Layer: 0
   m_Name: Next
   m_TagString: Untagged
@@ -966,6 +982,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.SceneLoadButton
   Button: {fileID: 3304}
   SceneName: VS
+--- !u!114 &3306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &3310
 GameObject:
   m_ObjectHideFlags: 0
@@ -1676,6 +1705,7 @@ GameObject:
   - component: {fileID: 53975345}
   - component: {fileID: 53975344}
   - component: {fileID: 53975346}
+  - component: {fileID: 53975347}
   m_Layer: 0
   m_Name: Start
   m_TagString: Untagged
@@ -1759,6 +1789,19 @@ MonoBehaviour:
   Icon: {fileID: 53975344}
   NormalSprite: {fileID: 0}
   HoverSprite: {fileID: 0}
+--- !u!114 &53975347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 53975342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &57572000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1771,6 +1814,7 @@ GameObject:
   - component: {fileID: 57572003}
   - component: {fileID: 57572002}
   - component: {fileID: 57572004}
+  - component: {fileID: 57572005}
   m_Layer: 0
   m_Name: Event 1
   m_TagString: Untagged
@@ -1854,6 +1898,19 @@ MonoBehaviour:
   Icon: {fileID: 57572002}
   NormalSprite: {fileID: -6327332987835646064, guid: 41fb90c2e90840347ab2095359dfe064, type: 3}
   HoverSprite: {fileID: -2567016413980960129, guid: 17501b9f75e4f3f4cb95dd305e3a8dea, type: 3}
+--- !u!114 &57572005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57572000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &83281574
 GameObject:
   m_ObjectHideFlags: 0
@@ -2703,7 +2760,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 42
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -2807,6 +2864,7 @@ GameObject:
   - component: {fileID: 189172093}
   - component: {fileID: 189172092}
   - component: {fileID: 189172095}
+  - component: {fileID: 189172096}
   m_Layer: 0
   m_Name: Option 1
   m_TagString: Untagged
@@ -2944,6 +3002,19 @@ MonoBehaviour:
   KindItem: {fileID: 1002096344}
   KindPassive: {fileID: 1379648101}
   CoverMask: 1
+--- !u!114 &189172096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189172090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &201827483
 GameObject:
   m_ObjectHideFlags: 0
@@ -3332,6 +3403,7 @@ GameObject:
   - component: {fileID: 237564236}
   - component: {fileID: 237564235}
   - component: {fileID: 237564238}
+  - component: {fileID: 237564239}
   m_Layer: 0
   m_Name: Option 0
   m_TagString: Untagged
@@ -3469,6 +3541,19 @@ MonoBehaviour:
   KindItem: {fileID: 1693039498}
   KindPassive: {fileID: 1568017950}
   CoverMask: 1
+--- !u!114 &237564239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 237564233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &238736599
 GameObject:
   m_ObjectHideFlags: 0
@@ -3856,6 +3941,7 @@ GameObject:
   - component: {fileID: 286033748}
   - component: {fileID: 286033747}
   - component: {fileID: 286033749}
+  - component: {fileID: 286033750}
   m_Layer: 0
   m_Name: Fight 2
   m_TagString: Untagged
@@ -3939,6 +4025,19 @@ MonoBehaviour:
   Icon: {fileID: 286033747}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &286033750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 286033745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &288958756
 GameObject:
   m_ObjectHideFlags: 0
@@ -4176,6 +4275,7 @@ GameObject:
   - component: {fileID: 317730373}
   - component: {fileID: 317730372}
   - component: {fileID: 317730374}
+  - component: {fileID: 317730375}
   m_Layer: 0
   m_Name: Event 3
   m_TagString: Untagged
@@ -4259,6 +4359,19 @@ MonoBehaviour:
   Icon: {fileID: 317730372}
   NormalSprite: {fileID: -6327332987835646064, guid: 41fb90c2e90840347ab2095359dfe064, type: 3}
   HoverSprite: {fileID: -2567016413980960129, guid: 17501b9f75e4f3f4cb95dd305e3a8dea, type: 3}
+--- !u!114 &317730375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 317730370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &326305860
 GameObject:
   m_ObjectHideFlags: 0
@@ -5119,6 +5232,7 @@ GameObject:
   - component: {fileID: 472447027}
   - component: {fileID: 472447026}
   - component: {fileID: 472447028}
+  - component: {fileID: 472447029}
   m_Layer: 0
   m_Name: Fight 7
   m_TagString: Untagged
@@ -5202,6 +5316,19 @@ MonoBehaviour:
   Icon: {fileID: 472447026}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &472447029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 472447024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &490507597
 GameObject:
   m_ObjectHideFlags: 0
@@ -5214,6 +5341,7 @@ GameObject:
   - component: {fileID: 490507600}
   - component: {fileID: 490507599}
   - component: {fileID: 490507601}
+  - component: {fileID: 490507602}
   m_Layer: 0
   m_Name: Fight 3
   m_TagString: Untagged
@@ -5297,6 +5425,19 @@ MonoBehaviour:
   Icon: {fileID: 490507599}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &490507602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 490507597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &511099902
 GameObject:
   m_ObjectHideFlags: 0
@@ -5754,7 +5895,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 56
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -7225,6 +7366,7 @@ GameObject:
   - component: {fileID: 729495433}
   - component: {fileID: 729495432}
   - component: {fileID: 729495431}
+  - component: {fileID: 729495435}
   m_Layer: 0
   m_Name: Boss
   m_TagString: Untagged
@@ -7308,6 +7450,19 @@ RectTransform:
   m_AnchoredPosition: {x: 1483, y: -774}
   m_SizeDelta: {x: 250, y: 160}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &729495435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 729495430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &736388551
 GameObject:
   m_ObjectHideFlags: 0
@@ -7470,6 +7625,7 @@ GameObject:
   - component: {fileID: 750478888}
   - component: {fileID: 750478887}
   - component: {fileID: 750478886}
+  - component: {fileID: 750478890}
   m_Layer: 0
   m_Name: Ninguno
   m_TagString: Untagged
@@ -7579,6 +7735,19 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 48}
   m_SizeDelta: {x: 520, y: 140}
   m_Pivot: {x: 0.5, y: 0}
+--- !u!114 &750478890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 750478885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &762716284
 GameObject:
   m_ObjectHideFlags: 0
@@ -7666,6 +7835,7 @@ GameObject:
   - component: {fileID: 770572647}
   - component: {fileID: 770572646}
   - component: {fileID: 770572648}
+  - component: {fileID: 770572649}
   m_Layer: 0
   m_Name: Fight 5
   m_TagString: Untagged
@@ -7749,6 +7919,19 @@ MonoBehaviour:
   Icon: {fileID: 770572646}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &770572649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 770572644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &786835433
 GameObject:
   m_ObjectHideFlags: 0
@@ -7911,6 +8094,7 @@ GameObject:
   - component: {fileID: 835183169}
   - component: {fileID: 835183168}
   - component: {fileID: 835183170}
+  - component: {fileID: 835183171}
   m_Layer: 0
   m_Name: Store 2
   m_TagString: Untagged
@@ -7994,6 +8178,19 @@ MonoBehaviour:
   Icon: {fileID: 835183168}
   NormalSprite: {fileID: 3046817259674528574, guid: 510ef06bb45e6a440a4fffb6909cf46e, type: 3}
   HoverSprite: {fileID: -9168961843359672595, guid: 30662eb6ebb889f45ad81fc8384482c4, type: 3}
+--- !u!114 &835183171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 835183166}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &840098375
 GameObject:
   m_ObjectHideFlags: 0
@@ -8451,7 +8648,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 42
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -10069,6 +10266,7 @@ GameObject:
   - component: {fileID: 1048554202}
   - component: {fileID: 1048554201}
   - component: {fileID: 1048554203}
+  - component: {fileID: 1048554204}
   m_Layer: 0
   m_Name: Fight 6
   m_TagString: Untagged
@@ -10152,6 +10350,19 @@ MonoBehaviour:
   Icon: {fileID: 1048554201}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &1048554204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1048554199}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1055659871
 GameObject:
   m_ObjectHideFlags: 0
@@ -10759,7 +10970,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 42
     m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -11237,6 +11448,7 @@ GameObject:
   - component: {fileID: 1257760516}
   - component: {fileID: 1257760515}
   - component: {fileID: 1257760514}
+  - component: {fileID: 1257760517}
   m_Layer: 0
   m_Name: Close
   m_TagString: Untagged
@@ -11346,6 +11558,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1257760512}
   m_CullTransparentMesh: 1
+--- !u!114 &1257760517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1257760512}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1286183793
 GameObject:
   m_ObjectHideFlags: 0
@@ -12932,7 +13157,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 72
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -13136,6 +13361,7 @@ GameObject:
   - component: {fileID: 1574774895}
   - component: {fileID: 1574774894}
   - component: {fileID: 1574774897}
+  - component: {fileID: 1574774898}
   m_Layer: 0
   m_Name: Option 2
   m_TagString: Untagged
@@ -13273,6 +13499,19 @@ MonoBehaviour:
   KindItem: {fileID: 728372043}
   KindPassive: {fileID: 1431371344}
   CoverMask: 1
+--- !u!114 &1574774898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1574774892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1575434079
 GameObject:
   m_ObjectHideFlags: 0
@@ -13383,6 +13622,7 @@ GameObject:
   - component: {fileID: 1582736690}
   - component: {fileID: 1582736689}
   - component: {fileID: 1582736691}
+  - component: {fileID: 1582736692}
   m_Layer: 0
   m_Name: Store 1
   m_TagString: Untagged
@@ -13466,6 +13706,19 @@ MonoBehaviour:
   Icon: {fileID: 1582736689}
   NormalSprite: {fileID: 3046817259674528574, guid: 510ef06bb45e6a440a4fffb6909cf46e, type: 3}
   HoverSprite: {fileID: -9168961843359672595, guid: 30662eb6ebb889f45ad81fc8384482c4, type: 3}
+--- !u!114 &1582736692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1582736687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1589227063
 GameObject:
   m_ObjectHideFlags: 0
@@ -13703,6 +13956,7 @@ GameObject:
   - component: {fileID: 1623581406}
   - component: {fileID: 1623581405}
   - component: {fileID: 1623581407}
+  - component: {fileID: 1623581408}
   m_Layer: 0
   m_Name: Fight 8
   m_TagString: Untagged
@@ -13786,6 +14040,19 @@ MonoBehaviour:
   Icon: {fileID: 1623581405}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &1623581408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623581403}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1635555924
 GameObject:
   m_ObjectHideFlags: 0
@@ -14496,6 +14763,7 @@ GameObject:
   - component: {fileID: 1747134171}
   - component: {fileID: 1747134170}
   - component: {fileID: 1747134172}
+  - component: {fileID: 1747134173}
   m_Layer: 0
   m_Name: Fight 1
   m_TagString: Untagged
@@ -14579,6 +14847,19 @@ MonoBehaviour:
   Icon: {fileID: 1747134170}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &1747134173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747134168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1748593722
 GameObject:
   m_ObjectHideFlags: 0
@@ -15379,6 +15660,7 @@ GameObject:
   - component: {fileID: 1910725901}
   - component: {fileID: 1910725900}
   - component: {fileID: 1910725902}
+  - component: {fileID: 1910725903}
   m_Layer: 0
   m_Name: Event 2
   m_TagString: Untagged
@@ -15462,6 +15744,19 @@ MonoBehaviour:
   Icon: {fileID: 1910725900}
   NormalSprite: {fileID: -6327332987835646064, guid: 41fb90c2e90840347ab2095359dfe064, type: 3}
   HoverSprite: {fileID: -2567016413980960129, guid: 17501b9f75e4f3f4cb95dd305e3a8dea, type: 3}
+--- !u!114 &1910725903
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1910725898}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1912468345
 GameObject:
   m_ObjectHideFlags: 0
@@ -16005,6 +16300,7 @@ GameObject:
   - component: {fileID: 1994163604}
   - component: {fileID: 1994163603}
   - component: {fileID: 1994163605}
+  - component: {fileID: 1994163606}
   m_Layer: 0
   m_Name: Fight 4
   m_TagString: Untagged
@@ -16088,6 +16384,19 @@ MonoBehaviour:
   Icon: {fileID: 1994163603}
   NormalSprite: {fileID: -1747210058070165492, guid: 2ce5188207d031a45b95b4d013d809df, type: 3}
   HoverSprite: {fileID: -1507324908093032168, guid: 12f22ae7e60b6bf479510b3f2ec4a42c, type: 3}
+--- !u!114 &1994163606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1994163601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &1994614959
 GameObject:
   m_ObjectHideFlags: 0
@@ -16100,6 +16409,7 @@ GameObject:
   - component: {fileID: 1994614962}
   - component: {fileID: 1994614961}
   - component: {fileID: 1994614963}
+  - component: {fileID: 1994614964}
   m_Layer: 0
   m_Name: Event 4
   m_TagString: Untagged
@@ -16183,6 +16493,19 @@ MonoBehaviour:
   Icon: {fileID: 1994614961}
   NormalSprite: {fileID: -6327332987835646064, guid: 41fb90c2e90840347ab2095359dfe064, type: 3}
   HoverSprite: {fileID: -2567016413980960129, guid: 17501b9f75e4f3f4cb95dd305e3a8dea, type: 3}
+--- !u!114 &1994614964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1994614959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
+  HoverScale: 1.2
 --- !u!1 &2017829629
 GameObject:
   m_ObjectHideFlags: 0
