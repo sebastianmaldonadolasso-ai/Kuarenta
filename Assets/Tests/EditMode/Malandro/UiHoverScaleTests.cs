@@ -52,6 +52,7 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Deck Frame", versus);
             StringAssert.Contains("m_Name: Deck Card", versus);
             StringAssert.Contains("AlsoScale:", versus);
+            StringAssert.Contains("HoverScale: 1.1", versus);
 
             string match = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/MalandroMatch.unity"));
             StringAssert.Contains("Malandro.Flow.UiHoverScale", match);

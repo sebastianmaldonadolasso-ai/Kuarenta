@@ -126,7 +126,7 @@ namespace Malandro.Flow
             if (hover == null)
             {
                 hover = DeckFrame.gameObject.AddComponent<UiHoverScale>();
-                hover.HoverScale = 1.2f;
+                hover.HoverScale = 1.1f;
             }
             if (hover.AlsoScale == null && DeckCard != null)
                 hover.AlsoScale = DeckCard.transform;
