@@ -76,6 +76,12 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Art trompo_madera", yaml);
             StringAssert.Contains("m_Name: Art trompo_multiplicador", yaml);
             StringAssert.Contains("FramedArts:", yaml);
+            StringAssert.Contains("m_Name: Art diablillo", yaml);
+            StringAssert.Contains("m_Name: Art tillo", yaml);
+            StringAssert.Contains("m_Name: Art chontacuro", yaml);
+            string slot = yaml.Substring(yaml.IndexOf("--- !u!114 &849003732"), 900);
+            StringAssert.Contains("FramedArts:", slot);
+            StringAssert.DoesNotContain("FramedArts: []", slot);
         }
 
         [Test]
