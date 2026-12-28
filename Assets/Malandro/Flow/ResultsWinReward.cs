@@ -110,7 +110,7 @@ namespace Malandro.Flow
         /// </summary>
         public static bool TryEquip(ItemDefinition item)
         {
-            TeamDefinition team = TeamSelectionState.ConfirmedTeam();
+            TeamDefinition team = RewardTeam();
             if (team == null || item == null) return false;
             RunMapState.RememberOwnedItem(item);
 
@@ -170,7 +170,7 @@ namespace Malandro.Flow
             if (saved != null && saved.Length > 0)
                 return saved;
 
-            TeamDefinition team = TeamSelectionState.ConfirmedTeam();
+            TeamDefinition team = RewardTeam();
             ItemDefinition special = ResolveSpecialOffer(team);
             List<ItemDefinition> eligible = EligibleItems();
             var picked = new List<ItemDefinition>();
@@ -213,7 +213,7 @@ namespace Malandro.Flow
             var list = new List<ItemDefinition>();
             ItemDefinition[] pool = Pool;
             if (pool == null) return list;
-            TeamDefinition team = TeamSelectionState.ConfirmedTeam();
+            TeamDefinition team = RewardTeam();
             bool itemSlotFree = team != null && HasFreeItemSlot(team);
             bool amuletSlotFree = team != null && HasFreeAmuletSlot(team);
             for (int i = 0; i < pool.Length; i++)
@@ -229,6 +229,18 @@ namespace Malandro.Flow
                 list.Add(item);
             }
             return list;
+        }
+
+        /// <summary>
+        /// Equipo que ganó. Versus abre con el equipo de batalla si todavía no hay confirmación.
+        /// </summary>
+        public static TeamDefinition RewardTeam()
+        {
+            TeamDefinition confirmed = TeamSelectionState.ConfirmedTeam();
+            if (confirmed != null) return confirmed;
+            RunMapState.EnsureRestored();
+            if (RunMapState.BattleTeam != null) return RunMapState.BattleTeam;
+            return TeamSelectionState.PlayTeam();
         }
 
         private static bool TeamHasItem(TeamDefinition team, ItemDefinition item)

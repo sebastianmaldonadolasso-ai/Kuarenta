@@ -68,6 +68,8 @@ namespace Malandro.Tests
             StringAssert.Contains("GetAmuletSlot", src);
             StringAssert.Contains("EquipBonusItem", src);
             StringAssert.Contains("EquipBonusAmulet", src);
+            StringAssert.Contains("RewardTeam", src);
+            StringAssert.Contains("BattleTeam", src);
             StringAssert.DoesNotContain("Ninguno", src);
         }
 
@@ -77,6 +79,7 @@ namespace Malandro.Tests
             string src = File.ReadAllText(ScreenSourcePath);
             StringAssert.Contains("WinReward.BlocksContinue", src);
             StringAssert.Contains("ShowForWin", src);
+            StringAssert.Contains("WinReward.Hide()", src);
             StringAssert.Contains("Volver a empezar", File.ReadAllText(ResultadosPath));
         }
 
@@ -87,6 +90,12 @@ namespace Malandro.Tests
             StringAssert.Contains("BonusItems[slot]", src);
             StringAssert.Contains("BonusAmulets[slot]", src);
             StringAssert.Contains("MatchRewardPending", src);
+            int beginCombat = src.IndexOf("public static void BeginCombat");
+            int beginCombatEnd = src.IndexOf("public static bool HasPendingCombat");
+            Assert.That(beginCombat, Is.GreaterThanOrEqualTo(0));
+            Assert.That(beginCombatEnd, Is.GreaterThan(beginCombat));
+            string beginBody = src.Substring(beginCombat, beginCombatEnd - beginCombat);
+            StringAssert.Contains("ClearMatchReward", beginBody);
             int bonusEquip = src.IndexOf("public static void EquipBonusAmulet");
             int bonusEquipEnd = src.IndexOf("public static void EnsureRestored");
             Assert.That(bonusEquip, Is.GreaterThanOrEqualTo(0));

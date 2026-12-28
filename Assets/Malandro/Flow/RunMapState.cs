@@ -706,6 +706,7 @@ namespace Malandro.Flow
         public static void BeginCombat(int fromNode, int node, TeamDefinition rival)
         {
             RestoreIfNeeded();
+            ClearMatchReward();
             PendingFrom = fromNode;
             PendingNode = node;
             PendingRival = rival;
