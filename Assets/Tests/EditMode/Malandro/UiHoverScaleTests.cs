@@ -17,6 +17,8 @@ namespace Malandro.Tests
             StringAssert.Contains("restScale = transform.localScale", src);
             StringAssert.Contains("transform.localScale = restScale * amount", src);
             StringAssert.Contains("transform.localScale = restScale", src);
+            StringAssert.Contains("AlsoScale.localScale = alsoRestScale * amount", src);
+            StringAssert.Contains("AlsoScale.localScale = alsoRestScale", src);
             StringAssert.Contains("Application.isPlaying", src);
             StringAssert.DoesNotContain("anchoredPosition", src);
             StringAssert.DoesNotContain("sizeDelta", src);
@@ -47,6 +49,9 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: CERRAR", versus);
             StringAssert.Contains("m_Name: Amulet Popup", versus);
             StringAssert.Contains("m_Name: Item Popup", versus);
+            StringAssert.Contains("m_Name: Deck Frame", versus);
+            StringAssert.Contains("m_Name: Deck Card", versus);
+            StringAssert.Contains("AlsoScale:", versus);
 
             string match = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/MalandroMatch.unity"));
             StringAssert.Contains("Malandro.Flow.UiHoverScale", match);

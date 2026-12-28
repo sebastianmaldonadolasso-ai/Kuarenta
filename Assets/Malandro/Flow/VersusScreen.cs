@@ -122,11 +122,14 @@ namespace Malandro.Flow
             click.Screen = this;
             click.Hit = DeckFrame;
             click.EnsureHit();
-            if (DeckFrame.GetComponent<UiHoverScale>() == null)
+            UiHoverScale hover = DeckFrame.GetComponent<UiHoverScale>();
+            if (hover == null)
             {
-                UiHoverScale hover = DeckFrame.gameObject.AddComponent<UiHoverScale>();
+                hover = DeckFrame.gameObject.AddComponent<UiHoverScale>();
                 hover.HoverScale = 1.2f;
             }
+            if (hover.AlsoScale == null && DeckCard != null)
+                hover.AlsoScale = DeckCard.transform;
         }
 
         private void WirePlayerAmuletSlots()

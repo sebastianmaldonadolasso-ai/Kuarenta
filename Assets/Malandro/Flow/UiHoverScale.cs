@@ -15,7 +15,11 @@ namespace Malandro.Flow
         [Tooltip("Multiplicador al pasar el mouse. 1.2 agranda un 20% la escala actual.")]
         public float HoverScale = 1.2f;
 
+        [Tooltip("Otro objeto que crece con este hover, por ejemplo la carta dentro del marco.")]
+        public Transform AlsoScale;
+
         private Vector3 restScale;
+        private Vector3 alsoRestScale;
         private bool hovering;
 
         private void OnDisable()
@@ -34,10 +38,16 @@ namespace Malandro.Flow
             if (!Application.isPlaying) return;
             if (!CanHover()) return;
             if (!hovering)
+            {
                 restScale = transform.localScale;
+                if (AlsoScale != null)
+                    alsoRestScale = AlsoScale.localScale;
+            }
             hovering = true;
             float amount = HoverScale < 0.01f ? 0.01f : HoverScale;
             transform.localScale = restScale * amount;
+            if (AlsoScale != null)
+                AlsoScale.localScale = alsoRestScale * amount;
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -56,6 +66,8 @@ namespace Malandro.Flow
             if (!hovering) return;
             hovering = false;
             transform.localScale = restScale;
+            if (AlsoScale != null)
+                AlsoScale.localScale = alsoRestScale;
         }
     }
 }
