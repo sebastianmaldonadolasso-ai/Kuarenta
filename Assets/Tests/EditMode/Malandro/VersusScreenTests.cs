@@ -57,18 +57,25 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("artRect.anchoredPosition", src);
             StringAssert.DoesNotContain("artRect.localScale", src);
             StringAssert.DoesNotContain("ComputeMaskedArtLayout", src);
-            StringAssert.Contains("TrompoArtImage", src);
-            StringAssert.Contains("trompo_madera", src);
-            StringAssert.DoesNotContain("TrompoArtImage.rectTransform", src);
+            StringAssert.Contains("FramedArts", src);
+            StringAssert.Contains("FindFramedArt", src);
+            StringAssert.DoesNotContain("framed.rectTransform", src);
+            StringAssert.DoesNotContain("trompo_madera", src);
         }
 
         [Test]
-        public void VsScene_HasEditableTrompoPopupArt()
+        public void VsScene_HasEditablePerItemPopupArt()
         {
             string path = Path.Combine(Application.dataPath, "Scenes/VS.unity");
             string yaml = File.ReadAllText(path);
-            StringAssert.Contains("m_Name: Art Trompo", yaml);
-            StringAssert.Contains("TrompoArtImage:", yaml);
+            StringAssert.Contains("m_Name: Art guagua_rellena", yaml);
+            StringAssert.Contains("m_Name: Art licor_durazno", yaml);
+            StringAssert.Contains("m_Name: Art licor_guaranda", yaml);
+            StringAssert.Contains("m_Name: Art licor_serpiente", yaml);
+            StringAssert.Contains("m_Name: Art canica", yaml);
+            StringAssert.Contains("m_Name: Art trompo_madera", yaml);
+            StringAssert.Contains("m_Name: Art trompo_multiplicador", yaml);
+            StringAssert.Contains("FramedArts:", yaml);
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using System;
 using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
@@ -5,6 +6,16 @@ using UnityEngine.UI;
 
 namespace Malandro.Flow
 {
+    /// <summary>
+    /// Un arte de ítem con su propio size, position y scale en el Inspector.
+    /// </summary>
+    [Serializable]
+    public sealed class VersusFramedArt
+    {
+        public ItemDefinition Item;
+        public Image Art;
+    }
+
     /// <summary>
     /// Ítem o pasiva en la pantalla VS. Arte, fondo de tier y marcos viven en la escena.
     /// El código pinta el sprite y no pisa size, position ni scale del Inspector.
@@ -14,8 +25,8 @@ namespace Malandro.Flow
     {
         public Image TierBaseImage;
         public Image ArtImage;
-        [Tooltip("Arte de Trompo viejo en el popup. Size, position y scale se editan en el Inspector.")]
-        public Image TrompoArtImage;
+        [Tooltip("Arte por ítem. Cada entrada guarda su propio encuadre en el Inspector.")]
+        public VersusFramedArt[] FramedArts;
         public Image FrameImage;
         public Image FrameOffImage;
         public MaskDefinition DefaultMask;
@@ -49,12 +60,12 @@ namespace Malandro.Flow
         {
             if (ArtImage == null) return;
             Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
-            bool trompo = TrompoArtImage != null && item != null && item.Id == "trompo_madera";
+            Image framed = FindFramedArt(item);
             if (art == null)
             {
                 ArtImage.sprite = null;
                 ArtImage.enabled = false;
-                HideTrompoArt();
+                HideFramedArts(null);
                 return;
             }
 
@@ -77,41 +88,56 @@ namespace Malandro.Flow
                 UiMask.showMaskGraphic = false;
             }
 
-            if (trompo)
+            HideFramedArts(framed);
+            if (framed != null)
             {
                 ArtImage.enabled = false;
-                ShowTrompoArt(art);
+                PaintArt(framed, art);
             }
             else
             {
-                HideTrompoArt();
-                ArtImage.enabled = true;
-                ArtImage.sprite = art;
-                ArtImage.preserveAspect = true;
-                ArtImage.raycastTarget = false;
-                ArtImage.color = Color.white;
+                PaintArt(ArtImage, art);
             }
             // Size, position, and scale stay the Inspector values on the scene Art.
         }
 
-        private void ShowTrompoArt(Sprite art)
+        private Image FindFramedArt(ItemDefinition item)
         {
-            if (TrompoArtImage.gameObject.activeSelf == false)
-                TrompoArtImage.gameObject.SetActive(true);
-            TrompoArtImage.enabled = true;
-            TrompoArtImage.sprite = art;
-            TrompoArtImage.preserveAspect = true;
-            TrompoArtImage.raycastTarget = false;
-            TrompoArtImage.color = Color.white;
+            if (item == null || FramedArts == null) return null;
+            for (int i = 0; i < FramedArts.Length; i++)
+            {
+                VersusFramedArt entry = FramedArts[i];
+                if (entry == null || entry.Art == null || entry.Item == null) continue;
+                if (entry.Item == item || entry.Item.Id == item.Id)
+                    return entry.Art;
+            }
+            return null;
         }
 
-        private void HideTrompoArt()
+        private void HideFramedArts(Image keep)
         {
-            if (TrompoArtImage == null) return;
-            TrompoArtImage.sprite = null;
-            TrompoArtImage.enabled = false;
-            if (TrompoArtImage.gameObject.activeSelf)
-                TrompoArtImage.gameObject.SetActive(false);
+            if (FramedArts == null) return;
+            for (int i = 0; i < FramedArts.Length; i++)
+            {
+                VersusFramedArt entry = FramedArts[i];
+                if (entry == null || entry.Art == null || entry.Art == keep) continue;
+                if (entry.Art == ArtImage) continue;
+                entry.Art.sprite = null;
+                entry.Art.enabled = false;
+                if (entry.Art.gameObject.activeSelf)
+                    entry.Art.gameObject.SetActive(false);
+            }
+        }
+
+        private static void PaintArt(Image image, Sprite art)
+        {
+            if (image.gameObject.activeSelf == false)
+                image.gameObject.SetActive(true);
+            image.enabled = true;
+            image.sprite = art;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            image.color = Color.white;
         }
     }
 }
