@@ -87,6 +87,12 @@ namespace Malandro.Tests
             StringAssert.Contains("BonusItems[slot]", src);
             StringAssert.Contains("BonusAmulets[slot]", src);
             StringAssert.Contains("MatchRewardPending", src);
+            int bonusEquip = src.IndexOf("public static void EquipBonusAmulet");
+            int bonusEquipEnd = src.IndexOf("public static void EnsureRestored");
+            Assert.That(bonusEquip, Is.GreaterThanOrEqualTo(0));
+            Assert.That(bonusEquipEnd, Is.GreaterThan(bonusEquip));
+            string bonusBody = src.Substring(bonusEquip, bonusEquipEnd - bonusEquip);
+            StringAssert.Contains("RememberOwnedAmulet(item)", bonusBody);
         }
     }
 }

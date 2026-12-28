@@ -169,6 +169,15 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("Amuletos", popup);
             StringAssert.Contains("TryBattleAmulet", team);
             StringAssert.Contains("RememberOwnedAmulet", run);
+            int bonusEquip = run.IndexOf("public static void EquipBonusAmulet");
+            int bonusEquipEnd = run.IndexOf("public static void EnsureRestored");
+            Assert.That(bonusEquip, Is.GreaterThanOrEqualTo(0));
+            Assert.That(bonusEquipEnd, Is.GreaterThan(bonusEquip));
+            string bonusBody = run.Substring(bonusEquip, bonusEquipEnd - bonusEquip);
+            StringAssert.Contains("RememberOwnedAmulet(item)", bonusBody);
+            StringAssert.Contains("BattleAmulets[slot] = item", bonusBody);
+            StringAssert.Contains("PackItems(BattleAmulets, AmuletBonusCount)", run);
+            StringAssert.Contains("AdoptStoredMapAmulets", run);
             StringAssert.Contains("m_Name: Amulet Popup", scene);
             StringAssert.Contains("m_Name: Amuletos", scene);
             StringAssert.Contains("m_Text: Amuletos", scene);

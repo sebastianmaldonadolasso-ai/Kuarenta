@@ -338,6 +338,8 @@ namespace Malandro.Flow
             if (team == null) return;
             if (!IsBattleTeam(team, true)) return;
             BattleTeam = team;
+            if (BattleAmuletsReady)
+                AdoptStoredMapAmulets(team);
             SeedOwnedFromTeam(team);
             SeedOwnedAmuletsFromTeam(team);
             if (BattleLoadoutReady)
@@ -370,10 +372,82 @@ namespace Malandro.Flow
             for (int i = 0; i < BattleAmulets.Length; i++)
             {
                 ItemDefinition authored = team.AuthoredAmuletSlot(i);
-                BattleAmulets[i] = authored != null ? authored : BonusAmuletFor(team, i);
+                BattleAmulets[i] = authored != null ? authored : StoredMapAmulet(i);
             }
             BattleAmuletsReady = true;
             Persist();
+        }
+
+        /// <summary>
+        /// Un amuleto ganado en el mapa ya está en BonusAmulets.
+        /// Si la versus sembró el loadout antes, el slot de batalla sigue vacío
+        /// y la bolsa de amuletos no lo tiene. Copia ese amuleto una vez.
+        /// Si ya está en la bolsa, no lo vuelve a equipar: pudo desequiparlo.
+        /// </summary>
+        private static void AdoptStoredMapAmulets(TeamDefinition team)
+        {
+            if (team == null || !Active) return;
+            int previous = BattleAmulets != null ? BattleAmulets.Length : 0;
+            EnsureBattleAmuletArray();
+            EnsureBonusArrays();
+            bool changed = false;
+            if (previous > 0 && previous < BattleAmulets.Length)
+            {
+                for (int i = previous; i < BattleAmulets.Length; i++)
+                {
+                    if (BattleAmulets[i] != null) continue;
+                    ItemDefinition authored = team.AuthoredAmuletSlot(i);
+                    BattleAmulets[i] = authored != null ? authored : StoredMapAmulet(i);
+                    if (BattleAmulets[i] != null) changed = true;
+                }
+            }
+
+            int count = team.ResolvedAmuletSlotCount;
+            if (count > BattleAmulets.Length) count = BattleAmulets.Length;
+            for (int i = 0; i < count; i++)
+            {
+                ItemDefinition bonus = StoredMapAmulet(i);
+                if (bonus == null || ContainsOwnedAmulet(bonus)) continue;
+                if (team.AuthoredAmuletSlot(i) != null) continue;
+                if (BattleAmulets[i] != null) continue;
+                if (BattleAmuletContains(bonus)) continue;
+                BattleAmulets[i] = bonus;
+                RememberOwnedAmulet(bonus);
+                changed = true;
+            }
+
+            if (changed) Persist();
+        }
+
+        private static ItemDefinition StoredMapAmulet(int slot)
+        {
+            if (!Active) return null;
+            EnsureBonusArrays();
+            if (slot >= 0 && slot < BonusAmulets.Length && BonusAmulets[slot] != null)
+                return BonusAmulets[slot];
+            if (BonusAmulet != null && BonusAmuletSlot == slot)
+                return BonusAmulet;
+            return null;
+        }
+
+        private static bool ContainsOwnedAmulet(ItemDefinition item)
+        {
+            if (item == null || OwnedAmulets == null) return false;
+            for (int i = 0; i < OwnedAmulets.Length; i++)
+            {
+                if (OwnedAmulets[i] == item) return true;
+            }
+            return false;
+        }
+
+        private static bool BattleAmuletContains(ItemDefinition item)
+        {
+            if (item == null || BattleAmulets == null) return false;
+            for (int i = 0; i < BattleAmulets.Length; i++)
+            {
+                if (BattleAmulets[i] == item) return true;
+            }
+            return false;
         }
 
         public static bool TryBattleAmulet(TeamDefinition team, int slot, out ItemDefinition item)
@@ -522,6 +596,13 @@ namespace Malandro.Flow
             BonusAmulets[slot] = item;
             BonusAmuletSlot = slot;
             BonusAmulet = item;
+            RememberOwnedAmulet(item);
+            if (BattleAmuletsReady)
+            {
+                EnsureBattleAmuletArray();
+                if (slot < BattleAmulets.Length)
+                    BattleAmulets[slot] = item;
+            }
             Persist();
         }
 
@@ -697,7 +778,7 @@ namespace Malandro.Flow
             SessionState.SetBool(BattleAmuletsReadyKey, BattleAmuletsReady);
             SessionState.SetString(BattleItemsKey, PackItems(BattleItems, ItemBonusCount));
             SessionState.SetString(OwnedItemsKey, PackOwned(OwnedItems));
-            SessionState.SetString(BattleAmuletsKey, PackItems(BattleAmulets, ItemBonusCount));
+            SessionState.SetString(BattleAmuletsKey, PackItems(BattleAmulets, AmuletBonusCount));
             SessionState.SetString(OwnedAmuletsKey, PackOwned(OwnedAmulets));
             if (PendingRival == null)
             {
@@ -748,7 +829,7 @@ namespace Malandro.Flow
             BattleAmuletsReady = SessionState.GetBool(BattleAmuletsReadyKey, false);
             BattleItems = UnpackItems(SessionState.GetString(BattleItemsKey, string.Empty), ItemBonusCount);
             OwnedItems = UnpackOwned(SessionState.GetString(OwnedItemsKey, string.Empty));
-            BattleAmulets = UnpackItems(SessionState.GetString(BattleAmuletsKey, string.Empty), ItemBonusCount);
+            BattleAmulets = UnpackItems(SessionState.GetString(BattleAmuletsKey, string.Empty), AmuletBonusCount);
             OwnedAmulets = UnpackOwned(SessionState.GetString(OwnedAmuletsKey, string.Empty));
             EnsureBonusArrays();
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
@@ -808,11 +889,11 @@ namespace Malandro.Flow
 
         private static void EnsureBattleAmuletArray()
         {
-            if (BattleAmulets != null && BattleAmulets.Length == ItemBonusCount) return;
-            ItemDefinition[] next = new ItemDefinition[ItemBonusCount];
+            if (BattleAmulets != null && BattleAmulets.Length == AmuletBonusCount) return;
+            ItemDefinition[] next = new ItemDefinition[AmuletBonusCount];
             if (BattleAmulets != null)
             {
-                int copy = BattleAmulets.Length < ItemBonusCount ? BattleAmulets.Length : ItemBonusCount;
+                int copy = BattleAmulets.Length < AmuletBonusCount ? BattleAmulets.Length : AmuletBonusCount;
                 for (int i = 0; i < copy; i++)
                     next[i] = BattleAmulets[i];
             }
@@ -847,7 +928,7 @@ namespace Malandro.Flow
             for (int i = 0; i < team.ResolvedAmuletSlotCount; i++)
             {
                 RememberOwnedAmulet(team.AuthoredAmuletSlot(i));
-                RememberOwnedAmulet(BonusAmuletFor(team, i));
+                RememberOwnedAmulet(StoredMapAmulet(i));
             }
         }
 
