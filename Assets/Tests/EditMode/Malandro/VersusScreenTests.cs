@@ -50,11 +50,13 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void VersusItemView_ScalesFramingToSlotMask()
+        public void VersusItemView_KeepsInspectorArtTransform()
         {
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemView.cs"));
-            StringAssert.Contains("ResolvedSquareMaskSize", src);
-            StringAssert.Contains("artFraming.OffsetY *= fit", src);
+            StringAssert.DoesNotContain("artRect.sizeDelta", src);
+            StringAssert.DoesNotContain("artRect.anchoredPosition", src);
+            StringAssert.DoesNotContain("artRect.localScale", src);
+            StringAssert.DoesNotContain("ComputeMaskedArtLayout", src);
         }
 
         [Test]

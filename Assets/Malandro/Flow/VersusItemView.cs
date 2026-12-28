@@ -7,7 +7,7 @@ namespace Malandro.Flow
 {
     /// <summary>
     /// Ítem o pasiva en la pantalla VS. Arte, fondo de tier y marcos viven en la escena.
-    /// El código solo pinta el ítem equipado y no mueve el layout.
+    /// El código pinta el sprite y no pisa size, position ni scale del Inspector.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class VersusItemView : MonoBehaviour
@@ -78,36 +78,7 @@ namespace Malandro.Flow
             ArtImage.preserveAspect = true;
             ArtImage.raycastTarget = false;
             ArtImage.color = Color.white;
-
-            RectTransform artRect = ArtImage.rectTransform;
-            float side = MaskRoot != null
-                ? ItemMath.SquareMaskSizeFromSizeDelta(MaskRoot.sizeDelta.x, MaskRoot.sizeDelta.y)
-                : ItemMath.DefaultSquareMaskSize;
-            if (side < ItemMath.MinSquareMaskSize)
-                side = ItemMath.DefaultSquareMaskSize;
-
-            ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
-            // El offset del ítem está en píxeles de su máscara de combate. El slot VS es más chico.
-            float authored = framing != null ? framing.ResolvedSquareMaskSize : ItemMath.DefaultSquareMaskSize;
-            if (authored > 1f && Mathf.Abs(side - authored) > 0.5f)
-            {
-                float fit = side / authored;
-                artFraming.OffsetX *= fit;
-                artFraming.OffsetY *= fit;
-            }
-            float artW = Mathf.Max(1f, art.rect.width);
-            float artH = Mathf.Max(1f, art.rect.height);
-            float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
-            CharacterArtMath.ComputeMaskedArtLayout(
-                side, side, artW, artH, artFraming, CoverMask,
-                out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rot);
-
-            artRect.anchorMin = artRect.anchorMax = new Vector2(0.5f, 0.5f);
-            artRect.pivot = new Vector2(0.5f, 0.5f);
-            artRect.sizeDelta = new Vector2(Mathf.Max(1f, sizeW), Mathf.Max(1f, sizeH));
-            artRect.anchoredPosition = new Vector2(posX, posY);
-            artRect.localScale = new Vector3(scaleX, scaleY, 1f);
-            artRect.localRotation = Quaternion.Euler(0f, 0f, rot);
+            // Size, position, and scale stay the Inspector values on the scene Art.
         }
     }
 }
