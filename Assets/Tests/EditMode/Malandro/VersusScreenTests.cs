@@ -57,6 +57,18 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("artRect.anchoredPosition", src);
             StringAssert.DoesNotContain("artRect.localScale", src);
             StringAssert.DoesNotContain("ComputeMaskedArtLayout", src);
+            StringAssert.Contains("TrompoArtImage", src);
+            StringAssert.Contains("trompo_madera", src);
+            StringAssert.DoesNotContain("TrompoArtImage.rectTransform", src);
+        }
+
+        [Test]
+        public void VsScene_HasEditableTrompoPopupArt()
+        {
+            string path = Path.Combine(Application.dataPath, "Scenes/VS.unity");
+            string yaml = File.ReadAllText(path);
+            StringAssert.Contains("m_Name: Art Trompo", yaml);
+            StringAssert.Contains("TrompoArtImage:", yaml);
         }
 
         [Test]

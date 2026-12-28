@@ -3014,7 +3014,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.2
+  HoverScale: 1.1
 --- !u!1 &201827483
 GameObject:
   m_ObjectHideFlags: 0
@@ -3553,7 +3553,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.2
+  HoverScale: 1.1
 --- !u!1 &238736599
 GameObject:
   m_ObjectHideFlags: 0
@@ -7747,7 +7747,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.2
+  HoverScale: 1.1
 --- !u!1 &762716284
 GameObject:
   m_ObjectHideFlags: 0
@@ -13511,7 +13511,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.2
+  HoverScale: 1.1
 --- !u!1 &1575434079
 GameObject:
   m_ObjectHideFlags: 0

@@ -45,6 +45,15 @@ namespace Malandro.Tests
                 StringAssert.Contains("HoverScale: 1.2", yaml, scenes[i]);
             }
 
+            string mapa = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Mapa.unity"));
+            StringAssert.Contains("m_Name: Option 0", mapa);
+            StringAssert.Contains("m_Name: Option 1", mapa);
+            StringAssert.Contains("m_Name: Option 2", mapa);
+            StringAssert.Contains("m_Name: Ninguno", mapa);
+            StringAssert.Contains("HoverScale: 1.1", mapa);
+            Assert.That(CountToken(mapa, "HoverScale: 1.1"), Is.EqualTo(4));
+            Assert.That(CountToken(mapa, "HoverScale: 1.2"), Is.EqualTo(19));
+
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
             StringAssert.Contains("m_Name: JUGAR", versus);
             StringAssert.Contains("m_Name: CERRAR", versus);
@@ -67,6 +76,20 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Resume", canvas);
             StringAssert.Contains("m_Name: Restart", canvas);
             StringAssert.Contains("m_Name: History toggle", canvas);
+        }
+
+        private static int CountToken(string text, string token)
+        {
+            int count = 0;
+            int index = 0;
+            while (index < text.Length)
+            {
+                int found = text.IndexOf(token, index, System.StringComparison.Ordinal);
+                if (found < 0) break;
+                count++;
+                index = found + token.Length;
+            }
+            return count;
         }
     }
 }

@@ -14,6 +14,8 @@ namespace Malandro.Flow
     {
         public Image TierBaseImage;
         public Image ArtImage;
+        [Tooltip("Arte de Trompo viejo en el popup. Size, position y scale se editan en el Inspector.")]
+        public Image TrompoArtImage;
         public Image FrameImage;
         public Image FrameOffImage;
         public MaskDefinition DefaultMask;
@@ -47,10 +49,12 @@ namespace Malandro.Flow
         {
             if (ArtImage == null) return;
             Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
+            bool trompo = TrompoArtImage != null && item != null && item.Id == "trompo_madera";
             if (art == null)
             {
                 ArtImage.sprite = null;
                 ArtImage.enabled = false;
+                HideTrompoArt();
                 return;
             }
 
@@ -73,12 +77,41 @@ namespace Malandro.Flow
                 UiMask.showMaskGraphic = false;
             }
 
-            ArtImage.enabled = true;
-            ArtImage.sprite = art;
-            ArtImage.preserveAspect = true;
-            ArtImage.raycastTarget = false;
-            ArtImage.color = Color.white;
+            if (trompo)
+            {
+                ArtImage.enabled = false;
+                ShowTrompoArt(art);
+            }
+            else
+            {
+                HideTrompoArt();
+                ArtImage.enabled = true;
+                ArtImage.sprite = art;
+                ArtImage.preserveAspect = true;
+                ArtImage.raycastTarget = false;
+                ArtImage.color = Color.white;
+            }
             // Size, position, and scale stay the Inspector values on the scene Art.
+        }
+
+        private void ShowTrompoArt(Sprite art)
+        {
+            if (TrompoArtImage.gameObject.activeSelf == false)
+                TrompoArtImage.gameObject.SetActive(true);
+            TrompoArtImage.enabled = true;
+            TrompoArtImage.sprite = art;
+            TrompoArtImage.preserveAspect = true;
+            TrompoArtImage.raycastTarget = false;
+            TrompoArtImage.color = Color.white;
+        }
+
+        private void HideTrompoArt()
+        {
+            if (TrompoArtImage == null) return;
+            TrompoArtImage.sprite = null;
+            TrompoArtImage.enabled = false;
+            if (TrompoArtImage.gameObject.activeSelf)
+                TrompoArtImage.gameObject.SetActive(false);
         }
     }
 }
