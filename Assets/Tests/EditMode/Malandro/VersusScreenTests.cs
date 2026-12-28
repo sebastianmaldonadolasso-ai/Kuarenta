@@ -117,6 +117,8 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Item Popup", scene);
             StringAssert.Contains("m_Name: window", scene);
             StringAssert.Contains("m_Name: CERRAR", scene);
+            StringAssert.Contains("m_Name: Items", scene);
+            StringAssert.Contains("m_Text: Items", scene);
             StringAssert.Contains("m_Name: Grid 0", scene);
             StringAssert.Contains("m_Name: Grid 8", scene);
             StringAssert.Contains("m_Name: Grid 9", scene);
