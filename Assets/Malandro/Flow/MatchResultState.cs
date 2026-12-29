@@ -7,7 +7,7 @@ using UnityEditor;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Resultado de la última partida. La pantalla Resultados lo lee al abrirse.
+    /// Resultado de la última partida. Reward lo lee al abrirse.
     /// </summary>
     public static class MatchResultState
     {

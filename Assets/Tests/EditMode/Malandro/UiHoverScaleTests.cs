@@ -34,8 +34,7 @@ namespace Malandro.Tests
                 "SeleccionEquipo.unity",
                 "SeleccionDeck.unity",
                 "Mapa.unity",
-                "VS.unity",
-                "Resultados.unity"
+                "VS.unity"
             };
 
             for (int i = 0; i < scenes.Length; i++)

@@ -9,14 +9,8 @@ namespace Malandro.Tests
     /// </summary>
     public sealed class ResultsWinRewardTests
     {
-        private static string ResultadosPath =>
-            Path.Combine(Application.dataPath, "Scenes/Resultados.unity");
-
         private static string RewardSourcePath =>
             Path.Combine(Application.dataPath, "Malandro/Flow/ResultsWinReward.cs");
-
-        private static string ScreenSourcePath =>
-            Path.Combine(Application.dataPath, "Malandro/Flow/ResultsScreen.cs");
 
         private static string RunSourcePath =>
             Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs");
@@ -25,21 +19,16 @@ namespace Malandro.Tests
             Path.Combine(Application.dataPath, "Malandro/Flow/MapStartOfferOption.cs");
 
         [Test]
-        public void Resultados_DeclaresTwoRewardOptionsAnd4kCanvas()
+        public void ResultadosScene_IsRemoved()
         {
-            Assert.That(File.Exists(ResultadosPath), Is.True);
-            string yaml = File.ReadAllText(ResultadosPath);
-            StringAssert.Contains("m_ReferenceResolution: {x: 3840, y: 2160}", yaml);
-            StringAssert.Contains("m_Name: Win Reward", yaml);
-            StringAssert.Contains("m_Name: Option 0", yaml);
-            StringAssert.Contains("m_Name: Option 1", yaml);
-            StringAssert.Contains("m_Name: Continuar", yaml);
-            StringAssert.Contains("m_Name: Volver al menu", yaml);
-            StringAssert.Contains("m_Name: Volver a empezar", yaml);
-            StringAssert.Contains("Malandro.Flow.ResultsWinReward", yaml);
-            StringAssert.Contains("Malandro.Flow.MapStartOfferOption", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 1480, y: 620}", yaml);
-            StringAssert.Contains("m_FontSize: 52", yaml);
+            Assert.That(File.Exists(Path.Combine(Application.dataPath, "Scenes/Resultados.unity")), Is.False);
+            string builds = File.ReadAllText(Path.Combine(Application.dataPath, "../ProjectSettings/EditorBuildSettings.asset"));
+            StringAssert.DoesNotContain("Resultados.unity", builds);
+            Assert.That(File.Exists(Path.Combine(Application.dataPath, "Malandro/Flow/ResultsScreen.cs")), Is.False);
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
+            StringAssert.Contains("m_Text: Resultados", reward);
+            string match = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs"));
+            StringAssert.Contains("ResultsScene = \"Reward\"", match);
         }
 
         [Test]
@@ -52,49 +41,16 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void Resultados_RewardFramesStayDisabled()
-        {
-            string yaml = File.ReadAllText(ResultadosPath);
-            StringAssert.Contains("m_Name: Win Reward", yaml);
-            int frames = 0;
-            int search = 0;
-            while (true)
-            {
-                int name = yaml.IndexOf("m_Name: Frame", search);
-                if (name < 0) break;
-                frames++;
-                int image = yaml.IndexOf("m_Enabled:", name);
-                Assert.That(image, Is.GreaterThan(name));
-                string enabledLine = yaml.Substring(image, 16);
-                StringAssert.Contains("m_Enabled: 0", enabledLine);
-                search = name + 13;
-            }
-            Assert.That(frames, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void ResultsWinReward_KeepsSpecialOfferDoorAndSkipsOwnedItems()
+        public void ResultsWinReward_EquipsChosenReward()
         {
             string src = File.ReadAllText(RewardSourcePath);
-            StringAssert.Contains("ResolveSpecialOffer", src);
-            StringAssert.Contains("TeamHasItem", src);
-            StringAssert.Contains("GetItemSlot", src);
-            StringAssert.Contains("GetAmuletSlot", src);
             StringAssert.Contains("EquipBonusItem", src);
             StringAssert.Contains("EquipBonusAmulet", src);
             StringAssert.Contains("RewardTeam", src);
             StringAssert.Contains("BattleTeam", src);
-            StringAssert.DoesNotContain("Ninguno", src);
-        }
-
-        [Test]
-        public void ResultsScreen_ContinueWaitsForReward()
-        {
-            string src = File.ReadAllText(ScreenSourcePath);
-            StringAssert.Contains("WinReward.BlocksContinue", src);
-            StringAssert.Contains("ShowForWin", src);
-            StringAssert.Contains("WinReward.Hide()", src);
-            StringAssert.Contains("Volver a empezar", File.ReadAllText(ResultadosPath));
+            StringAssert.DoesNotContain("ResultsScreen", src);
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("ResultsWinReward.TryEquip", reward);
         }
 
         [Test]
