@@ -11,6 +11,7 @@ namespace Malandro.Flow
     /// El precio sale del ítem: Precio si está escrito, si no el estándar del tier.
     /// Un click compra el ítem si alcanza el total de sucres. La caja vacía no hace nada.
     /// El código no mueve el layout ni pisa la descripción.
+    /// Si la descripción no cabe a 32, el tamaño baja a 28.
     /// </summary>
     [DisallowMultipleComponent]
     [ExecuteAlways]
@@ -37,6 +38,8 @@ namespace Malandro.Flow
         public Sprite GoldDiamond;
 
         private const float SoldDarken = 0.45f;
+        private const int DescriptionSize = 32;
+        private const int DescriptionSizeLong = 28;
         private bool sold;
         private bool colorsSaved;
         private Color boxColor;
@@ -50,6 +53,7 @@ namespace Malandro.Flow
         {
             ShowPrice();
             ShowDiamond();
+            ShowDescriptionSize();
             ShowBought();
         }
 
@@ -57,6 +61,7 @@ namespace Malandro.Flow
         {
             ShowPrice();
             ShowDiamond();
+            ShowDescriptionSize();
             ShowBought();
         }
 
@@ -108,6 +113,23 @@ namespace Malandro.Flow
 
             if (Price.text != next)
                 Price.text = next;
+        }
+
+        public void ShowDescriptionSize()
+        {
+            if (Description == null) return;
+            Text label = Description;
+            string copy = label.text;
+            if (string.IsNullOrEmpty(copy)) return;
+
+            RectTransform rect = label.rectTransform;
+            if (rect == null) return;
+            Vector2 size = rect.rect.size;
+            if (size.x < 1f || size.y < 1f) return;
+
+            int next = DescriptionFits(label, copy, size, DescriptionSize) ? DescriptionSize : DescriptionSizeLong;
+            if (label.fontSize != next)
+                label.fontSize = next;
         }
 
         public void ShowDiamond()
@@ -173,6 +195,20 @@ namespace Malandro.Flow
         private static Color Darken(Color color)
         {
             return new Color(color.r * SoldDarken, color.g * SoldDarken, color.b * SoldDarken, color.a);
+        }
+
+        private static bool DescriptionFits(Text label, string copy, Vector2 size, int fontSize)
+        {
+            TextGenerationSettings settings = label.GetGenerationSettings(size);
+            settings.fontSize = fontSize;
+            settings.resizeTextForBestFit = false;
+            settings.horizontalOverflow = HorizontalWrapMode.Wrap;
+            settings.verticalOverflow = VerticalWrapMode.Overflow;
+            settings.generateOutOfBounds = true;
+            float unit = label.pixelsPerUnit;
+            if (unit <= 0f) unit = 1f;
+            float height = label.cachedTextGeneratorForLayout.GetPreferredHeight(copy, settings) / unit;
+            return height <= size.y + 0.5f;
         }
 
         private Sprite DiamondFor(Malandro.Core.ItemTier tier)
