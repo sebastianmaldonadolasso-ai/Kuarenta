@@ -49,5 +49,23 @@ namespace Malandro.Tests
             StringAssert.Contains("TeamSelectPreview", screen);
             StringAssert.DoesNotContain(".text", screen);
         }
+
+        [Test]
+        public void RewardInspectorPreview_DrawsFullArtOnDiamond()
+        {
+            string src = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Editor/Malandro/ItemDefinitionArtEditor.cs"));
+            StringAssert.Contains("DrawRewardPreview", src);
+            StringAssert.Contains("ItemArtSituation.Reward", src);
+            int rewardPreview = src.IndexOf("private void DrawRewardPreview");
+            int nextMethod = src.IndexOf("private static Rect SceneBox");
+            Assert.That(rewardPreview, Is.GreaterThanOrEqualTo(0));
+            Assert.That(nextMethod, Is.GreaterThan(rewardPreview));
+            string body = src.Substring(rewardPreview, nextMethod - rewardPreview);
+            StringAssert.Contains("LoadRewardDiamond", body);
+            StringAssert.Contains("PreserveAspect", body);
+            StringAssert.DoesNotContain("BeginClip", body);
+            StringAssert.DoesNotContain("ComputeMaskedArtLayout", body);
+        }
     }
 }

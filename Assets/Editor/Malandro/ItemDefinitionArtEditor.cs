@@ -171,7 +171,10 @@ namespace Malandro.Editor
             Rect previewRect = GUILayoutUtility.GetRect(PreviewSize, PreviewSize, GUILayout.ExpandWidth(true));
             previewRect.height = PreviewSize;
             previewRect.width = Mathf.Min(previewRect.width, PreviewSize * 1.6f);
-            DrawFramedPreview(previewRect, framing, art, item.Tier);
+            if (framing.Situation == ItemArtSituation.Reward)
+                DrawRewardPreview(previewRect, framing, art, item.Tier);
+            else
+                DrawFramedPreview(previewRect, framing, art, item.Tier);
 
             bool inputChanged = HandleArtPreviewInputSerialized(previewRect, entryProp, framing);
             if (inputChanged)
@@ -711,6 +714,191 @@ namespace Malandro.Editor
             Handles.EndGUI();
         }
 
+        private float rewardPreviewScale = 1f;
+
+        /// <summary>
+        /// La pantalla de reward no recorta el arte con la máscara cuadrada.
+        /// El ícono se dibuja entero, con el rombo de la rareza, igual que Pantalla de reward.
+        /// </summary>
+        private void DrawRewardPreview(
+            Rect previewRect,
+            ItemMaskFraming framing,
+            Sprite art,
+            ItemTier tier)
+        {
+            EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
+
+            Vector2 iconRest = new Vector2(12f, 252f);
+            float iconRestScale = 1.4066f;
+            Vector2 iconSize = new Vector2(280f, 280f);
+            Vector2 diamondPos = new Vector2(16f, 241f);
+            Vector2 diamondSize = new Vector2(120f, 120f);
+            float diamondScale = 4.099f;
+
+            ItemVisScreen screen = Object.FindFirstObjectByType<ItemVisScreen>();
+            RewardItemOption reward = screen != null ? screen.RewardPreview : null;
+            if (reward != null && reward.Icon != null && reward.IconRestStored)
+            {
+                iconRest = reward.IconRestPosition;
+                iconRestScale = Mathf.Abs(reward.IconRestScale.x);
+                if (iconRestScale < 0.001f) iconRestScale = 1f;
+                iconSize = reward.Icon.rectTransform.sizeDelta;
+                if (reward.Diamond != null)
+                {
+                    RectTransform diamondRect = reward.Diamond.rectTransform;
+                    diamondPos = diamondRect.anchoredPosition;
+                    diamondSize = diamondRect.sizeDelta;
+                    diamondScale = Mathf.Abs(diamondRect.localScale.x);
+                    if (diamondScale < 0.001f) diamondScale = 1f;
+                }
+            }
+
+            Sprite diamond = LoadRewardDiamond(tier);
+            Rect diamondBox = SceneBox(diamondPos, diamondSize * diamondScale);
+            Rect diamondDraw = diamond != null ? PreserveAspect(diamondBox, diamond) : diamondBox;
+
+            float zoom = framing.Zoom < 0.1f ? 0.1f : framing.Zoom;
+            Vector2 iconCenter = iconRest + framing.Offset;
+            Rect iconBox = SceneBox(iconCenter, iconSize * iconRestScale * zoom);
+            Rect iconDraw = art != null ? PreserveAspect(iconBox, art) : iconBox;
+
+            Rect content = diamondDraw;
+            if (art != null)
+                content = Union(content, iconDraw);
+            content = Expand(content, 24f);
+
+            float scale = Mathf.Min(
+                (previewRect.width - 12f) / Mathf.Max(1f, content.width),
+                (previewRect.height - 12f) / Mathf.Max(1f, content.height));
+            if (scale < 0.01f) scale = 0.01f;
+            rewardPreviewScale = scale;
+
+            Vector2 previewCenter = previewRect.center;
+            Vector2 contentCenter = content.center;
+            if (diamond != null)
+                DrawSprite(MapSceneRect(diamondDraw, contentCenter, previewCenter, scale), diamond);
+
+            if (art != null)
+            {
+                Rect mapped = MapSceneRect(iconDraw, contentCenter, previewCenter, scale);
+                DrawSpriteTransformed(
+                    mapped,
+                    art,
+                    framing.RotationDegrees,
+                    framing.FlipHorizontal,
+                    framing.FlipVertical);
+            }
+            else
+            {
+                EditorGUI.LabelField(previewRect, "Sin arte", EditorStyles.centeredGreyMiniLabel);
+            }
+        }
+
+        private static Rect SceneBox(Vector2 center, Vector2 size)
+        {
+            return new Rect(center.x - size.x * 0.5f, center.y - size.y * 0.5f, size.x, size.y);
+        }
+
+        private static Rect PreserveAspect(Rect box, Sprite sprite)
+        {
+            float aspect = sprite.rect.width / Mathf.Max(1f, sprite.rect.height);
+            float boxAspect = box.width / Mathf.Max(1f, box.height);
+            if (boxAspect > aspect)
+            {
+                float width = box.height * aspect;
+                return new Rect(box.x + (box.width - width) * 0.5f, box.y, width, box.height);
+            }
+
+            float height = box.width / Mathf.Max(0.001f, aspect);
+            return new Rect(box.x, box.y + (box.height - height) * 0.5f, box.width, height);
+        }
+
+        private static Rect Union(Rect a, Rect b)
+        {
+            float xMin = Mathf.Min(a.xMin, b.xMin);
+            float yMin = Mathf.Min(a.yMin, b.yMin);
+            float xMax = Mathf.Max(a.xMax, b.xMax);
+            float yMax = Mathf.Max(a.yMax, b.yMax);
+            return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        private static Rect Expand(Rect rect, float pad)
+        {
+            return new Rect(rect.x - pad, rect.y - pad, rect.width + pad * 2f, rect.height + pad * 2f);
+        }
+
+        private static Rect MapSceneRect(Rect scene, Vector2 contentCenter, Vector2 previewCenter, float scale)
+        {
+            float x = previewCenter.x + (scene.x - contentCenter.x) * scale;
+            float y = previewCenter.y - (scene.yMax - contentCenter.y) * scale;
+            return new Rect(x, y, scene.width * scale, scene.height * scale);
+        }
+
+        private static Sprite LoadRewardDiamond(ItemTier tier)
+        {
+            string path;
+            switch (ItemMath.ClampTier(tier))
+            {
+                case ItemTier.Azul:
+                    path = "Assets/Art/UI/versus_screen/items/big_item_bg_azul.png";
+                    break;
+                case ItemTier.Morado:
+                    path = "Assets/Art/UI/versus_screen/items/big_item_bg_morado.png";
+                    break;
+                case ItemTier.Dorado:
+                    path = "Assets/Art/UI/versus_screen/items/big_item_bg_dorado.png";
+                    break;
+                default:
+                    path = "Assets/Art/UI/versus_screen/items/big_item_bg_gris.png";
+                    break;
+            }
+
+            Sprite direct = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (direct != null) return direct;
+            Object[] all = AssetDatabase.LoadAllAssetsAtPath(path);
+            if (all == null) return null;
+            for (int i = 0; i < all.Length; i++)
+            {
+                Sprite sprite = all[i] as Sprite;
+                if (sprite != null) return sprite;
+            }
+
+            return null;
+        }
+
+        private static void DrawSprite(Rect rect, Sprite sprite)
+        {
+            if (sprite == null || sprite.texture == null) return;
+            Rect uv = new Rect(
+                sprite.rect.x / sprite.texture.width,
+                sprite.rect.y / sprite.texture.height,
+                sprite.rect.width / sprite.texture.width,
+                sprite.rect.height / sprite.texture.height);
+            GUI.DrawTextureWithTexCoords(rect, sprite.texture, uv, true);
+        }
+
+        private static void DrawSpriteTransformed(
+            Rect rect,
+            Sprite sprite,
+            float rotationDegrees,
+            bool flipX,
+            bool flipY)
+        {
+            Matrix4x4 previous = GUI.matrix;
+            Vector2 pivot = rect.center;
+            if (flipX || flipY)
+            {
+                GUIUtility.ScaleAroundPivot(
+                    new Vector2(flipX ? -1f : 1f, flipY ? -1f : 1f),
+                    pivot);
+            }
+
+            if (Mathf.Abs(rotationDegrees) > 0.01f)
+                GUIUtility.RotateAroundPivot(-rotationDegrees, pivot);
+            DrawSprite(rect, sprite);
+            GUI.matrix = previous;
+        }
+
         private bool DrawAddDefaultFramingButtons(ItemDefinition item)
         {
             bool hasSquare = ItemArtResolve.HasExactSituationFraming(item, ItemArtSituation.Icon);
@@ -845,7 +1033,11 @@ namespace Malandro.Editor
             {
                 Vector2 delta = e.mousePosition - lastMouse;
                 lastMouse = e.mousePosition;
-                ArtFraming next = CharacterArtMath.WithPan(framing.ToFraming(), delta.x, -delta.y);
+                float panScale = framing.Situation == ItemArtSituation.Reward
+                    ? Mathf.Max(0.01f, rewardPreviewScale)
+                    : 1f;
+                ArtFraming next = CharacterArtMath.WithPan(
+                    framing.ToFraming(), delta.x / panScale, -delta.y / panScale);
                 WriteArtFraming(offset, zoom, rot, flipX, flipY, next);
                 e.Use();
                 Repaint();
