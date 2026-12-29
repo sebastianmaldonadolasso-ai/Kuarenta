@@ -82,6 +82,8 @@ namespace Malandro.Flow
         {
             if (character == null) return string.Empty;
             string[] pool = playerWon ? character.RewardWinLines : character.RewardLoseLines;
+            if (!HasLine(pool))
+                pool = playerWon ? character.VictoryMessages : character.DefeatMessages;
             if (pool == null || pool.Length == 0) return string.Empty;
             int filled = 0;
             for (int i = 0; i < pool.Length; i++)
@@ -97,6 +99,16 @@ namespace Malandro.Flow
                 pick--;
             }
             return string.Empty;
+        }
+
+        private static bool HasLine(string[] pool)
+        {
+            if (pool == null) return false;
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(pool[i])) return true;
+            }
+            return false;
         }
 
         private static CharacterDefinition PickRivalCharacter(TeamDefinition rival)

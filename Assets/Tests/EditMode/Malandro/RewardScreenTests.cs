@@ -126,6 +126,18 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void RewardBubble_UsesWrittenWinAndLossLines()
+        {
+            string state = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MatchRewardState.cs"));
+            StringAssert.Contains("character.RewardWinLines", state);
+            StringAssert.Contains("character.RewardLoseLines", state);
+            StringAssert.Contains("character.VictoryMessages", state);
+            StringAssert.Contains("character.DefeatMessages", state);
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("SpeechText.text = MatchRewardState.SpokenLine", reward);
+        }
+
+        [Test]
         public void RewardPopup_FrameIsOnTopAndDiamondBehindIcon()
         {
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity")).Replace("\r\n", "\n");
