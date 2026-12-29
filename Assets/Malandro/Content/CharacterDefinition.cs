@@ -69,6 +69,11 @@ namespace Malandro.Content
         [Tooltip("Encuadre visual de Rival/Art en la pantalla de reward. No usa Encuadre de combate ni Foto versus.")]
         public CharacterRewardFraming RewardFraming = new CharacterRewardFraming();
 
+        [Header("Pantalla de tienda")]
+        [InspectorName("Shop framing")]
+        [Tooltip("Encuadre visual de Madrina en la tienda. No usa Encuadre de combate, Foto versus ni Reward framing.")]
+        public CharacterShopFraming ShopFraming = new CharacterShopFraming();
+
         // Campos legacy: siguen serializados para migrar VictoryLine/DefeatLine → primera entrada del pool.
         [SerializeField, HideInInspector] private string VictoryLine;
         [SerializeField, HideInInspector] private string DefeatLine;
@@ -150,6 +155,13 @@ namespace Malandro.Content
                 RewardFraming.Zoom = 1f;
             if (RewardFraming.Zoom > CharacterArtMath.MaxZoom)
                 RewardFraming.Zoom = CharacterArtMath.MaxZoom;
+
+            if (ShopFraming == null)
+                ShopFraming = new CharacterShopFraming();
+            if (ShopFraming.Zoom < CharacterArtMath.MinZoom)
+                ShopFraming.Zoom = 1f;
+            if (ShopFraming.Zoom > CharacterArtMath.MaxZoom)
+                ShopFraming.Zoom = CharacterArtMath.MaxZoom;
 
             if (MaskFramings != null)
             {

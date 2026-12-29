@@ -24,6 +24,8 @@ namespace Malandro.Editor
         private Vector2 lastMouse;
         private bool rewardDragging;
         private Vector2 rewardLastMouse;
+        private bool shopDragging;
+        private Vector2 shopLastMouse;
         private static readonly Dictionary<long, Texture2D> RewardMaskCoverCache = new Dictionary<long, Texture2D>();
 
         public override void OnInspectorGUI()
@@ -37,6 +39,7 @@ namespace Malandro.Editor
             serializedObject.ApplyModifiedProperties();
 
             DrawRewardFramingPreview(character);
+            DrawShopFramingPreview(character);
 
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom / rotar / flip)", EditorStyles.boldLabel);
@@ -295,6 +298,9 @@ namespace Malandro.Editor
                 }
 
                 if (iterator.name == "RewardFraming" || iterator.propertyPath == "RewardFraming")
+                    continue;
+
+                if (iterator.name == "ShopFraming" || iterator.propertyPath == "ShopFraming")
                     continue;
 
                 if (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt")
@@ -1373,6 +1379,188 @@ namespace Malandro.Editor
             RenderTexture.active = previous;
             RenderTexture.ReleaseTemporary(rt);
             return copy;
+        }
+
+        private void DrawShopFramingPreview(CharacterDefinition character)
+        {
+            if (character.ShopFraming == null)
+                character.ShopFraming = new CharacterShopFraming();
+            CharacterShopFraming framing = character.ShopFraming;
+
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.LabelField("Shop framing — vista previa", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Seleccioná la ficha del personaje. La previa muestra el personaje dentro de la máscara de tienda.\n"
+                + "Arrastrá = pan. Rueda = zoom. No cambia Encuadre de combate, Foto versus ni Reward framing.",
+                MessageType.Info);
+
+            EditorGUI.BeginChangeCheck();
+            Vector2 offset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara de tienda)", framing.Offset);
+            float zoom = EditorGUILayout.Slider("Zoom tienda", framing.Zoom < CharacterArtMath.MinZoom ? 1f : framing.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float rotation = EditorGUILayout.FloatField("Rotación tienda (°)", framing.RotationDegrees);
+            bool flipX = EditorGUILayout.Toggle("Flip horizontal tienda", framing.FlipHorizontal);
+            bool flipY = EditorGUILayout.Toggle("Flip vertical tienda", framing.FlipVertical);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(character, "Edit Shop framing");
+                framing.Offset = offset;
+                framing.Zoom = zoom;
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(rotation);
+                framing.FlipHorizontal = flipX;
+                framing.FlipVertical = flipY;
+                EditorUtility.SetDirty(character);
+                PushShopFramingToScene(character);
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Rotar tienda -90°"))
+            {
+                Undo.RecordObject(character, "Rotate Shop framing");
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees - 90f);
+                EditorUtility.SetDirty(character);
+                PushShopFramingToScene(character);
+            }
+            if (GUILayout.Button("Rotar tienda +90°"))
+            {
+                Undo.RecordObject(character, "Rotate Shop framing");
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees + 90f);
+                EditorUtility.SetDirty(character);
+                PushShopFramingToScene(character);
+            }
+            if (GUILayout.Button("Reset tienda"))
+            {
+                Undo.RecordObject(character, "Reset Shop framing");
+                framing.Offset = Vector2.zero;
+                framing.Zoom = 1f;
+                framing.RotationDegrees = 0f;
+                framing.FlipHorizontal = false;
+                framing.FlipVertical = false;
+                EditorUtility.SetDirty(character);
+                PushShopFramingToScene(character);
+            }
+            EditorGUILayout.EndHorizontal();
+
+            RewardMaskPreview maskPreview;
+            ResolveShopMask(out maskPreview);
+            float previewH = 280f;
+            float previewW = previewH * (maskPreview.RivalSize.x / Mathf.Max(1f, maskPreview.RivalSize.y));
+            Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
+            Sprite art = character.ResolveArt(CharacterArtSituation.Portrait, false);
+            if (art == null)
+                art = character.MasterArt != null ? character.MasterArt : character.Portrait;
+            CharacterRewardFraming previewFraming = new CharacterRewardFraming
+            {
+                Offset = framing.Offset,
+                Zoom = framing.Zoom,
+                RotationDegrees = framing.RotationDegrees,
+                FlipHorizontal = framing.FlipHorizontal,
+                FlipVertical = framing.FlipVertical
+            };
+            DrawRewardPreview(previewRect, art, previewFraming, maskPreview);
+            HandleShopPreviewInput(previewRect, character, framing, maskPreview.RivalSize);
+        }
+
+        private static void ResolveShopMask(out RewardMaskPreview preview)
+        {
+            preview = new RewardMaskPreview();
+            preview.RivalSize = new Vector2(900f, 1400f);
+            preview.DrawnMaskSize = preview.RivalSize;
+            preview.DrawnMaskCenter = Vector2.zero;
+            preview.MaskSprite = null;
+            bool preserveAspect = false;
+            Vector2 pivot = new Vector2(0.5f, 0.5f);
+            StoreScreen[] screens = Object.FindObjectsByType<StoreScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                StoreScreen screen = screens[i];
+                if (screen == null || screen.PortraitMask == null) continue;
+                RectTransform mask = screen.PortraitMask;
+                if (mask.rect.width > 1f && mask.rect.height > 1f)
+                {
+                    preview.RivalSize = new Vector2(mask.rect.width, mask.rect.height);
+                    pivot = mask.pivot;
+                }
+                Image maskImage = screen.PortraitMaskImage != null ? screen.PortraitMaskImage : mask.GetComponent<Image>();
+                if (maskImage != null)
+                {
+                    preview.MaskSprite = maskImage.sprite;
+                    preserveAspect = maskImage.preserveAspect;
+                }
+                break;
+            }
+
+            if (preview.MaskSprite == null)
+            {
+                MaskDefinition maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>("Assets/Malandro/Content/Masks/ShopPortraitMask.asset");
+                if (maskDef != null)
+                    preview.MaskSprite = maskDef.ResolvedMaskSprite;
+            }
+
+            Rect drawn = DrawnRewardMaskRect(preview.RivalSize, pivot, preview.MaskSprite, preserveAspect);
+            preview.DrawnMaskSize = drawn.size;
+            preview.DrawnMaskCenter = drawn.center;
+        }
+
+        private void HandleShopPreviewInput(
+            Rect previewRect,
+            CharacterDefinition character,
+            CharacterShopFraming framing,
+            Vector2 maskSize)
+        {
+            Event e = Event.current;
+            if (e == null) return;
+            float scale = Mathf.Min(previewRect.width / Mathf.Max(1f, maskSize.x), previewRect.height / Mathf.Max(1f, maskSize.y));
+            if (scale < 0.0001f) scale = 1f;
+
+            if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
+            {
+                shopDragging = true;
+                shopLastMouse = e.mousePosition;
+                e.Use();
+            }
+
+            if (shopDragging && e.type == EventType.MouseDrag && e.button == 0)
+            {
+                Vector2 delta = e.mousePosition - shopLastMouse;
+                shopLastMouse = e.mousePosition;
+                Undo.RecordObject(character, "Pan Shop framing");
+                framing.Offset += new Vector2(delta.x / scale, -delta.y / scale);
+                EditorUtility.SetDirty(character);
+                PushShopFramingToScene(character);
+                e.Use();
+                Repaint();
+            }
+
+            if (e.type == EventType.MouseUp && e.button == 0)
+                shopDragging = false;
+
+            if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
+            {
+                Undo.RecordObject(character, "Zoom Shop framing");
+                float next = framing.Zoom - e.delta.y * 0.03f;
+                if (next < CharacterArtMath.MinZoom) next = CharacterArtMath.MinZoom;
+                if (next > CharacterArtMath.MaxZoom) next = CharacterArtMath.MaxZoom;
+                framing.Zoom = next;
+                EditorUtility.SetDirty(character);
+                PushShopFramingToScene(character);
+                e.Use();
+                Repaint();
+            }
+        }
+
+        private static void PushShopFramingToScene(CharacterDefinition character)
+        {
+            if (character == null || EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+                return;
+
+            StoreScreen[] screens = Object.FindObjectsByType<StoreScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                StoreScreen screen = screens[i];
+                if (screen == null || screen.Shopkeeper != character) continue;
+                screen.RefreshShopFraming(character);
+                EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
+            }
         }
 
         private static void PushRewardFramingToScene(CharacterDefinition character)

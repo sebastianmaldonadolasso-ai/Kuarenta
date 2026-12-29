@@ -48,6 +48,40 @@ namespace Malandro.Content
         }
     }
 
+    /// <summary>
+    /// Encuadre de Madrina en la tienda. Separado de MaskFramings, Foto versus y Reward framing.
+    /// Mismo sistema visual: offset, zoom, rotación y flip dentro de la máscara de tienda.
+    /// </summary>
+    [Serializable]
+    public sealed class CharacterShopFraming
+    {
+        [Tooltip("Offset del Art dentro de la máscara de tienda, en píxeles locales.")]
+        public Vector2 Offset;
+        [Min(0.1f)] public float Zoom = 1f;
+        [Tooltip("Rotación Z en grados.")]
+        public float RotationDegrees;
+        public bool FlipHorizontal;
+        public bool FlipVertical;
+
+        public ArtFraming ToFraming()
+        {
+            float zoom = Zoom;
+            if (zoom < CharacterArtMath.MinZoom) zoom = 1f;
+            if (zoom > CharacterArtMath.MaxZoom) zoom = CharacterArtMath.MaxZoom;
+            ArtFraming framing = new ArtFraming
+            {
+                OffsetX = Offset.x,
+                OffsetY = Offset.y,
+                Zoom = zoom,
+                RotationDegrees = RotationDegrees,
+                FlipX = FlipHorizontal,
+                FlipY = FlipVertical
+            };
+            framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
+            return framing;
+        }
+    }
+
     /// <summary>Encuadre por máscara + situación, propio del personaje.</summary>
     [Serializable]
     public sealed class CharacterMaskFraming
