@@ -289,6 +289,27 @@ namespace Malandro.Flow
             }
             if (Bar != null && barRestStored)
                 Bar.anchoredPosition = barRest;
+            ShowEditStats();
+        }
+
+        private void ShowEditStats()
+        {
+            if (StatsText == null) return;
+            if (!string.IsNullOrWhiteSpace(StatsText.text)) return;
+            StatsText.text = BuildPreviewStats();
+        }
+
+        private string BuildPreviewStats()
+        {
+            string us = TeamName(null, PreviewPlayer, "Jugador");
+            string them = TeamName(null, PreviewRival, "Rival");
+            int[] zero = { 0, 0 };
+            return us + "    " + them + "\n"
+                + Line("Limpias", zero)
+                + Line("Caídas", zero)
+                + Line("Super caídas", zero)
+                + Line("Cartón", zero)
+                + Line("Super poderes", zero);
         }
 
         private void PaintPortrait(CharacterDefinition character)

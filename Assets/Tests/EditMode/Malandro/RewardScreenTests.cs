@@ -80,6 +80,9 @@ namespace Malandro.Tests
             StringAssert.Contains("ApplyRewardMaskPresentation", src);
             StringAssert.Contains("preserveAspect = false", src);
             StringAssert.Contains("uiMask.enabled = Application.isPlaying", src);
+            StringAssert.Contains("ShowEditStats()", src);
+            StringAssert.Contains("string.IsNullOrWhiteSpace(StatsText.text)", src);
+            StringAssert.Contains("BuildPreviewStats()", src);
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
             StringAssert.Contains("LocalizedUiText", scene);
         }
