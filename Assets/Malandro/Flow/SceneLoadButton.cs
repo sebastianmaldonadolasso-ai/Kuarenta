@@ -35,6 +35,7 @@ namespace Malandro.Flow
         public void Load()
         {
             if (string.IsNullOrEmpty(SceneName)) return;
+            EditorInspectorGuard.ReleaseSceneSelection();
             SceneManager.LoadScene(SceneName);
         }
     }

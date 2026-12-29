@@ -27,6 +27,9 @@ namespace Malandro.Flow
         [Tooltip("Escena del combate. La usa la pantalla VS.")]
         public string MatchScene = "MalandroMatch";
 
+        [Tooltip("Tienda. Por ahora Store1. Las tiendas siguientes pueden ser Store2 y así.")]
+        public string StoreScene = "Store1";
+
         [Tooltip("Desplazamiento del token respecto al centro del nodo.")]
         public Vector2 TokenOffset = new Vector2(0f, 70f);
 
@@ -204,8 +207,20 @@ namespace Malandro.Flow
 
             RunMapState.MarkCleared(node.NodeId);
             Refresh();
-            if (node.Kind == MapNodeKind.Event || node.Kind == MapNodeKind.Store)
+            if (node.Kind == MapNodeKind.Store)
+            {
+                OpenStore();
+                return;
+            }
+            if (node.Kind == MapNodeKind.Event)
                 ShowPopup(true);
+        }
+
+        private void OpenStore()
+        {
+            if (string.IsNullOrEmpty(StoreScene)) return;
+            EditorInspectorGuard.ReleaseSceneSelection();
+            SceneManager.LoadScene(StoreScene);
         }
 
         private void ShowPathProgress(int pathIndex)
