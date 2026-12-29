@@ -212,6 +212,12 @@ namespace Malandro.Flow
             Persist();
         }
 
+        public static int CurrentSucres()
+        {
+            RestoreIfNeeded();
+            return Sucres;
+        }
+
         /// <summary>Al volver al mapa después de ganar la run, los sucres vuelven a 0.</summary>
         public static void ClearSucresIfRunWon()
         {

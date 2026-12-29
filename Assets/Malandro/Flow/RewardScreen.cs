@@ -238,7 +238,7 @@ namespace Malandro.Flow
             PaintChosen(won ? MatchRewardState.ChosenItem : null);
             SetConseguisteVisible(won);
             if (SucresValueText != null)
-                SucresValueText.text = RunMapState.Sucres.ToString();
+                SucresValueText.text = RewardGradeMath.Sucres(grade).ToString();
             if (FinalContinueImage != null)
                 FinalContinueImage.color = won ? WinContinueColor : LoseContinueColor;
             SetActive(FinalContinueButton, true);

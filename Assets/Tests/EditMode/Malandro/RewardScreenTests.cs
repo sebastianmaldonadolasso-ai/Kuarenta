@@ -44,7 +44,16 @@ namespace Malandro.Tests
             StringAssert.Contains("RewardGradeMath.Grade(MatchRewardState.PlayerLife, won)", reward);
             StringAssert.Contains("PaintChosen(won ? MatchRewardState.ChosenItem : null)", reward);
             StringAssert.Contains("SetConseguisteVisible(won)", reward);
-            StringAssert.Contains("RunMapState.Sucres.ToString()", reward);
+            StringAssert.Contains("RewardGradeMath.Sucres(grade).ToString()", reward);
+            StringAssert.DoesNotContain("SucresValueText.text = RunMapState.Sucres.ToString()", reward);
+            string map = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Mapa.unity"));
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
+            StringAssert.Contains("m_Name: Sucres run", map);
+            StringAssert.Contains("m_Name: Sucres run", versus);
+            StringAssert.Contains("RunSucreTotalView", map);
+            StringAssert.Contains("RunSucreTotalView", versus);
+            StringAssert.Contains("LocalizedUiText", map);
+            StringAssert.Contains("LocalizedUiText", versus);
             string run = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs"));
             StringAssert.Contains("Sucres = 0;", run);
             string capture = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MatchRewardState.cs"));
