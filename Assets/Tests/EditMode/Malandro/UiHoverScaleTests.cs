@@ -66,9 +66,8 @@ namespace Malandro.Tests
             StringAssert.Contains("HoverDuration: 0.12", versus);
 
             string match = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/MalandroMatch.unity"));
-            StringAssert.Contains("Malandro.Flow.UiHoverScale", match);
-            StringAssert.Contains("HoverScale: 1.2", match);
-            StringAssert.Contains("m_Name: Resultados", match);
+            StringAssert.DoesNotContain("m_Name: Resultados", match);
+            StringAssert.DoesNotContain("SceneName: Resultados", match);
 
             string canvas = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Prefabs/Combat/MatchCanvas.prefab"));
             StringAssert.Contains("Malandro.Flow.UiHoverScale", canvas);
