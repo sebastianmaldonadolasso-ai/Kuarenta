@@ -51,7 +51,7 @@ namespace Malandro.Flow
 
             if (Diamond != null)
             {
-                Sprite diamond = item != null ? DiamondFor(item.Tier) : null;
+                Sprite diamond = item != null ? DiamondSprite(item.Tier) : null;
                 Diamond.sprite = diamond;
                 Diamond.enabled = diamond != null;
                 Diamond.preserveAspect = true;
@@ -97,7 +97,7 @@ namespace Malandro.Flow
             else Square.color = RestColor;
         }
 
-        private Sprite DiamondFor(ItemTier tier)
+        public Sprite DiamondSprite(ItemTier tier)
         {
             switch (ItemMath.ClampTier(tier))
             {

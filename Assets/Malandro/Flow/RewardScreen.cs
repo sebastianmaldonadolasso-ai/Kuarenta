@@ -11,7 +11,8 @@ namespace Malandro.Flow
     /// <summary>
     /// Pantalla de reward. Posición, tamaño, rotación y textos fijos viven en la escena.
     /// El código cambia fase, sprites, valores de la partida y el color de Continuar final.
-    /// No pisa el layout ni los textos con LocalizedUiText.
+    /// Al mostrar el personaje, aplica Reward framing de la ficha a Rival/Art y no lo pisa después.
+    /// No pisa el resto del layout ni los textos con LocalizedUiText.
     /// </summary>
     [DisallowMultipleComponent]
     [ExecuteAlways]
@@ -31,6 +32,7 @@ namespace Malandro.Flow
         public Text StatsText;
         public Text GradeText;
         public Image ChosenIcon;
+        public Image ChosenDiamond;
         public Text ChosenNameText;
         public Text SucresValueText;
         public Image SucresIcon;
@@ -56,6 +58,11 @@ namespace Malandro.Flow
         private bool wired;
         private bool choosing;
         private ItemDefinition[] offer;
+        private CharacterDefinition framedCharacter;
+        private Vector2 framedPosition;
+        private Vector2 framedSize;
+        private float framedRotation;
+        private bool framingApplied;
 
         private void OnEnable()
         {
@@ -204,16 +211,7 @@ namespace Malandro.Flow
             char grade = RewardGradeMath.Grade(MatchRewardState.PlayerLife);
             if (GradeText != null)
                 GradeText.text = grade.ToString();
-            ItemDefinition chosen = MatchRewardState.ChosenItem;
-            if (ChosenIcon != null)
-            {
-                Sprite art = chosen != null ? chosen.ResolveArt(ItemArtSituation.Icon) : null;
-                ChosenIcon.sprite = art;
-                ChosenIcon.enabled = art != null;
-                ChosenIcon.preserveAspect = true;
-            }
-            if (ChosenNameText != null)
-                ChosenNameText.text = chosen != null ? chosen.ResolvedDisplayName : string.Empty;
+            PaintChosen(MatchRewardState.ChosenItem);
             if (SucresValueText != null)
                 SucresValueText.text = RewardGradeMath.Sucres(grade).ToString();
             if (FinalContinueImage != null)
@@ -255,6 +253,7 @@ namespace Malandro.Flow
             SetActive(PhaseContinueButton, true);
             SetActive(DarkOverlay, false);
             SetActive(PopupRoot, true);
+            PaintPreviewRewards();
             SetActive(Bar != null ? Bar.gameObject : null, true);
             SetActive(FinalContinueButton, true);
             if (Fade != null)
@@ -281,6 +280,111 @@ namespace Malandro.Flow
             Portrait.sprite = art;
             Portrait.enabled = art != null;
             Portrait.preserveAspect = true;
+            ApplyRewardFraming(character);
+        }
+
+        /// <summary>
+        /// Aplica Reward framing de la ficha a Rival/Art. Si ya se aplicó el mismo valor, no lo pisa.
+        /// </summary>
+        public void ApplyRewardFraming(CharacterDefinition character)
+        {
+            if (Portrait == null || character == null) return;
+            CharacterRewardFraming framing = character.RewardFraming;
+            if (framing == null) return;
+
+            if (framingApplied
+                && framedCharacter == character
+                && framedPosition == framing.Position
+                && framedSize == framing.Size
+                && Mathf.Approximately(framedRotation, framing.RotationDegrees))
+                return;
+
+            RectTransform art = Portrait.rectTransform;
+            if (art == null) return;
+
+            bool sized = framing.Size.x > 0f && framing.Size.y > 0f;
+            if (sized)
+            {
+                art.anchorMin = new Vector2(0.5f, 0.5f);
+                art.anchorMax = new Vector2(0.5f, 0.5f);
+                art.pivot = new Vector2(0.5f, 0.5f);
+                art.sizeDelta = framing.Size;
+            }
+
+            art.anchoredPosition = framing.Position;
+            Vector3 euler = art.localEulerAngles;
+            euler.z = framing.RotationDegrees;
+            art.localEulerAngles = euler;
+
+            framedCharacter = character;
+            framedPosition = framing.Position;
+            framedSize = framing.Size;
+            framedRotation = framing.RotationDegrees;
+            framingApplied = true;
+        }
+
+        private void PaintPreviewRewards()
+        {
+            ItemDefinition item = FirstPoolReward(false);
+            ItemDefinition amulet = FirstPoolReward(true);
+            if (Options != null)
+            {
+                for (int i = 0; i < Options.Length; i++)
+                {
+                    if (Options[i] == null) continue;
+                    ItemDefinition shown = i == 1 && amulet != null ? amulet : item;
+                    if (shown == null) shown = amulet;
+                    Options[i].Show(shown);
+                }
+            }
+            PaintChosen(item != null ? item : amulet);
+        }
+
+        private void PaintChosen(ItemDefinition chosen)
+        {
+            if (ChosenIcon != null)
+            {
+                Sprite art = chosen != null ? chosen.ResolveArt(ItemArtSituation.Icon) : null;
+                ChosenIcon.sprite = art;
+                ChosenIcon.enabled = art != null;
+                ChosenIcon.preserveAspect = true;
+            }
+            if (ChosenDiamond != null)
+            {
+                Sprite diamond = DiamondFor(chosen);
+                ChosenDiamond.sprite = diamond;
+                ChosenDiamond.enabled = diamond != null;
+                ChosenDiamond.preserveAspect = true;
+                ChosenDiamond.raycastTarget = false;
+            }
+            if (ChosenNameText != null)
+                ChosenNameText.text = chosen != null ? chosen.ResolvedDisplayName : string.Empty;
+        }
+
+        private Sprite DiamondFor(ItemDefinition item)
+        {
+            if (item == null || Options == null) return null;
+            for (int i = 0; i < Options.Length; i++)
+            {
+                if (Options[i] == null) continue;
+                return Options[i].DiamondSprite(item.Tier);
+            }
+            return null;
+        }
+
+        private ItemDefinition FirstPoolReward(bool amulet)
+        {
+            if (Pool == null) return null;
+            for (int i = 0; i < Pool.Length; i++)
+            {
+                ItemDefinition item = Pool[i];
+                if (item == null || item.PassiveAmulet != amulet) continue;
+                ItemTier tier = ItemMath.ClampTier(item.Tier);
+                if (tier != ItemTier.Gris && tier != ItemTier.Azul && tier != ItemTier.Morado)
+                    continue;
+                return item;
+            }
+            return null;
         }
 
         private ItemDefinition[] ResolveOffer()
@@ -311,6 +415,7 @@ namespace Malandro.Flow
                 ItemTier tier = ItemMath.ClampTier(item.Tier);
                 if (tier != ItemTier.Gris && tier != ItemTier.Azul && tier != ItemTier.Morado)
                     continue;
+                // Ítem o amuleto: los dos entran si el tier es de la oferta.
                 list.Add(item);
             }
             return list;

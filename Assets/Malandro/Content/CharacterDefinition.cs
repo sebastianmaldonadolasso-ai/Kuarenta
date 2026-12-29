@@ -71,6 +71,9 @@ namespace Malandro.Content
         [Tooltip("Líneas si el jugador perdió la partida. Una al azar. Vacío = se deja el texto del Inspector de la burbuja.")]
         [TextArea(1, 4)]
         public string[] RewardLoseLines;
+        [InspectorName("Reward framing")]
+        [Tooltip("Posición, tamaño y rotación de Rival/Art en la pantalla de reward. No usa Encuadre de combate ni Foto versus.")]
+        public CharacterRewardFraming RewardFraming = new CharacterRewardFraming();
 
         // Campos legacy: siguen serializados para migrar VictoryLine/DefeatLine → primera entrada del pool.
         [SerializeField, HideInInspector] private string VictoryLine;
@@ -146,6 +149,9 @@ namespace Malandro.Content
             Id = ContentIdRules.NormalizeId(Id, name);
 
             bool migrated = MigrateLegacyMessageLines();
+
+            if (RewardFraming == null)
+                RewardFraming = new CharacterRewardFraming();
 
             if (MaskFramings != null)
             {

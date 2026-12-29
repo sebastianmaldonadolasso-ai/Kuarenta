@@ -102,16 +102,16 @@ namespace Malandro.Editor
 
             RectTransform popup = CreateUi("Popup", canvasGo.transform).GetComponent<RectTransform>();
             Place(popup, Vector2.zero, new Vector2(2144f, 1345f));
+            screen.PopupRoot = popup.gameObject;
+            screen.Options = new RewardItemOption[2];
+            screen.Options[0] = CreateOption("Opcion 0", popup, font, new Vector2(-460f, -20f));
+            screen.Options[1] = CreateOption("Opcion 1", popup, font, new Vector2(460f, -20f));
+
             Image frame = CreateImage("Frame", popup, LoadSprite("Assets/Art/UI/reward_screen/frame.png"));
             Stretch(frame.rectTransform);
             frame.preserveAspect = false;
             frame.raycastTarget = false;
-            screen.PopupRoot = popup.gameObject;
             screen.PopupFrame = frame;
-
-            screen.Options = new RewardItemOption[2];
-            screen.Options[0] = CreateOption("Opcion 0", popup, font, new Vector2(-460f, -20f));
-            screen.Options[1] = CreateOption("Opcion 1", popup, font, new Vector2(460f, -20f));
 
             Image bar = CreateImage("Barra", canvasGo.transform, LoadSprite("Assets/Art/UI/reward_screen/barra.png"));
             RectTransform barRect = bar.rectTransform;
@@ -138,6 +138,11 @@ namespace Malandro.Editor
             screen.GradeText.color = new Color(0.12f, 0.1f, 0.08f, 1f);
 
             CreateLocalized("Conseguiste", barRect, font, 40, "Conseguiste", "You got", "Tu as obtenu", "Conseguiste", new Vector2(40f, -80f), new Vector2(700f, 70f));
+            Image chosenDiamond = CreateImage("Rombo elegido", barRect, LoadSprite("Assets/Art/UI/versus_screen/items/big_item_bg_gris.png"));
+            Place(chosenDiamond.rectTransform, new Vector2(-200f, -300f), new Vector2(120f, 120f));
+            chosenDiamond.preserveAspect = true;
+            chosenDiamond.raycastTarget = false;
+            screen.ChosenDiamond = chosenDiamond;
             Image chosen = CreateImage("Item elegido", barRect, null);
             Place(chosen.rectTransform, new Vector2(-280f, -240f), new Vector2(220f, 220f));
             chosen.preserveAspect = true;
@@ -208,17 +213,17 @@ namespace Malandro.Editor
             square.color = Color.black;
             option.Square = square;
 
-            Image icon = CreateImage("Icono", root, null);
-            Place(icon.rectTransform, new Vector2(0f, 180f), new Vector2(280f, 280f));
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-            option.Icon = icon;
-
             Image diamond = CreateImage("Rombo", root, LoadSprite("Assets/Art/UI/versus_screen/items/big_item_bg_gris.png"));
             Place(diamond.rectTransform, new Vector2(150f, 20f), new Vector2(120f, 120f));
             diamond.preserveAspect = true;
             diamond.raycastTarget = false;
             option.Diamond = diamond;
+
+            Image icon = CreateImage("Icono", root, null);
+            Place(icon.rectTransform, new Vector2(0f, 180f), new Vector2(280f, 280f));
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            option.Icon = icon;
 
             option.NameText = CreateText("Nombre", root, font, 40, TextAnchor.MiddleCenter, "");
             Place(option.NameText.rectTransform, new Vector2(0f, -160f), new Vector2(680f, 70f));

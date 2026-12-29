@@ -52,6 +52,10 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardFraming:
+    Position: {x: 0, y: 0}
+    Size: {x: 0, y: 0}
+    RotationDegrees: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

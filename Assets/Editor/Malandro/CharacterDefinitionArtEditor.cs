@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Flow;
 using Malandro.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -26,10 +27,24 @@ namespace Malandro.Editor
             CharacterDefinition character = (CharacterDefinition)target;
 
             serializedObject.Update();
+            Vector2 rewardPosition = character.RewardFraming != null ? character.RewardFraming.Position : Vector2.zero;
+            Vector2 rewardSize = character.RewardFraming != null ? character.RewardFraming.Size : Vector2.zero;
+            float rewardRotation = character.RewardFraming != null ? character.RewardFraming.RotationDegrees : 0f;
             EditorGUI.BeginChangeCheck();
             bool holdPreviewChanged = DrawPropertiesWithHoldPreviewToggle(character);
             bool defaultChanged = EditorGUI.EndChangeCheck() || holdPreviewChanged;
             serializedObject.ApplyModifiedProperties();
+            bool rewardFramingChanged = character.RewardFraming == null
+                || character.RewardFraming.Position != rewardPosition
+                || character.RewardFraming.Size != rewardSize
+                || !Mathf.Approximately(character.RewardFraming.RotationDegrees, rewardRotation);
+            if (rewardFramingChanged)
+                PushRewardFramingToScene(character);
+
+            EditorGUILayout.HelpBox(
+                "Reward framing: posición, tamaño y rotación de Rival/Art en la pantalla Reward. "
+                + "Size (0,0) conserva el tamaño de Art en la escena. No cambia Encuadre ni Foto versus.",
+                MessageType.None);
 
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom / rotar / flip)", EditorStyles.boldLabel);
@@ -997,6 +1012,21 @@ namespace Malandro.Editor
             }
 
             return changed;
+        }
+
+        private static void PushRewardFramingToScene(CharacterDefinition character)
+        {
+            if (character == null || EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+                return;
+
+            RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                RewardScreen screen = screens[i];
+                if (screen == null || screen.PreviewCharacter != character) continue;
+                screen.ApplyRewardFraming(character);
+                EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
+            }
         }
 
     }

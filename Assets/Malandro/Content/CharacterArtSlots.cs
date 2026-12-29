@@ -14,6 +14,21 @@ namespace Malandro.Content
         public Sprite OverrideSprite;
     }
 
+    /// <summary>
+    /// Encuadre de Rival/Art en la pantalla de reward. Separado de MaskFramings y de Foto versus.
+    /// Size en (0,0) deja el tamaño que Art tiene en la escena.
+    /// </summary>
+    [Serializable]
+    public sealed class CharacterRewardFraming
+    {
+        [Tooltip("Posición de Rival/Art, en píxeles locales.")]
+        public Vector2 Position;
+        [Tooltip("Ancho y alto de Rival/Art. (0,0) = conservar el tamaño actual de la escena.")]
+        public Vector2 Size;
+        [Tooltip("Rotación Z en grados.")]
+        public float RotationDegrees;
+    }
+
     /// <summary>Encuadre por máscara + situación, propio del personaje.</summary>
     [Serializable]
     public sealed class CharacterMaskFraming

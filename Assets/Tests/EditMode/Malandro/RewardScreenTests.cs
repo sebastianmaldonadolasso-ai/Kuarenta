@@ -57,9 +57,59 @@ namespace Malandro.Tests
         public void RewardScreen_DoesNotWriteLayout()
         {
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
-            StringAssert.DoesNotContain("Portrait.rectTransform.sizeDelta", src);
-            StringAssert.DoesNotContain("Portrait.rectTransform.anchoredPosition", src);
+            StringAssert.Contains("ApplyRewardFraming", src);
+            StringAssert.Contains("character.RewardFraming", src);
+            StringAssert.DoesNotContain("Bar.sizeDelta", src);
             StringAssert.Contains("LocalizedUiText", File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity")));
+        }
+
+        [Test]
+        public void Character_HasRewardFramingSeparateFromCombatAndVersus()
+        {
+            string character = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/CharacterDefinition.cs"));
+            StringAssert.Contains("Reward framing", character);
+            StringAssert.Contains("CharacterRewardFraming RewardFraming", character);
+            string slots = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/CharacterArtSlots.cs"));
+            StringAssert.Contains("class CharacterRewardFraming", slots);
+            StringAssert.Contains("public Vector2 Position", slots);
+            StringAssert.Contains("public Vector2 Size", slots);
+            StringAssert.Contains("public float RotationDegrees", slots);
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
+            StringAssert.Contains("VersusMemberAPortrait", versus);
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.DoesNotContain("VersusMemberAPortrait", reward);
+            StringAssert.DoesNotContain("MaskFramings", reward);
+        }
+
+        [Test]
+        public void RewardOffer_IncludesItemsAndAmulets()
+        {
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("PassiveAmulet", reward);
+            StringAssert.Contains("PaintChosen", reward);
+            StringAssert.Contains("ChosenDiamond", reward);
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
+            StringAssert.Contains("guid: 8d3f0b27c5e14a69b2d4e8f01a6c9b73", scene);
+            StringAssert.Contains("guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c", scene);
+            StringAssert.Contains("m_Name: Rombo elegido", scene);
+        }
+
+        [Test]
+        public void RewardPopup_FrameIsOnTopAndDiamondBehindIcon()
+        {
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity")).Replace("\r\n", "\n");
+            StringAssert.Contains(
+                "m_Children:\n  - {fileID: 80537511}\n  - {fileID: 1137117633}\n  - {fileID: 1311320944}",
+                scene);
+            StringAssert.Contains(
+                "m_Children:\n  - {fileID: 2002209873}\n  - {fileID: 2046192420}\n  - {fileID: 1646571252}",
+                scene);
+            StringAssert.Contains(
+                "m_Children:\n  - {fileID: 539141372}\n  - {fileID: 1153810389}\n  - {fileID: 668438846}",
+                scene);
+            StringAssert.Contains(
+                "  - {fileID: 770742390}\n  - {fileID: 1816504337}",
+                scene);
         }
     }
 }
