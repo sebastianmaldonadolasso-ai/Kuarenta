@@ -52,6 +52,9 @@ namespace Malandro.Flow
             RivalCharacter = PickRivalCharacter(rival);
             ChosenItem = null;
             SpokenLine = PickLine(RivalCharacter, Result == MatchResult.Victory);
+            bool won = Result == MatchResult.Victory;
+            char grade = RewardGradeMath.Grade(PlayerLife, won);
+            RunMapState.SettleFightSucres(won, grade);
             Persist();
         }
 

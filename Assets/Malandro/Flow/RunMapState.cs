@@ -1,4 +1,5 @@
 using Malandro.Content;
+using Malandro.Core;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -38,6 +39,7 @@ namespace Malandro.Flow
         public static string[] MatchRewardGuids;
         public static bool BattleLoadoutReady;
         public static bool BattleAmuletsReady;
+        public static int Sucres;
         public static TeamDefinition BattleTeam;
         public static ItemDefinition[] BattleItems;
         public static ItemDefinition[] OwnedItems;
@@ -69,6 +71,7 @@ namespace Malandro.Flow
         private const string MatchRewardGuidsKey = "Malandro.RunMap.MatchRewardGuids";
         private const string BattleReadyKey = "Malandro.RunMap.BattleReady";
         private const string BattleAmuletsReadyKey = "Malandro.RunMap.BattleAmuletsReady";
+        private const string SucresKey = "Malandro.RunMap.Sucres";
         private const string BattleItemsKey = "Malandro.RunMap.BattleItems";
         private const string OwnedItemsKey = "Malandro.RunMap.OwnedItems";
         private const string BattleAmuletsKey = "Malandro.RunMap.BattleAmulets";
@@ -100,6 +103,7 @@ namespace Malandro.Flow
             ClearStartOffer();
             ClearMatchReward();
             ClearItemBag();
+            Sucres = 0;
             restored = false;
 #if UNITY_EDITOR
             SessionState.EraseBool(ActiveKey);
@@ -131,6 +135,7 @@ namespace Malandro.Flow
             SessionState.EraseString(OwnedItemsKey);
             SessionState.EraseString(BattleAmuletsKey);
             SessionState.EraseString(OwnedAmuletsKey);
+            SessionState.EraseInt(SucresKey);
 #endif
         }
 
@@ -138,6 +143,7 @@ namespace Malandro.Flow
         {
             NewRunRequested = true;
             Active = false;
+            Sucres = 0;
             PendingNode = -1;
             PendingFrom = -1;
             PendingRival = null;
@@ -179,7 +185,16 @@ namespace Malandro.Flow
             ClearStartOffer();
             ClearMatchReward();
             ClearItemBag();
+            Sucres = 0;
             StartOfferPending = true;
+            Persist();
+        }
+
+        /// <summary>Suma el pago de una victoria. Una derrota paga 0 y no borra el total.</summary>
+        public static void SettleFightSucres(bool won, char grade)
+        {
+            RestoreIfNeeded();
+            Sucres = RewardGradeMath.AfterFight(Sucres, won, grade);
             Persist();
         }
 
@@ -781,6 +796,7 @@ namespace Malandro.Flow
             SessionState.SetString(OwnedItemsKey, PackOwned(OwnedItems));
             SessionState.SetString(BattleAmuletsKey, PackItems(BattleAmulets, AmuletBonusCount));
             SessionState.SetString(OwnedAmuletsKey, PackOwned(OwnedAmulets));
+            SessionState.SetInt(SucresKey, Sucres);
             if (PendingRival == null)
             {
                 SessionState.EraseString(RivalGuidKey);
@@ -828,6 +844,7 @@ namespace Malandro.Flow
             MatchRewardGuids = UnpackStrings(SessionState.GetString(MatchRewardGuidsKey, string.Empty));
             BattleLoadoutReady = SessionState.GetBool(BattleReadyKey, false);
             BattleAmuletsReady = SessionState.GetBool(BattleAmuletsReadyKey, false);
+            Sucres = SessionState.GetInt(SucresKey, 0);
             BattleItems = UnpackItems(SessionState.GetString(BattleItemsKey, string.Empty), ItemBonusCount);
             OwnedItems = UnpackOwned(SessionState.GetString(OwnedItemsKey, string.Empty));
             BattleAmulets = UnpackItems(SessionState.GetString(BattleAmuletsKey, string.Empty), AmuletBonusCount);
