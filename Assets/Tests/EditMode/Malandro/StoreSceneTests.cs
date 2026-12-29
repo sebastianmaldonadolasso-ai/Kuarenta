@@ -130,6 +130,9 @@ namespace Malandro.Tests
             StringAssert.Contains("TryBuyShopItem", box);
             StringAssert.Contains("StopHover", box);
             StringAssert.Contains("public Text Kind", box);
+            StringAssert.Contains("public Color ColorKindItem", box);
+            StringAssert.Contains("public Color ColorKindAmuleto", box);
+            StringAssert.Contains("ShowKindColor", box);
             StringAssert.Contains("ShowDescriptionSize", box);
             StringAssert.Contains("DescriptionSize = 32", box);
             StringAssert.Contains("DescriptionSizeLong = 28", box);

@@ -28,6 +28,12 @@ namespace Malandro.Flow
         [Tooltip("Ítem o Amuleto. El texto y las traducciones se editan en el Inspector.")]
         public Text Kind;
 
+        [Tooltip("Color del Kind cuando la caja es un ítem.")]
+        public Color ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);
+
+        [Tooltip("Color del Kind cuando la caja es un amuleto.")]
+        public Color ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);
+
         [Tooltip("Ítem de esta caja. Vacío = caja sin precio.")]
         public ItemDefinition Item;
 
@@ -54,6 +60,7 @@ namespace Malandro.Flow
             ShowPrice();
             ShowDiamond();
             ShowDescriptionSize();
+            ShowKindColor();
             ShowBought();
         }
 
@@ -62,6 +69,7 @@ namespace Malandro.Flow
             ShowPrice();
             ShowDiamond();
             ShowDescriptionSize();
+            ShowKindColor();
             ShowBought();
         }
 
@@ -130,6 +138,16 @@ namespace Malandro.Flow
             int next = DescriptionFits(label, copy, size, DescriptionSize) ? DescriptionSize : DescriptionSizeLong;
             if (label.fontSize != next)
                 label.fontSize = next;
+        }
+
+        public void ShowKindColor()
+        {
+            if (Kind == null || Item == null) return;
+            if (sold) return;
+
+            Color next = Item.PassiveAmulet ? ColorKindAmuleto : ColorKindItem;
+            if (Kind.color != next)
+                Kind.color = next;
         }
 
         public void ShowDiamond()
