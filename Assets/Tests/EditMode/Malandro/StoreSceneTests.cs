@@ -37,7 +37,8 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Diamond", yaml);
             StringAssert.Contains("m_Name: Icon", yaml);
             StringAssert.Contains("m_Name: Description", yaml);
-            StringAssert.Contains("HoverScale: 1.15", yaml);
+            StringAssert.Contains("HoverScale: 1.05", yaml);
+            StringAssert.DoesNotContain("HoverScale: 1.15", yaml);
             StringAssert.Contains("m_Name: Sucres run", yaml);
             StringAssert.Contains("RunSucreTotalView", yaml);
             StringAssert.Contains("m_Name: Vender", yaml);

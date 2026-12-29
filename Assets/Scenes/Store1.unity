@@ -834,7 +834,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &500200
@@ -1293,7 +1293,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &501200
@@ -1752,7 +1752,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &502200
@@ -2211,7 +2211,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &503200
@@ -2670,7 +2670,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &504200
@@ -3129,7 +3129,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &505200
@@ -3588,7 +3588,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &506200
@@ -4047,7 +4047,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &507200
@@ -4506,7 +4506,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &508200
@@ -4965,7 +4965,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc0943f5f78da24dbfb119073997f19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
-  HoverScale: 1.15
+  HoverScale: 1.05
   HoverDuration: 0.12
   AlsoScale: {fileID: 0}
 --- !u!1 &509200
