@@ -326,8 +326,12 @@ namespace Malandro.Flow
             Mask uiMask = mask.GetComponent<Mask>();
             if (uiMask != null)
             {
-                uiMask.enabled = true;
+                // En Scene el gráfico de la máscara queda transparente. Si el Mask
+                // sigue activo, el stencil descarta el Art y el personaje desaparece.
+                // El recorte de Scene lo hace UIRewardPortraitClip. En Play el Mask recorta.
+                uiMask.enabled = Application.isPlaying;
                 uiMask.showMaskGraphic = false;
+                MaskUtilities.NotifyStencilStateChanged(uiMask);
             }
         }
 

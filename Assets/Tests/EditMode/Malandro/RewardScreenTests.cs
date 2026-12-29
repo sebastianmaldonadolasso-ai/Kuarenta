@@ -64,6 +64,7 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("Bar.sizeDelta", src);
             StringAssert.Contains("ApplyRewardMaskPresentation", src);
             StringAssert.Contains("preserveAspect = false", src);
+            StringAssert.Contains("uiMask.enabled = Application.isPlaying", src);
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
             StringAssert.Contains("LocalizedUiText", scene);
         }
