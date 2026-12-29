@@ -48,56 +48,6 @@ MonoBehaviour:
     FlipHorizontal: 0
     FlipVertical: 0
   - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
-    Situation: 2
-    CustomKey: 
-    MaskOffset: {x: 0, y: 0}
-    MaskSize: 228.736
-    Offset: {x: -9.3333436, y: -34.666748}
-    Zoom: 0.85
-    RotationDegrees: 0
-    FlipHorizontal: 0
-    FlipVertical: 0
-  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
-    Situation: 3
-    CustomKey: 
-    MaskOffset: {x: 0, y: 0}
-    MaskSize: 228.736
-    Offset: {x: -9.3333436, y: -34.666748}
-    Zoom: 0.85
-    RotationDegrees: 0
-    FlipHorizontal: 0
-    FlipVertical: 0
-  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
-    Situation: 4
-    CustomKey: 
-    MaskOffset: {x: 0, y: 0}
-    MaskSize: 228.736
-    Offset: {x: -9.3333436, y: -34.666748}
-    Zoom: 0.85
-    RotationDegrees: 0
-    FlipHorizontal: 0
-    FlipVertical: 0
-  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
-    Situation: 5
-    CustomKey: 
-    MaskOffset: {x: 0, y: 0}
-    MaskSize: 228.736
-    Offset: {x: -9.3333436, y: -34.666748}
-    Zoom: 0.85
-    RotationDegrees: 0
-    FlipHorizontal: 0
-    FlipVertical: 0
-  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
-    Situation: 6
-    CustomKey: 
-    MaskOffset: {x: 0, y: 0}
-    MaskSize: 228.736
-    Offset: {x: -9.3333436, y: -34.666748}
-    Zoom: 0.85
-    RotationDegrees: 0
-    FlipHorizontal: 0
-    FlipVertical: 0
-  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
     Situation: 7
     CustomKey: 
     MaskOffset: {x: 0, y: 0}
