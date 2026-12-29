@@ -32,7 +32,7 @@ namespace Malandro.Tests
             Assert.That(RewardGradeMath.Sucres(RewardGradeMath.Grade(40, false)), Is.EqualTo(0));
             Assert.That(RewardGradeMath.AfterFight(0, true, 'S'), Is.EqualTo(100));
             Assert.That(RewardGradeMath.AfterFight(100, true, 'A'), Is.EqualTo(150));
-            Assert.That(RewardGradeMath.AfterFight(150, false, 'F'), Is.EqualTo(150));
+            Assert.That(RewardGradeMath.AfterFight(150, false, 'F'), Is.EqualTo(0));
         }
 
         [Test]
@@ -49,6 +49,9 @@ namespace Malandro.Tests
             StringAssert.Contains("Sucres = 0;", run);
             string capture = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MatchRewardState.cs"));
             StringAssert.Contains("RunMapState.SettleFightSucres(won, grade)", capture);
+            StringAssert.Contains("RunMapState.ClearSucresIfRunWon()", reward);
+            StringAssert.Contains("if (won && PendingBoss)", run);
+            StringAssert.Contains("Sucres = 0;", run);
         }
 
         [Test]

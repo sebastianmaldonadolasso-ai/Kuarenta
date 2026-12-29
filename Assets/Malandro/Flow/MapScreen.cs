@@ -315,7 +315,7 @@ namespace Malandro.Flow
         private void StartCombat(MapNodeView node, int from)
         {
             TeamDefinition rival = RivalFor(node.NodeId);
-            RunMapState.BeginCombat(from, node.NodeId, rival);
+            RunMapState.BeginCombat(from, node.NodeId, rival, node.Kind == MapNodeKind.Boss);
             string scene = !string.IsNullOrEmpty(VersusScene) ? VersusScene : MatchScene;
             if (!string.IsNullOrEmpty(scene))
             {

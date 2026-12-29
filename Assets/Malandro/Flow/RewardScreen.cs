@@ -129,6 +129,7 @@ namespace Malandro.Flow
             bool won = MatchRewardState.Result == MatchResult.Victory;
             if (won)
             {
+                RunMapState.ClearSucresIfRunWon();
                 Load(MapScene);
                 return;
             }

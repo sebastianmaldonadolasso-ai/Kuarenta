@@ -36,11 +36,11 @@ namespace Malandro.Core
             }
         }
 
-        /// <summary>Una victoria suma el pago de la nota. Una derrota paga 0 y el total sigue hasta la run nueva.</summary>
+        /// <summary>Una victoria suma el pago de la nota. Una derrota deja los sucres en 0.</summary>
         public static int AfterFight(int current, bool won, char grade)
         {
+            if (!won) return 0;
             if (current < 0) current = 0;
-            if (!won) return current;
             return current + Sucres(grade);
         }
     }
