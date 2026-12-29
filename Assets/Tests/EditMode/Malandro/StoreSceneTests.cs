@@ -66,8 +66,26 @@ namespace Malandro.Tests
             AssertEmptyBox(yaml, "509303");
 
             string item = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/ItemDefinition.cs"));
-            StringAssert.DoesNotContain("Price", item);
-            StringAssert.DoesNotContain("Precio", item);
+            StringAssert.Contains("public string Precio", item);
+            StringAssert.Contains("ResolvedShopPrice", item);
+            AssertFilledPrice(yaml, "500103", "500104", "30");
+            AssertFilledPrice(yaml, "501103", "501104", "30");
+            AssertFilledPrice(yaml, "502103", "502104", "30");
+            AssertFilledPrice(yaml, "503103", "503104", "30");
+            AssertFilledPrice(yaml, "504103", "504104", "60");
+            AssertFilledPrice(yaml, "505103", "505104", "60");
+            AssertFilledPrice(yaml, "507103", "507104", "80");
+            AssertFilledPrice(yaml, "508103", "508104", "80");
+            AssertEmptyPrice(yaml, "506103", "506104");
+            AssertEmptyPrice(yaml, "509103", "509104");
+            StringAssert.Contains("guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c", yaml);
+            StringAssert.Contains("guid: e7c1a9b34d8f4062a5b0d3e8c1f79426", yaml);
+            StringAssert.Contains("guid: 0bdac753964f5bc448eaae5a78841af8", yaml);
+            StringAssert.Contains("guid: b6e1c4a83d924f70a8c5d2e9f1b04763", yaml);
+            StringAssert.Contains("guid: b6e1a9c84d2f4a70b8c3d5e7f0192a4b", yaml);
+            StringAssert.Contains("guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c", yaml);
+            StringAssert.Contains("guid: 4e8b1c7a9d2f4b60a3c5e7f8091d2b4c", yaml);
+            StringAssert.Contains("guid: c3a7e91b4d2f4860a5c8e1d0b7f39426", yaml);
             StringAssert.Contains("m_Name: Sucres run", yaml);
             StringAssert.Contains("RunSucreTotalView", yaml);
             StringAssert.Contains("m_Name: Vender", yaml);
@@ -89,8 +107,13 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain(".text =", store);
             StringAssert.DoesNotContain("RewardFraming", store);
             string box = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreItemBox.cs"));
-            StringAssert.DoesNotContain(".text =", box);
+            StringAssert.Contains("ShowPrice", box);
+            StringAssert.Contains("ResolvedShopPriceText", box);
+            StringAssert.DoesNotContain("Description.text", box);
             StringAssert.DoesNotContain("anchoredPosition", box);
+            string priceMath = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Core/ShopPriceMath.cs"));
+            StringAssert.Contains("CharacterSkinSucres = 200", priceMath);
+            StringAssert.Contains("GraySucres = 30", priceMath);
 
             string character = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/CharacterDefinition.cs"));
             StringAssert.Contains("CharacterShopFraming ShopFraming", character);
@@ -116,6 +139,41 @@ namespace Malandro.Tests
             string block = yaml.Substring(start, end - start);
             StringAssert.Contains("m_Enabled: 0", block);
             StringAssert.Contains("m_Sprite: {fileID: 0}", block);
+        }
+
+        private static void AssertFilledPrice(string yaml, string textId, string copyId, string price)
+        {
+            StringAssert.Contains("m_Text: " + price, Block(yaml, textId));
+            string copy = Block(yaml, copyId);
+            StringAssert.Contains("English: " + price, copy);
+            StringAssert.Contains("French: " + price, copy);
+            StringAssert.Contains("Spanish: " + price, copy);
+            StringAssert.Contains("Portuguese: " + price, copy);
+        }
+
+        private static void AssertEmptyPrice(string yaml, string textId, string copyId)
+        {
+            string price = Block(yaml, textId);
+            Assert.That(
+                price.Contains("m_Text: \"\"") || price.Contains("m_Text: \n") || price.Contains("m_Text:\n") || price.TrimEnd().EndsWith("m_Text:"),
+                Is.True,
+                textId);
+            string copy = Block(yaml, copyId);
+            Assert.That(copy.Contains("English: \"\"") || copy.Contains("English: \n") || copy.Contains("English:\n") || copy.Contains("English: "), Is.True, copyId);
+            Assert.That(copy.Contains("Spanish: \"\"") || copy.Contains("Spanish: \n") || copy.Contains("Spanish:\n") || copy.Contains("Spanish: "), Is.True, copyId);
+            StringAssert.DoesNotContain("Spanish: 30", copy);
+            StringAssert.DoesNotContain("Spanish: 60", copy);
+            StringAssert.DoesNotContain("Spanish: 80", copy);
+            StringAssert.DoesNotContain("Spanish: 150", copy);
+        }
+
+        private static string Block(string yaml, string fileId)
+        {
+            int start = yaml.IndexOf("--- !u!114 &" + fileId, System.StringComparison.Ordinal);
+            Assert.That(start, Is.GreaterThanOrEqualTo(0), fileId);
+            int end = yaml.IndexOf("\n--- ", start + 1, System.StringComparison.Ordinal);
+            if (end < 0) end = yaml.Length;
+            return yaml.Substring(start, end - start);
         }
     }
 }

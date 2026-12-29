@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Al activarse, multiplica el da\xF1o de ca\xEDda durante un turno."
   Tier: 1
+  Precio: 
   TypeFlags: 2
   EffectKind: 1
   EffectDurationTurns: 1

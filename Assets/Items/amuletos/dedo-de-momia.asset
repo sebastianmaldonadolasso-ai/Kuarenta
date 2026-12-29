@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "La primera ca\xEDda o superca\xEDda de cada ronda no te hace da\xF1o de ca\xEDda. "
   Tier: 1
+  Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 12

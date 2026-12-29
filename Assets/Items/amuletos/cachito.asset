@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Al comienzo de cada mano, tienes un 30% de probabilidad de que t\xFA y tu compa\xF1ero reciban una carta del mismo valor en sus manos iniciales."
   Tier: 1
+  Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 13

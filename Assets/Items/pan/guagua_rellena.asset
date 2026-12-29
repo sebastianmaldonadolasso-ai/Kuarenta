@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
   Tier: 2
+  Precio: 
   TypeFlags: 1
   EffectKind: 5
   EffectDurationTurns: 1

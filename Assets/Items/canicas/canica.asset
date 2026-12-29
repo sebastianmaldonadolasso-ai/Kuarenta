@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Al activarse, gasta 5 cartas del cart\xF3n del equipo y el rival pierde 3 HP."
   Tier: 1
+  Precio: 
   TypeFlags: 2
   PassiveAmulet: 0
   EffectKind: 6

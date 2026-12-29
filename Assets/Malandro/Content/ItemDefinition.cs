@@ -26,6 +26,10 @@ namespace Malandro.Content
         [Header("Rareza / tipo")]
         [Tooltip("1 Gris, 2 Azul, 3 Morado, 4 Dorado.")]
         public ItemTier Tier = ItemTier.Gris;
+
+        [Header("Tienda")]
+        [Tooltip("Precio en sucres. Vacío = estándar del tier: Gris 30, Azul 60, Morado 80, Dorado 150. Un número reemplaza ese estándar.")]
+        public string Precio;
         [Tooltip("Una sola opción: None, Consumable, Cooldown o Special.")]
         public ItemTypeFlags TypeFlags = ItemTypeFlags.None;
         [Tooltip("Amuleto pasivo: el efecto dura mientras está equipado. No se activa con click.")]
@@ -89,6 +93,16 @@ namespace Malandro.Content
                 if (!string.IsNullOrWhiteSpace(DisplayName)) return DisplayName.Trim();
                 return ResolvedId;
             }
+        }
+
+        public int ResolvedShopPrice
+        {
+            get { return ShopPriceMath.ResolveItemPrice(Tier, Precio); }
+        }
+
+        public string ResolvedShopPriceText
+        {
+            get { return ShopPriceMath.ResolveItemPriceText(Tier, Precio); }
         }
 
         public string ResolvedCodexDescription
@@ -258,6 +272,8 @@ namespace Malandro.Content
                 Id = name;
             Id = ContentIdRules.NormalizeId(Id, name);
             Tier = ItemMath.ClampTier(Tier);
+            if (Precio != null)
+                Precio = Precio.Trim();
             TypeFlags = ItemMath.ClampTypeFlags(TypeFlags);
             if (PassiveAmulet)
                 TypeFlags = ItemTypeFlags.None;

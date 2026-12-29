@@ -294,6 +294,21 @@ namespace Malandro.Editor
                     continue;
                 }
 
+                if (iterator.name == "Precio" || iterator.propertyPath == "Precio")
+                {
+                    EditorGUILayout.PropertyField(
+                        iterator,
+                        new GUIContent(
+                            "Precio",
+                            "Vacío = precio estándar del tier. Un número reemplaza ese estándar."),
+                        true);
+                    ItemDefinition priced = (ItemDefinition)target;
+                    EditorGUILayout.LabelField(
+                        "Precio en tienda: " + priced.ResolvedShopPriceText,
+                        EditorStyles.miniLabel);
+                    continue;
+                }
+
                 EditorGUILayout.PropertyField(iterator, true);
             }
         }

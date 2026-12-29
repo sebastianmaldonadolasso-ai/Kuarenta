@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Al activarse, descart\xE1 la mano de quien activa, incluido el hold, y rob\xE1 la misma cantidad de cartas."
   Tier: 1
+  Precio: 
   TypeFlags: 1
   PassiveAmulet: 0
   EffectKind: 4

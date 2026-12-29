@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Siempre que consigas una ca\xEDda sobre una carta de n\xFAmero par, el da\xF1o infligido ser\xE1 igual al valor de esa carta. Los valores A, J, Q y K no cuentan. "
   Tier: 1
+  Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 8

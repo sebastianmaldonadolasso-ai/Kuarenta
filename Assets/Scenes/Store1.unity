@@ -824,6 +824,7 @@ MonoBehaviour:
   Diamond: {fileID: 500203}
   Icon: {fileID: 500303}
   Description: {fileID: 500403}
+  Item: {fileID: 11400000, guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c, type: 2}
 --- !u!114 &500005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1068,7 +1069,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 30
 --- !u!114 &500104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1083,10 +1084,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 500103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 30
+    French: 30
+    Spanish: 30
+    Portuguese: 30
 --- !u!1 &500400
 GameObject:
   m_ObjectHideFlags: 0
@@ -1283,6 +1284,7 @@ MonoBehaviour:
   Diamond: {fileID: 501203}
   Icon: {fileID: 501303}
   Description: {fileID: 501403}
+  Item: {fileID: 11400000, guid: e7c1a9b34d8f4062a5b0d3e8c1f79426, type: 2}
 --- !u!114 &501005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1527,7 +1529,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 30
 --- !u!114 &501104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1542,10 +1544,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 501103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 30
+    French: 30
+    Spanish: 30
+    Portuguese: 30
 --- !u!1 &501400
 GameObject:
   m_ObjectHideFlags: 0
@@ -1742,6 +1744,7 @@ MonoBehaviour:
   Diamond: {fileID: 502203}
   Icon: {fileID: 502303}
   Description: {fileID: 502403}
+  Item: {fileID: 11400000, guid: 0bdac753964f5bc448eaae5a78841af8, type: 2}
 --- !u!114 &502005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1986,7 +1989,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 30
 --- !u!114 &502104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2001,10 +2004,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 502103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 30
+    French: 30
+    Spanish: 30
+    Portuguese: 30
 --- !u!1 &502400
 GameObject:
   m_ObjectHideFlags: 0
@@ -2201,6 +2204,7 @@ MonoBehaviour:
   Diamond: {fileID: 503203}
   Icon: {fileID: 503303}
   Description: {fileID: 503403}
+  Item: {fileID: 11400000, guid: b6e1c4a83d924f70a8c5d2e9f1b04763, type: 2}
 --- !u!114 &503005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2445,7 +2449,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 30
 --- !u!114 &503104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2460,10 +2464,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 503103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 30
+    French: 30
+    Spanish: 30
+    Portuguese: 30
 --- !u!1 &503400
 GameObject:
   m_ObjectHideFlags: 0
@@ -2660,6 +2664,7 @@ MonoBehaviour:
   Diamond: {fileID: 504203}
   Icon: {fileID: 504303}
   Description: {fileID: 504403}
+  Item: {fileID: 11400000, guid: b6e1a9c84d2f4a70b8c3d5e7f0192a4b, type: 2}
 --- !u!114 &504005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2904,7 +2909,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 60
 --- !u!114 &504104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2919,10 +2924,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 504103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 60
+    French: 60
+    Spanish: 60
+    Portuguese: 60
 --- !u!1 &504400
 GameObject:
   m_ObjectHideFlags: 0
@@ -3119,6 +3124,7 @@ MonoBehaviour:
   Diamond: {fileID: 505203}
   Icon: {fileID: 505303}
   Description: {fileID: 505403}
+  Item: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
 --- !u!114 &505005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3363,7 +3369,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 60
 --- !u!114 &505104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3378,10 +3384,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 505103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 60
+    French: 60
+    Spanish: 60
+    Portuguese: 60
 --- !u!1 &505400
 GameObject:
   m_ObjectHideFlags: 0
@@ -3578,6 +3584,7 @@ MonoBehaviour:
   Diamond: {fileID: 506203}
   Icon: {fileID: 506303}
   Description: {fileID: 506403}
+  Item: {fileID: 0}
 --- !u!114 &506005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4037,6 +4044,7 @@ MonoBehaviour:
   Diamond: {fileID: 507203}
   Icon: {fileID: 507303}
   Description: {fileID: 507403}
+  Item: {fileID: 11400000, guid: 4e8b1c7a9d2f4b60a3c5e7f8091d2b4c, type: 2}
 --- !u!114 &507005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4281,7 +4289,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 80
 --- !u!114 &507104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4296,10 +4304,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 507103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 80
+    French: 80
+    Spanish: 80
+    Portuguese: 80
 --- !u!1 &507400
 GameObject:
   m_ObjectHideFlags: 0
@@ -4496,6 +4504,7 @@ MonoBehaviour:
   Diamond: {fileID: 508203}
   Icon: {fileID: 508303}
   Description: {fileID: 508403}
+  Item: {fileID: 11400000, guid: c3a7e91b4d2f4860a5c8e1d0b7f39426, type: 2}
 --- !u!114 &508005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4740,7 +4749,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 80
 --- !u!114 &508104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4755,10 +4764,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 508103}
   Copy:
-    English: ""
-    French: ""
-    Spanish: ""
-    Portuguese: ""
+    English: 80
+    French: 80
+    Spanish: 80
+    Portuguese: 80
 --- !u!1 &508400
 GameObject:
   m_ObjectHideFlags: 0
@@ -4955,6 +4964,7 @@ MonoBehaviour:
   Diamond: {fileID: 509203}
   Icon: {fileID: 509303}
   Description: {fileID: 509403}
+  Item: {fileID: 0}
 --- !u!114 &509005
 MonoBehaviour:
   m_ObjectHideFlags: 0

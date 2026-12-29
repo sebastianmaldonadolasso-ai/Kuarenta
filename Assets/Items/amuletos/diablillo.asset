@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Siempre que consigas una ca\xEDda sobre una carta de valor 7, infliges 7 puntos de da\xF1o adicionales."
   Tier: 3
+  Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 11

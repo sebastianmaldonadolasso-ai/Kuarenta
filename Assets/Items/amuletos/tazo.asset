@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Al repartir tu primera mano de cada ronda, tienes un 60% m\xE1s de probabilidad de recibir cartas con valores diferentes."
   Tier: 3
+  Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 10

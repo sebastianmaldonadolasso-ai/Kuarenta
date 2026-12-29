@@ -26,6 +26,7 @@ MonoBehaviour:
     - Locale: es
       Text: "Siempre que captures tres o m\xE1s cartas en una misma jugada, recuperas 3 puntos de vida."
   Tier: 1
+  Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
   EffectKind: 9
