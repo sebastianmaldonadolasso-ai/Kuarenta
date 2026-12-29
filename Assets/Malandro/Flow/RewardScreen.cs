@@ -540,7 +540,7 @@ namespace Malandro.Flow
                 ChosenDiamond.raycastTarget = false;
             }
             if (ChosenNameText != null)
-                ChosenNameText.text = chosen != null ? chosen.ResolvedDisplayName : string.Empty;
+                RewardNameWrap.Apply(ChosenNameText, chosen != null ? chosen.ResolvedDisplayName : string.Empty);
         }
 
         private Sprite DiamondFor(ItemDefinition item)

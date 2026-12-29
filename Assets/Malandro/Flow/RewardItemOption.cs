@@ -59,7 +59,7 @@ namespace Malandro.Flow
             }
 
             if (NameText != null)
-                NameText.text = item != null ? item.ResolvedDisplayName : string.Empty;
+                RewardNameWrap.Apply(NameText, item != null ? item.ResolvedDisplayName : string.Empty);
             if (EffectText != null)
                 EffectText.text = item != null ? item.ResolvedCodexDescription : string.Empty;
         }

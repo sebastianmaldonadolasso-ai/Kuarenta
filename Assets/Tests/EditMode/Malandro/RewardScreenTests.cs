@@ -86,6 +86,12 @@ namespace Malandro.Tests
             StringAssert.Contains("ResultsScene = \"Reward\"", src);
             StringAssert.Contains("MatchRewardState.Capture", src);
             StringAssert.Contains("FadeThenOpenReward", src);
+            string match = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/MalandroMatch.unity"));
+            StringAssert.DoesNotContain("m_Name: Resultados", match);
+            StringAssert.DoesNotContain("SceneName: Resultados", match);
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("RewardNameWrap.Apply", reward);
+            StringAssert.DoesNotContain("ChosenNameText.fontSize", reward);
         }
 
         [Test]
