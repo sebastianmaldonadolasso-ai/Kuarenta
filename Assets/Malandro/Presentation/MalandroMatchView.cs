@@ -638,8 +638,11 @@ namespace Malandro.Presentation
 
         private bool openedResults;
 
-        [Tooltip("Pantalla de resultados al terminar la partida.")]
-        public string ResultsScene = "Resultados";
+        [Tooltip("Pantalla de reward al terminar la partida.")]
+        public string ResultsScene = "Reward";
+
+        [Tooltip("Segundos del fade a negro antes de abrir reward.")]
+        public float RewardFadeSeconds = 0.6f;
 
         /// <summary>F5: cierra la partida como una victoria o derrota normal y abre resultados.</summary>
         public void DebugFinishMatch(MatchResult result)
@@ -660,11 +663,46 @@ namespace Malandro.Presentation
             if (result != MatchResult.Victory && result != MatchResult.Defeat) return;
             openedResults = true;
             Malandro.Flow.MatchResultState.Remember(result);
+            Malandro.Flow.MatchRewardState.Capture(simulation.State, playerTeam, rivalTeam);
             if (result == MatchResult.Victory && Malandro.Flow.RunMapState.HasPendingCombat())
                 Malandro.Flow.RunMapState.CompletePendingCombat();
+            StartCoroutine(FadeThenOpenReward());
+        }
+
+        private System.Collections.IEnumerator FadeThenOpenReward()
+        {
+            yield return FadeMatchToBlack();
             Malandro.Flow.EditorInspectorGuard.ReleaseSceneSelection();
             if (!string.IsNullOrEmpty(ResultsScene))
                 UnityEngine.SceneManagement.SceneManager.LoadScene(ResultsScene);
+        }
+
+        private System.Collections.IEnumerator FadeMatchToBlack()
+        {
+            Canvas canvas = ui != null ? ui.Canvas : null;
+            if (canvas == null) yield break;
+
+            GameObject fade = new GameObject("Reward Fade", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            fade.transform.SetParent(canvas.transform, false);
+            RectTransform rect = fade.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            Image image = fade.GetComponent<Image>();
+            image.color = new Color(0f, 0f, 0f, 0f);
+            image.raycastTarget = true;
+            fade.transform.SetAsLastSibling();
+
+            float seconds = RewardFadeSeconds > 0f ? RewardFadeSeconds : 0.01f;
+            float t = 0f;
+            while (t < seconds)
+            {
+                t += Time.unscaledDeltaTime;
+                image.color = new Color(0f, 0f, 0f, Mathf.Clamp01(t / seconds));
+                yield return null;
+            }
+            image.color = Color.black;
         }
 
         /// <summary>

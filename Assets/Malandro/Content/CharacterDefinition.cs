@@ -64,6 +64,14 @@ namespace Malandro.Content
         [TextArea(1, 4)]
         public string[] DefeatMessages;
 
+        [Header("Pantalla de reward (este personaje habla)")]
+        [Tooltip("Líneas si el jugador ganó la partida. Una al azar. Vacío = se deja el texto del Inspector de la burbuja.")]
+        [TextArea(1, 4)]
+        public string[] RewardWinLines;
+        [Tooltip("Líneas si el jugador perdió la partida. Una al azar. Vacío = se deja el texto del Inspector de la burbuja.")]
+        [TextArea(1, 4)]
+        public string[] RewardLoseLines;
+
         // Campos legacy: siguen serializados para migrar VictoryLine/DefeatLine → primera entrada del pool.
         [SerializeField, HideInInspector] private string VictoryLine;
         [SerializeField, HideInInspector] private string DefeatLine;

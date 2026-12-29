@@ -193,6 +193,7 @@ namespace Malandro.Core
             int count = carton.Count;
             int damage = CartonPowerMath.DamageFromCards(count);
             carton.Clear();
+            State.SuperPoderes[(int)team]++;
             Add("CartonPowerUsed", TeamName(team) + " usa poder de cartón (" + count + " cartas → −" + damage + ").");
             ApplyDamage(other, damage, "poder de cartón");
             if (State.GetHp(other) <= 0)
@@ -349,9 +350,16 @@ namespace Malandro.Core
                 else
                     ApplyDamage(other, knockdownDamage, reason);
                 amulets.OnKnockdown(team, State.CurrentSeat);
+                if (played.PlayedFromHold)
+                    State.SuperCaidas[(int)team]++;
+                else
+                    State.Caidas[(int)team]++;
             }
             if (sweep)
+            {
+                State.Limpias[(int)team]++;
                 ApplyDamage(other, CaptureRules.LimpiaDamage, "limpia");
+            }
 
             for (int i = 0; i < taken.Count; i++)
             {
@@ -366,6 +374,7 @@ namespace Malandro.Core
             string details = option.IsKnockdown ? " ¡Caída!" : "";
             if (sweep) details += " ¡Limpia!";
             int cardsCollected = taken.Count + 1;
+            State.CartonCollected[(int)team] += cardsCollected;
             Add("CaptureStarted", kind + ": " + TeamName(team) + " recoge " + cardsCollected + " cartas." + details);
 
             int amuletHeal = amulets.CaptureHealAmount(team, cardsCollected);

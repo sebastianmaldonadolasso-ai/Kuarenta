@@ -1,0 +1,111 @@
+using Malandro.Content;
+using Malandro.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Malandro.Flow
+{
+    /// <summary>
+    /// Una opción del popup de reward. El cuadrado, el ícono, el rombo y los textos viven en la escena.
+    /// El código pinta el ítem y el color del cuadrado. No mueve el layout ni pisa el texto fijo.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class RewardItemOption : MonoBehaviour,
+        IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    {
+        public RewardScreen Screen;
+        public Image Square;
+        public Image Icon;
+        public Image Diamond;
+        public Text NameText;
+        public Text EffectText;
+        public Sprite GrayDiamond;
+        public Sprite BlueDiamond;
+        public Sprite PurpleDiamond;
+        public Sprite GoldDiamond;
+        public Color RestColor = Color.black;
+        public Color HoverColor = new Color(0.35f, 0.35f, 0.35f, 1f);
+        public Color ChosenColor = Color.white;
+
+        [System.NonSerialized] public ItemDefinition Item;
+
+        private bool chosen;
+        private bool hovering;
+
+        public void Show(ItemDefinition item)
+        {
+            Item = item;
+            chosen = false;
+            hovering = false;
+            ApplySquare();
+
+            if (Icon != null)
+            {
+                Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
+                Icon.sprite = art;
+                Icon.enabled = art != null;
+                Icon.preserveAspect = true;
+                Icon.raycastTarget = false;
+            }
+
+            if (Diamond != null)
+            {
+                Sprite diamond = item != null ? DiamondFor(item.Tier) : null;
+                Diamond.sprite = diamond;
+                Diamond.enabled = diamond != null;
+                Diamond.preserveAspect = true;
+                Diamond.raycastTarget = false;
+            }
+
+            if (NameText != null)
+                NameText.text = item != null ? item.ResolvedDisplayName : string.Empty;
+            if (EffectText != null)
+                EffectText.text = item != null ? item.ResolvedCodexDescription : string.Empty;
+        }
+
+        public void MarkChosen()
+        {
+            chosen = true;
+            ApplySquare();
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            hovering = true;
+            ApplySquare();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            hovering = false;
+            ApplySquare();
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left) return;
+            if (Screen != null)
+                Screen.Choose(this);
+        }
+
+        private void ApplySquare()
+        {
+            if (Square == null) return;
+            if (chosen) Square.color = ChosenColor;
+            else if (hovering) Square.color = HoverColor;
+            else Square.color = RestColor;
+        }
+
+        private Sprite DiamondFor(ItemTier tier)
+        {
+            switch (ItemMath.ClampTier(tier))
+            {
+                case ItemTier.Azul: return BlueDiamond;
+                case ItemTier.Morado: return PurpleDiamond;
+                case ItemTier.Dorado: return GoldDiamond;
+                default: return GrayDiamond;
+            }
+        }
+    }
+}

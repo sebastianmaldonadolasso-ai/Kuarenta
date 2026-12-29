@@ -1,0 +1,356 @@
+using System.Collections;
+using System.Collections.Generic;
+using Malandro.Content;
+using Malandro.Core;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace Malandro.Flow
+{
+    /// <summary>
+    /// Pantalla de reward. Posición, tamaño, rotación y textos fijos viven en la escena.
+    /// El código cambia fase, sprites, valores de la partida y el color de Continuar final.
+    /// No pisa el layout ni los textos con LocalizedUiText.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [ExecuteAlways]
+    public sealed class RewardScreen : MonoBehaviour
+    {
+        public Image Portrait;
+        public Text SpeechText;
+        public GameObject PhaseContinueButton;
+        public GameObject DarkOverlay;
+        public GameObject PopupRoot;
+        public Image PopupFrame;
+        public RewardItemOption[] Options;
+        public ItemDefinition[] Pool;
+        public RectTransform Bar;
+        public GameObject VictoryLabel;
+        public GameObject DefeatLabel;
+        public Text StatsText;
+        public Text GradeText;
+        public Image ChosenIcon;
+        public Text ChosenNameText;
+        public Text SucresValueText;
+        public Image SucresIcon;
+        public GameObject FinalContinueButton;
+        public Image FinalContinueImage;
+        public Color WinContinueColor = new Color(0.35f, 0.85f, 0.95f, 1f);
+        public Color LoseContinueColor = new Color(0.85f, 0.18f, 0.16f, 1f);
+        public Image Fade;
+        public float FadeSeconds = 0.6f;
+        public float BarSlideSeconds = 0.45f;
+        public CharacterDefinition PreviewCharacter;
+        public TeamDefinition PreviewPlayer;
+        public TeamDefinition PreviewRival;
+
+        [Tooltip("Mapa de la run, si se ganó.")]
+        public string MapScene = "Mapa";
+
+        [Tooltip("Selección de equipo, si se perdió.")]
+        public string TeamScene = "SeleccionEquipo";
+
+        private Vector2 barRest;
+        private bool barRestStored;
+        private bool wired;
+        private bool choosing;
+        private ItemDefinition[] offer;
+
+        private void OnEnable()
+        {
+            StoreBarRest();
+            Wire();
+            if (!Application.isPlaying)
+            {
+                ShowEditPreview();
+                return;
+            }
+
+            StartCoroutine(PlayFlow());
+        }
+
+        public void ContinueFromSpeech()
+        {
+            if (!Application.isPlaying || choosing) return;
+            choosing = true;
+            SetActive(PhaseContinueButton, false);
+            SetActive(DarkOverlay, true);
+            ShowPopup();
+        }
+
+        public void Choose(RewardItemOption option)
+        {
+            if (!Application.isPlaying || option == null || option.Item == null) return;
+            bool won = MatchRewardState.Result == MatchResult.Victory;
+            if (won && RunMapState.Active && !ResultsWinReward.TryEquip(option.Item))
+                return;
+
+            option.MarkChosen();
+            MatchRewardState.RememberChoice(option.Item);
+            if (won && RunMapState.Active)
+                RunMapState.ResolveMatchReward();
+            StartCoroutine(ClosePopupThenBar());
+        }
+
+        public void ContinueFromBar()
+        {
+            if (!Application.isPlaying) return;
+            bool won = MatchRewardState.Result == MatchResult.Victory;
+            if (won)
+            {
+                Load(MapScene);
+                return;
+            }
+
+            RunMapState.RequestNewRun();
+            Load(TeamScene);
+        }
+
+        private IEnumerator PlayFlow()
+        {
+            MatchRewardState.RestoreIfNeeded();
+            MatchResultState.Current();
+            if (MatchRewardState.Result == MatchResult.None)
+                MatchRewardState.Result = MatchResultState.Current();
+
+            ShowSpeechPhase();
+            yield return FadeOut();
+        }
+
+        private IEnumerator ClosePopupThenBar()
+        {
+            yield return new WaitForSeconds(0.25f);
+            SetActive(PopupRoot, false);
+            SetActive(DarkOverlay, false);
+            ShowFinalPhase();
+            yield return SlideBar();
+        }
+
+        private IEnumerator FadeOut()
+        {
+            if (Fade == null) yield break;
+            Fade.gameObject.SetActive(true);
+            Color color = Fade.color;
+            color.a = 1f;
+            Fade.color = color;
+            float seconds = FadeSeconds > 0f ? FadeSeconds : 0.01f;
+            float t = 0f;
+            while (t < seconds)
+            {
+                t += Time.unscaledDeltaTime;
+                color.a = 1f - Mathf.Clamp01(t / seconds);
+                Fade.color = color;
+                yield return null;
+            }
+            color.a = 0f;
+            Fade.color = color;
+            Fade.raycastTarget = false;
+        }
+
+        private IEnumerator SlideBar()
+        {
+            if (Bar == null) yield break;
+            StoreBarRest();
+            Bar.gameObject.SetActive(true);
+            Vector2 hidden = barRest + new Vector2(Bar.rect.width + 80f, 0f);
+            Bar.anchoredPosition = hidden;
+            float seconds = BarSlideSeconds > 0f ? BarSlideSeconds : 0.01f;
+            float t = 0f;
+            while (t < seconds)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / seconds);
+                Bar.anchoredPosition = Vector2.Lerp(hidden, barRest, u);
+                yield return null;
+            }
+            Bar.anchoredPosition = barRest;
+        }
+
+        private void ShowSpeechPhase()
+        {
+            PaintPortrait(MatchRewardState.RivalCharacter);
+            if (SpeechText != null && !string.IsNullOrEmpty(MatchRewardState.SpokenLine))
+                SpeechText.text = MatchRewardState.SpokenLine;
+            SetActive(PhaseContinueButton, true);
+            SetActive(DarkOverlay, false);
+            SetActive(PopupRoot, false);
+            SetActive(Bar != null ? Bar.gameObject : null, false);
+            SetActive(FinalContinueButton, false);
+        }
+
+        private void ShowPopup()
+        {
+            offer = ResolveOffer();
+            if (Options != null)
+            {
+                for (int i = 0; i < Options.Length; i++)
+                {
+                    if (Options[i] == null) continue;
+                    Options[i].Screen = this;
+                    Options[i].Show(offer != null && i < offer.Length ? offer[i] : null);
+                }
+            }
+            SetActive(PopupRoot, true);
+        }
+
+        private void ShowFinalPhase()
+        {
+            bool won = MatchRewardState.Result == MatchResult.Victory;
+            SetActive(VictoryLabel, won);
+            SetActive(DefeatLabel, !won);
+            if (StatsText != null)
+                StatsText.text = BuildStats();
+            char grade = RewardGradeMath.Grade(MatchRewardState.PlayerLife);
+            if (GradeText != null)
+                GradeText.text = grade.ToString();
+            ItemDefinition chosen = MatchRewardState.ChosenItem;
+            if (ChosenIcon != null)
+            {
+                Sprite art = chosen != null ? chosen.ResolveArt(ItemArtSituation.Icon) : null;
+                ChosenIcon.sprite = art;
+                ChosenIcon.enabled = art != null;
+                ChosenIcon.preserveAspect = true;
+            }
+            if (ChosenNameText != null)
+                ChosenNameText.text = chosen != null ? chosen.ResolvedDisplayName : string.Empty;
+            if (SucresValueText != null)
+                SucresValueText.text = RewardGradeMath.Sucres(grade).ToString();
+            if (FinalContinueImage != null)
+                FinalContinueImage.color = won ? WinContinueColor : LoseContinueColor;
+            SetActive(FinalContinueButton, true);
+            SetActive(PhaseContinueButton, false);
+        }
+
+        private string BuildStats()
+        {
+            string us = TeamName(MatchRewardState.PlayerTeam, PreviewPlayer, "Jugador");
+            string them = TeamName(MatchRewardState.RivalTeam, PreviewRival, "Rival");
+            return us + "    " + them + "\n"
+                + Line("Limpias", MatchRewardState.Limpias)
+                + Line("Caídas", MatchRewardState.Caidas)
+                + Line("Super caídas", MatchRewardState.SuperCaidas)
+                + Line("Cartón", MatchRewardState.Carton)
+                + Line("Super poderes", MatchRewardState.SuperPoderes);
+        }
+
+        private static string Line(string label, int[] values)
+        {
+            int a = values != null && values.Length > 0 ? values[0] : 0;
+            int b = values != null && values.Length > 1 ? values[1] : 0;
+            return label + "  " + a + "    " + b + "\n";
+        }
+
+        private static string TeamName(TeamDefinition live, TeamDefinition preview, string fallback)
+        {
+            TeamDefinition team = live != null ? live : preview;
+            if (team == null || team.Name == null) return fallback;
+            string name = team.Name.ResolveSpanishOrAny();
+            return string.IsNullOrEmpty(name) ? fallback : name;
+        }
+
+        private void ShowEditPreview()
+        {
+            PaintPortrait(PreviewCharacter);
+            SetActive(PhaseContinueButton, true);
+            SetActive(DarkOverlay, false);
+            SetActive(PopupRoot, true);
+            SetActive(Bar != null ? Bar.gameObject : null, true);
+            SetActive(FinalContinueButton, true);
+            if (Fade != null)
+            {
+                Color color = Fade.color;
+                color.a = 0f;
+                Fade.color = color;
+                Fade.raycastTarget = false;
+            }
+            if (Bar != null && barRestStored)
+                Bar.anchoredPosition = barRest;
+        }
+
+        private void PaintPortrait(CharacterDefinition character)
+        {
+            if (Portrait == null) return;
+            Sprite art = null;
+            if (character != null)
+            {
+                art = character.ResolveArt(CharacterArtSituation.PortraitRival, false);
+                if (art == null)
+                    art = character.ResolveArt(CharacterArtSituation.Portrait, false);
+            }
+            Portrait.sprite = art;
+            Portrait.enabled = art != null;
+            Portrait.preserveAspect = true;
+        }
+
+        private ItemDefinition[] ResolveOffer()
+        {
+            if (RunMapState.Active && MatchRewardState.Result == MatchResult.Victory)
+                RunMapState.BeginMatchReward();
+
+            var picked = new List<ItemDefinition>();
+            List<ItemDefinition> eligible = EligibleItems();
+            int want = 2;
+            while (picked.Count < want && eligible.Count > 0)
+            {
+                int index = Random.Range(0, eligible.Count);
+                picked.Add(eligible[index]);
+                eligible.RemoveAt(index);
+            }
+            return picked.ToArray();
+        }
+
+        private List<ItemDefinition> EligibleItems()
+        {
+            var list = new List<ItemDefinition>();
+            if (Pool == null) return list;
+            for (int i = 0; i < Pool.Length; i++)
+            {
+                ItemDefinition item = Pool[i];
+                if (item == null || list.Contains(item)) continue;
+                ItemTier tier = ItemMath.ClampTier(item.Tier);
+                if (tier != ItemTier.Gris && tier != ItemTier.Azul && tier != ItemTier.Morado)
+                    continue;
+                list.Add(item);
+            }
+            return list;
+        }
+
+        private void Wire()
+        {
+            if (wired) return;
+            wired = true;
+            WireButton(PhaseContinueButton, ContinueFromSpeech);
+            WireButton(FinalContinueButton, ContinueFromBar);
+        }
+
+        private static void WireButton(GameObject go, UnityEngine.Events.UnityAction action)
+        {
+            if (go == null) return;
+            Button button = go.GetComponent<Button>();
+            if (button == null) return;
+            button.onClick.RemoveListener(action);
+            button.onClick.AddListener(action);
+        }
+
+        private void StoreBarRest()
+        {
+            if (Bar == null || barRestStored) return;
+            barRest = Bar.anchoredPosition;
+            barRestStored = true;
+        }
+
+        private static void Load(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName)) return;
+            EditorInspectorGuard.ReleaseSceneSelection();
+            SceneManager.LoadScene(sceneName);
+        }
+
+        private static void SetActive(GameObject go, bool active)
+        {
+            if (go != null && go.activeSelf != active)
+                go.SetActive(active);
+        }
+    }
+}

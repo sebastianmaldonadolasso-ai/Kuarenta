@@ -97,6 +97,11 @@ namespace Malandro.Core
         public MatchResult Result;
         public int MaxHp = 40;
         public int[] Hp = { 40, 40 };
+        public int[] Limpias = { 0, 0 };
+        public int[] Caidas = { 0, 0 };
+        public int[] SuperCaidas = { 0, 0 };
+        public int[] CartonCollected = { 0, 0 };
+        public int[] SuperPoderes = { 0, 0 };
         public List<Card> Deck = new List<Card>();
         public List<Card> Table = new List<Card>();
         public List<Card>[] Carton = { new List<Card>(), new List<Card>() };
