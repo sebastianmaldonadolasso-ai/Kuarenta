@@ -57,8 +57,6 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
-  RewardWinLines: []
-  RewardLoseLines: []
   RewardFraming:
     Offset: {x: -225.68857, y: -218.85}
     Zoom: 0.5500001

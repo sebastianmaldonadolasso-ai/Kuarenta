@@ -129,10 +129,15 @@ namespace Malandro.Tests
         public void RewardBubble_UsesWrittenWinAndLossLines()
         {
             string state = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MatchRewardState.cs"));
-            StringAssert.Contains("character.RewardWinLines", state);
-            StringAssert.Contains("character.RewardLoseLines", state);
-            StringAssert.Contains("character.VictoryMessages", state);
-            StringAssert.Contains("character.DefeatMessages", state);
+            StringAssert.Contains("playerWon ? character.DefeatMessages : character.VictoryMessages", state);
+            StringAssert.DoesNotContain("RewardWinLines", state);
+            StringAssert.DoesNotContain("RewardLoseLines", state);
+            StringAssert.DoesNotContain("character.VictoryMessages : character.DefeatMessages", state);
+            string definition = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/CharacterDefinition.cs"));
+            StringAssert.Contains("public string[] VictoryMessages;", definition);
+            StringAssert.Contains("public string[] DefeatMessages;", definition);
+            StringAssert.DoesNotContain("RewardWinLines", definition);
+            StringAssert.DoesNotContain("RewardLoseLines", definition);
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
             StringAssert.Contains("SpeechText.text = MatchRewardState.SpokenLine", reward);
         }

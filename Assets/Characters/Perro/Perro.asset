@@ -63,13 +63,11 @@ MonoBehaviour:
   OptionalPrefabs: []
   CodexHistory: 
   CodexUniqueEnding: 
-  VictoryMessages: []
-  DefeatMessages: []
-  RewardWinLines:
+  VictoryMessages:
+  - Wof....wof
+  DefeatMessages:
   - Wuf wuf!
   - Felicida.... Wuf!
-  RewardLoseLines:
-  - Wof....wof
   RewardFraming:
     Offset: {x: -430.86005, y: -242.78543}
     Zoom: 0.70000005

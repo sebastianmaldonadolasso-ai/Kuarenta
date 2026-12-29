@@ -56,21 +56,15 @@ namespace Malandro.Content
         [TextArea(3, 12)] public string CodexHistory;
         [TextArea(2, 8)] public string CodexUniqueEnding;
 
-        [Header("Mensajes fin de partida (este personaje)")]
-        [Tooltip("Victoria: uno al azar cuando gana el jugador local (Seat Player). Lista vacía → fallback global.")]
+        [Header("Mensajes de este personaje / este equipo")]
+        [Tooltip("Victoria: uno al azar cuando gana este personaje, es decir este equipo. En Reward habla el equipo rival: si el rival ganó, se usa esta lista. Lista vacía → fallback global en el resultado.")]
         [TextArea(1, 4)]
         public string[] VictoryMessages;
-        [Tooltip("Derrota: uno al azar cuando pierde el jugador local (Seat Player). Lista vacía → fallback global.")]
+        [Tooltip("Derrota: uno al azar cuando pierde este personaje, es decir este equipo. En Reward habla el equipo rival: si el rival perdió, se usa esta lista. Lista vacía → fallback global en el resultado.")]
         [TextArea(1, 4)]
         public string[] DefeatMessages;
 
-        [Header("Pantalla de reward (este personaje habla)")]
-        [Tooltip("Líneas si el jugador ganó la partida. Una al azar. Vacío = se deja el texto del Inspector de la burbuja.")]
-        [TextArea(1, 4)]
-        public string[] RewardWinLines;
-        [Tooltip("Líneas si el jugador perdió la partida. Una al azar. Vacío = se deja el texto del Inspector de la burbuja.")]
-        [TextArea(1, 4)]
-        public string[] RewardLoseLines;
+        [Header("Pantalla de reward")]
         [InspectorName("Reward framing")]
         [Tooltip("Encuadre visual de Rival/Art en la pantalla de reward. No usa Encuadre de combate ni Foto versus.")]
         public CharacterRewardFraming RewardFraming = new CharacterRewardFraming();

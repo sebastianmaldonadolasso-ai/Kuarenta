@@ -59,8 +59,6 @@ MonoBehaviour:
   - "Est\xE1s muy joven como para ganarnos..."
   DefeatMessages:
   - "Vaya, hace mucho que no perd\xEDa de esta manera."
-  RewardWinLines: []
-  RewardLoseLines: []
   RewardFraming:
     Offset: {x: -153.87852, y: -249.625}
     Zoom: 1.15
