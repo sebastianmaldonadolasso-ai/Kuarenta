@@ -39,6 +39,35 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Description", yaml);
             StringAssert.Contains("HoverScale: 1.05", yaml);
             StringAssert.DoesNotContain("HoverScale: 1.15", yaml);
+            StringAssert.DoesNotContain("m_Text: \"\\xCDtem\"", yaml);
+            StringAssert.DoesNotContain("m_Text: Amuleto", yaml);
+            StringAssert.Contains("gasta 5 cartas", yaml);
+            StringAssert.Contains("30% de probabilidad", yaml);
+            StringAssert.Contains("agrega +3", yaml);
+            StringAssert.Contains("tres o m", yaml);
+            StringAssert.Contains("recupera +4 HP", yaml);
+            StringAssert.Contains("el doble de da", yaml);
+            StringAssert.Contains("intercambi", yaml);
+            StringAssert.Contains("60% m", yaml);
+            StringAssert.Contains("guid: cb6d2811056cddc419ed32bd55c3df32", yaml);
+            StringAssert.Contains("guid: f2cc5bc10fbacf442803403cfe1b4311", yaml);
+            StringAssert.Contains("guid: 01846d1791a99ce4e92259e57a2acb54", yaml);
+            StringAssert.Contains("guid: 049f495b44a8ba94aaa3319cb611bc42", yaml);
+            StringAssert.Contains("guid: c1d5ebd895925054c968265098297f86", yaml);
+            StringAssert.Contains("guid: 2919ccbf55506e44694cf3b8e6ab65ba", yaml);
+            StringAssert.Contains("guid: 032739975a16cf143b39be8ff0228a5a", yaml);
+            StringAssert.Contains("guid: 1414c2558997f3548877ca958da83092", yaml);
+            StringAssert.Contains("guid: 1632e59b002d9a442b4ba34ec9769d50", yaml);
+            StringAssert.Contains("guid: 48ab9ed8065a56d42958623eff4ce02a", yaml);
+            StringAssert.Contains("guid: 96a9b79a7791dfd4ab26a6bfdb2b972b", yaml);
+            AssertEmptyBox(yaml, "506203");
+            AssertEmptyBox(yaml, "506303");
+            AssertEmptyBox(yaml, "509203");
+            AssertEmptyBox(yaml, "509303");
+
+            string item = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/ItemDefinition.cs"));
+            StringAssert.DoesNotContain("Price", item);
+            StringAssert.DoesNotContain("Precio", item);
             StringAssert.Contains("m_Name: Sucres run", yaml);
             StringAssert.Contains("RunSucreTotalView", yaml);
             StringAssert.Contains("m_Name: Vender", yaml);
@@ -70,6 +99,17 @@ namespace Malandro.Tests
 
             string builds = File.ReadAllText(Path.Combine(Application.dataPath, "../ProjectSettings/EditorBuildSettings.asset"));
             StringAssert.Contains("Assets/Scenes/Store1.unity", builds);
+        }
+
+        private static void AssertEmptyBox(string yaml, string fileId)
+        {
+            int start = yaml.IndexOf("--- !u!114 &" + fileId, System.StringComparison.Ordinal);
+            Assert.That(start, Is.GreaterThanOrEqualTo(0), fileId);
+            int end = yaml.IndexOf("\n--- ", start + 1, System.StringComparison.Ordinal);
+            if (end < 0) end = yaml.Length;
+            string block = yaml.Substring(start, end - start);
+            StringAssert.Contains("m_Enabled: 0", block);
+            StringAssert.Contains("m_Sprite: {fileID: 0}", block);
         }
     }
 }

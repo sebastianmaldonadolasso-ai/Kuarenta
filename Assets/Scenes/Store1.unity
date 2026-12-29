@@ -1066,7 +1066,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &500104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1081,10 +1081,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 500103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &500400
 GameObject:
   m_ObjectHideFlags: 0
@@ -1164,7 +1164,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Ítem
+  m_Text: "Al activarse, gasta 5 cartas del cartón del equipo y el rival pierde 3 HP."
 --- !u!114 &500404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1179,10 +1179,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 500403}
   Copy:
-    English: Ítem
-    French: Ítem
-    Spanish: Ítem
-    Portuguese: Ítem
+    English: "Al activarse, gasta 5 cartas del cartón del equipo y el rival pierde 3 HP."
+    French: "Al activarse, gasta 5 cartas del cartón del equipo y el rival pierde 3 HP."
+    Spanish: "Al activarse, gasta 5 cartas del cartón del equipo y el rival pierde 3 HP."
+    Portuguese: "Al activarse, gasta 5 cartas del cartón del equipo y el rival pierde 3 HP."
 --- !u!1 &501000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1361,7 +1361,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -5385536641072663933, guid: 48ab9ed8065a56d42958623eff4ce02a, type: 3}
+  m_Sprite: {fileID: 7722891830385243716, guid: 1632e59b002d9a442b4ba34ec9769d50, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1525,7 +1525,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &501104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1540,10 +1540,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 501103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &501400
 GameObject:
   m_ObjectHideFlags: 0
@@ -1623,7 +1623,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Amuleto
+  m_Text: "Al comienzo de cada mano, tienes un 30% de probabilidad de que tú y tu compañero reciban una carta del mismo valor en sus manos iniciales."
 --- !u!114 &501404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1638,10 +1638,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 501403}
   Copy:
-    English: Amuleto
-    French: Amuleto
-    Spanish: Amuleto
-    Portuguese: Amuleto
+    English: "Al comienzo de cada mano, tienes un 30% de probabilidad de que tú y tu compañero reciban una carta del mismo valor en sus manos iniciales."
+    French: "Al comienzo de cada mano, tienes un 30% de probabilidad de que tú y tu compañero reciban una carta del mismo valor en sus manos iniciales."
+    Spanish: "Al comienzo de cada mano, tienes un 30% de probabilidad de que tú y tu compañero reciban una carta del mismo valor en sus manos iniciales."
+    Portuguese: "Al comienzo de cada mano, tienes un 30% de probabilidad de que tú y tu compañero reciban una carta del mismo valor en sus manos iniciales."
 --- !u!1 &502000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1820,7 +1820,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 6977937172876042345, guid: 96a9b79a7791dfd4ab26a6bfdb2b972b, type: 3}
+  m_Sprite: {fileID: 7722891830385243716, guid: 1632e59b002d9a442b4ba34ec9769d50, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1895,7 +1895,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
+  m_Sprite: {fileID: -2977265845793312643, guid: 01846d1791a99ce4e92259e57a2acb54, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1984,7 +1984,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &502104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1999,10 +1999,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 502103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &502400
 GameObject:
   m_ObjectHideFlags: 0
@@ -2082,7 +2082,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Ítem
+  m_Text: "Al activarse, agrega +3 a la siguiente caída que hagas."
 --- !u!114 &502404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2097,10 +2097,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 502403}
   Copy:
-    English: Ítem
-    French: Ítem
-    Spanish: Ítem
-    Portuguese: Ítem
+    English: "Al activarse, agrega +3 a la siguiente caída que hagas."
+    French: "Al activarse, agrega +3 a la siguiente caída que hagas."
+    Spanish: "Al activarse, agrega +3 a la siguiente caída que hagas."
+    Portuguese: "Al activarse, agrega +3 a la siguiente caída que hagas."
 --- !u!1 &503000
 GameObject:
   m_ObjectHideFlags: 0
@@ -2279,7 +2279,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 2509018038878853499, guid: a0bff3a79dac7264c90716f9adc2604e, type: 3}
+  m_Sprite: {fileID: 7722891830385243716, guid: 1632e59b002d9a442b4ba34ec9769d50, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2354,7 +2354,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -3622665594908618979, guid: f2cc5bc10fbacf442803403cfe1b4311, type: 3}
+  m_Sprite: {fileID: -6432497082302490516, guid: 049f495b44a8ba94aaa3319cb611bc42, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2443,7 +2443,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &503104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2458,10 +2458,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 503103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &503400
 GameObject:
   m_ObjectHideFlags: 0
@@ -2541,7 +2541,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Amuleto
+  m_Text: "Siempre que captures tres o más cartas en una misma jugada, recuperas 3 puntos de vida."
 --- !u!114 &503404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2556,10 +2556,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 503403}
   Copy:
-    English: Amuleto
-    French: Amuleto
-    Spanish: Amuleto
-    Portuguese: Amuleto
+    English: "Siempre que captures tres o más cartas en una misma jugada, recuperas 3 puntos de vida."
+    French: "Siempre que captures tres o más cartas en una misma jugada, recuperas 3 puntos de vida."
+    Spanish: "Siempre que captures tres o más cartas en una misma jugada, recuperas 3 puntos de vida."
+    Portuguese: "Siempre que captures tres o más cartas en una misma jugada, recuperas 3 puntos de vida."
 --- !u!1 &504000
 GameObject:
   m_ObjectHideFlags: 0
@@ -2738,7 +2738,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7722891830385243716, guid: 1632e59b002d9a442b4ba34ec9769d50, type: 3}
+  m_Sprite: {fileID: -5385536641072663933, guid: 48ab9ed8065a56d42958623eff4ce02a, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2813,7 +2813,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
+  m_Sprite: {fileID: 2131152429539221094, guid: c1d5ebd895925054c968265098297f86, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2902,7 +2902,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &504104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2917,10 +2917,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 504103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &504400
 GameObject:
   m_ObjectHideFlags: 0
@@ -3000,7 +3000,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Ítem
+  m_Text: "Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje."
 --- !u!114 &504404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3015,10 +3015,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 504403}
   Copy:
-    English: Ítem
-    French: Ítem
-    Spanish: Ítem
-    Portuguese: Ítem
+    English: "Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje."
+    French: "Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje."
+    Spanish: "Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje."
+    Portuguese: "Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje."
 --- !u!1 &505000
 GameObject:
   m_ObjectHideFlags: 0
@@ -3272,7 +3272,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -3622665594908618979, guid: f2cc5bc10fbacf442803403cfe1b4311, type: 3}
+  m_Sprite: {fileID: 4608232105795738473, guid: 2919ccbf55506e44694cf3b8e6ab65ba, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -3361,7 +3361,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &505104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3376,10 +3376,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 505103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &505400
 GameObject:
   m_ObjectHideFlags: 0
@@ -3459,7 +3459,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Amuleto
+  m_Text: "Si realizas una caída, la siguiente caída que consiga tu compañero durante su turno infligirá el doble de daño."
 --- !u!114 &505404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3474,10 +3474,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 505403}
   Copy:
-    English: Amuleto
-    French: Amuleto
-    Spanish: Amuleto
-    Portuguese: Amuleto
+    English: "Si realizas una caída, la siguiente caída que consiga tu compañero durante su turno infligirá el doble de daño."
+    French: "Si realizas una caída, la siguiente caída que consiga tu compañero durante su turno infligirá el doble de daño."
+    Spanish: "Si realizas una caída, la siguiente caída que consiga tu compañero durante su turno infligirá el doble de daño."
+    Portuguese: "Si realizas una caída, la siguiente caída que consiga tu compañero durante su turno infligirá el doble de daño."
 --- !u!1 &506000
 GameObject:
   m_ObjectHideFlags: 0
@@ -3643,7 +3643,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 506200}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -3656,7 +3656,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 6977937172876042345, guid: 96a9b79a7791dfd4ab26a6bfdb2b972b, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -3718,7 +3718,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 506300}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -3731,7 +3731,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -3820,7 +3820,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &506104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3835,10 +3835,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 506103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &506400
 GameObject:
   m_ObjectHideFlags: 0
@@ -3918,7 +3918,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Ítem
+  m_Text: ""
 --- !u!114 &506404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3933,10 +3933,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 506403}
   Copy:
-    English: Ítem
-    French: Ítem
-    Spanish: Ítem
-    Portuguese: Ítem
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &507000
 GameObject:
   m_ObjectHideFlags: 0
@@ -4115,7 +4115,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 2509018038878853499, guid: a0bff3a79dac7264c90716f9adc2604e, type: 3}
+  m_Sprite: {fileID: 6977937172876042345, guid: 96a9b79a7791dfd4ab26a6bfdb2b972b, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4190,7 +4190,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -3622665594908618979, guid: f2cc5bc10fbacf442803403cfe1b4311, type: 3}
+  m_Sprite: {fileID: 8759055119012026122, guid: 032739975a16cf143b39be8ff0228a5a, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4279,7 +4279,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &507104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4294,10 +4294,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 507103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &507400
 GameObject:
   m_ObjectHideFlags: 0
@@ -4377,7 +4377,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Amuleto
+  m_Text: "Al activarse, intercambiá una carta de la mesa con una carta de la mano de quien activa."
 --- !u!114 &507404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4392,10 +4392,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 507403}
   Copy:
-    English: Amuleto
-    French: Amuleto
-    Spanish: Amuleto
-    Portuguese: Amuleto
+    English: "Al activarse, intercambiá una carta de la mesa con una carta de la mano de quien activa."
+    French: "Al activarse, intercambiá una carta de la mesa con una carta de la mano de quien activa."
+    Spanish: "Al activarse, intercambiá una carta de la mesa con una carta de la mano de quien activa."
+    Portuguese: "Al activarse, intercambiá una carta de la mesa con una carta de la mano de quien activa."
 --- !u!1 &508000
 GameObject:
   m_ObjectHideFlags: 0
@@ -4574,7 +4574,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7722891830385243716, guid: 1632e59b002d9a442b4ba34ec9769d50, type: 3}
+  m_Sprite: {fileID: 6977937172876042345, guid: 96a9b79a7791dfd4ab26a6bfdb2b972b, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4649,7 +4649,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
+  m_Sprite: {fileID: 6183582908671671026, guid: 1414c2558997f3548877ca958da83092, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4738,7 +4738,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &508104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4753,10 +4753,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 508103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &508400
 GameObject:
   m_ObjectHideFlags: 0
@@ -4836,7 +4836,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Ítem
+  m_Text: "Al repartir tu primera mano de cada ronda, tienes un 60% más de probabilidad de recibir cartas con valores diferentes."
 --- !u!114 &508404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4851,10 +4851,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 508403}
   Copy:
-    English: Ítem
-    French: Ítem
-    Spanish: Ítem
-    Portuguese: Ítem
+    English: "Al repartir tu primera mano de cada ronda, tienes un 60% más de probabilidad de recibir cartas con valores diferentes."
+    French: "Al repartir tu primera mano de cada ronda, tienes un 60% más de probabilidad de recibir cartas con valores diferentes."
+    Spanish: "Al repartir tu primera mano de cada ronda, tienes un 60% más de probabilidad de recibir cartas con valores diferentes."
+    Portuguese: "Al repartir tu primera mano de cada ronda, tienes un 60% más de probabilidad de recibir cartas con valores diferentes."
 --- !u!1 &509000
 GameObject:
   m_ObjectHideFlags: 0
@@ -5020,7 +5020,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 509200}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -5033,7 +5033,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -5385536641072663933, guid: 48ab9ed8065a56d42958623eff4ce02a, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -5095,7 +5095,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 509300}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -5108,7 +5108,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -3622665594908618979, guid: f2cc5bc10fbacf442803403cfe1b4311, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -5197,7 +5197,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: —
+  m_Text: ""
 --- !u!114 &509104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5212,10 +5212,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 509103}
   Copy:
-    English: —
-    French: —
-    Spanish: —
-    Portuguese: —
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &509400
 GameObject:
   m_ObjectHideFlags: 0
@@ -5295,7 +5295,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Amuleto
+  m_Text: ""
 --- !u!114 &509404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5310,10 +5310,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 509403}
   Copy:
-    English: Amuleto
-    French: Amuleto
-    Spanish: Amuleto
-    Portuguese: Amuleto
+    English: ""
+    French: ""
+    Spanish: ""
+    Portuguese: ""
 --- !u!1 &600001
 GameObject:
   m_ObjectHideFlags: 0
