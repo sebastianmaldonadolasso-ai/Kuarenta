@@ -37,10 +37,14 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Diamond", yaml);
             StringAssert.Contains("m_Name: Icon", yaml);
             StringAssert.Contains("m_Name: Description", yaml);
+            StringAssert.Contains("m_Name: Kind", yaml);
             StringAssert.Contains("HoverScale: 1.05", yaml);
             StringAssert.DoesNotContain("HoverScale: 1.15", yaml);
-            StringAssert.DoesNotContain("m_Text: \"\\xCDtem\"", yaml);
-            StringAssert.DoesNotContain("m_Text: Amuleto", yaml);
+            Assert.That(CountToken(yaml, "m_Name: Kind"), Is.EqualTo(8));
+            StringAssert.Contains("Spanish: \"\\xCDtem\"", yaml);
+            StringAssert.Contains("Spanish: Amuleto", yaml);
+            StringAssert.Contains("English: Item", yaml);
+            StringAssert.Contains("English: Amulet", yaml);
             StringAssert.Contains("gasta 5 cartas", yaml);
             StringAssert.Contains("30% de probabilidad", yaml);
             StringAssert.Contains("agrega +3", yaml);
@@ -125,7 +129,9 @@ namespace Malandro.Tests
             StringAssert.Contains("IPointerClickHandler", box);
             StringAssert.Contains("TryBuyShopItem", box);
             StringAssert.Contains("StopHover", box);
+            StringAssert.Contains("public Text Kind", box);
             StringAssert.DoesNotContain("Description.text", box);
+            StringAssert.DoesNotContain("Kind.text", box);
             StringAssert.DoesNotContain("anchoredPosition", box);
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
             StringAssert.Contains("BackgroundFor", versus);
@@ -217,6 +223,19 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("Spanish: 60", copy);
             StringAssert.DoesNotContain("Spanish: 80", copy);
             StringAssert.DoesNotContain("Spanish: 150", copy);
+        }
+
+        private static int CountToken(string yaml, string token)
+        {
+            int count = 0;
+            int index = 0;
+            while (true)
+            {
+                int found = yaml.IndexOf(token, index, System.StringComparison.Ordinal);
+                if (found < 0) return count;
+                count++;
+                index = found + token.Length;
+            }
         }
 
         private static string Block(string yaml, string fileId)

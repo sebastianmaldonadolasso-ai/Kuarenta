@@ -24,6 +24,9 @@ namespace Malandro.Flow
         public Image Icon;
         public Text Description;
 
+        [Tooltip("Ítem o Amuleto. El texto y las traducciones se editan en el Inspector.")]
+        public Text Kind;
+
         [Tooltip("Ítem de esta caja. Vacío = caja sin precio.")]
         public ItemDefinition Item;
 
@@ -41,6 +44,7 @@ namespace Malandro.Flow
         private Color iconColor;
         private Color priceColor;
         private Color descriptionColor;
+        private Color kindColor;
 
         private void OnEnable()
         {
@@ -145,6 +149,8 @@ namespace Malandro.Flow
                 Price.color = Darken(priceColor);
             if (Description != null)
                 Description.color = Darken(descriptionColor);
+            if (Kind != null)
+                Kind.color = Darken(kindColor);
 
             UiHoverScale hover = GetComponent<UiHoverScale>();
             if (hover != null && hover.enabled)
@@ -160,6 +166,7 @@ namespace Malandro.Flow
             if (Icon != null) iconColor = Icon.color;
             if (Price != null) priceColor = Price.color;
             if (Description != null) descriptionColor = Description.color;
+            if (Kind != null) kindColor = Kind.color;
             colorsSaved = true;
         }
 
