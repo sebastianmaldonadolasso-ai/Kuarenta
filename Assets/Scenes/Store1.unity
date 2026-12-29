@@ -3723,6 +3723,7 @@ RectTransform:
   - {fileID: 506301}
   - {fileID: 506101}
   - {fileID: 506401}
+  - {fileID: 409645581}
   m_Father: {fileID: 3001}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -3785,8 +3786,8 @@ MonoBehaviour:
   Diamond: {fileID: 506203}
   Icon: {fileID: 506303}
   Description: {fileID: 506403}
-  Kind: {fileID: 0}
-  Item: {fileID: 0}
+  Kind: {fileID: 409645578}
+  Item: {fileID: 11400000, guid: b6e1a9c84d2f4a70b8c3d5e7f0192a4b, type: 2}
   GrayDiamond: {fileID: -3448375686326499794, guid: 2492f96d1d82a374191ed462b0a9c7e5, type: 3}
   BlueDiamond: {fileID: 5854368726125467361, guid: 45832cd072b0a414a979cceea1729381, type: 3}
   PurpleDiamond: {fileID: 5530975992107445754, guid: cd29deb6e4f5a2d418663227b99b24e1, type: 3}
@@ -3885,7 +3886,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 
+  m_Text: 60
 --- !u!114 &506104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3900,10 +3901,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 506103}
   Copy:
-    English: 
-    French: 
-    Spanish: 
-    Portuguese: 
+    English: 60
+    French: 60
+    Spanish: 60
+    Portuguese: 60
 --- !u!1 &506200
 GameObject:
   m_ObjectHideFlags: 0
@@ -3956,7 +3957,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 506200}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -3969,7 +3970,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 5854368726125467361, guid: 45832cd072b0a414a979cceea1729381, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4031,7 +4032,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 506300}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -4044,7 +4045,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 2131152429539221094, guid: c1d5ebd895925054c968265098297f86, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -4133,7 +4134,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 
+  m_Text: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
 --- !u!114 &506404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4148,10 +4149,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 506403}
   Copy:
-    English: 
-    French: 
-    Spanish: 
-    Portuguese: 
+    English: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
+    French: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
+    Spanish: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
+    Portuguese: Al activarse, el equipo que la usa recupera +4 HP. El HP es del equipo, no de cada personaje.
 --- !u!1 &507000
 GameObject:
   m_ObjectHideFlags: 0
@@ -5120,6 +5121,7 @@ RectTransform:
   - {fileID: 509301}
   - {fileID: 509101}
   - {fileID: 509401}
+  - {fileID: 675828037}
   m_Father: {fileID: 3001}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -5182,8 +5184,8 @@ MonoBehaviour:
   Diamond: {fileID: 509203}
   Icon: {fileID: 509303}
   Description: {fileID: 509403}
-  Kind: {fileID: 0}
-  Item: {fileID: 0}
+  Kind: {fileID: 675828034}
+  Item: {fileID: 11400000, guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c, type: 2}
   GrayDiamond: {fileID: -3448375686326499794, guid: 2492f96d1d82a374191ed462b0a9c7e5, type: 3}
   BlueDiamond: {fileID: 5854368726125467361, guid: 45832cd072b0a414a979cceea1729381, type: 3}
   PurpleDiamond: {fileID: 5530975992107445754, guid: cd29deb6e4f5a2d418663227b99b24e1, type: 3}
@@ -5282,7 +5284,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 
+  m_Text: 60
 --- !u!114 &509104
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5297,10 +5299,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 509103}
   Copy:
-    English: 
-    French: 
-    Spanish: 
-    Portuguese: 
+    English: 60
+    French: 60
+    Spanish: 60
+    Portuguese: 60
 --- !u!1 &509200
 GameObject:
   m_ObjectHideFlags: 0
@@ -5353,7 +5355,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 509200}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -5366,7 +5368,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 5854368726125467361, guid: 45832cd072b0a414a979cceea1729381, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -5428,7 +5430,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 509300}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
@@ -5441,7 +5443,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 4608232105795738473, guid: 2919ccbf55506e44694cf3b8e6ab65ba, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -5530,7 +5532,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: 
+  m_Text: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
 --- !u!114 &509404
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5545,10 +5547,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
   Target: {fileID: 509403}
   Copy:
-    English: 
-    French: 
-    Spanish: 
-    Portuguese: 
+    English: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
+    French: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
+    Spanish: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
+    Portuguese: "Si realizas una ca\xEDda, la siguiente ca\xEDda que consiga tu compa\xF1ero durante su turno infligir\xE1 el doble de da\xF1o."
 --- !u!1 &600001
 GameObject:
   m_ObjectHideFlags: 0
@@ -6552,6 +6554,104 @@ RectTransform:
   m_AnchoredPosition: {x: -16, y: -36}
   m_SizeDelta: {x: 180, y: 56}
   m_Pivot: {x: 1, y: 0.5}
+--- !u!1 &409645577
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 409645581}
+  - component: {fileID: 409645580}
+  - component: {fileID: 409645578}
+  - component: {fileID: 409645579}
+  m_Layer: 0
+  m_Name: Kind
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &409645578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 409645577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.96, g: 0.93, b: 0.82, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
+    m_FontSize: 40
+    m_FontStyle: 0
+    m_BestFit: 0
+    m_MinSize: 10
+    m_MaxSize: 40
+    m_Alignment: 2
+    m_AlignByGeometry: 0
+    m_RichText: 1
+    m_HorizontalOverflow: 1
+    m_VerticalOverflow: 1
+    m_LineSpacing: 1
+  m_Text: "\xCDtem"
+--- !u!114 &409645579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 409645577}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91c0a4e27b5d4f18a6e3c9d0b1f27584, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
+  Target: {fileID: 409645578}
+  Copy:
+    English: Item
+    French: Objet
+    Spanish: "\xCDtem"
+    Portuguese: Item
+--- !u!222 &409645580
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 409645577}
+  m_CullTransparentMesh: 1
+--- !u!224 &409645581
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 409645577}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 506001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -16, y: -36}
+  m_SizeDelta: {x: 180, y: 56}
+  m_Pivot: {x: 1, y: 0.5}
 --- !u!1 &517608347
 GameObject:
   m_ObjectHideFlags: 0
@@ -6644,6 +6744,104 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 508001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -16, y: -36}
+  m_SizeDelta: {x: 180, y: 56}
+  m_Pivot: {x: 1, y: 0.5}
+--- !u!1 &675828033
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 675828037}
+  - component: {fileID: 675828036}
+  - component: {fileID: 675828034}
+  - component: {fileID: 675828035}
+  m_Layer: 0
+  m_Name: Kind
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &675828034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 675828033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.96, g: 0.93, b: 0.82, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
+    m_FontSize: 40
+    m_FontStyle: 0
+    m_BestFit: 0
+    m_MinSize: 10
+    m_MaxSize: 40
+    m_Alignment: 2
+    m_AlignByGeometry: 0
+    m_RichText: 1
+    m_HorizontalOverflow: 1
+    m_VerticalOverflow: 1
+    m_LineSpacing: 1
+  m_Text: Amuleto
+--- !u!114 &675828035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 675828033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91c0a4e27b5d4f18a6e3c9d0b1f27584, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.LocalizedUiText
+  Target: {fileID: 675828034}
+  Copy:
+    English: Amulet
+    French: Amulette
+    Spanish: Amuleto
+    Portuguese: Amuleto
+--- !u!222 &675828036
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 675828033}
+  m_CullTransparentMesh: 1
+--- !u!224 &675828037
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 675828033}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 509001}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}

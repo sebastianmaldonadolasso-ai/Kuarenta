@@ -40,7 +40,7 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Kind", yaml);
             StringAssert.Contains("HoverScale: 1.05", yaml);
             StringAssert.DoesNotContain("HoverScale: 1.15", yaml);
-            Assert.That(CountToken(yaml, "m_Name: Kind"), Is.EqualTo(8));
+            Assert.That(CountToken(yaml, "m_Name: Kind"), Is.EqualTo(10));
             StringAssert.Contains("Spanish: \"\\xCDtem\"", yaml);
             StringAssert.Contains("Spanish: Amuleto", yaml);
             StringAssert.Contains("English: Item", yaml);
@@ -74,12 +74,10 @@ namespace Malandro.Tests
             AssertDiamond(yaml, "503203", "2492f96d1d82a374191ed462b0a9c7e5");
             AssertDiamond(yaml, "504203", "45832cd072b0a414a979cceea1729381");
             AssertDiamond(yaml, "505203", "45832cd072b0a414a979cceea1729381");
+            AssertDiamond(yaml, "506203", "45832cd072b0a414a979cceea1729381");
             AssertDiamond(yaml, "507203", "cd29deb6e4f5a2d418663227b99b24e1");
             AssertDiamond(yaml, "508203", "cd29deb6e4f5a2d418663227b99b24e1");
-            AssertEmptyBox(yaml, "506203");
-            AssertEmptyBox(yaml, "506303");
-            AssertEmptyBox(yaml, "509203");
-            AssertEmptyBox(yaml, "509303");
+            AssertDiamond(yaml, "509203", "45832cd072b0a414a979cceea1729381");
 
             string item = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/ItemDefinition.cs"));
             StringAssert.Contains("public string Precio", item);
@@ -90,10 +88,10 @@ namespace Malandro.Tests
             AssertFilledPrice(yaml, "503103", "503104", "30");
             AssertFilledPrice(yaml, "504103", "504104", "60");
             AssertFilledPrice(yaml, "505103", "505104", "60");
+            AssertFilledPrice(yaml, "506103", "506104", "60");
             AssertFilledPrice(yaml, "507103", "507104", "80");
             AssertFilledPrice(yaml, "508103", "508104", "80");
-            AssertEmptyPrice(yaml, "506103", "506104");
-            AssertEmptyPrice(yaml, "509103", "509104");
+            AssertFilledPrice(yaml, "509103", "509104", "60");
             StringAssert.Contains("guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c", yaml);
             StringAssert.Contains("guid: e7c1a9b34d8f4062a5b0d3e8c1f79426", yaml);
             StringAssert.Contains("guid: 0bdac753964f5bc448eaae5a78841af8", yaml);
@@ -102,6 +100,8 @@ namespace Malandro.Tests
             StringAssert.Contains("guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c", yaml);
             StringAssert.Contains("guid: 4e8b1c7a9d2f4b60a3c5e7f8091d2b4c", yaml);
             StringAssert.Contains("guid: c3a7e91b4d2f4860a5c8e1d0b7f39426", yaml);
+            StringAssert.Contains("guid: b6e1a9c84d2f4a70b8c3d5e7f0192a4b", yaml);
+            StringAssert.Contains("guid: 7c2e9a14b6d84f0ea1c3d5e7f8091b2c", yaml);
             StringAssert.Contains("m_Name: Sucres run", yaml);
             StringAssert.Contains("RunSucreTotalView", yaml);
             StringAssert.Contains("m_Name: Vender", yaml);
@@ -169,6 +169,7 @@ namespace Malandro.Tests
             string priceMath = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Core/ShopPriceMath.cs"));
             StringAssert.Contains("if (Item == null) return false;", box);
             StringAssert.Contains("Item.ResolvedShopPrice", box);
+            StringAssert.Contains("ShopBoxBought", box);
             StringAssert.Contains("ApplySoldLook", box);
             StringAssert.Contains("SoldDarken", box);
             StringAssert.Contains("public static bool TryBuyShopItem", run);
@@ -177,6 +178,8 @@ namespace Malandro.Tests
             StringAssert.Contains("RememberOwnedItem(item)", run);
             StringAssert.Contains("RememberOwnedAmulet(item)", run);
             StringAssert.Contains("ShopBoughtItems", run);
+            StringAssert.Contains("ShopBoughtBoxes", run);
+            StringAssert.Contains("ShopBoxBought", run);
             StringAssert.Contains("public void StopHover()", hover);
             StringAssert.Contains("OwnedBattleItems", popup);
             StringAssert.Contains("OwnedBattleAmulets", popup);

@@ -71,13 +71,13 @@ namespace Malandro.Flow
         {
             if (!Application.isPlaying) return false;
             if (Item == null) return false;
-            if (RunMapState.ShopItemBought(Item))
+            if (RunMapState.ShopBoxBought(gameObject.name))
             {
                 ApplySoldLook();
                 return false;
             }
 
-            if (!RunMapState.TryBuyShopItem(Item, Item.ResolvedShopPrice))
+            if (!RunMapState.TryBuyShopItem(Item, Item.ResolvedShopPrice, gameObject.name))
                 return false;
 
             ApplySoldLook();
@@ -131,7 +131,7 @@ namespace Malandro.Flow
         private void ShowBought()
         {
             if (!Application.isPlaying || Item == null) return;
-            if (RunMapState.ShopItemBought(Item))
+            if (RunMapState.ShopBoxBought(gameObject.name))
                 ApplySoldLook();
         }
 

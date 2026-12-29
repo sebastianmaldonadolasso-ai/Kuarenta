@@ -48,6 +48,7 @@ namespace Malandro.Flow
         public static ItemDefinition[] BattleAmulets;
         public static ItemDefinition[] OwnedAmulets;
         public static ItemDefinition[] ShopBoughtItems;
+        public static string[] ShopBoughtBoxes;
 
         private const string ActiveKey = "Malandro.RunMap.Active";
         private const string NewRunKey = "Malandro.RunMap.NewRun";
@@ -82,6 +83,7 @@ namespace Malandro.Flow
         private const string BattleAmuletsKey = "Malandro.RunMap.BattleAmulets";
         private const string OwnedAmuletsKey = "Malandro.RunMap.OwnedAmulets";
         private const string ShopBoughtKey = "Malandro.RunMap.ShopBought";
+        private const string ShopBoughtBoxesKey = "Malandro.RunMap.ShopBoughtBoxes";
         private const int ItemBonusCount = 2;
         private const int AmuletBonusCount = 5;
         // Cleared queda en null si la versus se abre sin pasar por el mapa.
@@ -144,6 +146,7 @@ namespace Malandro.Flow
             SessionState.EraseString(BattleAmuletsKey);
             SessionState.EraseString(OwnedAmuletsKey);
             SessionState.EraseString(ShopBoughtKey);
+            SessionState.EraseString(ShopBoughtBoxesKey);
             SessionState.EraseInt(SucresKey);
             SessionState.EraseBool(PendingBossKey);
             SessionState.EraseBool(RunWonKey);
@@ -227,9 +230,18 @@ namespace Malandro.Flow
         /// </summary>
         public static bool TryBuyShopItem(ItemDefinition item, int price)
         {
+            return TryBuyShopItem(item, price, null);
+        }
+
+        public static bool TryBuyShopItem(ItemDefinition item, int price, string boxKey)
+        {
             RestoreIfNeeded();
             if (item == null) return false;
-            if (ShopItemBought(item)) return false;
+            if (!string.IsNullOrEmpty(boxKey))
+            {
+                if (ShopBoxBought(boxKey)) return false;
+            }
+            else if (ShopItemBought(item)) return false;
             if (!ShopPriceMath.CanAfford(Sucres, price)) return false;
 
             Sucres -= price;
@@ -238,6 +250,7 @@ namespace Malandro.Flow
             else
                 RememberOwnedItem(item);
             RememberShopBought(item);
+            RememberShopBoughtBox(boxKey);
             Persist();
             return true;
         }
@@ -251,6 +264,34 @@ namespace Malandro.Flow
                 if (ShopBoughtItems[i] == item) return true;
             }
             return false;
+        }
+
+        public static bool ShopBoxBought(string boxKey)
+        {
+            RestoreIfNeeded();
+            if (string.IsNullOrEmpty(boxKey) || ShopBoughtBoxes == null) return false;
+            for (int i = 0; i < ShopBoughtBoxes.Length; i++)
+            {
+                if (ShopBoughtBoxes[i] == boxKey) return true;
+            }
+            return false;
+        }
+
+        private static void RememberShopBoughtBox(string boxKey)
+        {
+            if (string.IsNullOrEmpty(boxKey)) return;
+            if (ShopBoughtBoxes == null)
+                ShopBoughtBoxes = new string[0];
+            for (int i = 0; i < ShopBoughtBoxes.Length; i++)
+            {
+                if (ShopBoughtBoxes[i] == boxKey) return;
+            }
+
+            string[] next = new string[ShopBoughtBoxes.Length + 1];
+            for (int i = 0; i < ShopBoughtBoxes.Length; i++)
+                next[i] = ShopBoughtBoxes[i];
+            next[ShopBoughtBoxes.Length] = boxKey;
+            ShopBoughtBoxes = next;
         }
 
         private static void RememberShopBought(ItemDefinition item)
@@ -291,6 +332,7 @@ namespace Malandro.Flow
             BattleAmulets = null;
             OwnedAmulets = null;
             ShopBoughtItems = null;
+            ShopBoughtBoxes = null;
         }
 
         public static void ClearStartOffer()
@@ -883,6 +925,7 @@ namespace Malandro.Flow
             SessionState.SetString(BattleAmuletsKey, PackItems(BattleAmulets, AmuletBonusCount));
             SessionState.SetString(OwnedAmuletsKey, PackOwned(OwnedAmulets));
             SessionState.SetString(ShopBoughtKey, PackOwned(ShopBoughtItems));
+            SessionState.SetString(ShopBoughtBoxesKey, PackStrings(ShopBoughtBoxes));
             SessionState.SetInt(SucresKey, Sucres);
             SessionState.SetBool(PendingBossKey, PendingBoss);
             SessionState.SetBool(RunWonKey, RunWon);
@@ -941,6 +984,7 @@ namespace Malandro.Flow
             BattleAmulets = UnpackItems(SessionState.GetString(BattleAmuletsKey, string.Empty), AmuletBonusCount);
             OwnedAmulets = UnpackOwned(SessionState.GetString(OwnedAmuletsKey, string.Empty));
             ShopBoughtItems = UnpackOwned(SessionState.GetString(ShopBoughtKey, string.Empty));
+            ShopBoughtBoxes = UnpackStrings(SessionState.GetString(ShopBoughtBoxesKey, string.Empty));
             EnsureBonusArrays();
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
             if (!string.IsNullOrEmpty(guid))
