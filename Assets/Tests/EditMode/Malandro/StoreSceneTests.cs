@@ -57,9 +57,21 @@ namespace Malandro.Tests
             StringAssert.Contains("guid: 2919ccbf55506e44694cf3b8e6ab65ba", yaml);
             StringAssert.Contains("guid: 032739975a16cf143b39be8ff0228a5a", yaml);
             StringAssert.Contains("guid: 1414c2558997f3548877ca958da83092", yaml);
-            StringAssert.Contains("guid: 1632e59b002d9a442b4ba34ec9769d50", yaml);
-            StringAssert.Contains("guid: 48ab9ed8065a56d42958623eff4ce02a", yaml);
-            StringAssert.Contains("guid: 96a9b79a7791dfd4ab26a6bfdb2b972b", yaml);
+            StringAssert.Contains("guid: 2492f96d1d82a374191ed462b0a9c7e5", yaml);
+            StringAssert.Contains("guid: 45832cd072b0a414a979cceea1729381", yaml);
+            StringAssert.Contains("guid: cd29deb6e4f5a2d418663227b99b24e1", yaml);
+            StringAssert.Contains("guid: eb42d693404598f4297f2beb7bbab6ea", yaml);
+            StringAssert.DoesNotContain("guid: 1632e59b002d9a442b4ba34ec9769d50", yaml);
+            StringAssert.DoesNotContain("guid: 48ab9ed8065a56d42958623eff4ce02a", yaml);
+            StringAssert.DoesNotContain("guid: 96a9b79a7791dfd4ab26a6bfdb2b972b", yaml);
+            AssertDiamond(yaml, "500203", "2492f96d1d82a374191ed462b0a9c7e5");
+            AssertDiamond(yaml, "501203", "2492f96d1d82a374191ed462b0a9c7e5");
+            AssertDiamond(yaml, "502203", "2492f96d1d82a374191ed462b0a9c7e5");
+            AssertDiamond(yaml, "503203", "2492f96d1d82a374191ed462b0a9c7e5");
+            AssertDiamond(yaml, "504203", "45832cd072b0a414a979cceea1729381");
+            AssertDiamond(yaml, "505203", "45832cd072b0a414a979cceea1729381");
+            AssertDiamond(yaml, "507203", "cd29deb6e4f5a2d418663227b99b24e1");
+            AssertDiamond(yaml, "508203", "cd29deb6e4f5a2d418663227b99b24e1");
             AssertEmptyBox(yaml, "506203");
             AssertEmptyBox(yaml, "506303");
             AssertEmptyBox(yaml, "509203");
@@ -108,9 +120,17 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("RewardFraming", store);
             string box = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreItemBox.cs"));
             StringAssert.Contains("ShowPrice", box);
+            StringAssert.Contains("ShowDiamond", box);
             StringAssert.Contains("ResolvedShopPriceText", box);
             StringAssert.DoesNotContain("Description.text", box);
             StringAssert.DoesNotContain("anchoredPosition", box);
+            string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
+            StringAssert.Contains("BackgroundFor", versus);
+            string versusBuilder = File.ReadAllText(Path.Combine(Application.dataPath, "Editor/Malandro/VersusItemPopupBuilder.cs"));
+            StringAssert.Contains("big_item_bg_gris.png", versusBuilder);
+            StringAssert.Contains("big_item_bg_azul.png", versusBuilder);
+            StringAssert.Contains("big_item_bg_morado.png", versusBuilder);
+            StringAssert.Contains("big_item_bg_dorado.png", versusBuilder);
             string priceMath = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Core/ShopPriceMath.cs"));
             StringAssert.Contains("CharacterSkinSucres = 200", priceMath);
             StringAssert.Contains("GraySucres = 30", priceMath);
@@ -128,6 +148,11 @@ namespace Malandro.Tests
 
             string builds = File.ReadAllText(Path.Combine(Application.dataPath, "../ProjectSettings/EditorBuildSettings.asset"));
             StringAssert.Contains("Assets/Scenes/Store1.unity", builds);
+        }
+
+        private static void AssertDiamond(string yaml, string fileId, string guid)
+        {
+            StringAssert.Contains("guid: " + guid, Block(yaml, fileId));
         }
 
         private static void AssertEmptyBox(string yaml, string fileId)
