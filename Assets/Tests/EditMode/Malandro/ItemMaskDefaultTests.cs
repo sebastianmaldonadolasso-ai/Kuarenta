@@ -67,5 +67,26 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("BeginClip", body);
             StringAssert.DoesNotContain("ComputeMaskedArtLayout", body);
         }
+
+        [Test]
+        public void ArtControls_CopyAndPasteFiveArtValuesWithoutMask()
+        {
+            string src = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Editor/Malandro/ItemDefinitionArtEditor.cs"));
+            int art = src.IndexOf("private static bool DrawArtControlsSerialized");
+            int next = src.IndexOf("private static void DrawFramedPreview");
+            Assert.That(art, Is.GreaterThanOrEqualTo(0));
+            Assert.That(next, Is.GreaterThan(art));
+            string body = src.Substring(art, next - art);
+            StringAssert.Contains("\"Copiar\"", body);
+            StringAssert.Contains("\"Pegar\"", body);
+            StringAssert.Contains("artClipboardOffset", body);
+            StringAssert.Contains("artClipboardZoom", body);
+            StringAssert.Contains("artClipboardRotation", body);
+            StringAssert.Contains("artClipboardFlipH", body);
+            StringAssert.Contains("artClipboardFlipV", body);
+            StringAssert.DoesNotContain("MaskOffset", body);
+            StringAssert.DoesNotContain("MaskSize", body);
+        }
     }
 }

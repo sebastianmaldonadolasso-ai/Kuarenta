@@ -620,23 +620,63 @@ namespace Malandro.Editor
             return changed;
         }
 
+        private static bool artClipboardHasValue;
+        private static Vector2 artClipboardOffset;
+        private static float artClipboardZoom = 1f;
+        private static float artClipboardRotation;
+        private static bool artClipboardFlipH;
+        private static bool artClipboardFlipV;
+
         private static bool DrawArtControlsSerialized(SerializedProperty entryProp)
         {
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField("Arte (dentro de la máscara)", EditorStyles.boldLabel);
+            SerializedProperty offset = entryProp.FindPropertyRelative("Offset");
+            SerializedProperty zoom = entryProp.FindPropertyRelative("Zoom");
+            SerializedProperty rot = entryProp.FindPropertyRelative("RotationDegrees");
+            SerializedProperty flipX = entryProp.FindPropertyRelative("FlipHorizontal");
+            SerializedProperty flipY = entryProp.FindPropertyRelative("FlipVertical");
+
             EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(entryProp.FindPropertyRelative("Offset"), new GUIContent("Art Offset"));
-            EditorGUILayout.PropertyField(entryProp.FindPropertyRelative("Zoom"), new GUIContent("Zoom"));
-            EditorGUILayout.PropertyField(
-                entryProp.FindPropertyRelative("RotationDegrees"),
-                new GUIContent("Rotation"));
-            EditorGUILayout.PropertyField(
-                entryProp.FindPropertyRelative("FlipHorizontal"),
-                new GUIContent("Flip H"));
-            EditorGUILayout.PropertyField(
-                entryProp.FindPropertyRelative("FlipVertical"),
-                new GUIContent("Flip V"));
+            EditorGUILayout.PropertyField(offset, new GUIContent("Art Offset"));
+            EditorGUILayout.PropertyField(zoom, new GUIContent("Zoom"));
+            EditorGUILayout.PropertyField(rot, new GUIContent("Rotation"));
+            EditorGUILayout.PropertyField(flipX, new GUIContent("Flip H"));
+            EditorGUILayout.PropertyField(flipY, new GUIContent("Flip V"));
             bool changed = EditorGUI.EndChangeCheck();
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    new GUIContent("Copiar", "Guarda Art Offset, Zoom, Rotation, Flip H y Flip V."),
+                    GUILayout.Height(22f)))
+            {
+                artClipboardOffset = offset.vector2Value;
+                artClipboardZoom = zoom.floatValue;
+                artClipboardRotation = rot.floatValue;
+                artClipboardFlipH = flipX.boolValue;
+                artClipboardFlipV = flipY.boolValue;
+                artClipboardHasValue = true;
+            }
+
+            using (new EditorGUI.DisabledScope(!artClipboardHasValue))
+            {
+                if (GUILayout.Button(
+                        new GUIContent("Pegar", "Aplica el arte copiado a este framing. No cambia la máscara."),
+                        GUILayout.Height(22f)))
+                {
+                    ItemDefinition item = entryProp.serializedObject.targetObject as ItemDefinition;
+                    if (item != null)
+                        Undo.RecordObject(item, "Paste item art framing");
+                    offset.vector2Value = artClipboardOffset;
+                    zoom.floatValue = artClipboardZoom;
+                    rot.floatValue = artClipboardRotation;
+                    flipX.boolValue = artClipboardFlipH;
+                    flipY.boolValue = artClipboardFlipV;
+                    changed = true;
+                }
+            }
+
+            EditorGUILayout.EndHorizontal();
             EditorGUILayout.EndVertical();
             return changed;
         }
