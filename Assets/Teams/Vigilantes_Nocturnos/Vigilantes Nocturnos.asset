@@ -19,12 +19,53 @@ MonoBehaviour:
     Portuguese: Vigilantes Noturnos
   SeatA: {fileID: 11400000, guid: 1a0a6b359aeb6f5429945dec0e5450b5, type: 2}
   SeatB: {fileID: 11400000, guid: c1edf6f1ab1615e4d8ad0560abb5dd79, type: 2}
+  ItemSlot0: {fileID: 0}
+  ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
   AmuletSlot0: {fileID: 0}
   AmuletSlot1: {fileID: 0}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
   AmuletSlot4: {fileID: 0}
+  PortraitMask: {fileID: 0}
+  MemberAPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  MemberBPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberAPortrait:
+    Sprite: {fileID: -5453176822380168335, guid: a1a3033129370a449a9a9d28fadda34e, type: 3}
+    Offset: {x: -19.894358, y: -169.10199}
+    Zoom: 1.3
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberBPortrait:
+    Sprite: {fileID: 21300000, guid: b5c8a1975c77cd947aecaaa10ce77378, type: 3}
+    Offset: {x: 72.11693, y: -231.27179}
+    Zoom: 1.5999999
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ThumbnailMask: {fileID: 0}
+  ThumbnailPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   ThemeMusic: {fileID: 0}
   History:
     English: 

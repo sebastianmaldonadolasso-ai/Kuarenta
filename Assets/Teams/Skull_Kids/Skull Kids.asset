@@ -19,12 +19,53 @@ MonoBehaviour:
     Portuguese: Skull Kids
   SeatA: {fileID: 11400000, guid: 2937ff975b67a6f4d814fbb141ff6f36, type: 2}
   SeatB: {fileID: 11400000, guid: bd8617fd2c1bd354187cda09b9abb026, type: 2}
+  ItemSlot0: {fileID: 0}
+  ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
   AmuletSlot0: {fileID: 0}
   AmuletSlot1: {fileID: 0}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
   AmuletSlot4: {fileID: 0}
+  PortraitMask: {fileID: 0}
+  MemberAPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  MemberBPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberAPortrait:
+    Sprite: {fileID: -9142084918697078302, guid: cec72734c05655848ad2aff1b32ba6e7, type: 3}
+    Offset: {x: 385.4532, y: -184.02286}
+    Zoom: 1.5999999
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberBPortrait:
+    Sprite: {fileID: 21300000, guid: 9a0e299848a90924aa5c805d14655de3, type: 3}
+    Offset: {x: -552.0681, y: -258.62643}
+    Zoom: 1.5999999
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ThumbnailMask: {fileID: 0}
+  ThumbnailPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   ThemeMusic: {fileID: 0}
   History:
     English: 

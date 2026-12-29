@@ -19,12 +19,53 @@ MonoBehaviour:
     Portuguese: A Irmandade do Galo
   SeatA: {fileID: 11400000, guid: b2c2a058613922f44a24fc2d7431c8ec, type: 2}
   SeatB: {fileID: 11400000, guid: 9c8e8d89663538a45b7f33a9d50dc739, type: 2}
+  ItemSlot0: {fileID: 0}
+  ItemSlot1: {fileID: 0}
   AmuletSlotCount: 5
   AmuletSlot0: {fileID: 0}
   AmuletSlot1: {fileID: 0}
   AmuletSlot2: {fileID: 0}
   AmuletSlot3: {fileID: 0}
   AmuletSlot4: {fileID: 0}
+  PortraitMask: {fileID: 0}
+  MemberAPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  MemberBPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberAPortrait:
+    Sprite: {fileID: -698360841007939387, guid: 6c6041d833900814284144a1cf354a77, type: 3}
+    Offset: {x: 198.94363, y: -377.99283}
+    Zoom: 2.2
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberBPortrait:
+    Sprite: {fileID: -2419023051055496124, guid: a292643bd3c68964da75a163469c2ed3, type: 3}
+    Offset: {x: -420.26834, y: -161.64148}
+    Zoom: 1.7499999
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 1
+    FlipVertical: 0
+  ThumbnailMask: {fileID: 0}
+  ThumbnailPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   ThemeMusic: {fileID: 0}
   History:
     English: 

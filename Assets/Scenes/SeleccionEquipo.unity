@@ -776,6 +776,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &3210
 GameObject:
   m_ObjectHideFlags: 0
@@ -1138,6 +1140,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &3310
 GameObject:
   m_ObjectHideFlags: 0
@@ -1561,6 +1565,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &3510
 GameObject:
   m_ObjectHideFlags: 0
@@ -1792,6 +1798,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &3610
 GameObject:
   m_ObjectHideFlags: 0
@@ -4503,6 +4511,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &4510
 GameObject:
   m_ObjectHideFlags: 0
@@ -4975,6 +4985,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &5120
 GameObject:
   m_ObjectHideFlags: 0
@@ -5515,6 +5527,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.UiHoverScale
   HoverScale: 1.2
+  HoverDuration: 0.12
+  AlsoScale: {fileID: 0}
 --- !u!1 &5220
 GameObject:
   m_ObjectHideFlags: 0
