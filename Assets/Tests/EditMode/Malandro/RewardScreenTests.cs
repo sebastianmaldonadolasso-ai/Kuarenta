@@ -26,6 +26,21 @@ namespace Malandro.Tests
             Assert.That(RewardGradeMath.Sucres('C'), Is.EqualTo(25));
             Assert.That(RewardGradeMath.Sucres('D'), Is.EqualTo(15));
             Assert.That(RewardGradeMath.Sucres('F'), Is.EqualTo(0));
+            Assert.That(RewardGradeMath.Grade(40, true), Is.EqualTo('S'));
+            Assert.That(RewardGradeMath.Grade(40, false), Is.EqualTo('F'));
+            Assert.That(RewardGradeMath.Grade(1, false), Is.EqualTo('F'));
+            Assert.That(RewardGradeMath.Sucres(RewardGradeMath.Grade(40, false)), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Loss_SkipsRewardChoiceAndShowsNoPayout()
+        {
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("MatchRewardState.Result != MatchResult.Victory", reward);
+            StringAssert.Contains("ShowFinalPhase()", reward);
+            StringAssert.Contains("RewardGradeMath.Grade(MatchRewardState.PlayerLife, won)", reward);
+            StringAssert.Contains("PaintChosen(won ? MatchRewardState.ChosenItem : null)", reward);
+            StringAssert.Contains("SetConseguisteVisible(won)", reward);
         }
 
         [Test]

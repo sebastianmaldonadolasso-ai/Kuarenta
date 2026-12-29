@@ -96,6 +96,15 @@ namespace Malandro.Flow
             if (!Application.isPlaying || choosing) return;
             choosing = true;
             SetActive(PhaseContinueButton, false);
+            if (MatchRewardState.Result != MatchResult.Victory)
+            {
+                SetActive(DarkOverlay, false);
+                SetActive(PopupRoot, false);
+                ShowFinalPhase();
+                StartCoroutine(SlideBar());
+                return;
+            }
+
             SetActive(DarkOverlay, true);
             ShowPopup();
         }
@@ -222,10 +231,11 @@ namespace Malandro.Flow
             SetActive(DefeatLabel, !won);
             if (StatsText != null)
                 StatsText.text = BuildStats();
-            char grade = RewardGradeMath.Grade(MatchRewardState.PlayerLife);
+            char grade = RewardGradeMath.Grade(MatchRewardState.PlayerLife, won);
             if (GradeText != null)
                 GradeText.text = grade.ToString();
-            PaintChosen(MatchRewardState.ChosenItem);
+            PaintChosen(won ? MatchRewardState.ChosenItem : null);
+            SetConseguisteVisible(won);
             if (SucresValueText != null)
                 SucresValueText.text = RewardGradeMath.Sucres(grade).ToString();
             if (FinalContinueImage != null)
@@ -484,6 +494,26 @@ namespace Malandro.Flow
                 }
             }
             PaintChosen(item != null ? item : amulet);
+        }
+
+        private void SetConseguisteVisible(bool visible)
+        {
+            Transform root = Bar != null ? Bar : transform;
+            Transform label = FindNamed(root, "Conseguiste");
+            if (label != null)
+                label.gameObject.SetActive(visible);
+        }
+
+        private static Transform FindNamed(Transform root, string name)
+        {
+            if (root == null) return null;
+            if (root.name == name) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindNamed(root.GetChild(i), name);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private void PaintChosen(ItemDefinition chosen)

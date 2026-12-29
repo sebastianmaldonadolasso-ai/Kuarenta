@@ -16,6 +16,13 @@ namespace Malandro.Core
             return 'F';
         }
 
+        /// <summary>En derrota la calificación es F aunque quede vida.</summary>
+        public static char Grade(int remainingLife, bool won)
+        {
+            if (!won) return 'F';
+            return Grade(remainingLife);
+        }
+
         public static int Sucres(char grade)
         {
             switch (grade)
