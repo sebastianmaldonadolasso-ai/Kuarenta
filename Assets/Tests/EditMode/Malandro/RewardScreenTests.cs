@@ -62,7 +62,10 @@ namespace Malandro.Tests
             StringAssert.Contains("ComputeMaskedArtLayout", src);
             StringAssert.DoesNotContain("framing.Size", src);
             StringAssert.DoesNotContain("Bar.sizeDelta", src);
-            StringAssert.Contains("LocalizedUiText", File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity")));
+            StringAssert.Contains("ApplyRewardMaskPresentation", src);
+            StringAssert.Contains("preserveAspect = false", src);
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
+            StringAssert.Contains("LocalizedUiText", scene);
         }
 
         [Test]
@@ -83,6 +86,9 @@ namespace Malandro.Tests
             StringAssert.Contains("preserveAspect", editor);
             StringAssert.Contains("DrawnRewardMaskRect", editor);
             StringAssert.Contains("DrawnMaskSize", editor);
+            string rewardMask = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("UIRewardPortraitClip", File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Shaders/UIRewardPortraitClip.shader")));
+            StringAssert.Contains("PortraitClipMaterial", rewardMask);
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
             StringAssert.Contains("VersusMemberAPortrait", versus);
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));

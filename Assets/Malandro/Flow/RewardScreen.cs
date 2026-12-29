@@ -53,6 +53,9 @@ namespace Malandro.Flow
         [Tooltip("Selección de equipo, si se perdió.")]
         public string TeamScene = "SeleccionEquipo";
 
+        [Tooltip("Recorte de Scene del retrato Reward. En Play el Mask de Rival recorta.")]
+        public Material PortraitClipMaterial;
+
         private Vector2 barRest;
         private bool barRestStored;
         private bool wired;
@@ -65,11 +68,14 @@ namespace Malandro.Flow
         private bool framedFlipX;
         private bool framedFlipY;
         private bool framingApplied;
+        private Material rewardClipInstance;
+        private bool rewardClipHooked;
 
         private void OnEnable()
         {
             StoreBarRest();
             Wire();
+            HookRewardClip();
             if (!Application.isPlaying)
             {
                 ShowEditPreview();
@@ -77,6 +83,12 @@ namespace Malandro.Flow
             }
 
             StartCoroutine(PlayFlow());
+        }
+
+        private void OnDisable()
+        {
+            UnhookRewardClip();
+            ReleaseRewardClip();
         }
 
         public void ContinueFromSpeech()
@@ -282,7 +294,114 @@ namespace Malandro.Flow
             Portrait.sprite = art;
             Portrait.enabled = art != null;
             Portrait.preserveAspect = true;
+            ApplyRewardMaskPresentation();
             ApplyRewardFraming(character);
+            ApplyRewardSceneClip();
+        }
+
+        /// <summary>
+        /// La máscara de Rival llena su rect: el rect tool y el recorte visible son el mismo tamaño.
+        /// preserveAspect dejaba la máscara dibujada más baja que el rect de Scene.
+        /// </summary>
+        private void ApplyRewardMaskPresentation()
+        {
+            if (Portrait == null) return;
+            RectTransform mask = Portrait.rectTransform.parent as RectTransform;
+            if (mask == null) return;
+
+            Image maskImage = mask.GetComponent<Image>();
+            if (maskImage != null)
+            {
+                maskImage.type = Image.Type.Simple;
+                maskImage.preserveAspect = false;
+                maskImage.enabled = true;
+                maskImage.maskable = true;
+                Color color = Application.isPlaying ? Color.white : new Color(1f, 1f, 1f, 0f);
+                if (maskImage.color != color)
+                    maskImage.color = color;
+                if (maskImage.canvasRenderer != null)
+                    maskImage.canvasRenderer.cullTransparentMesh = false;
+            }
+
+            Mask uiMask = mask.GetComponent<Mask>();
+            if (uiMask != null)
+            {
+                uiMask.enabled = true;
+                uiMask.showMaskGraphic = false;
+            }
+        }
+
+        private void HookRewardClip()
+        {
+            if (rewardClipHooked) return;
+            Canvas.willRenderCanvases += ApplyRewardSceneClip;
+            rewardClipHooked = true;
+        }
+
+        private void UnhookRewardClip()
+        {
+            if (!rewardClipHooked) return;
+            Canvas.willRenderCanvases -= ApplyRewardSceneClip;
+            rewardClipHooked = false;
+        }
+
+        private void ApplyRewardSceneClip()
+        {
+            if (Portrait == null) return;
+            RectTransform mask = Portrait.rectTransform.parent as RectTransform;
+            if (mask == null) return;
+
+            if (Application.isPlaying || PortraitClipMaterial == null)
+            {
+                ReleaseRewardClip();
+                return;
+            }
+
+            EnsureRewardClipInstance();
+            if (rewardClipInstance == null) return;
+            if (Portrait.material != rewardClipInstance)
+                Portrait.material = rewardClipInstance;
+
+            Image maskImage = mask.GetComponent<Image>();
+            Texture maskTexture = maskImage != null && maskImage.sprite != null
+                ? maskImage.sprite.texture
+                : null;
+            PushRewardClip(Portrait.material, mask, maskTexture);
+            PushRewardClip(Portrait.materialForRendering, mask, maskTexture);
+        }
+
+        private void EnsureRewardClipInstance()
+        {
+            if (PortraitClipMaterial == null || rewardClipInstance != null) return;
+            rewardClipInstance = new Material(PortraitClipMaterial);
+            rewardClipInstance.name = PortraitClipMaterial.name + " Reward";
+            rewardClipInstance.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        private void PushRewardClip(Material material, RectTransform mask, Texture maskTexture)
+        {
+            if (material == null || mask == null) return;
+            Rect rect = mask.rect;
+            material.SetMatrix("_ClipWorldToLocal", mask.worldToLocalMatrix);
+            material.SetVector(
+                "_ClipRectLocal",
+                new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
+            if (maskTexture != null)
+                material.SetTexture("_MaskTex", maskTexture);
+            material.SetFloat("_ClipEnabled", 1f);
+        }
+
+        private void ReleaseRewardClip()
+        {
+            if (Portrait != null && rewardClipInstance != null && Portrait.material == rewardClipInstance)
+                Portrait.material = null;
+
+            if (rewardClipInstance == null) return;
+            if (Application.isPlaying)
+                Destroy(rewardClipInstance);
+            else
+                DestroyImmediate(rewardClipInstance);
+            rewardClipInstance = null;
         }
 
         /// <summary>

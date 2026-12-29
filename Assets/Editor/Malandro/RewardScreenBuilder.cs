@@ -63,7 +63,7 @@ namespace Malandro.Editor
             RectTransform portraitRoot = CreateUi("Rival", canvasGo.transform).GetComponent<RectTransform>();
             Place(portraitRoot, new Vector2(-1180f, -40f), new Vector2(980f, 1280f));
             Image portrait = portraitRoot.gameObject.AddComponent<Image>();
-            portrait.preserveAspect = true;
+            portrait.preserveAspect = false;
             portrait.raycastTarget = false;
             Mask mask = portraitRoot.gameObject.AddComponent<Mask>();
             mask.showMaskGraphic = false;
