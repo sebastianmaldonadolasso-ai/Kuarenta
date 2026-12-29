@@ -1678,11 +1678,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002202, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 0
+      value: -8.506
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002202, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0
+      value: -3.4024048
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002204, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite
@@ -1690,27 +1690,27 @@ PrefabInstance:
       objectReference: {fileID: -3776766470202517185, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 228.736
+      value: 237.78568
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 417.3583
+      value: 228.736
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.85
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.85
+      value: 1.15
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -9.3333435
+      value: -32.00003
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002212, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -34.666748
+      value: -5.333008
       objectReference: {fileID: 0}
     - target: {fileID: 9102002002002002214, guid: 029a301717cff1d48aa1edada96c88af, type: 3}
       propertyPath: m_Sprite

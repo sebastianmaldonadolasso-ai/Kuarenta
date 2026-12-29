@@ -55,8 +55,10 @@ MonoBehaviour:
   OptionalPrefabs: []
   CodexHistory: 
   CodexUniqueEnding: 
-  VictoryMessages: []
-  DefeatMessages: []
+  VictoryMessages:
+  - Pa tu casa!
+  DefeatMessages:
+  - Felicidades, no perderemos la siguiente vez...
   RewardWinLines: []
   RewardLoseLines: []
   RewardFraming:

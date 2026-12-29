@@ -55,8 +55,10 @@ MonoBehaviour:
   OptionalPrefabs: []
   CodexHistory: 
   CodexUniqueEnding: 
-  VictoryMessages: []
-  DefeatMessages: []
+  VictoryMessages:
+  - Haz jugado bien hermano, pero nosotros jugamos mejor.
+  DefeatMessages:
+  - Bien hecho hermano, merecida victoria!
   RewardFraming:
     Offset: {x: -263.30344, y: -164.1371}
     Zoom: 1.15
