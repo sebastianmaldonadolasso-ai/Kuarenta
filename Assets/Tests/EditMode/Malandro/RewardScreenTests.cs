@@ -86,6 +86,8 @@ namespace Malandro.Tests
             StringAssert.Contains("return label + \"  \" + mine + \"\\n\";", src);
             StringAssert.DoesNotContain("a + \"    \" + b", src);
             StringAssert.DoesNotContain("us + \"    \" + them", src);
+            StringAssert.DoesNotContain("TeamName(", src);
+            StringAssert.Contains("Line(\"Limpias\", MatchRewardState.Limpias)", src);
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
             StringAssert.Contains("LocalizedUiText", scene);
         }

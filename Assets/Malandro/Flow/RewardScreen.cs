@@ -246,9 +246,7 @@ namespace Malandro.Flow
 
         private string BuildStats()
         {
-            string us = TeamName(MatchRewardState.PlayerTeam, PreviewPlayer, "Jugador");
-            return us + "\n"
-                + Line("Limpias", MatchRewardState.Limpias)
+            return Line("Limpias", MatchRewardState.Limpias)
                 + Line("Caídas", MatchRewardState.Caidas)
                 + Line("Super caídas", MatchRewardState.SuperCaidas)
                 + Line("Cartón", MatchRewardState.Carton)
@@ -259,14 +257,6 @@ namespace Malandro.Flow
         {
             int mine = values != null && values.Length > 0 ? values[0] : 0;
             return label + "  " + mine + "\n";
-        }
-
-        private static string TeamName(TeamDefinition live, TeamDefinition preview, string fallback)
-        {
-            TeamDefinition team = live != null ? live : preview;
-            if (team == null || team.Name == null) return fallback;
-            string name = team.Name.ResolveSpanishOrAny();
-            return string.IsNullOrEmpty(name) ? fallback : name;
         }
 
         private void ShowEditPreview()
@@ -298,10 +288,8 @@ namespace Malandro.Flow
 
         private string BuildPreviewStats()
         {
-            string us = TeamName(null, PreviewPlayer, "Jugador");
             int[] zero = { 0, 0 };
-            return us + "\n"
-                + Line("Limpias", zero)
+            return Line("Limpias", zero)
                 + Line("Caídas", zero)
                 + Line("Super caídas", zero)
                 + Line("Cartón", zero)
