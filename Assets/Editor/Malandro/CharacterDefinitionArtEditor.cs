@@ -1070,25 +1070,37 @@ namespace Malandro.Editor
             }
             EditorGUILayout.EndHorizontal();
 
-            Vector2 maskSize;
-            Sprite maskSprite;
-            ResolveRewardMask(out maskSize, out maskSprite);
+            RewardMaskPreview maskPreview;
+            ResolveRewardMask(out maskPreview);
             float previewH = 280f;
-            float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
+            float previewW = previewH * (maskPreview.RivalSize.x / Mathf.Max(1f, maskPreview.RivalSize.y));
             Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
             Sprite art = character.ResolveArt(CharacterArtSituation.PortraitRival, false);
             if (art == null)
                 art = character.ResolveArt(CharacterArtSituation.Portrait, false);
             if (art == null)
                 art = character.MasterArt != null ? character.MasterArt : character.Portrait;
-            DrawRewardPreview(previewRect, art, framing, maskSize, maskSprite);
-            HandleRewardPreviewInput(previewRect, character, framing, maskSize);
+            DrawRewardPreview(previewRect, art, framing, maskPreview);
+            HandleRewardPreviewInput(previewRect, character, framing, maskPreview.RivalSize);
         }
 
-        private static void ResolveRewardMask(out Vector2 maskSize, out Sprite maskSprite)
+        private struct RewardMaskPreview
         {
-            maskSize = new Vector2(1009.39f, 1472.70f);
-            maskSprite = null;
+            public Vector2 RivalSize;
+            public Vector2 DrawnMaskSize;
+            public Vector2 DrawnMaskCenter;
+            public Sprite MaskSprite;
+        }
+
+        private static void ResolveRewardMask(out RewardMaskPreview preview)
+        {
+            preview = new RewardMaskPreview();
+            preview.RivalSize = new Vector2(1009.39f, 1472.70f);
+            preview.DrawnMaskSize = preview.RivalSize;
+            preview.DrawnMaskCenter = Vector2.zero;
+            preview.MaskSprite = null;
+            bool preserveAspect = true;
+            Vector2 pivot = new Vector2(0.5f, 0.5f);
             RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < screens.Length; i++)
             {
@@ -1096,40 +1108,82 @@ namespace Malandro.Editor
                 if (screen == null || screen.Portrait == null) continue;
                 RectTransform mask = screen.Portrait.rectTransform.parent as RectTransform;
                 if (mask != null && mask.rect.width > 1f && mask.rect.height > 1f)
-                    maskSize = new Vector2(mask.rect.width, mask.rect.height);
+                {
+                    preview.RivalSize = new Vector2(mask.rect.width, mask.rect.height);
+                    pivot = mask.pivot;
+                }
                 Image maskImage = mask != null ? mask.GetComponent<Image>() : null;
                 if (maskImage != null)
-                    maskSprite = maskImage.sprite;
+                {
+                    preview.MaskSprite = maskImage.sprite;
+                    preserveAspect = maskImage.preserveAspect;
+                }
                 break;
             }
 
-            if (maskSprite != null) return;
-            MaskDefinition maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>("Assets/Malandro/Content/Masks/TeamPhotoMask.asset");
-            if (maskDef != null)
-                maskSprite = maskDef.ResolvedMaskSprite;
+            if (preview.MaskSprite == null)
+            {
+                MaskDefinition maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>("Assets/Malandro/Content/Masks/TeamPhotoMask.asset");
+                if (maskDef != null)
+                    preview.MaskSprite = maskDef.ResolvedMaskSprite;
+            }
+
+            Rect drawn = DrawnRewardMaskRect(preview.RivalSize, pivot, preview.MaskSprite, preserveAspect);
+            preview.DrawnMaskSize = drawn.size;
+            preview.DrawnMaskCenter = drawn.center;
+        }
+
+        /// <summary>
+        /// Same drawn size Unity Image uses on FlowCanvas/Rival, including preserveAspect.
+        /// Layout still uses the Rival rect; the mask clip uses this drawing rect.
+        /// </summary>
+        private static Rect DrawnRewardMaskRect(Vector2 rivalSize, Vector2 pivot, Sprite maskSprite, bool preserveAspect)
+        {
+            Rect rect = new Rect(-pivot.x * rivalSize.x, -pivot.y * rivalSize.y, rivalSize.x, rivalSize.y);
+            if (!preserveAspect || maskSprite == null) return rect;
+
+            Vector2 spriteSize = maskSprite.rect.size;
+            if (spriteSize.x < 1f || spriteSize.y < 1f) return rect;
+
+            float spriteRatio = spriteSize.x / spriteSize.y;
+            float rectRatio = rect.width / Mathf.Max(1f, rect.height);
+            if (spriteRatio > rectRatio)
+            {
+                float oldHeight = rect.height;
+                rect.height = rect.width / spriteRatio;
+                rect.y += (oldHeight - rect.height) * pivot.y;
+            }
+            else
+            {
+                float oldWidth = rect.width;
+                rect.width = rect.height * spriteRatio;
+                rect.x += (oldWidth - rect.width) * pivot.x;
+            }
+
+            return rect;
         }
 
         private static void DrawRewardPreview(
             Rect previewRect,
             Sprite art,
             CharacterRewardFraming framing,
-            Vector2 maskSize,
-            Sprite maskSprite)
+            RewardMaskPreview maskPreview)
         {
             EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
             if (Event.current == null || Event.current.type != EventType.Repaint) return;
             if (art == null || art.texture == null) return;
 
+            Vector2 rivalSize = maskPreview.RivalSize;
             float sizeW, sizeH, posX, posY, sx, sy, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
-                maskSize.x, maskSize.y,
+                rivalSize.x, rivalSize.y,
                 art.rect.width, art.rect.height,
                 framing.ToFraming(), true,
                 out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
 
-            float scale = Mathf.Min(previewRect.width / Mathf.Max(1f, maskSize.x), previewRect.height / Mathf.Max(1f, maskSize.y));
-            float canvasW = maskSize.x * scale;
-            float canvasH = maskSize.y * scale;
+            float scale = Mathf.Min(previewRect.width / Mathf.Max(1f, rivalSize.x), previewRect.height / Mathf.Max(1f, rivalSize.y));
+            float canvasW = rivalSize.x * scale;
+            float canvasH = rivalSize.y * scale;
             Rect canvasRect = new Rect(
                 previewRect.x + (previewRect.width - canvasW) * 0.5f,
                 previewRect.y + (previewRect.height - canvasH) * 0.5f,
@@ -1141,6 +1195,13 @@ namespace Malandro.Editor
             float cx = canvasRect.x - previewRect.x + canvasRect.width * 0.5f + posX * scale;
             float cy = canvasRect.y - previewRect.y + canvasRect.height * 0.5f - posY * scale;
             Rect artRect = new Rect(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
+
+            Vector2 maskSize = maskPreview.DrawnMaskSize;
+            float maskW = maskSize.x * scale;
+            float maskH = maskSize.y * scale;
+            float maskCx = canvasRect.x - previewRect.x + canvasRect.width * 0.5f + maskPreview.DrawnMaskCenter.x * scale;
+            float maskCy = canvasRect.y - previewRect.y + canvasRect.height * 0.5f - maskPreview.DrawnMaskCenter.y * scale;
+            Rect maskPreviewRect = new Rect(maskCx - maskW * 0.5f, maskCy - maskH * 0.5f, maskW, maskH);
 
             Rect tex = art.textureRect;
             Rect uv = new Rect(
@@ -1171,18 +1232,34 @@ namespace Malandro.Editor
                 GUI.matrix = previous;
             }
 
-            Texture2D cover = GetRewardMaskCover(maskSprite, canvasRect);
+            Color coverColor = new Color(0.12f, 0.12f, 0.14f, 1f);
+            Rect canvasLocal = new Rect(
+                canvasRect.x - previewRect.x,
+                canvasRect.y - previewRect.y,
+                canvasRect.width,
+                canvasRect.height);
+            if (maskPreviewRect.yMin > canvasLocal.yMin)
+                EditorGUI.DrawRect(new Rect(canvasLocal.x, canvasLocal.y, canvasLocal.width, maskPreviewRect.yMin - canvasLocal.yMin), coverColor);
+            if (maskPreviewRect.yMax < canvasLocal.yMax)
+                EditorGUI.DrawRect(new Rect(canvasLocal.x, maskPreviewRect.yMax, canvasLocal.width, canvasLocal.yMax - maskPreviewRect.yMax), coverColor);
+            if (maskPreviewRect.xMin > canvasLocal.xMin)
+                EditorGUI.DrawRect(new Rect(canvasLocal.x, maskPreviewRect.y, maskPreviewRect.xMin - canvasLocal.xMin, maskPreviewRect.height), coverColor);
+            if (maskPreviewRect.xMax < canvasLocal.xMax)
+                EditorGUI.DrawRect(new Rect(maskPreviewRect.xMax, maskPreviewRect.y, canvasLocal.xMax - maskPreviewRect.xMax, maskPreviewRect.height), coverColor);
+
+            Texture2D cover = GetRewardMaskCover(maskPreview.MaskSprite, maskPreviewRect);
             if (cover != null)
             {
-                GUI.DrawTexture(
-                    new Rect(canvasRect.x - previewRect.x, canvasRect.y - previewRect.y, canvasRect.width, canvasRect.height),
-                    cover,
-                    ScaleMode.StretchToFill,
-                    true);
+                GUI.DrawTexture(maskPreviewRect, cover, ScaleMode.StretchToFill, true);
             }
 
             GUI.EndClip();
-            Handles.DrawSolidRectangleWithOutline(canvasRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
+            Rect maskOutline = new Rect(
+                previewRect.x + maskPreviewRect.x,
+                previewRect.y + maskPreviewRect.y,
+                maskPreviewRect.width,
+                maskPreviewRect.height);
+            Handles.DrawSolidRectangleWithOutline(maskOutline, Color.clear, new Color(1f, 1f, 1f, 0.35f));
         }
 
         private void HandleRewardPreviewInput(

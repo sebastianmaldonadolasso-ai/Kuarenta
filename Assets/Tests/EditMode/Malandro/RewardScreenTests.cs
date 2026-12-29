@@ -80,6 +80,9 @@ namespace Malandro.Tests
             string editor = File.ReadAllText(Path.Combine(Application.dataPath, "Editor/Malandro/CharacterDefinitionArtEditor.cs"));
             StringAssert.Contains("DrawRewardFramingPreview", editor);
             StringAssert.Contains("Reward framing", editor);
+            StringAssert.Contains("preserveAspect", editor);
+            StringAssert.Contains("DrawnRewardMaskRect", editor);
+            StringAssert.Contains("DrawnMaskSize", editor);
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
             StringAssert.Contains("VersusMemberAPortrait", versus);
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
