@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
   Id: selena
   DisplayName: Selena
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
   SuperCaida: 1
   MasterArt: {fileID: 7668724301274531232, guid: b3b807329b5ceba42a80f8091a7489c4, type: 3}
   HoldArt: {fileID: 6035599112599525532, guid: 9405cb8eeca952a4c8fdcb94dd94daa6, type: 3}
@@ -27,7 +32,7 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
     Situation: 6
     CustomKey: 
-    Offset: {x: -48, y: -298.66674}
+    Offset: {x: -48, y: -298.66675}
     Zoom: 1
     RotationDegrees: 0
     FlipHorizontal: 0
@@ -35,7 +40,7 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
     Situation: 3
     CustomKey: 
-    Offset: {x: -585.3334, y: -1518.66748}
+    Offset: {x: -585.3334, y: -1518.6675}
     Zoom: 1.7499999
     RotationDegrees: 0
     FlipHorizontal: 0
@@ -52,6 +57,14 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardWinLines: []
+  RewardLoseLines: []
+  RewardFraming:
+    Offset: {x: -225.68857, y: -218.85}
+    Zoom: 0.5500001
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

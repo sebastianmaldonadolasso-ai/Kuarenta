@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
   Id: Perro
   DisplayName: Perro
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
   SuperCaida: 1
   MasterArt: {fileID: 5796003916156797448, guid: 6219c261d6e794a49b4b80e0d59f81e0, type: 3}
   HoldArt: {fileID: 0}
@@ -60,6 +65,17 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardWinLines:
+  - Wuf wuf!
+  - Felicida.... Wuf!
+  RewardLoseLines:
+  - Wof....wof
+  RewardFraming:
+    Offset: {x: -430.86005, y: -242.78543}
+    Zoom: 0.70000005
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

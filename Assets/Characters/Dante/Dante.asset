@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
   Id: Dante
   DisplayName: Dante
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
   SuperCaida: 1
   MasterArt: {fileID: -7960608948029356370, guid: 619e1a0558b2cf04892f2ba94ff43f89, type: 3}
   HoldArt: {fileID: 2698284144278995298, guid: 55011978df7b5544d96798d637fc6844, type: 3}
@@ -60,6 +65,14 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardWinLines: []
+  RewardLoseLines: []
+  RewardFraming:
+    Offset: {x: -297.4986, y: -331.69418}
+    Zoom: 0.85
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

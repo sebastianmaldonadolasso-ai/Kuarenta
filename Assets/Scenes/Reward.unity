@@ -335,7 +335,7 @@ RectTransform:
   m_GameObject: {fileID: 81819815}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.7189, y: 1.7189, z: 1.7189}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2131821430}
@@ -1093,7 +1093,7 @@ MonoBehaviour:
   Fade: {fileID: 1692106816}
   FadeSeconds: 0.6
   BarSlideSeconds: 0.45
-  PreviewCharacter: {fileID: 11400000, guid: 66c6d54ea7234266b2accfa995af8569, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
   PreviewPlayer: {fileID: 11400000, guid: 055c3bfe0f7d49419105c5caad7a0d32, type: 2}
   PreviewRival: {fileID: 11400000, guid: a71af71b76d24de78f78c24cc0842653, type: 2}
   MapScene: Mapa
@@ -1860,8 +1860,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1202.3973, y: -2.981498}
-  m_SizeDelta: {x: 1009.3851, y: 1215.3821}
+  m_AnchoredPosition: {x: -616.78345, y: -0.000052691}
+  m_SizeDelta: {x: 1778.7078, y: 1436.2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1034489933
 MonoBehaviour:
@@ -1870,7 +1870,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1034489931}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
   m_Name: 
@@ -2543,7 +2543,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 4070131529327763853, guid: 4e5e90999726a0b4292360a0b440fe21, type: 3}
+  m_Sprite: {fileID: -8939990601989330136, guid: f07f585f0736fa1458732d9f7c19adb8, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2570,15 +2570,15 @@ RectTransform:
   m_GameObject: {fileID: 1247066335}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.70000005, y: 0.70000005, z: 1}
+  m_LocalScale: {x: 1.15, y: 1.15, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1034489932}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -41.95958, y: -45.455956}
-  m_SizeDelta: {x: 1009.3851, y: 1812.3458}
+  m_AnchoredPosition: {x: -153.87852, y: -249.625}
+  m_SizeDelta: {x: 1778.7078, y: 1517.7998}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1299633302
 GameObject:
@@ -3152,7 +3152,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -9168735068763562810, guid: 4429f238348fc69408705c7a130c9bb6, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 4429f238348fc69408705c7a130c9bb6, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3870,7 +3870,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 0.12, g: 0.1, b: 0.08, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3879,11 +3879,11 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 7f3b434cbeb3ce944a9a55ca75ee661f, type: 3}
-    m_FontSize: 48
+    m_FontSize: 71
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 48
+    m_MaxSize: 71
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

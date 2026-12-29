@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
   Id: miria
   DisplayName: Miria
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
   SuperCaida: 1
   MasterArt: {fileID: -2419023051055496124, guid: a292643bd3c68964da75a163469c2ed3, type: 3}
   HoldArt: {fileID: 2698284144278995298, guid: 06b9db8549b45a149b84a581ce7c6505, type: 3}
@@ -35,7 +40,7 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
     Situation: 3
     CustomKey: 
-    Offset: {x: -651.99988, y: -486.66724}
+    Offset: {x: -651.9999, y: -486.66724}
     Zoom: 1.5999999
     RotationDegrees: 0
     FlipHorizontal: 1
@@ -52,6 +57,14 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardWinLines: []
+  RewardLoseLines: []
+  RewardFraming:
+    Offset: {x: -294.07913, y: -235.94652}
+    Zoom: 0.85
+    RotationDegrees: 0
+    FlipHorizontal: 1
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

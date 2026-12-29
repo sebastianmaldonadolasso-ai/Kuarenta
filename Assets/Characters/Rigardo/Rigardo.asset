@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
   Id: rigardo
   DisplayName: Rigardo
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
   SuperCaida: 1
   MasterArt: {fileID: 871618012707545938, guid: 9534a6807227ea7438f6755ea47479ff, type: 3}
   HoldArt: {fileID: -6303190287974073680, guid: a59b0b59abc617848aa03f8c688991aa, type: 3}
@@ -60,6 +65,14 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardWinLines: []
+  RewardLoseLines: []
+  RewardFraming:
+    Offset: {x: 85.48818, y: -191.49347}
+    Zoom: 0.40000007
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

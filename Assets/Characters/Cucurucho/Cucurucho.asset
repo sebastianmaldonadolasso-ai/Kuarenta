@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
   Id: cucurucho
   DisplayName: cucurucho
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
   SuperCaida: 1
   MasterArt: {fileID: -698360841007939387, guid: 6c6041d833900814284144a1cf354a77, type: 3}
   HoldArt: {fileID: -2117992471773916324, guid: ad568256a683a0542832812e6c691260, type: 3}
@@ -27,7 +32,7 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
     Situation: 0
     CustomKey: 
-    Offset: {x: 206.66662, y: -548}
+    Offset: {x: 206.66663, y: -548}
     Zoom: 2.9500005
     RotationDegrees: 0
     FlipHorizontal: 1
@@ -35,7 +40,7 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
     Situation: 3
     CustomKey: 
-    Offset: {x: -997.33332, y: -1558.6665}
+    Offset: {x: -997.3333, y: -1558.6665}
     Zoom: 3.700001
     RotationDegrees: 0
     FlipHorizontal: 0
@@ -52,6 +57,14 @@ MonoBehaviour:
   CodexUniqueEnding: 
   VictoryMessages: []
   DefeatMessages: []
+  RewardWinLines: []
+  RewardLoseLines: []
+  RewardFraming:
+    Offset: {x: -263.30344, y: -164.1371}
+    Zoom: 1.15
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []
