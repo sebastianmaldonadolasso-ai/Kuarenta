@@ -59,9 +59,11 @@ namespace Malandro.Flow
         private bool choosing;
         private ItemDefinition[] offer;
         private CharacterDefinition framedCharacter;
-        private Vector2 framedPosition;
-        private Vector2 framedSize;
+        private Vector2 framedOffset;
+        private float framedZoom;
         private float framedRotation;
+        private bool framedFlipX;
+        private bool framedFlipY;
         private bool framingApplied;
 
         private void OnEnable()
@@ -292,35 +294,56 @@ namespace Malandro.Flow
             CharacterRewardFraming framing = character.RewardFraming;
             if (framing == null) return;
 
+            ArtFraming resolved = framing.ToFraming();
             if (framingApplied
                 && framedCharacter == character
-                && framedPosition == framing.Position
-                && framedSize == framing.Size
-                && Mathf.Approximately(framedRotation, framing.RotationDegrees))
+                && framedOffset == framing.Offset
+                && Mathf.Approximately(framedZoom, resolved.Zoom)
+                && Mathf.Approximately(framedRotation, resolved.RotationDegrees)
+                && framedFlipX == resolved.FlipX
+                && framedFlipY == resolved.FlipY)
                 return;
 
             RectTransform art = Portrait.rectTransform;
             if (art == null) return;
+            Sprite sprite = Portrait.sprite;
+            if (sprite == null) return;
 
-            bool sized = framing.Size.x > 0f && framing.Size.y > 0f;
-            if (sized)
-            {
-                art.anchorMin = new Vector2(0.5f, 0.5f);
-                art.anchorMax = new Vector2(0.5f, 0.5f);
-                art.pivot = new Vector2(0.5f, 0.5f);
-                art.sizeDelta = framing.Size;
-            }
+            RectTransform mask = art.parent as RectTransform;
+            Rect maskRect = mask != null ? mask.rect : new Rect(0f, 0f, 1009.39f, 1472.70f);
+            float maskW = Mathf.Max(1f, Mathf.Abs(maskRect.width));
+            float maskH = Mathf.Max(1f, Mathf.Abs(maskRect.height));
 
-            art.anchoredPosition = framing.Position;
-            Vector3 euler = art.localEulerAngles;
-            euler.z = framing.RotationDegrees;
-            art.localEulerAngles = euler;
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskW, maskH,
+                sprite.rect.width, sprite.rect.height,
+                resolved, true,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
+
+            art.anchorMin = new Vector2(0.5f, 0.5f);
+            art.anchorMax = new Vector2(0.5f, 0.5f);
+            art.pivot = new Vector2(0.5f, 0.5f);
+            art.sizeDelta = new Vector2(sizeW, sizeH);
+            art.anchoredPosition = new Vector2(posX, posY);
+            art.localScale = new Vector3(sx, sy, 1f);
+            art.localRotation = Quaternion.Euler(0f, 0f, rot);
+            Portrait.preserveAspect = false;
 
             framedCharacter = character;
-            framedPosition = framing.Position;
-            framedSize = framing.Size;
-            framedRotation = framing.RotationDegrees;
+            framedOffset = framing.Offset;
+            framedZoom = resolved.Zoom;
+            framedRotation = resolved.RotationDegrees;
+            framedFlipX = resolved.FlipX;
+            framedFlipY = resolved.FlipY;
             framingApplied = true;
+        }
+
+        /// <summary>Fuerza a reaplicar el encuadre, por ejemplo al abrir la previa.</summary>
+        public void RefreshRewardFraming(CharacterDefinition character)
+        {
+            framingApplied = false;
+            ApplyRewardFraming(character);
         }
 
         private void PaintPreviewRewards()

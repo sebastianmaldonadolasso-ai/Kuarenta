@@ -53,9 +53,11 @@ MonoBehaviour:
   VictoryMessages: []
   DefeatMessages: []
   RewardFraming:
-    Position: {x: 0, y: 0}
-    Size: {x: 0, y: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
     RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
   VictoryLine: 
   DefeatLine: 
   ExtraAttributeKeys: []

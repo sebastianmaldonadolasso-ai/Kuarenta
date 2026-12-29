@@ -72,7 +72,7 @@ namespace Malandro.Content
         [TextArea(1, 4)]
         public string[] RewardLoseLines;
         [InspectorName("Reward framing")]
-        [Tooltip("Posición, tamaño y rotación de Rival/Art en la pantalla de reward. No usa Encuadre de combate ni Foto versus.")]
+        [Tooltip("Encuadre visual de Rival/Art en la pantalla de reward. No usa Encuadre de combate ni Foto versus.")]
         public CharacterRewardFraming RewardFraming = new CharacterRewardFraming();
 
         // Campos legacy: siguen serializados para migrar VictoryLine/DefeatLine → primera entrada del pool.
@@ -152,6 +152,10 @@ namespace Malandro.Content
 
             if (RewardFraming == null)
                 RewardFraming = new CharacterRewardFraming();
+            if (RewardFraming.Zoom < CharacterArtMath.MinZoom)
+                RewardFraming.Zoom = 1f;
+            if (RewardFraming.Zoom > CharacterArtMath.MaxZoom)
+                RewardFraming.Zoom = CharacterArtMath.MaxZoom;
 
             if (MaskFramings != null)
             {

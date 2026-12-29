@@ -59,6 +59,8 @@ namespace Malandro.Tests
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
             StringAssert.Contains("ApplyRewardFraming", src);
             StringAssert.Contains("character.RewardFraming", src);
+            StringAssert.Contains("ComputeMaskedArtLayout", src);
+            StringAssert.DoesNotContain("framing.Size", src);
             StringAssert.DoesNotContain("Bar.sizeDelta", src);
             StringAssert.Contains("LocalizedUiText", File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity")));
         }
@@ -71,9 +73,13 @@ namespace Malandro.Tests
             StringAssert.Contains("CharacterRewardFraming RewardFraming", character);
             string slots = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/CharacterArtSlots.cs"));
             StringAssert.Contains("class CharacterRewardFraming", slots);
-            StringAssert.Contains("public Vector2 Position", slots);
-            StringAssert.Contains("public Vector2 Size", slots);
+            StringAssert.Contains("public Vector2 Offset", slots);
+            StringAssert.Contains("public float Zoom", slots);
             StringAssert.Contains("public float RotationDegrees", slots);
+            StringAssert.DoesNotContain("public Vector2 Size", slots);
+            string editor = File.ReadAllText(Path.Combine(Application.dataPath, "Editor/Malandro/CharacterDefinitionArtEditor.cs"));
+            StringAssert.Contains("DrawRewardFramingPreview", editor);
+            StringAssert.Contains("Reward framing", editor);
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
             StringAssert.Contains("VersusMemberAPortrait", versus);
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));

@@ -16,17 +16,36 @@ namespace Malandro.Content
 
     /// <summary>
     /// Encuadre de Rival/Art en la pantalla de reward. Separado de MaskFramings y de Foto versus.
-    /// Size en (0,0) deja el tamaño que Art tiene en la escena.
+    /// Mismo sistema visual: offset, zoom, rotación y flip dentro de la máscara.
     /// </summary>
     [Serializable]
     public sealed class CharacterRewardFraming
     {
-        [Tooltip("Posición de Rival/Art, en píxeles locales.")]
-        public Vector2 Position;
-        [Tooltip("Ancho y alto de Rival/Art. (0,0) = conservar el tamaño actual de la escena.")]
-        public Vector2 Size;
+        [Tooltip("Offset de Rival/Art dentro de la máscara Reward, en píxeles locales.")]
+        public Vector2 Offset;
+        [Min(0.1f)] public float Zoom = 1f;
         [Tooltip("Rotación Z en grados.")]
         public float RotationDegrees;
+        public bool FlipHorizontal;
+        public bool FlipVertical;
+
+        public ArtFraming ToFraming()
+        {
+            float zoom = Zoom;
+            if (zoom < CharacterArtMath.MinZoom) zoom = 1f;
+            if (zoom > CharacterArtMath.MaxZoom) zoom = CharacterArtMath.MaxZoom;
+            ArtFraming framing = new ArtFraming
+            {
+                OffsetX = Offset.x,
+                OffsetY = Offset.y,
+                Zoom = zoom,
+                RotationDegrees = RotationDegrees,
+                FlipX = FlipHorizontal,
+                FlipY = FlipVertical
+            };
+            framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees);
+            return framing;
+        }
     }
 
     /// <summary>Encuadre por máscara + situación, propio del personaje.</summary>

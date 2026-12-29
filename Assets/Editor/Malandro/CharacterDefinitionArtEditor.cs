@@ -7,6 +7,7 @@ using Malandro.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Malandro.Editor
@@ -21,30 +22,21 @@ namespace Malandro.Editor
         private int framingIndex;
         private bool dragging;
         private Vector2 lastMouse;
+        private bool rewardDragging;
+        private Vector2 rewardLastMouse;
+        private static readonly Dictionary<long, Texture2D> RewardMaskCoverCache = new Dictionary<long, Texture2D>();
 
         public override void OnInspectorGUI()
         {
             CharacterDefinition character = (CharacterDefinition)target;
 
             serializedObject.Update();
-            Vector2 rewardPosition = character.RewardFraming != null ? character.RewardFraming.Position : Vector2.zero;
-            Vector2 rewardSize = character.RewardFraming != null ? character.RewardFraming.Size : Vector2.zero;
-            float rewardRotation = character.RewardFraming != null ? character.RewardFraming.RotationDegrees : 0f;
             EditorGUI.BeginChangeCheck();
             bool holdPreviewChanged = DrawPropertiesWithHoldPreviewToggle(character);
             bool defaultChanged = EditorGUI.EndChangeCheck() || holdPreviewChanged;
             serializedObject.ApplyModifiedProperties();
-            bool rewardFramingChanged = character.RewardFraming == null
-                || character.RewardFraming.Position != rewardPosition
-                || character.RewardFraming.Size != rewardSize
-                || !Mathf.Approximately(character.RewardFraming.RotationDegrees, rewardRotation);
-            if (rewardFramingChanged)
-                PushRewardFramingToScene(character);
 
-            EditorGUILayout.HelpBox(
-                "Reward framing: posición, tamaño y rotación de Rival/Art en la pantalla Reward. "
-                + "Size (0,0) conserva el tamaño de Art en la escena. No cambia Encuadre ni Foto versus.",
-                MessageType.None);
+            DrawRewardFramingPreview(character);
 
             EditorGUILayout.Space(10f);
             EditorGUILayout.LabelField("Encuadre — vista previa (pan / zoom / rotar / flip)", EditorStyles.boldLabel);
@@ -99,6 +91,8 @@ namespace Malandro.Editor
                     PushFramingToScene(character);
                 return;
             }
+
+            // La previa de Reward ya se dibujó arriba, también si Mask Framings está vacío.
 
             framingIndex = Mathf.Clamp(framingIndex, 0, character.MaskFramings.Length - 1);
             string[] labels = new string[character.MaskFramings.Length];
@@ -299,6 +293,9 @@ namespace Malandro.Editor
                         EditorGUILayout.PropertyField(iterator, true);
                     continue;
                 }
+
+                if (iterator.name == "RewardFraming" || iterator.propertyPath == "RewardFraming")
+                    continue;
 
                 if (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt")
                 {
@@ -1014,6 +1011,293 @@ namespace Malandro.Editor
             return changed;
         }
 
+        private void DrawRewardFramingPreview(CharacterDefinition character)
+        {
+            if (character.RewardFraming == null)
+                character.RewardFraming = new CharacterRewardFraming();
+            CharacterRewardFraming framing = character.RewardFraming;
+
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.LabelField("Reward framing — vista previa", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Seleccioná la ficha del personaje. La previa muestra el personaje dentro de la máscara Reward.\n"
+                + "Arrastrá = pan. Rueda = zoom. No cambia Encuadre de combate ni Foto versus.",
+                MessageType.Info);
+
+            EditorGUI.BeginChangeCheck();
+            Vector2 offset = EditorGUILayout.Vector2Field("Offset (px locales de la máscara Reward)", framing.Offset);
+            float zoom = EditorGUILayout.Slider("Zoom", framing.Zoom < CharacterArtMath.MinZoom ? 1f : framing.Zoom, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+            float rotation = EditorGUILayout.FloatField("Rotación (°)", framing.RotationDegrees);
+            bool flipX = EditorGUILayout.Toggle("Flip horizontal", framing.FlipHorizontal);
+            bool flipY = EditorGUILayout.Toggle("Flip vertical", framing.FlipVertical);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(character, "Edit Reward framing");
+                framing.Offset = offset;
+                framing.Zoom = zoom;
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(rotation);
+                framing.FlipHorizontal = flipX;
+                framing.FlipVertical = flipY;
+                EditorUtility.SetDirty(character);
+                PushRewardFramingToScene(character);
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Rotar -90°"))
+            {
+                Undo.RecordObject(character, "Rotate Reward framing");
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees - 90f);
+                EditorUtility.SetDirty(character);
+                PushRewardFramingToScene(character);
+            }
+            if (GUILayout.Button("Rotar +90°"))
+            {
+                Undo.RecordObject(character, "Rotate Reward framing");
+                framing.RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(framing.RotationDegrees + 90f);
+                EditorUtility.SetDirty(character);
+                PushRewardFramingToScene(character);
+            }
+            if (GUILayout.Button("Reset"))
+            {
+                Undo.RecordObject(character, "Reset Reward framing");
+                framing.Offset = Vector2.zero;
+                framing.Zoom = 1f;
+                framing.RotationDegrees = 0f;
+                framing.FlipHorizontal = false;
+                framing.FlipVertical = false;
+                EditorUtility.SetDirty(character);
+                PushRewardFramingToScene(character);
+            }
+            EditorGUILayout.EndHorizontal();
+
+            Vector2 maskSize;
+            Sprite maskSprite;
+            ResolveRewardMask(out maskSize, out maskSprite);
+            float previewH = 280f;
+            float previewW = previewH * (maskSize.x / Mathf.Max(1f, maskSize.y));
+            Rect previewRect = GUILayoutUtility.GetRect(previewW, previewH, GUILayout.ExpandWidth(false));
+            Sprite art = character.ResolveArt(CharacterArtSituation.PortraitRival, false);
+            if (art == null)
+                art = character.ResolveArt(CharacterArtSituation.Portrait, false);
+            if (art == null)
+                art = character.MasterArt != null ? character.MasterArt : character.Portrait;
+            DrawRewardPreview(previewRect, art, framing, maskSize, maskSprite);
+            HandleRewardPreviewInput(previewRect, character, framing, maskSize);
+        }
+
+        private static void ResolveRewardMask(out Vector2 maskSize, out Sprite maskSprite)
+        {
+            maskSize = new Vector2(1009.39f, 1472.70f);
+            maskSprite = null;
+            RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                RewardScreen screen = screens[i];
+                if (screen == null || screen.Portrait == null) continue;
+                RectTransform mask = screen.Portrait.rectTransform.parent as RectTransform;
+                if (mask != null && mask.rect.width > 1f && mask.rect.height > 1f)
+                    maskSize = new Vector2(mask.rect.width, mask.rect.height);
+                Image maskImage = mask != null ? mask.GetComponent<Image>() : null;
+                if (maskImage != null)
+                    maskSprite = maskImage.sprite;
+                break;
+            }
+
+            if (maskSprite != null) return;
+            MaskDefinition maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>("Assets/Malandro/Content/Masks/TeamPhotoMask.asset");
+            if (maskDef != null)
+                maskSprite = maskDef.ResolvedMaskSprite;
+        }
+
+        private static void DrawRewardPreview(
+            Rect previewRect,
+            Sprite art,
+            CharacterRewardFraming framing,
+            Vector2 maskSize,
+            Sprite maskSprite)
+        {
+            EditorGUI.DrawRect(previewRect, new Color(0.12f, 0.12f, 0.14f, 1f));
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            if (art == null || art.texture == null) return;
+
+            float sizeW, sizeH, posX, posY, sx, sy, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                maskSize.x, maskSize.y,
+                art.rect.width, art.rect.height,
+                framing.ToFraming(), true,
+                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
+
+            float scale = Mathf.Min(previewRect.width / Mathf.Max(1f, maskSize.x), previewRect.height / Mathf.Max(1f, maskSize.y));
+            float canvasW = maskSize.x * scale;
+            float canvasH = maskSize.y * scale;
+            Rect canvasRect = new Rect(
+                previewRect.x + (previewRect.width - canvasW) * 0.5f,
+                previewRect.y + (previewRect.height - canvasH) * 0.5f,
+                canvasW,
+                canvasH);
+
+            float drawW = sizeW * Mathf.Abs(sx) * scale;
+            float drawH = sizeH * Mathf.Abs(sy) * scale;
+            float cx = canvasRect.x - previewRect.x + canvasRect.width * 0.5f + posX * scale;
+            float cy = canvasRect.y - previewRect.y + canvasRect.height * 0.5f - posY * scale;
+            Rect artRect = new Rect(cx - drawW * 0.5f, cy - drawH * 0.5f, drawW, drawH);
+
+            Rect tex = art.textureRect;
+            Rect uv = new Rect(
+                tex.x / art.texture.width,
+                tex.y / art.texture.height,
+                tex.width / art.texture.width,
+                tex.height / art.texture.height);
+            if (sx < 0f)
+            {
+                uv.x += uv.width;
+                uv.width = -uv.width;
+            }
+            if (sy < 0f)
+            {
+                uv.y += uv.height;
+                uv.height = -uv.height;
+            }
+
+            GUI.BeginClip(previewRect);
+            Matrix4x4 previous = GUI.matrix;
+            try
+            {
+                GUIUtility.RotateAroundPivot(-rot, new Vector2(cx, cy));
+                GUI.DrawTextureWithTexCoords(artRect, art.texture, uv, true);
+            }
+            finally
+            {
+                GUI.matrix = previous;
+            }
+
+            Texture2D cover = GetRewardMaskCover(maskSprite, canvasRect);
+            if (cover != null)
+            {
+                GUI.DrawTexture(
+                    new Rect(canvasRect.x - previewRect.x, canvasRect.y - previewRect.y, canvasRect.width, canvasRect.height),
+                    cover,
+                    ScaleMode.StretchToFill,
+                    true);
+            }
+
+            GUI.EndClip();
+            Handles.DrawSolidRectangleWithOutline(canvasRect, Color.clear, new Color(1f, 1f, 1f, 0.35f));
+        }
+
+        private void HandleRewardPreviewInput(
+            Rect previewRect,
+            CharacterDefinition character,
+            CharacterRewardFraming framing,
+            Vector2 maskSize)
+        {
+            Event e = Event.current;
+            if (e == null) return;
+            float scale = Mathf.Min(previewRect.width / Mathf.Max(1f, maskSize.x), previewRect.height / Mathf.Max(1f, maskSize.y));
+            if (scale < 0.0001f) scale = 1f;
+
+            if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
+            {
+                rewardDragging = true;
+                rewardLastMouse = e.mousePosition;
+                e.Use();
+            }
+            else if (e.type == EventType.MouseDrag && rewardDragging)
+            {
+                Vector2 delta = e.mousePosition - rewardLastMouse;
+                rewardLastMouse = e.mousePosition;
+                Undo.RecordObject(character, "Pan Reward framing");
+                framing.Offset += new Vector2(delta.x / scale, -delta.y / scale);
+                EditorUtility.SetDirty(character);
+                PushRewardFramingToScene(character);
+                e.Use();
+                Repaint();
+            }
+            else if (e.type == EventType.MouseUp && rewardDragging)
+            {
+                rewardDragging = false;
+                e.Use();
+            }
+            else if (e.type == EventType.ScrollWheel && previewRect.Contains(e.mousePosition))
+            {
+                Undo.RecordObject(character, "Zoom Reward framing");
+                float zoom = framing.Zoom < CharacterArtMath.MinZoom ? 1f : framing.Zoom;
+                framing.Zoom = Mathf.Clamp(zoom - e.delta.y * 0.05f, CharacterArtMath.MinZoom, CharacterArtMath.MaxZoom);
+                EditorUtility.SetDirty(character);
+                PushRewardFramingToScene(character);
+                e.Use();
+                Repaint();
+            }
+        }
+
+        private static Texture2D GetRewardMaskCover(Sprite maskSprite, Rect previewRect)
+        {
+            if (maskSprite == null || maskSprite.texture == null) return null;
+            int width = Mathf.Max(8, Mathf.RoundToInt(previewRect.width));
+            int height = Mathf.Max(8, Mathf.RoundToInt(previewRect.height));
+            long key = width * 73856093L ^ height * 19349663L ^ maskSprite.GetEntityId().GetHashCode();
+            Texture2D cached;
+            if (RewardMaskCoverCache.TryGetValue(key, out cached) && cached != null)
+                return cached;
+
+            Texture2D source = ReadableRewardMask(maskSprite.texture);
+            if (source == null) return null;
+            Rect spriteRect = maskSprite.textureRect;
+            Color32[] pixels = new Color32[width * height];
+            Color32 background = new Color32(20, 20, 20, 255);
+            for (int y = 0; y < height; y++)
+            {
+                float v = (y + 0.5f) / height;
+                float maskY = spriteRect.y + v * spriteRect.height;
+                for (int x = 0; x < width; x++)
+                {
+                    float u = (x + 0.5f) / width;
+                    float maskX = spriteRect.x + u * spriteRect.width;
+                    float alpha = source.GetPixelBilinear(maskX / source.width, maskY / source.height).a;
+                    background.a = (byte)Mathf.Clamp(Mathf.RoundToInt((1f - alpha) * 255f), 0, 255);
+                    pixels[y * width + x] = background;
+                }
+            }
+
+            Texture2D cover = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            cover.hideFlags = HideFlags.HideAndDontSave;
+            cover.wrapMode = TextureWrapMode.Clamp;
+            cover.filterMode = FilterMode.Bilinear;
+            cover.SetPixels32(pixels);
+            cover.Apply(false, true);
+            RewardMaskCoverCache[key] = cover;
+            if (source != maskSprite.texture)
+                Object.DestroyImmediate(source);
+            return cover;
+        }
+
+        private static Texture2D ReadableRewardMask(Texture texture)
+        {
+            Texture2D readable = texture as Texture2D;
+            if (readable != null)
+            {
+                try
+                {
+                    readable.GetPixel(0, 0);
+                    return readable;
+                }
+                catch (UnityException)
+                {
+                }
+            }
+
+            RenderTexture rt = RenderTexture.GetTemporary(texture.width, texture.height, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(texture, rt);
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            Texture2D copy = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false);
+            copy.ReadPixels(new Rect(0f, 0f, texture.width, texture.height), 0, 0);
+            copy.Apply(false, false);
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+            return copy;
+        }
+
         private static void PushRewardFramingToScene(CharacterDefinition character)
         {
             if (character == null || EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -1024,7 +1308,7 @@ namespace Malandro.Editor
             {
                 RewardScreen screen = screens[i];
                 if (screen == null || screen.PreviewCharacter != character) continue;
-                screen.ApplyRewardFraming(character);
+                screen.RefreshRewardFraming(character);
                 EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
             }
         }
