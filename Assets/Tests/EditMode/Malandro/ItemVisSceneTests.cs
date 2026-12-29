@@ -63,5 +63,25 @@ namespace Malandro.Tests
             string editorBody = body.Substring(editorBranch, elseBranch - editorBranch);
             StringAssert.DoesNotContain("Apply();", editorBody);
         }
+
+        [Test]
+        public void ItemVisScreen_RefreshesEveryPreviewWhenTierChanges()
+        {
+            string screen = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/ItemVisScreen.cs"));
+            StringAssert.Contains("appliedTier", screen);
+            StringAssert.Contains("VersusPreview.Show", screen);
+            StringAssert.Contains("VersusPopupPreview.Show", screen);
+            StringAssert.Contains("MapRewardPreview.ShowIcon", screen);
+            StringAssert.Contains("RewardPreview.ShowIcon", screen);
+            StringAssert.Contains("TeamSelectPreview.Apply", screen);
+            StringAssert.Contains("MatchPreview.Apply", screen);
+
+            string editor = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Editor/Malandro/ItemDefinitionArtEditor.cs"));
+            int push = editor.IndexOf("private static void PushTierBaseToScene");
+            Assert.That(push, Is.GreaterThanOrEqualTo(0));
+            string body = editor.Substring(push);
+            StringAssert.Contains("ItemVisScreen.EditorRefreshAll", body);
+        }
     }
 }

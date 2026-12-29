@@ -1137,6 +1137,7 @@ namespace Malandro.Editor
             ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
             AmuletSlotView.EditorRefreshAll();
             AmuletSlotView.EditorApplyItemToMatchingSlots(item);
+            ItemVisScreen.EditorRefreshAll();
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
@@ -1144,6 +1145,7 @@ namespace Malandro.Editor
                 ItemSlotView.EditorApplyTierBaseToAllSlots(item, tier);
                 AmuletSlotView.EditorRefreshAll();
                 AmuletSlotView.EditorApplyItemToMatchingSlots(item);
+                ItemVisScreen.EditorRefreshAll();
             };
             if (n == 0)
             {

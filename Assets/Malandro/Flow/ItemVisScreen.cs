@@ -27,10 +27,27 @@ namespace Malandro.Flow
         public MapStartOfferOption MapRewardPreview;
         public RewardItemOption RewardPreview;
 
+#if UNITY_EDITOR
+        private ItemDefinition appliedItem;
+        private ItemTier appliedTier;
+        private bool appliedOnce;
+#endif
+
         private void OnEnable()
         {
             Apply();
         }
+
+#if UNITY_EDITOR
+        private void Update()
+        {
+            if (Application.isPlaying) return;
+            if (ItemSlotView.IsFramingApplySuspended) return;
+            ItemTier tier = Item != null ? Item.Tier : ItemTier.Gris;
+            if (appliedOnce && appliedItem == Item && appliedTier == tier) return;
+            Apply();
+        }
+#endif
 
         private void OnValidate()
         {
@@ -98,6 +115,12 @@ namespace Malandro.Flow
 
             if (RewardPreview != null)
                 RewardPreview.ShowIcon(Item);
+
+#if UNITY_EDITOR
+            appliedItem = Item;
+            appliedTier = Item != null ? Item.Tier : ItemTier.Gris;
+            appliedOnce = true;
+#endif
         }
 
         public static void EditorRefreshAll()
