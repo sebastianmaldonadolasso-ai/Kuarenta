@@ -74,6 +74,12 @@ namespace Malandro.Tests
             StringAssert.Contains("Spanish: Vender", yaml);
             StringAssert.Contains("m_Name: Salir", yaml);
             StringAssert.Contains("Spanish: Salir", yaml);
+            StringAssert.Contains("m_Name: Vender Outline", yaml);
+            StringAssert.Contains("m_Name: Salir Outline", yaml);
+            StringAssert.Contains("guid: ade85c8c9cf5038418f60fba849da4a8", yaml);
+            StringAssert.Contains("Malandro.Flow.MenuButtonOutline", yaml);
+            StringAssert.Contains("guid: e3afd21655d34f2eb7217bcfeaf78f3a", yaml);
+            StringAssert.Contains("guid: 3c177194426a4aaa8ab230c0babcc120", yaml);
             StringAssert.Contains("SceneName: Mapa", yaml);
             StringAssert.DoesNotContain("m_Name: Continuar", yaml);
             StringAssert.Contains("Malandro.Flow.LocalizedUiText", yaml);
