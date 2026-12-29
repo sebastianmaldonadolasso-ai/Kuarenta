@@ -40,7 +40,13 @@ namespace Malandro.Core
     public enum ItemArtSituation
     {
         Icon = 0,
-        Codex = 1
+        Codex = 1,
+        TeamSelect = 2,
+        Versus = 3,
+        VersusPopup = 4,
+        Match = 5,
+        MapReward = 6,
+        Reward = 7
     }
 
     /// <summary>Códigos de locale para textos de ítem (códex, etc.).</summary>

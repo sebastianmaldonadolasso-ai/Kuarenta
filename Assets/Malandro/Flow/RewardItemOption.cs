@@ -27,6 +27,10 @@ namespace Malandro.Flow
         public Color RestColor = Color.black;
         public Color HoverColor = new Color(0.35f, 0.35f, 0.35f, 1f);
         public Color ChosenColor = Color.white;
+        [Tooltip("Posición del ícono antes del framing Reward. El framing se suma a este reposo.")]
+        public Vector2 IconRestPosition;
+        public Vector3 IconRestScale = Vector3.one;
+        public bool IconRestStored;
 
         [System.NonSerialized] public ItemDefinition Item;
 
@@ -40,14 +44,7 @@ namespace Malandro.Flow
             hovering = false;
             ApplySquare();
 
-            if (Icon != null)
-            {
-                Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
-                Icon.sprite = art;
-                Icon.enabled = art != null;
-                Icon.preserveAspect = true;
-                Icon.raycastTarget = false;
-            }
+            ShowIcon(item);
 
             if (Diamond != null)
             {
@@ -62,6 +59,31 @@ namespace Malandro.Flow
                 RewardNameWrap.Apply(NameText, item != null ? item.ResolvedDisplayName : string.Empty);
             if (EffectText != null)
                 EffectText.text = item != null ? item.ResolvedCodexDescription : string.Empty;
+        }
+
+        /// <summary>Pinta ícono y rombo. No escribe nombre ni efecto.</summary>
+        public void ShowIcon(ItemDefinition item)
+        {
+            Item = item;
+            if (Icon != null)
+            {
+                Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
+                Icon.sprite = art;
+                Icon.enabled = art != null;
+                Icon.preserveAspect = true;
+                Icon.raycastTarget = false;
+                ItemArtResolve.ApplyRewardIconFraming(
+                    Icon.rectTransform, item, IconRestPosition, IconRestScale, IconRestStored);
+            }
+
+            if (Diamond != null)
+            {
+                Sprite diamond = item != null ? DiamondSprite(item.Tier) : null;
+                Diamond.sprite = diamond;
+                Diamond.enabled = diamond != null;
+                Diamond.preserveAspect = true;
+                Diamond.raycastTarget = false;
+            }
         }
 
         public void MarkChosen()

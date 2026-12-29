@@ -225,6 +225,9 @@ MonoBehaviour:
   RestColor: {r: 0, g: 0, b: 0, a: 1}
   HoverColor: {r: 0.16352195, g: 0.16352195, b: 0.16352195, a: 1}
   ChosenColor: {r: 1, g: 1, b: 1, a: 1}
+  IconRestPosition: {x: 12, y: 252}
+  IconRestScale: {x: 1.4066, y: 1.4066, z: 1.4066}
+  IconRestStored: 1
 --- !u!1 &81819815
 GameObject:
   m_ObjectHideFlags: 0
@@ -1082,6 +1085,9 @@ MonoBehaviour:
   StatsText: {fileID: 1106536844}
   GradeText: {fileID: 950808565}
   ChosenIcon: {fileID: 1816504335}
+  ChosenIconRestPosition: {x: -280, y: -240}
+  ChosenIconRestScale: {x: 1.501, y: 1.501, z: 1.501}
+  ChosenIconRestStored: 1
   ChosenDiamond: {fileID: 770742388}
   ChosenNameText: {fileID: 1842472634}
   SucresValueText: {fileID: 1411756171}
@@ -2289,6 +2295,9 @@ MonoBehaviour:
   RestColor: {r: 0, g: 0, b: 0, a: 1}
   HoverColor: {r: 0.16470589, g: 0.16470589, b: 0.16470589, a: 1}
   ChosenColor: {r: 1, g: 1, b: 1, a: 1}
+  IconRestPosition: {x: 14, y: 252}
+  IconRestScale: {x: 1.4066, y: 1.4066, z: 1.4066}
+  IconRestStored: 1
 --- !u!224 &1137117633
 RectTransform:
   m_ObjectHideFlags: 0

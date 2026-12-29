@@ -119,6 +119,8 @@ namespace Malandro.Tests
         {
             Assert.That(ItemMath.SituationKey(ItemArtSituation.Icon), Is.EqualTo("Icon"));
             Assert.That(ItemMath.SituationKey(ItemArtSituation.Codex), Is.EqualTo("Codex"));
+            Assert.That(ItemMath.SituationKey(ItemArtSituation.TeamSelect), Is.EqualTo("TeamSelect"));
+            Assert.That(ItemMath.SituationKey(ItemArtSituation.Reward), Is.EqualTo("Reward"));
         }
 
         [Test]

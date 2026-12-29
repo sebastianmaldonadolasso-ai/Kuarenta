@@ -1,5 +1,6 @@
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Flow;
 using Malandro.Presentation;
 using UnityEditor;
 using UnityEngine;
@@ -870,6 +871,7 @@ namespace Malandro.Editor
             ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: true);
             AmuletSlotView.EditorRefreshAll();
             AmuletSlotView.EditorApplyItemToMatchingSlots(item);
+            ItemVisScreen.EditorRefreshAll();
             EditorApplication.delayCall += () =>
             {
                 if (item == null) return;
@@ -877,6 +879,7 @@ namespace Malandro.Editor
                 ItemSlotView.EditorApplyItemToAllSlots(item, onlyMatching: true);
                 AmuletSlotView.EditorRefreshAll();
                 AmuletSlotView.EditorApplyItemToMatchingSlots(item);
+                ItemVisScreen.EditorRefreshAll();
             };
         }
 

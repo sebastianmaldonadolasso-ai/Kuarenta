@@ -49,6 +49,8 @@ namespace Malandro.Presentation
         public bool CoverMask = true;
         [Tooltip("Si false, no guarda el ítem en la memoria de Powerup 0/1. Usar en SeleccionEquipo.")]
         public bool RememberSlotItem = true;
+        [Tooltip("Framing de la ficha que lee este slot. Icon si la pantalla no tiene el suyo.")]
+        public ItemArtSituation ArtSituation = ItemArtSituation.Icon;
 
         /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>
         public event Action<ItemSlotView> UseClicked;
@@ -729,7 +731,9 @@ namespace Malandro.Presentation
 
         private void ApplyMaskedArt(ItemDefinition item, Sprite art, bool applyMaskBoxFromFraming)
         {
-            ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
+            ItemMaskFraming framing = item != null
+                ? ItemArtResolve.FindScreenFraming(item, ArtSituation)
+                : null;
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
                 : DefaultMask;

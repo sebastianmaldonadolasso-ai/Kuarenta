@@ -28,6 +28,13 @@ namespace Malandro.Flow
 
         [System.NonSerialized] public ItemDefinition Item;
 
+        /// <summary>Pinta solo el ícono. No toca descripción ni textos de la escena.</summary>
+        public void ShowIcon(ItemDefinition item)
+        {
+            Item = item;
+            ApplyIcon(item);
+        }
+
         public void Show(ItemDefinition item)
         {
             Item = item;
@@ -72,7 +79,9 @@ namespace Malandro.Flow
         private void ApplyIcon(ItemDefinition item)
         {
             Sprite art = item != null ? item.ResolveArt(ItemArtSituation.Icon) : null;
-            ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
+            ItemMaskFraming framing = item != null
+                ? ItemArtResolve.FindScreenFraming(item, ItemArtSituation.MapReward)
+                : null;
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
                 : DefaultMask;

@@ -31,6 +31,8 @@ namespace Malandro.Presentation
         public Image ArtImage;
         public MaskDefinition DefaultMask;
         public bool CoverMask = true;
+        [Tooltip("Framing de la ficha que lee este slot de partida.")]
+        public ItemArtSituation ArtSituation = ItemArtSituation.Match;
 
         private void OnEnable()
         {
@@ -91,7 +93,9 @@ namespace Malandro.Presentation
         {
             EnsureWired();
             Sprite art = item != null ? item.MasterArt : null;
-            ItemMaskFraming framing = item != null ? ItemArtResolve.FindIconFraming(item) : null;
+            ItemMaskFraming framing = item != null
+                ? ItemArtResolve.FindScreenFraming(item, ArtSituation)
+                : null;
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
                 : DefaultMask;

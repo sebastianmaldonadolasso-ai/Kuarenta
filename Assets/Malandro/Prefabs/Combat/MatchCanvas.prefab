@@ -3564,6 +3564,7 @@ MonoBehaviour:
   OwnerTeam: {fileID: 0}
   CoverMask: 1
   RememberSlotItem: 1
+  ArtSituation: 5
 --- !u!1 &1810361483500085842
 GameObject:
   m_ObjectHideFlags: 0
@@ -4389,6 +4390,7 @@ MonoBehaviour:
   OwnerTeam: {fileID: 0}
   CoverMask: 1
   RememberSlotItem: 1
+  ArtSituation: 5
 --- !u!1 &2611763823725845364
 GameObject:
   m_ObjectHideFlags: 0

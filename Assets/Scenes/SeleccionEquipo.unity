@@ -5914,6 +5914,7 @@ MonoBehaviour:
   OwnerTeam: {fileID: 11400000, guid: 7e61215b565343efa23abddc458cfa1f, type: 2}
   CoverMask: 1
   RememberSlotItem: 0
+  ArtSituation: 2
 --- !u!1 &283003463
 GameObject:
   m_ObjectHideFlags: 0

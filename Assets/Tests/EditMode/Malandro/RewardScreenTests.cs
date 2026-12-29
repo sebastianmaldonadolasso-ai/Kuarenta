@@ -144,6 +144,9 @@ namespace Malandro.Tests
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
             StringAssert.DoesNotContain("VersusMemberAPortrait", reward);
             StringAssert.DoesNotContain("MaskFramings", reward);
+            string option = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardItemOption.cs"));
+            StringAssert.Contains("ApplyRewardIconFraming", option);
+            StringAssert.Contains("ApplyRewardIconFraming", reward);
         }
 
         [Test]

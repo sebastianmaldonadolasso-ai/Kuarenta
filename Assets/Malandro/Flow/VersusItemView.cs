@@ -34,6 +34,8 @@ namespace Malandro.Flow
         public Image MaskImage;
         public Mask UiMask;
         public bool CoverMask = true;
+        [Tooltip("Versus en los slots. El popup usa VersusPopup.")]
+        public ItemArtSituation ArtSituation = ItemArtSituation.Versus;
 
         public void Show(ItemDefinition item)
         {
@@ -69,7 +71,8 @@ namespace Malandro.Flow
                 return;
             }
 
-            ItemMaskFraming framing = ItemArtResolve.FindIconFraming(item);
+            ItemArtSituation situation = ResolvedSituation();
+            ItemMaskFraming framing = ItemArtResolve.FindScreenFraming(item, situation);
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
                 : DefaultMask;
@@ -88,17 +91,49 @@ namespace Malandro.Flow
                 UiMask.showMaskGraphic = false;
             }
 
-            HideFramedArts(framed);
-            if (framed != null)
+            HideFramedArts(null);
+            PaintArt(ArtImage, art);
+            ApplyItemFraming(ArtImage, art, framing);
+        }
+
+        public ItemArtSituation ResolvedSituation()
+        {
+            if (ArtSituation == ItemArtSituation.VersusPopup)
+                return ItemArtSituation.VersusPopup;
+            Transform walk = transform;
+            while (walk != null)
             {
-                ArtImage.enabled = false;
-                PaintArt(framed, art);
+                if (walk.name == "Item Popup" || walk.name == "Amulet Popup")
+                    return ItemArtSituation.VersusPopup;
+                walk = walk.parent;
             }
-            else
-            {
-                PaintArt(ArtImage, art);
-            }
-            // Size, position, and scale stay the Inspector values on the scene Art.
+            return ItemArtSituation.Versus;
+        }
+
+        private void ApplyItemFraming(Image image, Sprite art, ItemMaskFraming framing)
+        {
+            if (image == null || art == null) return;
+            RectTransform artRect = image.rectTransform;
+            float side = MaskRoot != null
+                ? ItemMath.SquareMaskSizeFromSizeDelta(MaskRoot.sizeDelta.x, MaskRoot.sizeDelta.y)
+                : ItemMath.DefaultSquareMaskSize;
+            if (side < ItemMath.MinSquareMaskSize)
+                side = ItemMath.DefaultSquareMaskSize;
+
+            ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
+            float artW = Mathf.Max(1f, art.rect.width);
+            float artH = Mathf.Max(1f, art.rect.height);
+            float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
+            CharacterArtMath.ComputeMaskedArtLayout(
+                side, side, artW, artH, artFraming, CoverMask,
+                out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rot);
+
+            artRect.anchorMin = artRect.anchorMax = new Vector2(0.5f, 0.5f);
+            artRect.pivot = new Vector2(0.5f, 0.5f);
+            artRect.sizeDelta = new Vector2(Mathf.Max(1f, sizeW), Mathf.Max(1f, sizeH));
+            artRect.anchoredPosition = new Vector2(posX, posY);
+            artRect.localScale = new Vector3(scaleX, scaleY, 1f);
+            artRect.localRotation = Quaternion.Euler(0f, 0f, rot);
         }
 
         private Image FindFramedArt(ItemDefinition item)

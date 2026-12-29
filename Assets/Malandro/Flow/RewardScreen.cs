@@ -32,6 +32,10 @@ namespace Malandro.Flow
         public Text StatsText;
         public Text GradeText;
         public Image ChosenIcon;
+        [Tooltip("Posición del ícono elegido antes del framing Reward.")]
+        public Vector2 ChosenIconRestPosition;
+        public Vector3 ChosenIconRestScale = Vector3.one;
+        public bool ChosenIconRestStored;
         public Image ChosenDiamond;
         public Text ChosenNameText;
         public Text SucresValueText;
@@ -530,6 +534,12 @@ namespace Malandro.Flow
                 ChosenIcon.sprite = art;
                 ChosenIcon.enabled = art != null;
                 ChosenIcon.preserveAspect = true;
+                ItemArtResolve.ApplyRewardIconFraming(
+                    ChosenIcon.rectTransform,
+                    chosen,
+                    ChosenIconRestPosition,
+                    ChosenIconRestScale,
+                    ChosenIconRestStored);
             }
             if (ChosenDiamond != null)
             {

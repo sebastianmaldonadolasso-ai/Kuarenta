@@ -1,5 +1,6 @@
 using Malandro.Content;
 using Malandro.Core;
+using Malandro.Flow;
 using Malandro.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -70,11 +71,17 @@ namespace Malandro.Editor
             if (wasSuspended && !editingItemRect)
             {
                 ItemSlotView slot = FindItemSlotInSelection();
-                if (slot == null) return;
-                CaptureSlotToFraming(slot);
+                if (slot != null)
+                {
+                    CaptureSlotToFraming(slot);
+                    ItemSlotView.SetSuspendFramingApply(false);
+                    slot.RefreshPreview();
+                    return;
+                }
+
+                CaptureItemVisPreviews();
                 ItemSlotView.SetSuspendFramingApply(false);
-                // Solo arte (applyMaskBox=false): MaskRoot del Rect Tool se queda.
-                slot.RefreshPreview();
+                ItemVisScreen.EditorRefreshAll();
             }
         }
 
@@ -83,6 +90,137 @@ namespace Malandro.Editor
             var views = ItemSlotView.CollectEditorSlotViews();
             for (int i = 0; i < views.Count; i++)
                 CaptureSlotToFraming(views[i]);
+            CaptureItemVisPreviews();
+        }
+
+        private static void CaptureItemVisPreviews()
+        {
+            ItemVisScreen[] screens = Object.FindObjectsByType<ItemVisScreen>(FindObjectsInactive.Include);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                ItemVisScreen screen = screens[i];
+                if (screen == null || screen.Item == null) continue;
+                CaptureVersusPreview(screen.VersusPreview, screen.Item);
+                CaptureVersusPreview(screen.VersusPopupPreview, screen.Item);
+                CaptureMapPreview(screen.MapRewardPreview, screen.Item);
+                CaptureRewardPreview(screen.RewardPreview, screen.Item);
+            }
+        }
+
+        private static void CaptureVersusPreview(VersusItemView view, ItemDefinition item)
+        {
+            if (view == null || view.ArtImage == null || view.MaskRoot == null) return;
+            CaptureMaskedArt(
+                item,
+                view.ResolvedSituation(),
+                view.MaskRoot,
+                view.ArtImage.rectTransform,
+                view.DefaultMask);
+        }
+
+        private static void CaptureMapPreview(MapStartOfferOption view, ItemDefinition item)
+        {
+            if (view == null || view.MaskRoot == null || view.ArtRect == null) return;
+            CaptureMaskedArt(
+                item,
+                ItemArtSituation.MapReward,
+                view.MaskRoot,
+                view.ArtRect,
+                view.DefaultMask);
+        }
+
+        private static void CaptureRewardPreview(RewardItemOption view, ItemDefinition item)
+        {
+            if (view == null || view.Icon == null || !view.IconRestStored) return;
+            RectTransform icon = view.Icon.rectTransform;
+            int framingIndex = EnsureSituationFraming(item, ItemArtSituation.Reward, null);
+            if (framingIndex < 0) return;
+
+            SerializedObject so = new SerializedObject(item);
+            so.Update();
+            SerializedProperty entry = so.FindProperty("MaskFramings").GetArrayElementAtIndex(framingIndex);
+            Undo.RecordObject(item, "Capture Reward item framing");
+            entry.FindPropertyRelative("Offset").vector2Value = icon.anchoredPosition - view.IconRestPosition;
+            float rest = Mathf.Abs(view.IconRestScale.x);
+            if (rest < 0.001f) rest = 1f;
+            float zoom = Mathf.Abs(icon.localScale.x) / rest;
+            if (zoom < CharacterArtMath.MinZoom) zoom = CharacterArtMath.MinZoom;
+            if (zoom > CharacterArtMath.MaxZoom) zoom = CharacterArtMath.MaxZoom;
+            entry.FindPropertyRelative("Zoom").floatValue = zoom;
+            entry.FindPropertyRelative("RotationDegrees").floatValue =
+                CharacterArtMath.NormalizeRotationDegrees(icon.localEulerAngles.z);
+            entry.FindPropertyRelative("FlipHorizontal").boolValue = icon.localScale.x < 0f;
+            entry.FindPropertyRelative("FlipVertical").boolValue = icon.localScale.y < 0f;
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(item);
+            AssetDatabase.SaveAssetIfDirty(item);
+        }
+
+        private static bool CaptureMaskedArt(
+            ItemDefinition item,
+            ItemArtSituation situation,
+            RectTransform mask,
+            RectTransform art,
+            MaskDefinition fallbackMask)
+        {
+            if (item == null || mask == null) return false;
+            int framingIndex = EnsureSituationFraming(item, situation, fallbackMask);
+            if (framingIndex < 0) return false;
+
+            float side = ItemMath.SquareMaskSizeFromSizeDelta(mask.sizeDelta.x, mask.sizeDelta.y);
+            SerializedObject so = new SerializedObject(item);
+            so.Update();
+            SerializedProperty entry = so.FindProperty("MaskFramings").GetArrayElementAtIndex(framingIndex);
+            Undo.RecordObject(item, "Capture item preview framing");
+            entry.FindPropertyRelative("MaskSize").floatValue = side;
+            entry.FindPropertyRelative("MaskOffset").vector2Value = mask.anchoredPosition;
+            if (art != null)
+            {
+                entry.FindPropertyRelative("Offset").vector2Value = art.anchoredPosition;
+                float z = Mathf.Abs(art.localScale.x);
+                if (z < CharacterArtMath.MinZoom) z = CharacterArtMath.MinZoom;
+                if (z > CharacterArtMath.MaxZoom) z = CharacterArtMath.MaxZoom;
+                entry.FindPropertyRelative("Zoom").floatValue = z;
+                entry.FindPropertyRelative("RotationDegrees").floatValue =
+                    CharacterArtMath.NormalizeRotationDegrees(art.localEulerAngles.z);
+                entry.FindPropertyRelative("FlipHorizontal").boolValue = art.localScale.x < 0f;
+                entry.FindPropertyRelative("FlipVertical").boolValue = art.localScale.y < 0f;
+            }
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(item);
+            AssetDatabase.SaveAssetIfDirty(item);
+            return true;
+        }
+
+        private static int EnsureSituationFraming(
+            ItemDefinition item,
+            ItemArtSituation situation,
+            MaskDefinition fallbackMask)
+        {
+            int index = FindSituationFramingIndex(item, situation);
+            if (index >= 0) return index;
+            MaskDefinition maskDef = fallbackMask;
+            if (maskDef == null)
+            {
+                maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                    "Assets/Malandro/Content/Masks/ItemIconRoundedRect.asset");
+            }
+            if (maskDef == null && situation != ItemArtSituation.Reward) return -1;
+            if (maskDef == null)
+            {
+                maskDef = AssetDatabase.LoadAssetAtPath<MaskDefinition>(
+                    "Assets/Malandro/Content/Masks/ItemIconRoundedRect.asset");
+            }
+            ItemMaskFraming created;
+            if (!ItemArtResolve.TryAddDefaultSituationFraming(item, situation, maskDef, out created))
+                return FindSituationFramingIndex(item, situation);
+            if (situation == ItemArtSituation.Reward && created != null)
+            {
+                created.Offset = Vector2.zero;
+                created.Zoom = 1f;
+            }
+            EditorUtility.SetDirty(item);
+            return FindSituationFramingIndex(item, situation);
         }
 
         /// <summary>
@@ -100,7 +238,7 @@ namespace Malandro.Editor
             ItemDefinition item = ResolveItemForCapture(slot);
             if (item == null) return false;
 
-            int framingIndex = FindIconFramingIndex(item);
+            int framingIndex = FindSituationFramingIndex(item, slot.ArtSituation);
             if (framingIndex < 0)
             {
                 // Sin framing Icon: crear uno mínimo para no perder el tamaño del Hierarchy.
@@ -114,10 +252,10 @@ namespace Malandro.Editor
                 if (maskDef == null) return false;
                 ItemMaskFraming created;
                 if (!ItemArtResolve.TryAddDefaultSituationFraming(
-                        item, ItemArtSituation.Icon, maskDef, out created))
+                        item, slot.ArtSituation, maskDef, out created))
                     return false;
                 EditorUtility.SetDirty(item);
-                framingIndex = FindIconFramingIndex(item);
+                framingIndex = FindSituationFramingIndex(item, slot.ArtSituation);
                 if (framingIndex < 0) return false;
             }
 
@@ -181,7 +319,7 @@ namespace Malandro.Editor
             return slot.LastAppliedItem;
         }
 
-        private static int FindIconFramingIndex(ItemDefinition item)
+        private static int FindSituationFramingIndex(ItemDefinition item, ItemArtSituation situation)
         {
             if (item == null || item.MaskFramings == null) return -1;
             for (int i = 0; i < item.MaskFramings.Length; i++)
@@ -189,7 +327,7 @@ namespace Malandro.Editor
                 ItemMaskFraming entry = item.MaskFramings[i];
                 if (entry == null) continue;
                 if (!string.IsNullOrWhiteSpace(entry.CustomKey)) continue;
-                if (entry.Situation != ItemArtSituation.Icon) continue;
+                if (entry.Situation != situation) continue;
                 return i;
             }
 
@@ -198,14 +336,22 @@ namespace Malandro.Editor
 
         private static bool SelectionOwnsItemMaskOrArt()
         {
-            return FindItemSlotInSelection() != null
-                   && SelectionIsItemMaskOrArt(Selection.activeGameObject);
+            if (!SelectionIsItemPreviewPart(Selection.activeGameObject)) return false;
+            if (FindItemSlotInSelection() != null) return true;
+            if (FindVersusInSelection() != null) return true;
+            if (FindMapInSelection() != null) return true;
+            return FindRewardInSelection() != null;
         }
 
         private static bool SelectionIsItemMaskOrArt(GameObject go)
         {
+            return SelectionIsItemPreviewPart(go) && go.name != "Icono";
+        }
+
+        private static bool SelectionIsItemPreviewPart(GameObject go)
+        {
             if (go == null) return false;
-            if (go.name == "Item Mask") return true;
+            if (go.name == "Item Mask" || go.name == "Icono") return true;
             if (go.name == "Art")
             {
                 Transform parent = go.transform.parent;
@@ -214,6 +360,27 @@ namespace Malandro.Editor
             }
 
             return false;
+        }
+
+        private static VersusItemView FindVersusInSelection()
+        {
+            GameObject go = Selection.activeGameObject;
+            if (go == null) return null;
+            return go.GetComponentInParent<VersusItemView>();
+        }
+
+        private static MapStartOfferOption FindMapInSelection()
+        {
+            GameObject go = Selection.activeGameObject;
+            if (go == null) return null;
+            return go.GetComponentInParent<MapStartOfferOption>();
+        }
+
+        private static RewardItemOption FindRewardInSelection()
+        {
+            GameObject go = Selection.activeGameObject;
+            if (go == null) return null;
+            return go.GetComponentInParent<RewardItemOption>();
         }
 
         private static ItemSlotView FindItemSlotInSelection()

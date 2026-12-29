@@ -164,6 +164,48 @@ namespace Malandro.Content
             return FindFramingExactIgnoringMask(item, ItemArtSituation.Icon);
         }
 
+        /// <summary>
+        /// Framing de una pantalla. Si esa situación no existe, usa Icon.
+        /// Reward no cae a Icon: el ícono de reward no usa el recorte de máscara.
+        /// </summary>
+        public static ItemMaskFraming FindScreenFraming(
+            ItemDefinition item,
+            ItemArtSituation situation)
+        {
+            ItemMaskFraming exact = FindFramingExactIgnoringMask(item, situation);
+            if (exact != null) return exact;
+            if (situation == ItemArtSituation.Reward || situation == ItemArtSituation.Codex)
+                return null;
+            if (situation == ItemArtSituation.Icon) return null;
+            return FindIconFraming(item);
+        }
+
+        /// <summary>
+        /// Aplica el framing Reward como desplazamiento sobre el rectángulo de la escena.
+        /// Offset 0 y Zoom 1 dejan el ícono donde está el layout.
+        /// </summary>
+        public static void ApplyRewardIconFraming(
+            RectTransform icon,
+            ItemDefinition item,
+            Vector2 restPosition,
+            Vector3 restScale,
+            bool restStored)
+        {
+            if (icon == null || !restStored) return;
+            ItemMaskFraming framing = FindScreenFraming(item, ItemArtSituation.Reward);
+            Vector2 offset = framing != null ? framing.Offset : Vector2.zero;
+            float zoom = framing != null ? framing.Zoom : 1f;
+            if (zoom < 0.1f) zoom = 0.1f;
+            float rot = framing != null ? framing.RotationDegrees : 0f;
+            bool flipX = framing != null && framing.FlipHorizontal;
+            bool flipY = framing != null && framing.FlipVertical;
+            icon.anchoredPosition = restPosition + offset;
+            float sx = restScale.x * zoom * (flipX ? -1f : 1f);
+            float sy = restScale.y * zoom * (flipY ? -1f : 1f);
+            icon.localScale = new Vector3(sx, sy, restScale.z);
+            icon.localRotation = Quaternion.Euler(0f, 0f, rot);
+        }
+
         private static void AppendMaskFraming(ItemDefinition item, ItemMaskFraming entry)
         {
             ItemMaskFraming[] old = item.MaskFramings;

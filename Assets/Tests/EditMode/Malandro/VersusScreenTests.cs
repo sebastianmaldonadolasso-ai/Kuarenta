@@ -50,16 +50,13 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void VersusItemView_KeepsInspectorArtTransform()
+        public void VersusItemView_ReadsItemVersusFraming()
         {
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemView.cs"));
-            StringAssert.DoesNotContain("artRect.sizeDelta", src);
-            StringAssert.DoesNotContain("artRect.anchoredPosition", src);
-            StringAssert.DoesNotContain("artRect.localScale", src);
-            StringAssert.DoesNotContain("ComputeMaskedArtLayout", src);
-            StringAssert.Contains("FramedArts", src);
-            StringAssert.Contains("FindFramedArt", src);
-            StringAssert.DoesNotContain("framed.rectTransform", src);
+            StringAssert.Contains("FindScreenFraming", src);
+            StringAssert.Contains("ComputeMaskedArtLayout", src);
+            StringAssert.Contains("ItemArtSituation.Versus", src);
+            StringAssert.Contains("ItemArtSituation.VersusPopup", src);
             StringAssert.DoesNotContain("trompo_madera", src);
         }
 
