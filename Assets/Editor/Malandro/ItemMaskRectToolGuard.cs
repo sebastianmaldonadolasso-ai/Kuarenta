@@ -17,6 +17,10 @@ namespace Malandro.Editor
     public static class ItemMaskRectToolGuard
     {
         private static bool _lastRectEditing;
+        private static ItemSlotView _editedSlot;
+        private static VersusItemView _editedVersus;
+        private static MapStartOfferOption _editedMap;
+        private static RewardItemOption _editedReward;
 
         static ItemMaskRectToolGuard()
         {
@@ -33,6 +37,14 @@ namespace Malandro.Editor
         private static void OnSceneSaving(UnityEngine.SceneManagement.Scene scene, string path)
         {
             // Solo Hierarchy → asset. NO RefreshPreview / Apply (eso era el snap-back).
+            // Las pantallas cuadradas comparten un framing: no capturar todos los
+            // previews del mismo ítem, porque el último pisaría la edición.
+            if (FindItemVisScreen() != null)
+            {
+                CaptureEditedPreview();
+                return;
+            }
+
             CaptureAllSlotsToFraming();
         }
 
@@ -50,6 +62,8 @@ namespace Malandro.Editor
         {
             if (Application.isPlaying) return;
             bool editing = SelectionOwnsItemMaskOrArt() && Tools.current == Tool.Rect;
+            if (editing)
+                RememberEditedPreview();
             if (editing == _lastRectEditing) return;
             _lastRectEditing = editing;
             UpdateSuspendFromToolAndSelection(editing);
@@ -59,6 +73,8 @@ namespace Malandro.Editor
         {
             if (Application.isPlaying) return;
             bool editing = SelectionOwnsItemMaskOrArt() && Tools.current == Tool.Rect;
+            if (editing)
+                RememberEditedPreview();
             _lastRectEditing = editing;
             UpdateSuspendFromToolAndSelection(editing);
         }
@@ -70,18 +86,13 @@ namespace Malandro.Editor
 
             if (wasSuspended && !editingItemRect)
             {
-                ItemSlotView slot = FindItemSlotInSelection();
-                if (slot != null)
-                {
-                    CaptureSlotToFraming(slot);
-                    ItemSlotView.SetSuspendFramingApply(false);
-                    slot.RefreshPreview();
-                    return;
-                }
-
-                CaptureItemVisPreviews();
+                CaptureEditedPreview();
                 ItemSlotView.SetSuspendFramingApply(false);
-                ItemVisScreen.EditorRefreshAll();
+                if (_editedSlot != null)
+                    _editedSlot.RefreshPreview();
+                else
+                    ItemVisScreen.EditorRefreshAll();
+                ClearEditedPreview();
             }
         }
 
@@ -107,12 +118,60 @@ namespace Malandro.Editor
             }
         }
 
+        private static ItemVisScreen FindItemVisScreen()
+        {
+            ItemVisScreen[] screens = Object.FindObjectsByType<ItemVisScreen>(FindObjectsInactive.Include);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                if (screens[i] != null) return screens[i];
+            }
+
+            return null;
+        }
+
+        private static void RememberEditedPreview()
+        {
+            _editedSlot = FindItemSlotInSelection();
+            _editedVersus = _editedSlot == null ? FindVersusInSelection() : null;
+            _editedMap = _editedSlot == null && _editedVersus == null ? FindMapInSelection() : null;
+            _editedReward = _editedSlot == null && _editedVersus == null && _editedMap == null
+                ? FindRewardInSelection()
+                : null;
+        }
+
+        private static void CaptureEditedPreview()
+        {
+            if (_editedSlot != null)
+            {
+                CaptureSlotToFraming(_editedSlot);
+                return;
+            }
+
+            ItemVisScreen screen = FindItemVisScreen();
+            ItemDefinition item = screen != null ? screen.Item : null;
+            if (item == null) return;
+            if (_editedVersus != null)
+                CaptureVersusPreview(_editedVersus, item);
+            else if (_editedMap != null)
+                CaptureMapPreview(_editedMap, item);
+            else if (_editedReward != null)
+                CaptureRewardPreview(_editedReward, item);
+        }
+
+        private static void ClearEditedPreview()
+        {
+            _editedSlot = null;
+            _editedVersus = null;
+            _editedMap = null;
+            _editedReward = null;
+        }
+
         private static void CaptureVersusPreview(VersusItemView view, ItemDefinition item)
         {
             if (view == null || view.ArtImage == null || view.MaskRoot == null) return;
             CaptureMaskedArt(
                 item,
-                view.ResolvedSituation(),
+                ItemArtSituation.Icon,
                 view.MaskRoot,
                 view.ArtImage.rectTransform,
                 view.DefaultMask);
@@ -123,7 +182,7 @@ namespace Malandro.Editor
             if (view == null || view.MaskRoot == null || view.ArtRect == null) return;
             CaptureMaskedArt(
                 item,
-                ItemArtSituation.MapReward,
+                ItemArtSituation.Icon,
                 view.MaskRoot,
                 view.ArtRect,
                 view.DefaultMask);
@@ -197,6 +256,7 @@ namespace Malandro.Editor
             ItemArtSituation situation,
             MaskDefinition fallbackMask)
         {
+            situation = ItemArtResolve.FramingSituationForScreen(situation);
             int index = FindSituationFramingIndex(item, situation);
             if (index >= 0) return index;
             MaskDefinition maskDef = fallbackMask;
@@ -238,10 +298,11 @@ namespace Malandro.Editor
             ItemDefinition item = ResolveItemForCapture(slot);
             if (item == null) return false;
 
-            int framingIndex = FindSituationFramingIndex(item, slot.ArtSituation);
+            ItemArtSituation stored = ItemArtResolve.FramingSituationForScreen(slot.ArtSituation);
+            int framingIndex = FindSituationFramingIndex(item, stored);
             if (framingIndex < 0)
             {
-                // Sin framing Icon: crear uno mínimo para no perder el tamaño del Hierarchy.
+                // Sin framing cuadrado: crear uno mínimo para no perder el tamaño del Hierarchy.
                 MaskDefinition maskDef = slot.DefaultMask;
                 if (maskDef == null)
                 {
@@ -252,10 +313,10 @@ namespace Malandro.Editor
                 if (maskDef == null) return false;
                 ItemMaskFraming created;
                 if (!ItemArtResolve.TryAddDefaultSituationFraming(
-                        item, slot.ArtSituation, maskDef, out created))
+                        item, stored, maskDef, out created))
                     return false;
                 EditorUtility.SetDirty(item);
-                framingIndex = FindSituationFramingIndex(item, slot.ArtSituation);
+                framingIndex = FindSituationFramingIndex(item, stored);
                 if (framingIndex < 0) return false;
             }
 

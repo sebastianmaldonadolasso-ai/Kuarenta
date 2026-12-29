@@ -114,7 +114,7 @@ namespace Malandro.Editor
             if (framingsProp == null || !framingsProp.isArray || framingsProp.arraySize == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "Mask Framings vacío: usá «Crear framing Icon por defecto».",
+                    "Mask Framings vacío: usá «Crear máscara por defecto».",
                     MessageType.Warning);
                 if (defaultChanged)
                     PushFramingToScene(item);
@@ -713,10 +713,13 @@ namespace Malandro.Editor
 
         private bool DrawAddDefaultFramingButtons(ItemDefinition item)
         {
-            bool hasIcon = ItemArtResolve.HasExactSituationFraming(item, ItemArtSituation.Icon);
-            if (hasIcon)
+            bool hasSquare = ItemArtResolve.HasExactSituationFraming(item, ItemArtSituation.Icon);
+            bool hasReward = ItemArtResolve.HasExactSituationFraming(item, ItemArtSituation.Reward);
+            if (hasSquare && hasReward)
             {
-                EditorGUILayout.LabelField("MaskFramings: Icon OK (máscara cuadrada).", EditorStyles.miniLabel);
+                EditorGUILayout.LabelField(
+                    "MaskFramings: máscara cuadrada y pantalla de reward.",
+                    EditorStyles.miniLabel);
                 return false;
             }
 
@@ -725,8 +728,8 @@ namespace Malandro.Editor
             EditorGUILayout.LabelField("Añadir Mask Framings", EditorStyles.boldLabel);
             if (GUILayout.Button(
                     new GUIContent(
-                        "Crear framing Icon por defecto",
-                        "Icon + máscara cuadrada ItemIconRoundedRect (88×88)."),
+                        "Crear máscara por defecto",
+                        "Máscara cuadrada compartida y framing de la pantalla de reward. No reemplaza un framing ya creado."),
                     GUILayout.Height(26f)))
             {
                 MaskDefinition mask = AssetDatabase.LoadAssetAtPath<MaskDefinition>(ItemIconMaskPath);
@@ -741,9 +744,19 @@ namespace Malandro.Editor
                 else
                 {
                     Undo.RecordObject(item, "Create default Item MaskFraming");
-                    ItemMaskFraming created;
-                    if (ItemArtResolve.TryAddDefaultSituationFraming(
-                            item, ItemArtSituation.Icon, mask, out created))
+                    ItemMaskFraming createdSquare = null;
+                    ItemMaskFraming createdReward = null;
+                    bool addedSquare = !hasSquare && ItemArtResolve.TryAddDefaultSituationFraming(
+                        item, ItemArtSituation.Icon, mask, out createdSquare);
+                    bool addedReward = !hasReward && ItemArtResolve.TryAddDefaultSituationFraming(
+                        item, ItemArtSituation.Reward, mask, out createdReward);
+                    if (addedReward && createdReward != null)
+                    {
+                        createdReward.Offset = Vector2.zero;
+                        createdReward.Zoom = 1f;
+                    }
+
+                    if (addedSquare || addedReward)
                     {
                         EditorUtility.SetDirty(item);
                         serializedObject.Update();

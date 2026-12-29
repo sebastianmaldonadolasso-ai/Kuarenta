@@ -165,18 +165,28 @@ namespace Malandro.Content
         }
 
         /// <summary>
-        /// Framing de una pantalla. Si esa situación no existe, usa Icon.
+        /// Situación donde se guarda el framing de una pantalla.
+        /// Las pantallas cuadradas comparten Icon. Reward y Codex quedan aparte.
+        /// </summary>
+        public static ItemArtSituation FramingSituationForScreen(ItemArtSituation situation)
+        {
+            if (situation == ItemArtSituation.Reward) return ItemArtSituation.Reward;
+            if (situation == ItemArtSituation.Codex) return ItemArtSituation.Codex;
+            return ItemArtSituation.Icon;
+        }
+
+        /// <summary>
+        /// Framing de una pantalla. Selección de equipo, versus, popup de versus,
+        /// partida y popup de recompensa del mapa leen la máscara cuadrada (Icon).
         /// Reward no cae a Icon: el ícono de reward no usa el recorte de máscara.
         /// </summary>
         public static ItemMaskFraming FindScreenFraming(
             ItemDefinition item,
             ItemArtSituation situation)
         {
-            ItemMaskFraming exact = FindFramingExactIgnoringMask(item, situation);
-            if (exact != null) return exact;
-            if (situation == ItemArtSituation.Reward || situation == ItemArtSituation.Codex)
-                return null;
-            if (situation == ItemArtSituation.Icon) return null;
+            ItemArtSituation stored = FramingSituationForScreen(situation);
+            if (stored == ItemArtSituation.Reward || stored == ItemArtSituation.Codex)
+                return FindFramingExactIgnoringMask(item, stored);
             return FindIconFraming(item);
         }
 

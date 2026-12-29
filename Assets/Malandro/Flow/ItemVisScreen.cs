@@ -9,8 +9,9 @@ using UnityEditor;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Escena item_vis. El ítem se elige en el Inspector. Cada preview lee el framing
-    /// de su pantalla. No escribe los textos de las etiquetas.
+    /// Escena item_vis. El ítem se elige en el Inspector. Las pantallas cuadradas
+    /// comparten la máscara Icon. La pantalla de reward usa su propio framing.
+    /// No escribe los textos de las etiquetas.
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
