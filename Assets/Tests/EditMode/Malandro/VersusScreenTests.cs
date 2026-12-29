@@ -110,6 +110,52 @@ namespace Malandro.Tests
             StringAssert.Contains("MemberScale", editor);
             StringAssert.Contains("VersusMemberAPortrait", team);
             StringAssert.Contains("HideInInspector", team);
+            StringAssert.Contains("ApplyExternalPortraitKeepingLayout", photo);
+            StringAssert.DoesNotContain("ArtFraming.Default", photo);
+        }
+
+        [Test]
+        public void VsScene_KeepsAuthoredRivalPortraitLayout()
+        {
+            string yaml = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));
+            string rival = yaml.Substring(yaml.IndexOf("--- !u!224 &1879487741"), 700);
+            StringAssert.Contains("m_AnchoredPosition: {x: 958, y: 40}", rival);
+            StringAssert.Contains("m_SizeDelta: {x: 900, y: 1180}", rival);
+
+            string frame = yaml.Substring(yaml.IndexOf("--- !u!224 &840534736"), 700);
+            StringAssert.Contains("m_LocalScale: {x: 1.3653, y: 1.3653, z: 1.3653}", frame);
+            StringAssert.Contains("m_AnchoredPosition: {x: -3.6135, y: 20.999962}", frame);
+            StringAssert.Contains("m_SizeDelta: {x: 820, y: 946}", frame);
+
+            string mask = yaml.Substring(yaml.IndexOf("--- !u!224 &2098797298"), 700);
+            StringAssert.Contains("m_AnchoredPosition: {x: -3.6135, y: 21.140018}", mask);
+            StringAssert.Contains("m_SizeDelta: {x: 758.9462, y: 895.2457}", mask);
+
+            string memberA = yaml.Substring(yaml.IndexOf("--- !u!224 &2142506668"), 700);
+            StringAssert.Contains("m_AnchoredPosition: {x: -189, y: 133}", memberA);
+            StringAssert.Contains("m_SizeDelta: {x: 340, y: 760}", memberA);
+
+            string memberB = yaml.Substring(yaml.IndexOf("--- !u!224 &492280759"), 700);
+            StringAssert.Contains("m_AnchoredPosition: {x: 170, y: 116}", memberB);
+            StringAssert.Contains("m_SizeDelta: {x: 340, y: 760}", memberB);
+
+            string artA = yaml.Substring(yaml.IndexOf("--- !u!224 &17146807"), 700);
+            StringAssert.Contains("m_LocalScale: {x: 1.450003, y: 1.450003, z: 1}", artA);
+            StringAssert.Contains("m_AnchoredPosition: {x: 24.867943, y: -203.7938}", artA);
+            StringAssert.Contains("m_SizeDelta: {x: 890.6431, y: 760}", artA);
+
+            string artB = yaml.Substring(yaml.IndexOf("--- !u!224 &2031055897"), 700);
+            StringAssert.Contains("m_LocalScale: {x: 1.4499999, y: 1.4499999, z: 1}", artB);
+            StringAssert.Contains("m_AnchoredPosition: {x: -65.44443, y: -211.11101}", artB);
+            StringAssert.Contains("m_SizeDelta: {x: 423.28162, y: 760}", artB);
+
+            string amulets = yaml.Substring(yaml.IndexOf("--- !u!224 &135961654"), 700);
+            StringAssert.Contains("m_AnchoredPosition: {x: 1483, y: 230}", amulets);
+            StringAssert.Contains("m_SizeDelta: {x: 280, y: 750}", amulets);
+
+            string items = yaml.Substring(yaml.IndexOf("--- !u!224 &330558286"), 700);
+            StringAssert.Contains("m_LocalScale: {x: 1.514847, y: 1.514847, z: 1.514847}", items);
+            StringAssert.Contains("m_AnchoredPosition: {x: 1476, y: -437}", items);
         }
 
         [Test]

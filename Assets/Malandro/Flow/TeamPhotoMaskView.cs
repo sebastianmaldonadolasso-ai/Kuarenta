@@ -224,8 +224,7 @@ namespace Malandro.Flow
                 return;
             }
 
-            // Sin Foto versus, el portrait del personaje se cubre con la máscara de VS.
-            // El encuadre del asiento de combate deja el arte gigante en esta pantalla.
+            // Sin Foto versus, se muestra el portrait del personaje y se deja el Art como está en el Inspector.
             CharacterDefinition character = null;
             if (team != null)
                 character = slot == TeamSlot.B ? team.SeatB : team.SeatA;
@@ -234,12 +233,7 @@ namespace Malandro.Flow
                 : null;
             if (art != null)
             {
-                member.View.ApplyExternalPortrait(
-                    art,
-                    null,
-                    ArtFraming.Default,
-                    member.View.CoverMask,
-                    false);
+                member.View.ApplyExternalPortraitKeepingLayout(art);
                 ReleaseMemberMask(member.View);
                 return;
             }

@@ -437,6 +437,35 @@ namespace Malandro.Presentation
             CoverMask = previousCover;
         }
 
+        /// <summary>
+        /// Pone el sprite externo y deja posición, tamaño, escala y rotación del Art como están en el Inspector.
+        /// </summary>
+        public void ApplyExternalPortraitKeepingLayout(Sprite art)
+        {
+            externalPortraitHeld = true;
+            EnsureWired();
+            if (ArtImage == null) return;
+
+            if (UiMask != null)
+                UiMask.enabled = false;
+            if (MaskImage != null)
+                MaskImage.enabled = false;
+
+            if (art == null)
+            {
+                ClearArt();
+                SetMaskedVisible(false);
+                return;
+            }
+
+            SetMaskedVisible(true);
+            ArtImage.sprite = art;
+            ArtImage.color = Color.white;
+            ArtImage.maskable = true;
+            ArtImage.enabled = true;
+            ArtImage.raycastTarget = true;
+        }
+
         public void ClearExternalPortrait()
         {
             externalPortraitHeld = false;
