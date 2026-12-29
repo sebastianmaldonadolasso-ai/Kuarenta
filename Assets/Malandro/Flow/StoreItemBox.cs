@@ -1,5 +1,6 @@
 using Malandro.Content;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Malandro.Flow
@@ -8,11 +9,12 @@ namespace Malandro.Flow
     /// Caja de la tienda. Color, icono y descripción viven en la escena.
     /// El diamante es el mismo fondo de tier del preview del popup de versus.
     /// El precio sale del ítem: Precio si está escrito, si no el estándar del tier.
+    /// Un click compra el ítem si alcanza el total de sucres. La caja vacía no hace nada.
     /// El código no mueve el layout ni pisa la descripción.
     /// </summary>
     [DisallowMultipleComponent]
     [ExecuteAlways]
-    public sealed class StoreItemBox : MonoBehaviour
+    public sealed class StoreItemBox : MonoBehaviour, IPointerClickHandler
     {
         [Tooltip("Fondo de la caja. El color se cambia en el Inspector.")]
         public Image Box;
@@ -31,16 +33,51 @@ namespace Malandro.Flow
         public Sprite PurpleDiamond;
         public Sprite GoldDiamond;
 
+        private const float SoldDarken = 0.45f;
+        private bool sold;
+        private bool colorsSaved;
+        private Color boxColor;
+        private Color diamondColor;
+        private Color iconColor;
+        private Color priceColor;
+        private Color descriptionColor;
+
         private void OnEnable()
         {
             ShowPrice();
             ShowDiamond();
+            ShowBought();
         }
 
         private void Update()
         {
             ShowPrice();
             ShowDiamond();
+            ShowBought();
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (!Application.isPlaying) return;
+            if (eventData != null && eventData.button != PointerEventData.InputButton.Left) return;
+            TryBuy();
+        }
+
+        public bool TryBuy()
+        {
+            if (!Application.isPlaying) return false;
+            if (Item == null) return false;
+            if (RunMapState.ShopItemBought(Item))
+            {
+                ApplySoldLook();
+                return false;
+            }
+
+            if (!RunMapState.TryBuyShopItem(Item, Item.ResolvedShopPrice))
+                return false;
+
+            ApplySoldLook();
+            return true;
         }
 
         public void ShowPrice()
@@ -79,12 +116,56 @@ namespace Malandro.Flow
                 Diamond.sprite = next;
             if (!Diamond.enabled)
                 Diamond.enabled = true;
-            if (Diamond.color != Color.white)
+            if (!sold && Diamond.color != Color.white)
                 Diamond.color = Color.white;
             if (!Diamond.preserveAspect)
                 Diamond.preserveAspect = true;
             if (Diamond.raycastTarget)
                 Diamond.raycastTarget = false;
+        }
+
+        private void ShowBought()
+        {
+            if (!Application.isPlaying || Item == null) return;
+            if (RunMapState.ShopItemBought(Item))
+                ApplySoldLook();
+        }
+
+        private void ApplySoldLook()
+        {
+            if (!Application.isPlaying) return;
+            SaveColors();
+            if (Box != null)
+                Box.color = Darken(boxColor);
+            if (Diamond != null)
+                Diamond.color = Darken(diamondColor);
+            if (Icon != null)
+                Icon.color = Darken(iconColor);
+            if (Price != null)
+                Price.color = Darken(priceColor);
+            if (Description != null)
+                Description.color = Darken(descriptionColor);
+
+            UiHoverScale hover = GetComponent<UiHoverScale>();
+            if (hover != null && hover.enabled)
+                hover.StopHover();
+            sold = true;
+        }
+
+        private void SaveColors()
+        {
+            if (colorsSaved) return;
+            if (Box != null) boxColor = Box.color;
+            if (Diamond != null) diamondColor = Diamond.color;
+            if (Icon != null) iconColor = Icon.color;
+            if (Price != null) priceColor = Price.color;
+            if (Description != null) descriptionColor = Description.color;
+            colorsSaved = true;
+        }
+
+        private static Color Darken(Color color)
+        {
+            return new Color(color.r * SoldDarken, color.g * SoldDarken, color.b * SoldDarken, color.a);
         }
 
         private Sprite DiamondFor(Malandro.Core.ItemTier tier)

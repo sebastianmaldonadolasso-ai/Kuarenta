@@ -89,8 +89,18 @@ namespace Malandro.Flow
             BeginReturn();
         }
 
+        /// <summary>
+        /// Quita el hover y vuelve a la escala de reposo. No mueve el layout.
+        /// </summary>
+        public void StopHover()
+        {
+            RestoreNow();
+            enabled = false;
+        }
+
         private bool CanHover()
         {
+            if (!enabled) return false;
             Button button = GetComponent<Button>();
             return button == null || button.IsInteractable();
         }

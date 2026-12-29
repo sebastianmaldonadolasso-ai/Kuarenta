@@ -47,6 +47,7 @@ namespace Malandro.Flow
         public static ItemDefinition[] OwnedItems;
         public static ItemDefinition[] BattleAmulets;
         public static ItemDefinition[] OwnedAmulets;
+        public static ItemDefinition[] ShopBoughtItems;
 
         private const string ActiveKey = "Malandro.RunMap.Active";
         private const string NewRunKey = "Malandro.RunMap.NewRun";
@@ -80,6 +81,7 @@ namespace Malandro.Flow
         private const string OwnedItemsKey = "Malandro.RunMap.OwnedItems";
         private const string BattleAmuletsKey = "Malandro.RunMap.BattleAmulets";
         private const string OwnedAmuletsKey = "Malandro.RunMap.OwnedAmulets";
+        private const string ShopBoughtKey = "Malandro.RunMap.ShopBought";
         private const int ItemBonusCount = 2;
         private const int AmuletBonusCount = 5;
         // Cleared queda en null si la versus se abre sin pasar por el mapa.
@@ -141,6 +143,7 @@ namespace Malandro.Flow
             SessionState.EraseString(OwnedItemsKey);
             SessionState.EraseString(BattleAmuletsKey);
             SessionState.EraseString(OwnedAmuletsKey);
+            SessionState.EraseString(ShopBoughtKey);
             SessionState.EraseInt(SucresKey);
             SessionState.EraseBool(PendingBossKey);
             SessionState.EraseBool(RunWonKey);
@@ -218,6 +221,55 @@ namespace Malandro.Flow
             return Sucres;
         }
 
+        /// <summary>
+        /// Compra un ítem de tienda. Resta el precio del total de la run y lo deja en el inventario de versus.
+        /// Si no alcanza, no compra y no cambia el total.
+        /// </summary>
+        public static bool TryBuyShopItem(ItemDefinition item, int price)
+        {
+            RestoreIfNeeded();
+            if (item == null) return false;
+            if (ShopItemBought(item)) return false;
+            if (!ShopPriceMath.CanAfford(Sucres, price)) return false;
+
+            Sucres -= price;
+            if (item.PassiveAmulet)
+                RememberOwnedAmulet(item);
+            else
+                RememberOwnedItem(item);
+            RememberShopBought(item);
+            Persist();
+            return true;
+        }
+
+        public static bool ShopItemBought(ItemDefinition item)
+        {
+            RestoreIfNeeded();
+            if (item == null || ShopBoughtItems == null) return false;
+            for (int i = 0; i < ShopBoughtItems.Length; i++)
+            {
+                if (ShopBoughtItems[i] == item) return true;
+            }
+            return false;
+        }
+
+        private static void RememberShopBought(ItemDefinition item)
+        {
+            if (item == null) return;
+            if (ShopBoughtItems == null)
+                ShopBoughtItems = new ItemDefinition[0];
+            for (int i = 0; i < ShopBoughtItems.Length; i++)
+            {
+                if (ShopBoughtItems[i] == item) return;
+            }
+
+            ItemDefinition[] next = new ItemDefinition[ShopBoughtItems.Length + 1];
+            for (int i = 0; i < ShopBoughtItems.Length; i++)
+                next[i] = ShopBoughtItems[i];
+            next[ShopBoughtItems.Length] = item;
+            ShopBoughtItems = next;
+        }
+
         /// <summary>Al volver al mapa después de ganar la run, los sucres vuelven a 0.</summary>
         public static void ClearSucresIfRunWon()
         {
@@ -238,6 +290,7 @@ namespace Malandro.Flow
             OwnedItems = null;
             BattleAmulets = null;
             OwnedAmulets = null;
+            ShopBoughtItems = null;
         }
 
         public static void ClearStartOffer()
@@ -829,6 +882,7 @@ namespace Malandro.Flow
             SessionState.SetString(OwnedItemsKey, PackOwned(OwnedItems));
             SessionState.SetString(BattleAmuletsKey, PackItems(BattleAmulets, AmuletBonusCount));
             SessionState.SetString(OwnedAmuletsKey, PackOwned(OwnedAmulets));
+            SessionState.SetString(ShopBoughtKey, PackOwned(ShopBoughtItems));
             SessionState.SetInt(SucresKey, Sucres);
             SessionState.SetBool(PendingBossKey, PendingBoss);
             SessionState.SetBool(RunWonKey, RunWon);
@@ -886,6 +940,7 @@ namespace Malandro.Flow
             OwnedItems = UnpackOwned(SessionState.GetString(OwnedItemsKey, string.Empty));
             BattleAmulets = UnpackItems(SessionState.GetString(BattleAmuletsKey, string.Empty), AmuletBonusCount);
             OwnedAmulets = UnpackOwned(SessionState.GetString(OwnedAmuletsKey, string.Empty));
+            ShopBoughtItems = UnpackOwned(SessionState.GetString(ShopBoughtKey, string.Empty));
             EnsureBonusArrays();
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
             if (!string.IsNullOrEmpty(guid))

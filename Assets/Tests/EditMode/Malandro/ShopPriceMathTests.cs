@@ -33,5 +33,14 @@ namespace Malandro.Tests
             Assert.That(ShopPriceMath.HasWrittenPrice(""), Is.False);
             Assert.That(ShopPriceMath.HasWrittenPrice("45"), Is.True);
         }
+
+        [Test]
+        public void CanAfford_RequiresEnoughSucres()
+        {
+            Assert.That(ShopPriceMath.CanAfford(30, 30), Is.True);
+            Assert.That(ShopPriceMath.CanAfford(29, 30), Is.False);
+            Assert.That(ShopPriceMath.CanAfford(0, 0), Is.True);
+            Assert.That(ShopPriceMath.CanAfford(10, -1), Is.False);
+        }
     }
 }

@@ -122,6 +122,9 @@ namespace Malandro.Tests
             StringAssert.Contains("ShowPrice", box);
             StringAssert.Contains("ShowDiamond", box);
             StringAssert.Contains("ResolvedShopPriceText", box);
+            StringAssert.Contains("IPointerClickHandler", box);
+            StringAssert.Contains("TryBuyShopItem", box);
+            StringAssert.Contains("StopHover", box);
             StringAssert.DoesNotContain("Description.text", box);
             StringAssert.DoesNotContain("anchoredPosition", box);
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
@@ -148,6 +151,30 @@ namespace Malandro.Tests
 
             string builds = File.ReadAllText(Path.Combine(Application.dataPath, "../ProjectSettings/EditorBuildSettings.asset"));
             StringAssert.Contains("Assets/Scenes/Store1.unity", builds);
+        }
+
+        [Test]
+        public void Store1_BuyUsesRunSucresAndVersusInventory()
+        {
+            string box = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreItemBox.cs"));
+            string run = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs"));
+            string hover = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/UiHoverScale.cs"));
+            string popup = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
+            string priceMath = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Core/ShopPriceMath.cs"));
+            StringAssert.Contains("if (Item == null) return false;", box);
+            StringAssert.Contains("Item.ResolvedShopPrice", box);
+            StringAssert.Contains("ApplySoldLook", box);
+            StringAssert.Contains("SoldDarken", box);
+            StringAssert.Contains("public static bool TryBuyShopItem", run);
+            StringAssert.Contains("ShopPriceMath.CanAfford(Sucres, price)", run);
+            StringAssert.Contains("Sucres -= price;", run);
+            StringAssert.Contains("RememberOwnedItem(item)", run);
+            StringAssert.Contains("RememberOwnedAmulet(item)", run);
+            StringAssert.Contains("ShopBoughtItems", run);
+            StringAssert.Contains("public void StopHover()", hover);
+            StringAssert.Contains("OwnedBattleItems", popup);
+            StringAssert.Contains("OwnedBattleAmulets", popup);
+            StringAssert.Contains("public static bool CanAfford", priceMath);
         }
 
         private static void AssertDiamond(string yaml, string fileId, string guid)

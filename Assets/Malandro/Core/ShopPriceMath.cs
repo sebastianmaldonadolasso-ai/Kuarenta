@@ -53,5 +53,10 @@ namespace Malandro.Core
         {
             return ResolveItemPrice(tier, precio).ToString(CultureInfo.InvariantCulture);
         }
+
+        public static bool CanAfford(int sucres, int price)
+        {
+            return price >= 0 && sucres >= price;
+        }
     }
 }
