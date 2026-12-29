@@ -2,6 +2,9 @@ using Malandro.Content;
 using Malandro.Core;
 using Malandro.Presentation;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace Malandro.Flow
 {
@@ -30,8 +33,31 @@ namespace Malandro.Flow
 
         private void OnValidate()
         {
+            // Apply reordena hijos (SetAsLastSibling). Unity rechaza ese SendMessage
+            // durante OnValidate, Awake y CheckConsistency.
+#if UNITY_EDITOR
+            EditorApplication.delayCall -= ApplyIfAlive;
+            EditorApplication.delayCall += ApplyIfAlive;
+#else
+            Apply();
+#endif
+        }
+
+        private void OnDisable()
+        {
+#if UNITY_EDITOR
+            EditorApplication.delayCall -= ApplyIfAlive;
+#endif
+        }
+
+#if UNITY_EDITOR
+        private void ApplyIfAlive()
+        {
+            EditorApplication.delayCall -= ApplyIfAlive;
+            if (this == null) return;
             Apply();
         }
+#endif
 
         public void Apply()
         {

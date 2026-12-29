@@ -34,6 +34,8 @@ namespace Malandro.Tests
             StringAssert.Contains("Spanish: Pantalla de reward", yaml);
             StringAssert.Contains("Assembly-CSharp::Malandro.Flow.ItemVisScreen", yaml);
             StringAssert.Contains("Assembly-CSharp::Malandro.Flow.LocalizedUiText", yaml);
+            StringAssert.Contains("InputSystemUIInputModule", yaml);
+            StringAssert.DoesNotContain("StandaloneInputModule", yaml);
         }
 
         [Test]
@@ -42,6 +44,24 @@ namespace Malandro.Tests
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/ItemVisScreen.cs"));
             StringAssert.DoesNotContain(".text", src);
             StringAssert.Contains("public ItemDefinition Item", src);
+        }
+
+        [Test]
+        public void ItemVisScreen_DefersApplyOutOfOnValidate()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/ItemVisScreen.cs"));
+            int onValidate = src.IndexOf("private void OnValidate()");
+            int onDisable = src.IndexOf("private void OnDisable()");
+            Assert.That(onValidate, Is.GreaterThanOrEqualTo(0));
+            Assert.That(onDisable, Is.GreaterThan(onValidate));
+            string body = src.Substring(onValidate, onDisable - onValidate);
+            StringAssert.Contains("delayCall", body);
+            int editorBranch = body.IndexOf("#if UNITY_EDITOR");
+            int elseBranch = body.IndexOf("#else");
+            Assert.That(editorBranch, Is.GreaterThanOrEqualTo(0));
+            Assert.That(elseBranch, Is.GreaterThan(editorBranch));
+            string editorBody = body.Substring(editorBranch, elseBranch - editorBranch);
+            StringAssert.DoesNotContain("Apply();", editorBody);
         }
     }
 }
