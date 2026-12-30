@@ -182,6 +182,27 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void SucreReward_ShowsSingleCenteredTotal()
+        {
+            Assert.That(RewardGradeMath.TotalSucres('S', 50), Is.EqualTo(150));
+            Assert.That(RewardGradeMath.TotalSucres('D', 30), Is.EqualTo(45));
+            Assert.That(RewardGradeMath.TotalSucres('A', 0), Is.EqualTo(50));
+
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("MatchRewardState.RememberChoice(option.Item, amount)", reward);
+            StringAssert.Contains("bool combined = won && SucreOffer.IsSucre(MatchRewardState.ChosenItem);", reward);
+            StringAssert.Contains("RewardGradeMath.TotalSucres(grade, MatchRewardState.ChosenSucres)", reward);
+            StringAssert.Contains("ShowSucresTotal(combined);", reward);
+            StringAssert.DoesNotContain("SucresTotalRoot.transform", reward);
+
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
+            StringAssert.Contains("m_Name: Sucres total", scene);
+            StringAssert.IsMatch("SucresTotalRoot: \\{fileID: [1-9]", scene);
+            StringAssert.IsMatch("SucresTotalValueText: \\{fileID: [1-9]", scene);
+            StringAssert.Contains("TwoIconLayout:", scene);
+        }
+
+        [Test]
         public void RewardPopup_ShowsKindLabelWithStoreAndMapColors()
         {
             string option = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardItemOption.cs"));

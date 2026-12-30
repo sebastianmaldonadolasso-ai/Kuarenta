@@ -36,6 +36,12 @@ namespace Malandro.Core
             }
         }
 
+        /// <summary>Total de la victoria cuando el premio elegido también son sucres.</summary>
+        public static int TotalSucres(char grade, int chosenSucres)
+        {
+            return Sucres(grade) + (chosenSucres > 0 ? chosenSucres : 0);
+        }
+
         /// <summary>Una victoria suma el pago de la nota. Una derrota deja los sucres en 0.</summary>
         public static int AfterFight(int current, bool won, char grade)
         {

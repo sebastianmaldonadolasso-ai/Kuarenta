@@ -41,6 +41,14 @@ namespace Malandro.Flow
         public Text ChosenNameText;
         public Text SucresValueText;
         public Image SucresIcon;
+        [Tooltip("Grupo centrado que se muestra cuando el premio elegido son sucres. Su posición se edita en la escena.")]
+        public GameObject SucresTotalRoot;
+        [Tooltip("Número del total: sucres de la nota más los del premio elegido.")]
+        public Text SucresTotalValueText;
+        [Tooltip("Objetos del layout de dos íconos. Se ocultan cuando se muestra el total centrado.")]
+        public GameObject[] TwoIconLayout;
+        [Tooltip("Solo en edición: muestra el total centrado para poder acomodarlo.")]
+        public bool PreviewSucresTotal;
         public GameObject FinalContinueButton;
         public Image FinalContinueImage;
         public Color WinContinueColor = new Color(0.35f, 0.85f, 0.95f, 1f);
@@ -118,16 +126,18 @@ namespace Malandro.Flow
         {
             if (!Application.isPlaying || option == null || option.Item == null) return;
             bool won = MatchRewardState.Result == MatchResult.Victory;
-            if (won && RunMapState.Active && option.Item.RecompensaSucres)
+            int amount = 0;
+            if (won && option.Item.RecompensaSucres)
             {
-                int amount = option.SucreAmount > 0 ? option.SucreAmount : SucreOffer.Roll(option.Item);
-                RunMapState.GrantSucres(amount);
+                amount = option.SucreAmount > 0 ? option.SucreAmount : SucreOffer.Roll(option.Item);
+                if (RunMapState.Active)
+                    RunMapState.GrantSucres(amount);
             }
             else if (won && RunMapState.Active && !ResultsWinReward.TryEquip(option.Item))
                 return;
 
             option.MarkChosen();
-            MatchRewardState.RememberChoice(option.Item);
+            MatchRewardState.RememberChoice(option.Item, amount);
             if (won && RunMapState.Active)
                 RunMapState.ResolveMatchReward();
             StartCoroutine(ClosePopupThenBar());
@@ -250,11 +260,37 @@ namespace Malandro.Flow
             SetConseguisteVisible(won);
             if (SucresValueText != null)
                 SucresValueText.text = RewardGradeMath.Sucres(grade).ToString();
+            bool combined = won && SucreOffer.IsSucre(MatchRewardState.ChosenItem);
+            if (combined && SucresTotalValueText != null)
+                SucresTotalValueText.text = RewardGradeMath.TotalSucres(grade, MatchRewardState.ChosenSucres).ToString();
+            ShowSucresTotal(combined);
             if (FinalContinueImage != null)
                 FinalContinueImage.color = won ? WinContinueColor : LoseContinueColor;
             SetActive(FinalContinueButton, true);
             SetActive(PhaseContinueButton, false);
         }
+
+        /// <summary>Alterna entre el total centrado y los dos íconos. No mueve ningún objeto.</summary>
+        public void ShowSucresTotal(bool combined)
+        {
+            if (SucresTotalRoot == null) return;
+            SetActive(SucresTotalRoot, combined);
+            if (TwoIconLayout == null) return;
+            for (int i = 0; i < TwoIconLayout.Length; i++)
+                SetActive(TwoIconLayout[i], !combined);
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            if (Application.isPlaying || SucresTotalRoot == null) return;
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this != null && !Application.isPlaying)
+                    ShowSucresTotal(PreviewSucresTotal);
+            };
+        }
+#endif
 
         private string BuildStats()
         {
@@ -278,6 +314,7 @@ namespace Malandro.Flow
             SetActive(DarkOverlay, false);
             SetActive(PopupRoot, true);
             PaintPreviewRewards();
+            ShowSucresTotal(PreviewSucresTotal);
             SetActive(Bar != null ? Bar.gameObject : null, true);
             SetActive(FinalContinueButton, true);
             if (Fade != null)

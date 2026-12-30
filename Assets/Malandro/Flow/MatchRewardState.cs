@@ -24,6 +24,7 @@ namespace Malandro.Flow
         public static TeamDefinition RivalTeam;
         public static CharacterDefinition RivalCharacter;
         public static ItemDefinition ChosenItem;
+        public static int ChosenSucres;
         public static string SpokenLine;
 
         private const string HasKey = "Malandro.MatchReward.Has";
@@ -34,6 +35,7 @@ namespace Malandro.Flow
         private const string RivalKey = "Malandro.MatchReward.Rival";
         private const string CharacterKey = "Malandro.MatchReward.Character";
         private const string ItemKey = "Malandro.MatchReward.Item";
+        private const string SucresKey = "Malandro.MatchReward.Sucres";
         private const string LineKey = "Malandro.MatchReward.Line";
 
         public static void Capture(MatchState state, TeamDefinition player, TeamDefinition rival)
@@ -51,6 +53,7 @@ namespace Malandro.Flow
             RivalTeam = rival;
             RivalCharacter = PickRivalCharacter(rival);
             ChosenItem = null;
+            ChosenSucres = 0;
             SpokenLine = PickLine(RivalCharacter, Result == MatchResult.Victory);
             bool won = Result == MatchResult.Victory;
             char grade = RewardGradeMath.Grade(PlayerLife, won);
@@ -58,9 +61,10 @@ namespace Malandro.Flow
             Persist();
         }
 
-        public static void RememberChoice(ItemDefinition item)
+        public static void RememberChoice(ItemDefinition item, int sucres = 0)
         {
             ChosenItem = item;
+            ChosenSucres = sucres;
             Persist();
         }
 
@@ -77,6 +81,7 @@ namespace Malandro.Flow
             RivalTeam = LoadTeam(SessionState.GetString(RivalKey, string.Empty));
             RivalCharacter = LoadCharacter(SessionState.GetString(CharacterKey, string.Empty));
             ChosenItem = LoadItem(SessionState.GetString(ItemKey, string.Empty));
+            ChosenSucres = SessionState.GetInt(SucresKey, 0);
             SpokenLine = SessionState.GetString(LineKey, string.Empty);
 #endif
         }
@@ -131,6 +136,7 @@ namespace Malandro.Flow
             SessionState.SetString(RivalKey, GuidOf(RivalTeam));
             SessionState.SetString(CharacterKey, GuidOf(RivalCharacter));
             SessionState.SetString(ItemKey, GuidOf(ChosenItem));
+            SessionState.SetInt(SucresKey, ChosenSucres);
             SessionState.SetString(LineKey, SpokenLine ?? string.Empty);
 #endif
         }
