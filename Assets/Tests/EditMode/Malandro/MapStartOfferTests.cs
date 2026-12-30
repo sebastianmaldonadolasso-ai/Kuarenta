@@ -32,5 +32,33 @@ namespace Malandro.Tests
             StringAssert.Contains("UnequipBattleSlot", versus);
             StringAssert.Contains("TryBattleItem", File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs")));
         }
+
+        [Test]
+        public void MapStartOfferOption_ShowsItemNameWithoutMovingLayout()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MapStartOfferOption.cs"));
+            StringAssert.Contains("public Text Name;", src);
+            StringAssert.Contains("public LocalizedUiText NameCopy;", src);
+            StringAssert.Contains("ApplyName(item);", src);
+            StringAssert.Contains("if (!Application.isPlaying) return;", src);
+            StringAssert.Contains("item.ResolvedDisplayName", src);
+            StringAssert.Contains("transform.Find(\"Name\")", src);
+            StringAssert.DoesNotContain("Name.rectTransform.anchoredPosition", src);
+            StringAssert.DoesNotContain("Name.rectTransform.sizeDelta", src);
+
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Mapa.unity"));
+            int names = 0;
+            int from = 0;
+            while (true)
+            {
+                int at = scene.IndexOf("m_Name: Name", from);
+                if (at < 0) break;
+                names++;
+                from = at + 1;
+            }
+            Assert.That(names, Is.EqualTo(3));
+            StringAssert.Contains("Spanish: \"Nombre del \\xEDtem\"", scene);
+            StringAssert.Contains("NameCopy:", scene);
+        }
     }
 }

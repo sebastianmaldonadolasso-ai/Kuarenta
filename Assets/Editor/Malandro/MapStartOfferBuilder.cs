@@ -169,6 +169,17 @@ namespace Malandro.Editor
             frameImg.raycastTarget = false;
             frameImg.enabled = false;
 
+            Text name = CreateLabel(option.transform, "Name", font, "Nombre del ítem",
+                "Item name", "Nom de l'objet", "Nombre del ítem", "Nome do item",
+                new Vector2(0f, 1f), new Vector2(380f, -18f), new Vector2(1600f, 52f), 44);
+            RectTransform nameRt = name.rectTransform;
+            nameRt.anchorMin = new Vector2(0f, 1f);
+            nameRt.anchorMax = new Vector2(0f, 1f);
+            nameRt.pivot = new Vector2(0f, 1f);
+            name.alignment = TextAnchor.MiddleLeft;
+            name.horizontalOverflow = HorizontalWrapMode.Wrap;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+
             Text description = CreateLabel(option.transform, "Description", font, "Descripción del ítem",
                 "Item description", "Description de l'objet", "Descripción del ítem", "Descrição do item",
                 new Vector2(0f, 0.5f), new Vector2(380f, 24f), new Vector2(1680f, 220f), 42);
@@ -208,6 +219,8 @@ namespace Malandro.Editor
             view.DefaultMask = mask;
             view.Description = description;
             view.DescriptionCopy = description.GetComponent<LocalizedUiText>();
+            view.Name = name;
+            view.NameCopy = name.GetComponent<LocalizedUiText>();
             view.KindItem = kindItem;
             view.KindPassive = kindPassive;
         }

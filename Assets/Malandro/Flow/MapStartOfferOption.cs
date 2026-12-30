@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Una opción del popup de inicio. Icono, descripción y tipo viven en la escena.
+    /// Una opción del popup de inicio. Icono, nombre, descripción y tipo viven en la escena.
     /// El código pinta el ítem ofrecido y no mueve el layout.
     /// </summary>
     [DisallowMultipleComponent]
@@ -22,6 +22,9 @@ namespace Malandro.Flow
         public MaskDefinition DefaultMask;
         public Text Description;
         public LocalizedUiText DescriptionCopy;
+        [Tooltip("Nombre del ítem ofrecido. El texto y las traducciones se editan en el Inspector.")]
+        public Text Name;
+        public LocalizedUiText NameCopy;
         public GameObject KindItem;
         public GameObject KindPassive;
         public bool CoverMask = true;
@@ -48,6 +51,7 @@ namespace Malandro.Flow
             if (Button == null)
                 Button = GetComponent<Button>();
             ApplyIcon(item);
+            ApplyName(item);
             ApplyDescription(item);
             bool sucre = SucreOffer.IsSucre(item);
             bool passive = item != null && item.PassiveAmulet;
@@ -56,6 +60,44 @@ namespace Malandro.Flow
             if (KindPassive != null)
                 KindPassive.SetActive(!sucre && passive);
             gameObject.SetActive(item != null);
+        }
+
+        /// <summary>
+        /// En Play pinta el nombre del ítem ofrecido. En edición no pisa el texto del Inspector.
+        /// </summary>
+        private void ApplyName(ItemDefinition item)
+        {
+            if (!Application.isPlaying) return;
+            EnsureName();
+            if (item == null) return;
+
+            string next = item.ResolvedDisplayName;
+            if (NameCopy != null)
+            {
+                if (NameCopy.Copy == null)
+                    NameCopy.Copy = new LocalizedText4();
+                NameCopy.Copy.English = next;
+                NameCopy.Copy.French = next;
+                NameCopy.Copy.Spanish = next;
+                NameCopy.Copy.Portuguese = next;
+                NameCopy.Apply();
+                return;
+            }
+
+            if (Name != null && Name.text != next)
+                Name.text = next;
+        }
+
+        private void EnsureName()
+        {
+            if (Name == null)
+            {
+                Transform found = transform.Find("Name");
+                if (found != null)
+                    Name = found.GetComponent<Text>();
+            }
+            if (NameCopy == null && Name != null)
+                NameCopy = Name.GetComponent<LocalizedUiText>();
         }
 
         private void ApplyDescription(ItemDefinition item)
