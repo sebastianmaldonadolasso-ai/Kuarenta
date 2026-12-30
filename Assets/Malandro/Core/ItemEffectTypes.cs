@@ -52,7 +52,9 @@ namespace Malandro.Core
         /// <summary>El equipo contrario no puede usar sus ítems equipados durante su siguiente turno.</summary>
         ItemBlock = 15,
         /// <summary>Bloquea cartas al azar de una mano contraria durante su siguiente turno.</summary>
-        CardBlock = 16
+        CardBlock = 16,
+        /// <summary>Amuleto: un ítem usado sobre un rival afecta también al compañero de ese rival.</summary>
+        ItemSpreadToPartner = 17
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -90,7 +92,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.CardBlock) return ItemEffectKind.CardBlock;
+            if (i > (int)ItemEffectKind.ItemSpreadToPartner) return ItemEffectKind.ItemSpreadToPartner;
             return kind;
         }
 
@@ -185,6 +187,8 @@ namespace Malandro.Core
                     return "Bloquear ítems del rival";
                 case ItemEffectKind.CardBlock:
                     return "Bloquear cartas de la mano rival";
+                case ItemEffectKind.ItemSpreadToPartner:
+                    return "Ítem también afecta al compañero del rival";
                 default:
                     return "Ninguno";
             }

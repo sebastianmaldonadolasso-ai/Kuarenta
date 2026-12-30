@@ -637,12 +637,21 @@ namespace Malandro.Core
 
         private bool BlockCards(TeamId team, int slot, SeatId targetSeat, int count)
         {
+            BlockSeatCards(team, slot, targetSeat, count);
+            SeatId spread;
+            if (amulets.TryGetItemSpreadSeat(team, targetSeat, out spread)
+                && HandCanBeBlocked(State.GetSeat(spread), count))
+                BlockSeatCards(team, slot, spread, count);
+            return true;
+        }
+
+        private void BlockSeatCards(TeamId team, int slot, SeatId targetSeat, int count)
+        {
             SeatState target = State.GetSeat(targetSeat);
             List<Guid> picked = CardBlockMath.Pick(target.Hand, CardBlockMath.ClampCount(count), cardBlockRandom);
             items.BlockCards(target.Id, picked, team, slot);
             Add("ItemUsed", TeamName(team) + " bloquea " + picked.Count + " cartas de la mano de "
                 + target.DisplayName + ".");
-            return true;
         }
 
         private bool ChooseItemTarget(SeatId seat)
@@ -657,9 +666,12 @@ namespace Malandro.Core
                     return false;
                 return BlockCards(team, items.PendingSlot, seat, count);
             }
-            if (!items.TryChooseTarget(seat)) return false;
+            SeatId spread;
+            bool spreads = amulets.TryGetItemSpreadSeat(items.PendingTeam, seat, out spread);
+            if (!items.TryChooseTarget(seat, spreads)) return false;
             SeatState revealed = State.GetSeat(seat);
             string name = revealed != null ? revealed.DisplayName : seat.ToString();
+            if (spreads) name += " y " + State.GetSeat(spread).DisplayName;
             Add("ItemUsed", "Revela la mano y el hold de " + name + ".");
             return true;
         }
@@ -864,7 +876,11 @@ namespace Malandro.Core
         {
             if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
             if (!MatchItemRuntime.SeatUsesTeamItems(seatId, Opposite(team))) return false;
-            SeatState seat = State.GetSeat(seatId);
+            return HandCanBeBlocked(State.GetSeat(seatId), count);
+        }
+
+        private bool HandCanBeBlocked(SeatState seat, int count)
+        {
             return seat.Hand.Count >= CardBlockMath.MinHandCards(count)
                 && items.BlockedCardCount(seat.Id) == 0
                 && CountPlayableCards(seat) > 0;

@@ -1,0 +1,162 @@
+using System.Collections.Generic;
+using System.IO;
+using Malandro.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Malandro.Tests
+{
+    /// <summary>Chanchito: un ítem usado sobre un rival afecta también a su compañero.</summary>
+    public sealed class ChanchitoAmuletTests
+    {
+        private static MatchSimulation Started(TeamId holder = TeamId.Us)
+        {
+            var sim = new MatchSimulation(5);
+            sim.Amulets.SetItemSpreadToPartner(holder, true);
+            return sim;
+        }
+
+        private static bool Ok(List<MatchEvent> events)
+        {
+            return !events.Exists(e => e.Kind == "IllegalCommand");
+        }
+
+        private static bool Reveal(MatchSimulation sim, SeatId target, int slot = 0)
+        {
+            return Ok(sim.Apply(new UseItemCommand(TeamId.Us, slot, ItemEffectKind.CardReveal,
+                    1, 0, true, ItemCooldownKind.PorPartida, 1, 0, ItemEffectDurationUnit.Hands)))
+                && Ok(sim.Apply(new ChooseItemTargetCommand(target)));
+        }
+
+        private static bool Block(MatchSimulation sim, SeatId target, int slot = 1)
+        {
+            return Ok(sim.Apply(new UseItemCommand(TeamId.Us, slot, ItemEffectKind.CardBlock,
+                    1, 0, true, ItemCooldownKind.PorRonda, 1).WithActivatingSeat(SeatId.Player)))
+                && Ok(sim.Apply(new ChooseItemTargetCommand(target)));
+        }
+
+        private static void PlayAny(MatchSimulation sim)
+        {
+            SeatId seat = sim.State.CurrentSeat;
+            sim.State.Hp[0] = sim.State.Hp[1] = 40;
+            Card card = sim.State.GetSeat(seat).Hand.Find(c => sim.CanPlay(seat, c.Id));
+            Assert.That(Ok(sim.Apply(new PlayCardCommand(seat, card.Id, 0))), Is.True);
+        }
+
+        private static void Trim(MatchSimulation sim, SeatId seat, int count)
+        {
+            List<Card> hand = sim.State.GetSeat(seat).Hand;
+            while (hand.Count > count) hand.RemoveAt(hand.Count - 1);
+        }
+
+        [Test]
+        public void Reveal_ShowsBothRivalsForTheSameTime()
+        {
+            foreach (SeatId target in new[] { SeatId.RivalA, SeatId.RivalB })
+            {
+                MatchSimulation sim = Started();
+                Assert.That(Reveal(sim, target), Is.True);
+                Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalA), Is.True);
+                Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalB), Is.True);
+                Assert.That(sim.Items.IsSeatRevealed(SeatId.Partner), Is.False);
+                Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+                for (int i = 0; i < 40 && sim.State.HandIndex == 0; i++) PlayAny(sim);
+                Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalA), Is.False);
+                Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalB), Is.False);
+            }
+        }
+
+        [Test]
+        public void Reveal_OnOwnPartnerOrWithoutAmuletStaysSingle()
+        {
+            MatchSimulation sim = Started();
+            Assert.That(Reveal(sim, SeatId.Partner), Is.True);
+            Assert.That(sim.Items.IsSeatRevealed(SeatId.Partner), Is.True);
+            Assert.That(sim.Items.IsSeatRevealed(SeatId.Player), Is.False);
+            Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalA), Is.False);
+
+            sim = Started(TeamId.Them);
+            Assert.That(Reveal(sim, SeatId.RivalA), Is.True);
+            Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalB), Is.False);
+            Assert.That(Block(sim, SeatId.RivalA), Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Block_HitsBothRivalsAndEndsWithEachTurn()
+        {
+            MatchSimulation sim = Started();
+            Assert.That(Reveal(sim, SeatId.RivalA), Is.True);
+            Assert.That(Block(sim, SeatId.RivalB), Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(2));
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(2));
+            Assert.That(sim.Items.IsSeatRevealed(SeatId.RivalA) && sim.Items.IsSeatRevealed(SeatId.RivalB), Is.True);
+
+            PlayAny(sim);
+            PlayAny(sim);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(0));
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(2));
+            Assert.That(sim.Items.CardBlockingSlot(TeamId.Us), Is.EqualTo(1));
+            PlayAny(sim);
+            PlayAny(sim);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(0));
+            Assert.That(sim.Items.CardBlockingSlot(TeamId.Us), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void Block_SecondRivalMustMeetTheSameConditions()
+        {
+            MatchSimulation sim = Started();
+            Trim(sim, SeatId.RivalB, 2);
+            Assert.That(Block(sim, SeatId.RivalA), Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(2));
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(0));
+
+            sim = Started();
+            Trim(sim, SeatId.RivalB, 3);
+            Assert.That(Block(sim, SeatId.RivalA), Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(2));
+
+            // El rival elegido sigue necesitando 3 cartas.
+            sim = Started();
+            Trim(sim, SeatId.RivalB, 2);
+            Assert.That(Block(sim, SeatId.RivalB), Is.False);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Block_HeldByRivalsAlsoReachesThePartner()
+        {
+            MatchSimulation sim = Started(TeamId.Them);
+            PlayAny(sim);
+            Assert.That(Ok(sim.Apply(new UseItemCommand(TeamId.Them, 0, ItemEffectKind.CardBlock,
+                1, 0, true, ItemCooldownKind.PorRonda, 1).WithActivatingSeat(SeatId.RivalA))), Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.Player), Is.EqualTo(2));
+            Assert.That(sim.Items.BlockedCardCount(SeatId.Partner), Is.EqualTo(2));
+            Assert.That(sim.Items.CardBlockingSlot(TeamId.Them), Is.EqualTo(0));
+            PlayAny(sim);
+            var rng = new System.Random(1);
+            for (int i = 0; i < 3 && sim.State.CurrentSeat == SeatId.Partner; i++)
+                Assert.That(Ok(sim.Apply(EasyAiAgent.Decide(sim, SeatId.Partner, rng, true, null, true))), Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.Partner), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Chanchito_IsWired()
+        {
+            string root = Application.dataPath;
+            string item = File.ReadAllText(Path.Combine(root, "Items/amuletos/Chanchito.asset"));
+            StringAssert.Contains("EffectKind: 17", item);
+            StringAssert.Contains("PassiveAmulet: 1", item);
+            StringAssert.DoesNotContain("sin efecto", item);
+            Assert.That(ItemEffectMath.ClampKind(ItemEffectKind.ItemSpreadToPartner),
+                Is.EqualTo(ItemEffectKind.ItemSpreadToPartner));
+            StringAssert.Contains("fa5621db6cd292a4a89a6b558acd38fa",
+                File.ReadAllText(Path.Combine(root, "Resources/Malandro/ContentRoster.asset")));
+            StringAssert.Contains("ItemEffectKind.ItemSpreadToPartner",
+                File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MalandroMatchView.cs")));
+            StringAssert.Contains("ItemEffectKind.ItemSpreadToPartner",
+                File.ReadAllText(Path.Combine(root, "Editor/Malandro/ItemDefinitionArtEditor.cs")));
+        }
+    }
+}

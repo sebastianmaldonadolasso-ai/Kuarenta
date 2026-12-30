@@ -31,6 +31,14 @@ namespace Malandro.Presentation
             French = "{1} : {2} cartes de {0} sont bloquées.",
             Portuguese = "{1}: {2} cartas de {0} estão bloqueadas."
         };
+        [Tooltip("Aviso cuando el bloqueo alcanza a los dos rivales. {0} = rival elegido, {1} = ítem, {2} = cantidad en el rival elegido, {3} = su compañero.")]
+        public LocalizedText4 PlayerCardBlockSpreadText = new LocalizedText4
+        {
+            Spanish = "{1}: {0} y {3} tienen cartas bloqueadas.",
+            English = "{1}: {0} and {3} have blocked cards.",
+            French = "{1} : {0} et {3} ont des cartes bloquées.",
+            Portuguese = "{1}: {0} e {3} têm cartas bloqueadas."
+        };
         [Tooltip("Aviso al activar el ítem, mientras elegís rival. {0} = mínimo de cartas.")]
         public LocalizedText4 CardBlockChooseText = new LocalizedText4
         {
@@ -186,6 +194,8 @@ namespace Malandro.Presentation
         {
             ItemDefinition item = PlayerItemAt(simulation.Items.PendingSlot);
             int count = simulation.Items.PendingCardBlockCount;
+            SeatId teammate = MatchAmuletRuntime.TeammateOf(seat);
+            bool teammateWasBlocked = simulation.Items.BlockedCardCount(teammate) > 0;
             List<MatchEvent> events = simulation.Apply(new ChooseItemTargetCommand(seat));
             if (events.Exists(e => e.Kind == "IllegalCommand"))
             {
@@ -196,6 +206,14 @@ namespace Malandro.Presentation
 
             ReadEvents(events, deferFx: false);
             feedback = CardBlockUsedNotice(item, TeamId.Us, SeatId.Player, seat);
+            string spread = TableFlipText(PlayerCardBlockSpreadText);
+            if (!teammateWasBlocked && simulation.Items.BlockedCardCount(teammate) > 0
+                && !string.IsNullOrEmpty(spread))
+                feedback = spread
+                    .Replace("{0}", simulation.State.GetSeat(seat).DisplayName)
+                    .Replace("{1}", item != null ? item.ResolvedDisplayName : string.Empty)
+                    .Replace("{2}", simulation.Items.BlockedCardCount(seat).ToString())
+                    .Replace("{3}", simulation.State.GetSeat(teammate).DisplayName);
             if (item != null)
             {
                 history.Add(item.ResolvedDisplayName + " — usado.");

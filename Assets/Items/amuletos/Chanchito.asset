@@ -18,18 +18,18 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: 
+      Text: "If an item is used on a rival, its effect will also affect that rival's partner."
     - Locale: pt
-      Text: 
+      Text: "Se um item for usado sobre um rival, seu efeito também afetará o parceiro desse rival."
     - Locale: fr
-      Text: 
+      Text: "Si un objet est utilisé sur un rival, son effet affectera aussi le partenaire de ce rival."
     - Locale: es
-      Text: sin efecto mi loco!
+      Text: "Si un ítem es usado sobre un rival, su efecto también afectará al compañero de ese rival."
   Tier: 4
   Precio: 
   TypeFlags: 0
   PassiveAmulet: 1
-  EffectKind: 1
+  EffectKind: 17
   EffectDurationTurns: 1
   EffectDurationUnit: 0
   ExtraCaidaDamage: 3

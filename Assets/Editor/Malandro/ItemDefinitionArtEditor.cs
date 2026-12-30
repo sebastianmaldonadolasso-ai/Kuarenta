@@ -391,7 +391,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerRankEcho),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.TableFaceDown),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemBlock),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardBlock)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardBlock),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemSpreadToPartner)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -542,6 +543,15 @@ namespace Malandro.Editor
                     ItemEffectMath.TableFaceDownResumenSpanish()
                     + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual). El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
                     EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.ItemSpreadToPartner)
+            {
+                EditorGUILayout.HelpBox(
+                    "Amuleto pasivo. Si un ítem del equipo se usa sobre un rival, su efecto alcanza también al compañero de ese rival con un solo uso. "
+                    + "Revelar mano: se ven las dos manos durante el mismo tiempo; usado sobre el propio compañero no se extiende. "
+                    + "Bloquear cartas: el segundo rival recibe su propio bloqueo al azar solo si cumple el mínimo de cartas y no está ya bloqueado. "
+                    + "No se activa con click y dura mientras esté equipado.",
+                    MessageType.Info);
             }
             else if (kind == ItemEffectKind.CardBlock)
             {

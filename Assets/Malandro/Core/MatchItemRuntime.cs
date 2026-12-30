@@ -22,6 +22,8 @@ namespace Malandro.Core
             public ItemEffectKind Kind;
             public ItemEffectDurationUnit DurationUnit;
             public SeatId RevealedSeat;
+            /// <summary>La revelación alcanza también al compañero de RevealedSeat.</summary>
+            public bool RevealsTeammate;
             public bool SpendsUseOnStart;
         }
 
@@ -157,6 +159,19 @@ namespace Malandro.Core
             return false;
         }
 
+        /// <summary>True si alguna revelación activa muestra la mano de ese asiento.</summary>
+        public bool IsSeatRevealed(SeatId seat)
+        {
+            for (int i = 0; i < effects.Length; i++)
+            {
+                EffectSlot e = effects[i];
+                if (!e.Active || e.Kind != ItemEffectKind.CardReveal) continue;
+                if (e.RevealedSeat == seat) return true;
+                if (e.RevealsTeammate && MatchAmuletRuntime.TeammateOf(e.RevealedSeat) == seat) return true;
+            }
+            return false;
+        }
+
         public bool IsAvailable(TeamId team, int slotIndex)
         {
             int i = Index(team, slotIndex);
@@ -280,6 +295,7 @@ namespace Malandro.Core
                 e.Kind = ItemEffectKind.CaidaBonus;
                 e.DurationUnit = ItemEffectDurationUnit.Turns;
                 e.RevealedSeat = SeatId.Player;
+                e.RevealsTeammate = false;
                 e.SpendsUseOnStart = false;
                 effects[i] = e;
                 cooldown.LockForEffect(ItemEffectMath.TeamKey(team), slotIndex);
@@ -522,7 +538,7 @@ namespace Malandro.Core
         /// Confirma el asiento. No se puede elegir al jugador local.
         /// El uso se gasta recién acá (Por partida u otra unidad).
         /// </summary>
-        public bool TryChooseTarget(SeatId seat)
+        public bool TryChooseTarget(SeatId seat, bool revealTeammate = false)
         {
             if (!awaitingTarget || PendingKind != ItemEffectKind.CardReveal) return false;
             if (seat == SeatId.Player) return false;
@@ -551,6 +567,7 @@ namespace Malandro.Core
             e.Kind = ItemEffectKind.CardReveal;
             e.DurationUnit = pendingDurationUnit;
             e.RevealedSeat = seat;
+            e.RevealsTeammate = revealTeammate;
             e.SpendsUseOnStart = true;
             effects[i] = e;
             awaitingTarget = false;

@@ -17,6 +17,7 @@ namespace Malandro.Core
         private readonly bool[] firstIncomingKnockdownBlock = new bool[2];
         private readonly bool[] firstIncomingKnockdownUsed = new bool[2];
         private readonly bool[] partnerRankEcho = new bool[2];
+        private readonly bool[] itemSpreadToPartner = new bool[2];
         private double partnerRankEchoChance = PartnerRankEchoChance;
 
         public const double PartnerRankEchoChance = 0.30;
@@ -151,6 +152,32 @@ namespace Malandro.Core
         {
             if (random == null) return false;
             return random.NextDouble() < partnerRankEchoChance;
+        }
+
+        public void SetItemSpreadToPartner(TeamId team, bool equipped)
+        {
+            itemSpreadToPartner[Index(team)] = equipped;
+        }
+
+        public bool IsItemSpreadToPartnerEquipped(TeamId team)
+        {
+            return itemSpreadToPartner[Index(team)];
+        }
+
+        /// <summary>
+        /// Compañero del rival al que apunta un ítem de ese equipo. False sin el amuleto
+        /// o si el objetivo es del propio equipo.
+        /// </summary>
+        public bool TryGetItemSpreadSeat(TeamId team, SeatId target, out SeatId spread)
+        {
+            spread = TeammateOf(target);
+            return IsItemSpreadToPartnerEquipped(team) && TeamForSeat(target) != team;
+        }
+
+        public static SeatId TeammateOf(SeatId seat)
+        {
+            TeamId team = TeamForSeat(seat);
+            return IsPlayerSeat(team, seat) ? PartnerSeat(team) : LeadSeat(team);
         }
 
         public static SeatId PartnerSeat(TeamId team)

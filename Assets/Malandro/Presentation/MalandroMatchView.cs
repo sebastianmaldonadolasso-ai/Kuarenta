@@ -1539,6 +1539,12 @@ namespace Malandro.Presentation
             simulation.Amulets.SetPartnerRankEcho(
                 TeamId.Them,
                 rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.PartnerRankEcho));
+            simulation.Amulets.SetItemSpreadToPartner(
+                TeamId.Us,
+                playerTeam != null && playerTeam.HasPassiveEffect(ItemEffectKind.ItemSpreadToPartner));
+            simulation.Amulets.SetItemSpreadToPartner(
+                TeamId.Them,
+                rivalTeam != null && rivalTeam.HasPassiveEffect(ItemEffectKind.ItemSpreadToPartner));
         }
 
         private void RefreshAmuletSlots()
@@ -4356,17 +4362,9 @@ namespace Malandro.Presentation
             SetSeatTargeting(ui != null ? ui.RivalBItemTarget : null,
                 cardBlock ? simulation.CanChooseCardBlockTarget(SeatId.RivalB) : targeting);
 
-            SeatId revealedSeat = SeatId.Player;
-            bool revealing = simulation != null
-                && simulation.Items != null
-                && simulation.Items.TryGetRevealedSeat(out revealedSeat)
-                && !newRoundPending;
-            if (!revealing)
-                revealedSeat = SeatId.Player;
-
-            RefreshOneHandReveal(ui != null ? ui.PartnerHandReveal : null, SeatId.Partner, revealing, revealedSeat);
-            RefreshOneHandReveal(ui != null ? ui.RivalAHandReveal : null, SeatId.RivalA, revealing, revealedSeat);
-            RefreshOneHandReveal(ui != null ? ui.RivalBHandReveal : null, SeatId.RivalB, revealing, revealedSeat);
+            RefreshOneHandReveal(ui != null ? ui.PartnerHandReveal : null, SeatId.Partner);
+            RefreshOneHandReveal(ui != null ? ui.RivalAHandReveal : null, SeatId.RivalA);
+            RefreshOneHandReveal(ui != null ? ui.RivalBHandReveal : null, SeatId.RivalB);
         }
 
         private static void SetSeatTargeting(SeatItemTargetView target, bool targeting)
@@ -4375,14 +4373,13 @@ namespace Malandro.Presentation
                 target.SetTargeting(targeting);
         }
 
-        private void RefreshOneHandReveal(
-            HandRevealRowView row,
-            SeatId seat,
-            bool revealing,
-            SeatId revealedSeat)
+        /// <summary>Cada fila se decide por separado: pueden verse varias manos a la vez.</summary>
+        private void RefreshOneHandReveal(HandRevealRowView row, SeatId seat)
         {
             if (row == null) return;
-            if (simulation == null || !revealing || revealedSeat != seat)
+            bool revealed = simulation != null && simulation.Items != null
+                && !newRoundPending && simulation.Items.IsSeatRevealed(seat);
+            if (!revealed)
             {
                 if (simulation != null && ShowBlockedRivalHand && activeCardBack != null && !newRoundPending
                     && simulation.Items.BlockedCardCount(seat) > 0)
