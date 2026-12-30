@@ -20,8 +20,8 @@ MonoBehaviour:
     Spanish: 
     Portuguese: 
   SuperCaida: 1
-  MasterArt: {fileID: 766003286665203830, guid: 4e45756eef22bae449ca895759b134ea, type: 3}
-  HoldArt: {fileID: 2558026197383292554, guid: eada28117e4d3674496ce8ae7f8e0917, type: 3}
+  MasterArt: {fileID: 21300000, guid: 4e45756eef22bae449ca895759b134ea, type: 3}
+  HoldArt: {fileID: 21300000, guid: eada28117e4d3674496ce8ae7f8e0917, type: 3}
   PortraitOverrides: []
   CaidaOverride: {fileID: 0}
   SuperCaidaOverride: {fileID: 0}

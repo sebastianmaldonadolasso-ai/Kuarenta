@@ -40,7 +40,7 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
     Situation: 3
     CustomKey: 
-    Offset: {x: -585.9999, y: -806.66675}
+    Offset: {x: -1099.9999, y: -1617.9998}
     Zoom: 2.15
     RotationDegrees: 0
     FlipHorizontal: 0
@@ -71,6 +71,12 @@ MonoBehaviour:
   RewardFraming:
     Offset: {x: -430.86005, y: -242.78543}
     Zoom: 0.70000005
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ShopFraming:
+    Offset: {x: 0, y: 0}
+    Zoom: 1
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0

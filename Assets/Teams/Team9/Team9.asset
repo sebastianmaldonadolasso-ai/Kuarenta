@@ -43,21 +43,22 @@ MonoBehaviour:
     FlipHorizontal: 0
     FlipVertical: 0
   VersusMemberAPortrait:
-    Sprite: {fileID: 0}
-    Offset: {x: 0, y: 0}
-    Zoom: 1
+    Sprite: {fileID: -7960608948029356370, guid: e80b3dd2b82c2b94b8b10a303a494c05, type: 3}
+    Offset: {x: 144.23407, y: -303.38916}
+    Zoom: 1.7499999
     Scale: 1
     RotationDegrees: 0
-    FlipHorizontal: 0
+    FlipHorizontal: 1
     FlipVertical: 0
   VersusMemberBPortrait:
-    Sprite: {fileID: 0}
-    Offset: {x: 0, y: 0}
-    Zoom: 1
+    Sprite: {fileID: 4070131529327763853, guid: 2452b39e7132f5c428dd37bc0a1d2a2f, type: 3}
+    Offset: {x: 57.196236, y: -146.7209}
+    Zoom: 1.4499999
     Scale: 1
     RotationDegrees: 0
-    FlipHorizontal: 0
+    FlipHorizontal: 1
     FlipVertical: 0
+  VersusFrontMember: 1
   ThumbnailMask: {fileID: 0}
   ThumbnailPortrait:
     Sprite: {fileID: 0}
