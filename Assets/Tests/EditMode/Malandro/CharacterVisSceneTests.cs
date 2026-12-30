@@ -47,7 +47,18 @@ namespace Malandro.Tests
             StringAssert.Contains("m_AnchoredPosition: {x: -63.333313, y: -273.33362}", yaml);
             StringAssert.DoesNotContain("m_SizeDelta: {x: -160, y: -200}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 1778.7078, y: 1436.2}", yaml);
+            StringAssert.Contains("m_Name: Rival", yaml);
+            StringAssert.Contains("m_LocalScale: {x: 1.5244, y: 1.5244, z: 1.5244}", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: -616.78345, y: -0.000052691}", yaml);
+            StringAssert.Contains("m_Name: Bubble", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: 283, y: 602}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 1500, y: 590}", yaml);
+            StringAssert.Contains("m_Name: Continuar fase", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: 1280, y: -860}", yaml);
+            StringAssert.Contains("m_Name: Popup", yaml);
+            StringAssert.Contains("m_Name: Barra", yaml);
             StringAssert.DoesNotContain("m_SizeDelta: {x: 900, y: 1400}", yaml);
+            StringAssert.DoesNotContain("Assembly-CSharp::Malandro.Flow.RewardScreen", yaml);
             StringAssert.Contains("guid: 9e267c51933443df90b45a49da5308a1", yaml);
             StringAssert.Contains("guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071", yaml);
             StringAssert.DoesNotContain("guid: 7c9e4a1b5d8f2036e4a7b9c0d1e2f345", yaml);
@@ -63,6 +74,7 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("m_Name: \"Preview Ca\\xEDda Back\"", yaml);
             StringAssert.DoesNotContain("guid: 2d71d61de81cc27448b09e4589113b68", yaml);
             StringAssert.Contains("m_Name: Preview Reward Back", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: 3840, y: 2160}", yaml);
             StringAssert.DoesNotContain("m_Name: Preview Tienda Back", yaml);
             StringAssert.Contains("guid: 5e79eee07b2759641bd514b644399ffc", yaml);
             StringAssert.Contains("guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495", yaml);
@@ -120,6 +132,8 @@ namespace Malandro.Tests
             StringAssert.Contains("\"Ficha\", \"Encuadre\"", editor);
             StringAssert.Contains("DrawFramingPreviewTab", editor);
             StringAssert.Contains("DrawRewardFramingPreview(character)", editor);
+            StringAssert.Contains("CharacterVisScreen", editor);
+            StringAssert.Contains("vis.RewardMask", editor);
             StringAssert.Contains("DrawShopFramingPreview(character)", editor);
             StringAssert.Contains("DrawMaskFramingPreview", editor);
             StringAssert.Contains("character.MaskFramings.Length", editor);

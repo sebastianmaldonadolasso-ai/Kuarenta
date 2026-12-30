@@ -1173,6 +1173,7 @@ namespace Malandro.Editor
             preview.MaskSprite = null;
             bool preserveAspect = true;
             Vector2 pivot = new Vector2(0.5f, 0.5f);
+            bool foundRewardMask = false;
             RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < screens.Length; i++)
             {
@@ -1190,7 +1191,31 @@ namespace Malandro.Editor
                     preview.MaskSprite = maskImage.sprite;
                     preserveAspect = maskImage.preserveAspect;
                 }
+                foundRewardMask = true;
                 break;
+            }
+
+            if (!foundRewardMask)
+            {
+                CharacterVisScreen[] visScreens = Object.FindObjectsByType<CharacterVisScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                for (int i = 0; i < visScreens.Length; i++)
+                {
+                    CharacterVisScreen vis = visScreens[i];
+                    if (vis == null || vis.RewardMask == null) continue;
+                    RectTransform mask = vis.RewardMask;
+                    if (mask.rect.width > 1f && mask.rect.height > 1f)
+                    {
+                        preview.RivalSize = new Vector2(mask.rect.width, mask.rect.height);
+                        pivot = mask.pivot;
+                    }
+                    Image maskImage = mask.GetComponent<Image>();
+                    if (maskImage != null)
+                    {
+                        preview.MaskSprite = maskImage.sprite;
+                        preserveAspect = maskImage.preserveAspect;
+                    }
+                    break;
+                }
             }
 
             if (preview.MaskSprite == null)
