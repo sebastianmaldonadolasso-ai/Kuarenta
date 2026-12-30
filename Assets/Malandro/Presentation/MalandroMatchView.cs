@@ -2454,7 +2454,7 @@ namespace Malandro.Presentation
             ResetItemBlock();
             ResetNewRound();
             dealMotionActive = false;
-            itemsWaitForTurnHandoff = false;
+            ResetItemTurn();
             WireItemSlots();
             SyncAmuletEquipment();
             RefreshAmuletSlots();
@@ -2484,8 +2484,8 @@ namespace Malandro.Presentation
             List<MatchEvent> events = simulation.Apply(command);
             AfterNewRoundPlay(events);
             AfterTableFlipPlay(actor, events, before);
-            AfterItemBlockPlay(events);
-            HoldItemsForTurnHandoff(actor);
+            bool endsTurn = AfterItemBlockPlay(events);
+            HoldItemsForTurnHandoff(actor, endsTurn);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
                 pendingKnockdownDamageFx.HasValue || pendingImmediateDamageFx.Count > 0,
@@ -4084,6 +4084,7 @@ namespace Malandro.Presentation
                 if (illegal) continue;
                 ReadEvents(used, deferFx: false);
                 feedback = current.DisplayName + " renueva su mano.";
+                MarkRivalItemUsed(slot);
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;
@@ -4136,6 +4137,7 @@ namespace Malandro.Presentation
                 if (illegal) continue;
                 ReadEvents(used, deferFx: false);
                 feedback = current.DisplayName + " recupera HP del equipo.";
+                MarkRivalItemUsed(slot);
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;
@@ -4189,6 +4191,7 @@ namespace Malandro.Presentation
                 if (illegal) continue;
                 ReadEvents(used, deferFx: false);
                 feedback = current.DisplayName + " gasta cartón y daña al rival.";
+                MarkRivalItemUsed(slot);
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;
@@ -4239,6 +4242,7 @@ namespace Malandro.Presentation
                 ReadEvents(used, deferFx: false);
                 ReadEvents(swapped, deferFx: false);
                 feedback = current.DisplayName + " intercambia una carta con la mesa.";
+                MarkRivalItemUsed(slot);
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;
@@ -4376,18 +4380,21 @@ namespace Malandro.Presentation
                 int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
                 available = simulation.Items.IsAvailable(team, slotIndex);
                 effectActive = simulation.Items.IsEffectActive(team, slotIndex)
-                    || AwaitsFaceDownThrow(team, slotIndex);
+                    || AwaitsFaceDownThrow(team, slotIndex)
+                    || ShowsBlocking(team, slotIndex)
+                    || ShowsRivalItemUse(team, slotIndex);
                 // Mientras un ítem espera objetivo, otro click en cualquier slot cancela la elección.
                 slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(
                     effectActive, simulation.Items.IsAwaitingTarget, ui.ItemHoverGrowsWhileActive));
                 bool playerSlot = slot == ui.ItemSlot0 || slot == ui.ItemSlot1;
                 bool rivalSlot = team == TeamId.Them;
-                // El rival no se apaga por turno ajeno; sí vacío o en cooldown.
+                ItemDefinition item = TeamItemAt(team, slotIndex);
+                // Ambos lados comparten estados; cada uno sigue su propio turno.
                 if (blocked || ((playerSlot || rivalSlot)
                     && ItemCooldownMath.PlayerSlotLooksInactive(
-                        (rivalSlot ? RivalItemAt(slotIndex) : PlayerItemAt(slotIndex)) != null,
-                        rivalSlot || PlayerHasTurnForItems, available,
-                        BlockedTableFlipItem(team, slotIndex) != null || PlayerHoldsItemBlock(slotIndex),
+                        item != null,
+                        rivalSlot ? RivalHasTurnForItems(item) : PlayerHasTurnForItems, available,
+                        BlockedTableFlipItem(team, slotIndex) != null || ItemBlockLooksUnavailable(team, item),
                         effectActive, ui.ItemKeepActiveLookOffTurn)))
                 {
                     slot.SetInactive(ui.ItemInactiveTint, ui.ItemInactiveOpacity);

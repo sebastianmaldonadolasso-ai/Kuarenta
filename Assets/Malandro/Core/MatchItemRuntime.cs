@@ -34,8 +34,10 @@ namespace Malandro.Core
         private bool nextThrowFaceDown;
         private int nextThrowSlot;
         private bool playerFlippedThisRound;
-        // Bloqueo de ítems sobre cada equipo. El cooldown del ítem que bloquea corre desde su uso.
-        private readonly bool[] blocked = new bool[2];
+        // Asientos que aún deben jugar un turno con los ítems bloqueados.
+        // El cooldown del ítem que bloquea corre desde su uso.
+        private readonly bool[] blockedSeats = new bool[4];
+        private readonly int[] blockSource = { -1, -1 };
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -94,6 +96,7 @@ namespace Malandro.Core
                 effects[i] = default(EffectSlot);
                 cooldown.ClearSlot(ItemEffectMath.TeamKey(team), slot);
             }
+            blockSource[(int)(team == TeamId.Us ? TeamId.Them : TeamId.Us)] = -1;
         }
 
         public void ResetAll()
@@ -275,12 +278,24 @@ namespace Malandro.Core
         /// <summary>True mientras ese equipo no puede usar ninguno de sus ítems.</summary>
         public bool IsTeamBlocked(TeamId team)
         {
-            return blocked[(int)team];
+            for (int i = 0; i < blockedSeats.Length; i++)
+                if (blockedSeats[i] && SeatUsesTeamItems((SeatId)i, team)) return true;
+            return false;
         }
 
-        public void BlockTeam(TeamId team)
+        /// <summary>Bloquea al equipo hasta que termine el siguiente turno de cada asiento que usa sus ítems.</summary>
+        public void BlockTeam(TeamId team, int sourceSlot = -1)
         {
-            blocked[(int)team] = true;
+            for (int i = 0; i < blockedSeats.Length; i++)
+                if (SeatUsesTeamItems((SeatId)i, team)) blockedSeats[i] = true;
+            blockSource[(int)team] = sourceSlot;
+        }
+
+        /// <summary>Slot de ese equipo que mantiene bloqueado al contrario. -1 = ninguno.</summary>
+        public int BlockingSlot(TeamId team)
+        {
+            TeamId target = team == TeamId.Us ? TeamId.Them : TeamId.Us;
+            return IsTeamBlocked(target) ? blockSource[(int)target] : -1;
         }
 
         /// <summary>Asiento que usa los ítems del equipo. Su turno cierra el bloqueo.</summary>
@@ -294,12 +309,13 @@ namespace Malandro.Core
         public void OnSeatTurnEnded(SeatId seat, TeamId team)
         {
             if (SeatUsesTeamItems(seat, team))
-                blocked[(int)team] = false;
+                blockedSeats[(int)seat] = false;
         }
 
         private void ClearBlocks()
         {
-            blocked[0] = blocked[1] = false;
+            for (int i = 0; i < blockedSeats.Length; i++) blockedSeats[i] = false;
+            blockSource[0] = blockSource[1] = -1;
         }
 
         /// <summary>Voltea una carta de la mesa para el equipo indicado.</summary>

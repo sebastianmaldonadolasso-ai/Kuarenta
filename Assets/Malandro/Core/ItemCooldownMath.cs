@@ -98,6 +98,15 @@ namespace Malandro.Core
             return currentSeat == SeatId.Player && !waitingForHandoff;
         }
 
+        /// <summary>
+        /// Los ítems del rival se encienden en el turno de un rival, según lo que se ve en pantalla:
+        /// quien jugó conserva el turno hasta la entrega. Entre rondas quedan apagados.
+        /// </summary>
+        public static bool RivalHasTurnForItems(SeatId shownSeat, bool betweenRounds)
+        {
+            return !betweenRounds && SeatTicksPorTurnoForThemTeam(shownSeat);
+        }
+
         /// <summary>True si el ícono del jugador debe verse apagado por ser turno ajeno.</summary>
         public static bool DimItemOffTurn(bool hasTurn, bool effectActive, bool keepActiveEffectLook)
         {

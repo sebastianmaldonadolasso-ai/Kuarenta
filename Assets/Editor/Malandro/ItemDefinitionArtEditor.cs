@@ -548,7 +548,7 @@ namespace Malandro.Editor
                     usableProp, new GUIContent("Rival: solo si hay ítems usables", usableProp.tooltip));
                 EditorGUILayout.LabelField(
                     ItemEffectMath.ItemBlockResumenSpanish()
-                    + " La X se ajusta en MatchCanvas, dentro de Powerup 0 y Powerup 1 (objeto Blocked Mark). "
+                    + " La X se ajusta en MatchCanvas, dentro de Powerup 0/1 y Rival Powerup 0/1 (objeto Blocked Mark). "
                     + "El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
                     EditorStyles.wordWrappedMiniLabel);
             }

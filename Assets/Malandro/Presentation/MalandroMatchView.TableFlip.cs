@@ -103,12 +103,18 @@ namespace Malandro.Presentation
             return team == TeamId.Us && simulation.Items.AwaitsFaceDownThrow(slot);
         }
 
-        /// <summary>Ítem del jugador que debe verse apagado porque la mesa no permite usarlo.</summary>
+        /// <summary>Ítem que debe verse apagado porque ahora no se puede voltear la mesa.</summary>
         private ItemDefinition BlockedTableFlipItem(TeamId team, int slot)
         {
-            if (team != TeamId.Us) return null;
-            ItemDefinition item = PlayerItemAt(slot);
+            ItemDefinition item = TeamItemAt(team, slot);
             if (item == null || !item.HasTableFaceDownEffect) return null;
+            if (team == TeamId.Them)
+            {
+                // El rival voltea después de lanzar: la mesa todavía puede cambiar en su turno.
+                bool spent = (RivalSkipsFlipAfterPlayer && simulation.Items.PlayerFlippedThisRound)
+                    || !simulation.SeatPlaysAgainThisRound(SeatId.Player);
+                return spent ? item : null;
+            }
             return simulation.CanFlipTableBeforeThrow(item.PlayerMinTableCards) ? null : item;
         }
 
@@ -175,8 +181,10 @@ namespace Malandro.Presentation
             int slot = AiTableFaceDownSlot(actor);
             if (slot < 0) return;
             ItemDefinition item = RivalItemAt(slot);
-            if (UseTableFlip(item, actor.Team, slot, actor.Id))
-                feedback = actor.DisplayName + " usa " + item.ResolvedDisplayName + ".";
+            if (!UseTableFlip(item, actor.Team, slot, actor.Id)) return;
+            feedback = actor.DisplayName + " usa " + item.ResolvedDisplayName + ".";
+            MarkRivalItemUsed(slot);
+            RefreshItemSlotUseVisuals();
         }
 
         /// <summary>Si el rival va a usar el ítem, deja ver la mesa un momento antes de voltearla.</summary>

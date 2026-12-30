@@ -256,10 +256,9 @@ namespace Malandro.Core
         public static string ItemBlockResumenSpanish()
         {
             return "Resumen: bloquea todos los ítems equipados del equipo contrario durante un turno. "
-                + "El bloqueo se quita cuando termina el siguiente turno del jugador. "
+                + "El bloqueo se quita cuando termina el siguiente turno del jugador o, si lo usa el jugador, el siguiente turno de cada rival. "
                 + "Los amuletos y los efectos que ya estaban en curso siguen funcionando. "
-                + "El rival lo usa en su turno, antes de lanzar su carta. "
-                + "Por ahora solo lo usa el rival. El cooldown empieza al activarlo.";
+                + "Se usa en el propio turno, antes de lanzar la carta. El cooldown empieza al activarlo.";
         }
 
         public static string TeamKey(TeamId team)

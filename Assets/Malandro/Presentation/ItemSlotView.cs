@@ -55,7 +55,7 @@ namespace Malandro.Presentation
         public ItemArtSituation ArtSituation = ItemArtSituation.Icon;
 
         [Header("Bloqueo")]
-        [Tooltip("X que se muestra sobre el ítem mientras el rival lo tiene bloqueado. Conserva su propio color y opacidad. En edición podés activarla para ajustarla; en Play arranca oculta.")]
+        [Tooltip("X que se muestra sobre el ítem mientras el equipo contrario lo tiene bloqueado. Conserva su propio color y opacidad. En edición podés activarla para ajustarla; en Play arranca oculta.")]
         public GameObject BlockedMark;
 
         /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>

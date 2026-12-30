@@ -582,7 +582,12 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.ItemBlock)
             {
-                items.BlockTeam(Opposite(command.Team));
+                TeamId blockedTeam = Opposite(command.Team);
+                items.BlockTeam(blockedTeam, command.SlotIndex);
+                // Un asiento sin más turnos en la ronda no retiene el bloqueo.
+                for (int i = 0; i < State.Seats.Length; i++)
+                    if (State.Seats[i].Team == blockedTeam && !SeatPlaysAgainThisRound(State.Seats[i].Id))
+                        items.OnSeatTurnEnded(State.Seats[i].Id, blockedTeam);
                 Add("ItemUsed", teamName + " bloquea los ítems de " + TeamName(Opposite(command.Team)) + ".");
                 return true;
             }
@@ -748,6 +753,7 @@ namespace Malandro.Core
                     BeginCurrentTurn();
                     return;
                 }
+                if (!SeatPlaysAgainThisRound((SeatId)next)) items.OnSeatTurnEnded((SeatId)next, State.Seats[next].Team);
                 amulets.OnSeatTurnEnded((SeatId)next);
                 next = (next + 1) % 4;
             }
@@ -771,14 +777,21 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Por ahora solo el rival bloquea ítems. Hace falta que el jugador
-        /// todavía juegue en esta ronda y que sus ítems no estén ya bloqueados.
+        /// Hace falta que alguien que usa los ítems del equipo contrario
+        /// todavía juegue en esta ronda y que esos ítems no estén ya bloqueados.
         /// </summary>
         public bool CanBlockItems(TeamId team)
         {
             if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
-            if (team != TeamId.Them) return false;
-            return !items.IsTeamBlocked(TeamId.Us) && SeatPlaysAgainThisRound(SeatId.Player);
+            TeamId target = Opposite(team);
+            if (items.IsTeamBlocked(target)) return false;
+            for (int i = 0; i < State.Seats.Length; i++)
+            {
+                SeatId seat = State.Seats[i].Id;
+                if (MatchItemRuntime.SeatUsesTeamItems(seat, target) && SeatPlaysAgainThisRound(seat))
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>

@@ -74,6 +74,8 @@ namespace Malandro.Presentation
             SetResolving(true, "new-round-banner");
             if (ui != null && ui.AmuletTooltip != null) ui.AmuletTooltip.Hide();
             newRoundBanner.Play();
+            ClearRivalTurnOnScreen();
+            RefreshItemSlotUseVisuals();
             return true;
         }
 

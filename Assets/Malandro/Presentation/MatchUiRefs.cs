@@ -47,7 +47,7 @@ namespace Malandro.Presentation
         [Min(0f)] public float ItemHoverDurationSec = Malandro.Core.ItemHoverMath.DefaultDurationSec;
         [Tooltip("Desmarcado = un ítem con su habilidad activa no crece al pasar el mouse y vuelve a su tamaño al activarlo. El popup se sigue mostrando. Marcado = crece igual.")]
         public bool ItemHoverGrowsWhileActive;
-        [Tooltip("Color que oscurece un ítem apagado del jugador y su marco: turno ajeno, cooldown, mesa vacía o slot vacío. Blanco = sin oscurecer.")]
+        [Tooltip("Color que oscurece un ítem apagado (del jugador o del rival) y su marco: turno ajeno, cooldown, mesa vacía o slot vacío. Blanco = sin oscurecer.")]
         [UnityEngine.Serialization.FormerlySerializedAs("ItemOffTurnTint")]
         public Color ItemInactiveTint = new Color(
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor,
@@ -58,6 +58,10 @@ namespace Malandro.Presentation
         [Range(0f, 1f)] public float ItemInactiveOpacity = 0.4f;
         [Tooltip("Marcado = un ítem con su efecto en curso conserva el azul fuera de tu turno. Desmarcado = también se apaga.")]
         public bool ItemKeepActiveLookOffTurn;
+        [Tooltip("Marcado = un ítem que usa el rival se ve azul hasta que termina ese turno en pantalla. Desmarcado = pasa directo al cooldown. El bloqueo de ítems se ve azul mientras dura, en ambos lados.")]
+        public bool RivalItemShowsUseColor = true;
+        [Tooltip("Desmarcado = los ítems del rival se encienden en el turno de cualquiera de los dos rivales. Marcado = un ítem exclusivo de un personaje solo se enciende en el turno de su dueño.")]
+        public bool RivalItemOnlyOnOwnerTurn;
 
         [Header("Amuletos del equipo local (editables)")]
         [Tooltip("Slots de amuleto del jugador. Cada uno se puede mover en Scene. La cantidad visible sale del equipo.")]

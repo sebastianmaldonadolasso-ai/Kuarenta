@@ -125,7 +125,6 @@ namespace Malandro.Tests
         public void Block_NeedsAPlayerTurnLeftAndClearsOnMatchEnd()
         {
             var sim = new MatchSimulation(5);
-            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.False);
             PlayUntil(sim, SeatId.RivalB);
             sim.State.Deck.Clear();
             sim.State.GetSeat(SeatId.Player).Hand.Clear();
@@ -138,6 +137,73 @@ namespace Malandro.Tests
             Assert.That(sim.CanBlockItems(TeamId.Them), Is.False);
             sim.Finish(MatchResult.Victory);
             Assert.That(sim.Items.IsTeamBlocked(TeamId.Us), Is.False);
+        }
+
+        [Test]
+        public void PlayerBlock_CoversTheNextTurnOfEachRival()
+        {
+            var sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.Player);
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.True);
+            Assert.That(sim.Items.BlockingSlot(TeamId.Us), Is.EqualTo(0));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 1), Is.True);
+            foreach (SeatId seat in new[] { SeatId.RivalA, SeatId.Partner, SeatId.RivalB })
+            {
+                PlayAny(sim);
+                Assert.That(sim.State.CurrentSeat, Is.EqualTo(seat));
+                Assert.That(sim.Items.IsTeamBlocked(TeamId.Them), Is.True);
+                for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+                    Assert.That(sim.Items.IsAvailable(TeamId.Them, slot), Is.False);
+                if (seat != SeatId.Partner) Assert.That(Block(sim, seat), Is.False);
+            }
+            PlayAny(sim);
+            Assert.That(sim.Items.IsTeamBlocked(TeamId.Them), Is.False);
+            Assert.That(sim.Items.BlockingSlot(TeamId.Us), Is.EqualTo(-1));
+            Assert.That(sim.Items.IsAvailable(TeamId.Them, 0), Is.True);
+        }
+
+        [Test]
+        public void PlayerBlock_OnlyBeforeThrowingAndOncePerRound()
+        {
+            var sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.RivalA);
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.False);
+            PlayUntil(sim, SeatId.Player);
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.True);
+            PlayAny(sim);
+            for (int i = 0; i < 60 && sim.State.RoundNumber == 1; i++)
+            {
+                Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+                if (sim.State.CurrentSeat == SeatId.Player)
+                    Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.False);
+                PlayAny(sim);
+            }
+            Assert.That(sim.State.RoundNumber, Is.EqualTo(2));
+            PlayUntil(sim, SeatId.Player);
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.True);
+        }
+
+        [Test]
+        public void PlayerBlock_SkipsRivalsWithoutTurnsLeft()
+        {
+            var sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.Player);
+            sim.State.Deck.Clear();
+            sim.State.GetSeat(SeatId.RivalB).Hand.Clear();
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.True);
+            PlayAny(sim);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            Assert.That(sim.Items.IsTeamBlocked(TeamId.Them), Is.True);
+            PlayAny(sim);
+            Assert.That(sim.Items.IsTeamBlocked(TeamId.Them), Is.False);
+
+            sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.Player);
+            sim.State.Deck.Clear();
+            sim.State.GetSeat(SeatId.RivalA).Hand.Clear();
+            sim.State.GetSeat(SeatId.RivalB).Hand.Clear();
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
         }
 
         [Test]
@@ -154,7 +220,8 @@ namespace Malandro.Tests
             StringAssert.Contains(guid, File.ReadAllText(Path.Combine(root, "Resources/Malandro/ContentRoster.asset")));
 
             string prefab = File.ReadAllText(Path.Combine(root, "Malandro/Prefabs/Combat/MatchCanvas.prefab"));
-            Assert.That(prefab.Split(new[] { "m_Name: Blocked Mark" }, System.StringSplitOptions.None).Length, Is.EqualTo(3));
+            Assert.That(prefab.Split(new[] { "m_Name: Blocked Mark" }, System.StringSplitOptions.None).Length, Is.EqualTo(5));
+            StringAssert.DoesNotContain("BlockedMark: {fileID: 0}", prefab);
             StringAssert.Contains("f3ad48a0b99d7a5479ac519cf5071889", prefab);
         }
     }

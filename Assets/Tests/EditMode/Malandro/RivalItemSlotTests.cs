@@ -1,4 +1,5 @@
 using System.IO;
+using Malandro.Core;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -23,6 +24,16 @@ namespace Malandro.Tests
             }
             Assert.That(yaml.Split(new[] { "RivalSide: 1" }, System.StringSplitOptions.None).Length - 1,
                 Is.GreaterThanOrEqualTo(7)); // 5 amuletos + 2 slots
+        }
+
+        [Test]
+        public void RivalSlots_LightUpOnlyOnARivalsTurn()
+        {
+            Assert.That(ItemCooldownMath.RivalHasTurnForItems(SeatId.RivalA, false), Is.True);
+            Assert.That(ItemCooldownMath.RivalHasTurnForItems(SeatId.RivalB, false), Is.True);
+            Assert.That(ItemCooldownMath.RivalHasTurnForItems(SeatId.Player, false), Is.False);
+            Assert.That(ItemCooldownMath.RivalHasTurnForItems(SeatId.Partner, false), Is.False);
+            Assert.That(ItemCooldownMath.RivalHasTurnForItems(SeatId.RivalA, true), Is.False);
         }
 
         [Test]
