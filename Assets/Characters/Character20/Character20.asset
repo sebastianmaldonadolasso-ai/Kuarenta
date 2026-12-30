@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 713e8bf52f5c49c5b698e2c220d256c7, type: 3}
+  m_Name: Character20
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.CharacterDefinition
+  Id: Character20
+  DisplayName: Character20
+  DisplayNames:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  SuperCaida: 1
+  MasterArt: {fileID: 208437413570123534, guid: 79719c9840ed505469c03dd60c7190e1, type: 3}
+  HoldArt: {fileID: -2264215119477815059, guid: 072921cfb60233a47afbff72d047a8d4, type: 3}
+  PortraitOverrides: []
+  CaidaOverride: {fileID: 0}
+  SuperCaidaOverride: {fileID: 0}
+  VictoryArtOverride: {fileID: 0}
+  DefeatArtOverride: {fileID: 0}
+  SituationOverrides: []
+  MaskFramings: []
+  Portrait: {fileID: 0}
+  PortraitHold: {fileID: 0}
+  PanelBack: {fileID: 0}
+  Frame: {fileID: 0}
+  FrameLight: {fileID: 0}
+  FrameArrow: {fileID: 0}
+  KnockdownBanner: {fileID: 0}
+  OptionalPrefabs: []
+  CodexHistory: 
+  CodexUniqueEnding: 
+  VictoryMessages: []
+  DefeatMessages: []
+  RewardFraming:
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VictoryLine: 
+  DefeatLine: 
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []
