@@ -4337,7 +4337,7 @@ namespace Malandro.Presentation
                 if (team == TeamId.Us && PlayerItemAt(slotIndex) != null
                     && ItemCooldownMath.DimItemOffTurn(PlayerHasTurnForItems, effectActive, ui.ItemKeepActiveLookOffTurn))
                 {
-                    slot.SetInactive(ui.ItemOffTurnTint);
+                    slot.SetOffTurn(ui.ItemOffTurnTint, ui.ItemOffTurnOpacity);
                     return;
                 }
                 ItemDefinition blocked = available && !effectActive ? BlockedTableFlipItem(team, slotIndex) : null;

@@ -59,6 +59,10 @@ namespace Malandro.Presentation
         private ItemDefinition playMatchOverride;
         private ItemHudIconState hudIconState = ItemHudIconState.Available;
         private Color? inactiveTint;
+        private float? offTurnOpacity;
+        private bool chromeFaded;
+        private Color frameRestColor = Color.white;
+        private Color backgroundRestColor = Color.white;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -153,6 +157,7 @@ namespace Malandro.Presentation
         {
             hudIconState = state;
             inactiveTint = null;
+            offTurnOpacity = null;
             ApplyUseVisual();
         }
 
@@ -161,7 +166,55 @@ namespace Malandro.Presentation
         {
             hudIconState = ItemHudIconState.Cooldown;
             inactiveTint = tint;
+            offTurnOpacity = null;
             ApplyUseVisual();
+        }
+
+        /// <summary>
+        /// Fuera de turno: oscurece ícono y marco, y baja la opacidad de todo el slot.
+        /// SetHudIconState o SetInactive lo restauran. El hover sigue funcionando.
+        /// </summary>
+        public void SetOffTurn(Color tint, float opacity)
+        {
+            hudIconState = ItemHudIconState.Cooldown;
+            inactiveTint = tint;
+            offTurnOpacity = Mathf.Clamp01(opacity);
+            ApplyUseVisual();
+        }
+
+        private void ApplyOffTurnChrome()
+        {
+            if (!offTurnOpacity.HasValue)
+            {
+                if (!chromeFaded) return;
+                if (FrameImage != null) FrameImage.color = frameRestColor;
+                if (BackgroundImage != null) BackgroundImage.color = backgroundRestColor;
+                chromeFaded = false;
+                return;
+            }
+
+            if (!chromeFaded)
+            {
+                if (FrameImage != null) frameRestColor = FrameImage.color;
+                if (BackgroundImage != null)
+                {
+                    backgroundRestColor = BackgroundImage.color;
+                    // Con opacidad 0 Unity descartaría el fondo y se perdería el hover.
+                    BackgroundImage.canvasRenderer.cullTransparentMesh = false;
+                }
+                chromeFaded = true;
+            }
+
+            float opacity = offTurnOpacity.Value;
+            Color tint = inactiveTint.HasValue ? inactiveTint.Value : Color.white;
+            if (FrameImage != null)
+                FrameImage.color = new Color(
+                    frameRestColor.r * tint.r, frameRestColor.g * tint.g, frameRestColor.b * tint.b,
+                    frameRestColor.a * tint.a * opacity);
+            if (BackgroundImage != null && BackgroundImage != FrameImage)
+                BackgroundImage.color = new Color(
+                    backgroundRestColor.r, backgroundRestColor.g, backgroundRestColor.b,
+                    backgroundRestColor.a * opacity);
         }
 
         public bool IsUseUnavailable
@@ -188,7 +241,10 @@ namespace Malandro.Presentation
                 float r, g, b;
                 ItemCooldownMath.UnavailableRgb(out r, out g, out b);
                 color = inactiveTint.HasValue ? inactiveTint.Value : new Color(r, g, b, 1f);
+                if (offTurnOpacity.HasValue) color.a *= offTurnOpacity.Value;
             }
+
+            ApplyOffTurnChrome();
 
             if (ArtImage != null) ArtImage.color = color;
             if (IconImage != null && IconImage.enabled) IconImage.color = color;

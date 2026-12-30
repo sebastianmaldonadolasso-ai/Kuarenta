@@ -45,11 +45,13 @@ namespace Malandro.Presentation
         [Min(1f)] public float ItemHoverScale = Malandro.Core.ItemHoverMath.DefaultScale;
         [Tooltip("Segundos que tarda el ítem en crecer y en volver. 0 = instantáneo.")]
         [Min(0f)] public float ItemHoverDurationSec = Malandro.Core.ItemHoverMath.DefaultDurationSec;
-        [Tooltip("Color que oscurece los ítems del jugador fuera de su turno. Blanco = sin oscurecer.")]
+        [Tooltip("Color que oscurece los ítems del jugador y su marco fuera de su turno. Blanco = sin oscurecer.")]
         public Color ItemOffTurnTint = new Color(
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor,
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor,
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor, 1f);
+        [Tooltip("Opacidad del marco, la imagen y el fondo de los ítems fuera de tu turno. 0.4 = 40% visible. 1 = sin transparencia.")]
+        [Range(0f, 1f)] public float ItemOffTurnOpacity = 0.4f;
         [Tooltip("Marcado = un ítem con su efecto en curso conserva el azul fuera de tu turno. Desmarcado = también se apaga.")]
         public bool ItemKeepActiveLookOffTurn;
 
