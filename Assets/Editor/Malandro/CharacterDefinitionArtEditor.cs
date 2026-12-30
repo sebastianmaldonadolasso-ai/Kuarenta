@@ -22,6 +22,7 @@ namespace Malandro.Editor
         private int inspectorTab;
         private int framingIndex;
         private bool dragging;
+        private CharacterMaskFraming draggingFraming;
         private Vector2 lastMouse;
         private bool rewardDragging;
         private Vector2 rewardLastMouse;
@@ -116,28 +117,27 @@ namespace Malandro.Editor
             }
 
             // La previa de Reward ya se dibujó arriba, también si Mask Framings está vacío.
-
-            framingIndex = Mathf.Clamp(framingIndex, 0, character.MaskFramings.Length - 1);
-            string[] labels = new string[character.MaskFramings.Length];
-            for (int i = 0; i < labels.Length; i++)
+            // Cada entrada se dibuja: Portrait, PortraitRival, SuperCaida y cualquier otra.
+            for (int i = 0; i < character.MaskFramings.Length; i++)
             {
-                CharacterMaskFraming f = character.MaskFramings[i];
-                string maskName = f != null && f.Mask != null ? f.Mask.name : "(sin máscara)";
-                string sit = f != null ? f.ResolvedKey : "?";
-                labels[i] = i + ": " + sit + " / " + maskName;
+                CharacterMaskFraming framing = character.MaskFramings[i];
+                if (framing == null)
+                {
+                    EditorGUILayout.HelpBox("Entrada de framing nula.", MessageType.Warning);
+                    continue;
+                }
+
+                if (DrawMaskFramingPreview(character, framing, defaultChanged))
+                    defaultChanged = true;
             }
+        }
 
-            EditorGUI.BeginChangeCheck();
-            framingIndex = EditorGUILayout.Popup("Framing", framingIndex, labels);
-            bool framingSelectionChanged = EditorGUI.EndChangeCheck();
-
-            CharacterMaskFraming framing = character.MaskFramings[framingIndex];
-            if (framing == null)
-            {
-                EditorGUILayout.HelpBox("Entrada de framing nula.", MessageType.Warning);
-                return;
-            }
-
+        private bool DrawMaskFramingPreview(
+            CharacterDefinition character,
+            CharacterMaskFraming framing,
+            bool defaultChanged)
+        {
+            EditorGUILayout.Space(8f);
             EditorGUILayout.LabelField(
                 "Máscara: " + (framing.Mask != null ? framing.Mask.name : "(ninguna)")
                 + "   |   Situación: " + framing.ResolvedKey,
@@ -186,7 +186,7 @@ namespace Malandro.Editor
 
             // Sincronizar Scene → Art ANTES de dibujar (antes el Push iba después y la
             // previa usaba framing mientras Scene podía tener Art del Rect tool).
-            bool shouldPush = defaultChanged || numericChanged || framingSelectionChanged || buttonChanged;
+            bool shouldPush = defaultChanged || numericChanged || buttonChanged;
             if (shouldPush || !CharacterPortraitMaskView.IsFramingApplySuspended)
                 PushFramingToScene(character);
 
@@ -296,6 +296,8 @@ namespace Malandro.Editor
 
             if (inputChanged)
                 PushFramingToScene(character);
+
+            return numericChanged || buttonChanged || inputChanged;
         }
 
         /// <summary>
@@ -1054,11 +1056,12 @@ namespace Malandro.Editor
             if (e.type == EventType.MouseDown && e.button == 0 && previewRect.Contains(e.mousePosition))
             {
                 dragging = true;
+                draggingFraming = framing;
                 lastMouse = e.mousePosition;
                 e.Use();
             }
 
-            if (e.type == EventType.MouseDrag && dragging)
+            if (e.type == EventType.MouseDrag && dragging && draggingFraming == framing)
             {
                 Undo.RecordObject(character, "Pan framing");
                 Vector2 delta = e.mousePosition - lastMouse;
@@ -1070,9 +1073,10 @@ namespace Malandro.Editor
                 changed = true;
             }
 
-            if (e.type == EventType.MouseUp && e.button == 0)
+            if (e.type == EventType.MouseUp && e.button == 0 && draggingFraming == framing)
             {
                 dragging = false;
+                draggingFraming = null;
                 e.Use();
             }
 

@@ -23,17 +23,12 @@ namespace Malandro.Flow
 
         public CharacterPortraitMaskView MatchAllyPreview;
         public CharacterPortraitMaskView MatchRivalPreview;
-        public CharacterPortraitMaskView CaidaPreview;
         public CharacterPortraitMaskView SuperCaidaPreview;
         public RectTransform RewardMask;
         public Image RewardArt;
         public Material RewardClipMaterial;
-        public RectTransform ShopMask;
-        public Image ShopArt;
-        public Image ShopMaskImage;
         public MaskDefinition PortraitMask;
         public MaskDefinition BannerMask;
-        public MaskDefinition ShopMaskDef;
 
 #if UNITY_EDITOR
         private CharacterDefinition appliedCharacter;
@@ -100,10 +95,8 @@ namespace Malandro.Flow
 
             ApplyMask(MatchAllyPreview, CharacterArtSituation.Portrait, PortraitMask, true);
             ApplyMask(MatchRivalPreview, CharacterArtSituation.PortraitRival, PortraitMask, true);
-            ApplyMask(CaidaPreview, CharacterArtSituation.Caida, BannerMask, false);
             ApplyMask(SuperCaidaPreview, CharacterArtSituation.SuperCaida, BannerMask, false);
             ApplyReward();
-            ApplyShop();
 
 #if UNITY_EDITOR
             appliedCharacter = Character;
@@ -286,62 +279,6 @@ namespace Malandro.Flow
             rewardClipInstance = null;
         }
 
-        private void ApplyShop()
-        {
-            if (ShopArt == null) return;
-            Sprite art = null;
-            if (Character != null)
-            {
-                art = Character.ResolveArt(CharacterArtSituation.Portrait, false);
-                if (art == null)
-                    art = Character.MasterArt != null ? Character.MasterArt : Character.Portrait;
-            }
-
-            ShopArt.sprite = art;
-            ShopArt.enabled = art != null;
-            ShopArt.preserveAspect = false;
-            ApplyShopMask();
-            if (art == null || Character == null) return;
-
-            CharacterShopFraming framing = Character.ShopFraming;
-            if (framing == null) return;
-            ArtFraming resolved = framing.ToFraming();
-
-            RectTransform artRect = ShopArt.rectTransform;
-            Rect maskRect = ShopMask != null ? ShopMask.rect : new Rect(0f, 0f, 900f, 1400f);
-            float maskW = Mathf.Max(1f, Mathf.Abs(maskRect.width));
-            float maskH = Mathf.Max(1f, Mathf.Abs(maskRect.height));
-
-            float sizeW, sizeH, posX, posY, sx, sy, rot;
-            CharacterArtMath.ComputeMaskedArtLayout(
-                maskW, maskH,
-                art.rect.width, art.rect.height,
-                resolved, true,
-                out sizeW, out sizeH, out posX, out posY, out sx, out sy, out rot);
-
-            artRect.anchorMin = new Vector2(0.5f, 0.5f);
-            artRect.anchorMax = new Vector2(0.5f, 0.5f);
-            artRect.pivot = new Vector2(0.5f, 0.5f);
-            artRect.sizeDelta = new Vector2(sizeW, sizeH);
-            artRect.anchoredPosition = new Vector2(posX, posY);
-            artRect.localScale = new Vector3(sx, sy, 1f);
-            artRect.localRotation = Quaternion.Euler(0f, 0f, rot);
-        }
-
-        private void ApplyShopMask()
-        {
-            if (ShopMaskImage == null || ShopMaskDef == null) return;
-            if (ShopMaskImage.sprite == null)
-            {
-                Sprite sprite = ShopMaskDef.ResolvedMaskSprite;
-                if (sprite != null)
-                    ShopMaskImage.sprite = sprite;
-            }
-            ShopMaskImage.type = Image.Type.Simple;
-            ShopMaskImage.preserveAspect = false;
-            ShopMaskImage.enabled = true;
-        }
-
         private static bool HoldPreviewActive(CharacterDefinition character)
         {
 #if UNITY_EDITOR
@@ -364,7 +301,6 @@ namespace Malandro.Flow
             {
                 int stamp = 17;
                 stamp = stamp * 31 + StampFraming(character.RewardFraming != null ? character.RewardFraming.ToFraming() : ArtFraming.Default);
-                stamp = stamp * 31 + StampFraming(character.ShopFraming != null ? character.ShopFraming.ToFraming() : ArtFraming.Default);
                 if (character.MaskFramings != null)
                 {
                     for (int i = 0; i < character.MaskFramings.Length; i++)

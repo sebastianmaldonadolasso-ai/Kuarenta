@@ -16,22 +16,22 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: CharacterVis", yaml);
             StringAssert.Contains("m_Name: Preview Partida", yaml);
             StringAssert.Contains("m_Name: Preview Partida rival", yaml);
-            StringAssert.Contains("m_Name: \"Preview Ca\\xEDda\"", yaml);
             StringAssert.Contains("m_Name: \"Preview Super ca\\xEDda\"", yaml);
             StringAssert.Contains("m_Name: Preview Pantalla de reward", yaml);
-            StringAssert.Contains("m_Name: Preview Tienda", yaml);
+            StringAssert.DoesNotContain("m_Name: \"Preview Ca\\xEDda\"", yaml);
+            StringAssert.DoesNotContain("m_Name: Preview Tienda", yaml);
             StringAssert.Contains("m_Name: Label Partida", yaml);
             StringAssert.Contains("m_Name: Label Partida rival", yaml);
-            StringAssert.Contains("m_Name: \"Label Ca\\xEDda\"", yaml);
             StringAssert.Contains("m_Name: \"Label Super ca\\xEDda\"", yaml);
             StringAssert.Contains("m_Name: Label Pantalla de reward", yaml);
-            StringAssert.Contains("m_Name: Label Tienda", yaml);
+            StringAssert.DoesNotContain("m_Name: \"Label Ca\\xEDda\"", yaml);
+            StringAssert.DoesNotContain("m_Name: Label Tienda", yaml);
             StringAssert.Contains("Spanish: Partida", yaml);
             StringAssert.Contains("Spanish: Partida rival", yaml);
-            StringAssert.Contains("Spanish: Ca\\xEDda", yaml);
             StringAssert.Contains("Spanish: Super ca\\xEDda", yaml);
             StringAssert.Contains("Spanish: Pantalla de reward", yaml);
-            StringAssert.Contains("Spanish: Tienda", yaml);
+            StringAssert.DoesNotContain("Spanish: Ca\\xEDda", yaml);
+            StringAssert.DoesNotContain("Spanish: Tienda", yaml);
             StringAssert.Contains("Assembly-CSharp::Malandro.Flow.CharacterVisScreen", yaml);
             StringAssert.Contains("Assembly-CSharp::Malandro.Flow.LocalizedUiText", yaml);
             StringAssert.Contains("Assembly-CSharp::Malandro.Presentation.CharacterPortraitMaskView", yaml);
@@ -46,14 +46,13 @@ namespace Malandro.Tests
             StringAssert.Contains("m_AnchoredPosition: {x: -49.333313, y: -153.3335}", yaml);
             StringAssert.Contains("m_AnchoredPosition: {x: -63.333313, y: -273.33362}", yaml);
             StringAssert.DoesNotContain("m_SizeDelta: {x: -160, y: -200}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 1433.6, y: 1099.1462}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 1778.7078, y: 1436.2}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: 900, y: 1400}", yaml);
+            StringAssert.DoesNotContain("m_SizeDelta: {x: 900, y: 1400}", yaml);
             StringAssert.Contains("guid: 9e267c51933443df90b45a49da5308a1", yaml);
             StringAssert.Contains("guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071", yaml);
-            StringAssert.Contains("guid: 7c9e4a1b5d8f2036e4a7b9c0d1e2f345", yaml);
+            StringAssert.DoesNotContain("guid: 7c9e4a1b5d8f2036e4a7b9c0d1e2f345", yaml);
             StringAssert.Contains("guid: d5e6f708192a3b4c5d6e7f8091021324", yaml);
-            StringAssert.Contains("guid: 468483d7f4f3208448118b70ade5e769", yaml);
+            StringAssert.DoesNotContain("guid: 468483d7f4f3208448118b70ade5e769", yaml);
             StringAssert.Contains("guid: d8e3f5a29b4c4d7e8f1a2b3c4d5e6072", yaml);
             StringAssert.Contains("m_Name: Back", yaml);
             StringAssert.Contains("m_Name: Light", yaml);
@@ -61,10 +60,10 @@ namespace Malandro.Tests
             StringAssert.Contains("guid: 2cead674e21047b9a5b7aeeeb6fcf121", yaml);
             StringAssert.Contains("guid: 370d49dc849b439b82d73457c3ad233c", yaml);
             StringAssert.Contains("guid: b9391b33618045309a8bbd487afcaecb", yaml);
-            StringAssert.Contains("m_Name: \"Preview Ca\\xEDda Back\"", yaml);
-            StringAssert.Contains("guid: 2d71d61de81cc27448b09e4589113b68", yaml);
+            StringAssert.DoesNotContain("m_Name: \"Preview Ca\\xEDda Back\"", yaml);
+            StringAssert.DoesNotContain("guid: 2d71d61de81cc27448b09e4589113b68", yaml);
             StringAssert.Contains("m_Name: Preview Reward Back", yaml);
-            StringAssert.Contains("m_Name: Preview Tienda Back", yaml);
+            StringAssert.DoesNotContain("m_Name: Preview Tienda Back", yaml);
             StringAssert.Contains("guid: 5e79eee07b2759641bd514b644399ffc", yaml);
             StringAssert.Contains("guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495", yaml);
             StringAssert.Contains("value: SuperCaidaBanner", yaml);
@@ -86,10 +85,10 @@ namespace Malandro.Tests
             StringAssert.Contains("No escribe los textos", src);
             StringAssert.Contains("public CharacterDefinition Character", src);
             StringAssert.Contains("CharacterArtSituation.PortraitRival", src);
-            StringAssert.Contains("CharacterArtSituation.Caida", src);
             StringAssert.Contains("CharacterArtSituation.SuperCaida", src);
             StringAssert.Contains("RewardFraming", src);
-            StringAssert.Contains("ShopFraming", src);
+            StringAssert.DoesNotContain("CharacterArtSituation.Caida", src);
+            StringAssert.DoesNotContain("ShopFraming", src);
             StringAssert.DoesNotContain("TeamPhotoMaskView", src);
             StringAssert.DoesNotContain("TeamThumbnail", src);
         }
@@ -122,7 +121,10 @@ namespace Malandro.Tests
             StringAssert.Contains("DrawFramingPreviewTab", editor);
             StringAssert.Contains("DrawRewardFramingPreview(character)", editor);
             StringAssert.Contains("DrawShopFramingPreview(character)", editor);
+            StringAssert.Contains("DrawMaskFramingPreview", editor);
+            StringAssert.Contains("character.MaskFramings.Length", editor);
             StringAssert.Contains("DrawHoldPreviewControls", editor);
+            StringAssert.DoesNotContain("EditorGUILayout.Popup(\"Framing\"", editor);
 
             string builds = File.ReadAllText(Path.Combine(
                 Application.dataPath, "../ProjectSettings/EditorBuildSettings.asset"));
