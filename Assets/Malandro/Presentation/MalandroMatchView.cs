@@ -314,6 +314,7 @@ namespace Malandro.Presentation
             sfx = gameObject.GetComponent<MatchSfxPlayer>();
             if (sfx == null) sfx = gameObject.AddComponent<MatchSfxPlayer>();
             sfx.Initialize(presentation);
+            StartCombatMusic();
             EnsureEventSystem();
             if (!BindSceneUi())
             {
@@ -617,6 +618,7 @@ namespace Malandro.Presentation
         private void OnDestroy()
         {
             Cursor.visible = true;
+            EndCombatMusic();
         }
 
         private void Update()
@@ -628,6 +630,7 @@ namespace Malandro.Presentation
             if (damageFeedback != null) damageFeedback.Tick(Time.deltaTime);
             TickTurnPause();
             TickNewRoundBanner(Time.deltaTime);
+            TickCombatMusic(Time.unscaledDeltaTime);
             TickResolvingWatchdog();
             TickPortraitTints();
             TickSeatSlides();
@@ -676,6 +679,7 @@ namespace Malandro.Presentation
 
         private System.Collections.IEnumerator FadeThenOpenReward()
         {
+            FadeOutCombatMusic();
             yield return FadeMatchToBlack();
             Malandro.Flow.EditorInspectorGuard.ReleaseSceneSelection();
             if (!string.IsNullOrEmpty(ResultsScene))

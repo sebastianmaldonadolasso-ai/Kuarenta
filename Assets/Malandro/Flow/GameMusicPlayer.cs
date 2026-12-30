@@ -25,8 +25,13 @@ namespace Malandro.Flow
         [Tooltip("Si está activo, la canción se repite.")]
         public bool Loop = true;
 
-        [Tooltip("Si está activo, detiene la música al entrar a esta escena (combate).")]
+        [Tooltip("Si está activo, pausa la música al entrar a esta escena (combate). Al salir sigue donde iba.")]
         public bool StopInstead;
+
+        private bool suspended;
+        private AudioClip suspendedClip;
+        private int suspendedSample;
+        private bool quitting;
 
         private void Awake()
         {
@@ -36,7 +41,7 @@ namespace Malandro.Flow
             if (StopInstead)
             {
                 if (Instance != null)
-                    Instance.StopMusic();
+                    Instance.SuspendMusic();
                 if (Instance != this)
                     Destroy(gameObject);
                 return;
@@ -53,6 +58,11 @@ namespace Malandro.Flow
             DontDestroyOnLoad(gameObject);
             ApplySourceSettings();
             PlayAssignedClip(true);
+        }
+
+        private void OnApplicationQuit()
+        {
+            quitting = true;
         }
 
         private void OnDestroy()
@@ -80,15 +90,43 @@ namespace Malandro.Flow
         {
             Loop = nextLoop;
             ApplySourceSettings();
+            if (suspended)
+            {
+                if (nextClip == null || nextClip == suspendedClip)
+                {
+                    ResumeMusic();
+                    return;
+                }
+                suspended = false;
+                suspendedClip = null;
+            }
             if (nextClip == null) return;
             Clip = nextClip;
             PlayAssignedClip(false);
         }
 
-        public void StopMusic()
+        /// <summary>Calla la música y recuerda en qué punto iba.</summary>
+        public void SuspendMusic()
         {
-            if (Source == null) return;
+            if (suspended || Source == null || Source.clip == null || !Source.isPlaying) return;
+            suspended = true;
+            suspendedClip = Source.clip;
+            suspendedSample = Source.timeSamples;
             Source.Stop();
+        }
+
+        /// <summary>Retoma la música pausada desde donde se quedó.</summary>
+        public void ResumeMusic()
+        {
+            if (!suspended) return;
+            AudioClip clip = suspendedClip;
+            suspended = false;
+            suspendedClip = null;
+            if (quitting || Source == null || clip == null) return;
+            Source.clip = clip;
+            Source.Play();
+            if (suspendedSample > 0 && suspendedSample < clip.samples)
+                Source.timeSamples = suspendedSample;
         }
 
         private void PlayAssignedClip(bool forceRestart)
