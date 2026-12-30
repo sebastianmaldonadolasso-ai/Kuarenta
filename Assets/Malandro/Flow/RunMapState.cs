@@ -25,6 +25,7 @@ namespace Malandro.Flow
         public static int[] PathPainted;
         public static int[] PathPaintFrom;
         public static int[] RivalIndex;
+        public static TeamDefinition[] UsedRivals;
         public static int[] EventOnNode;
         public static bool StartOfferPending;
         public static string[] StartOfferGuids;
@@ -63,6 +64,7 @@ namespace Malandro.Flow
         private const string PathPaintedKey = "Malandro.RunMap.PathPainted";
         private const string PathFromKey = "Malandro.RunMap.PathFrom";
         private const string RivalIndexKey = "Malandro.RunMap.RivalIndex";
+        private const string UsedRivalsKey = "Malandro.RunMap.UsedRivals";
         private const string EventKey = "Malandro.RunMap.Event";
         private const string OfferPendingKey = "Malandro.RunMap.OfferPending";
         private const string OfferGuidsKey = "Malandro.RunMap.OfferGuids";
@@ -111,6 +113,7 @@ namespace Malandro.Flow
             PathPainted = null;
             PathPaintFrom = null;
             RivalIndex = null;
+            UsedRivals = null;
             EventOnNode = null;
             ClearStartOffer();
             ClearMatchReward();
@@ -131,6 +134,7 @@ namespace Malandro.Flow
             SessionState.EraseString(PathPaintedKey);
             SessionState.EraseString(PathFromKey);
             SessionState.EraseString(RivalIndexKey);
+            SessionState.EraseString(UsedRivalsKey);
             SessionState.EraseString(EventKey);
             SessionState.EraseBool(OfferPendingKey);
             SessionState.EraseString(OfferGuidsKey);
@@ -169,6 +173,7 @@ namespace Malandro.Flow
             PendingNode = -1;
             PendingFrom = -1;
             PendingRival = null;
+            UsedRivals = null;
             ClearStartOffer();
             ClearMatchReward();
             Persist();
@@ -196,6 +201,7 @@ namespace Malandro.Flow
             PathPaintFrom = new int[pathCount];
             if (nodeCount > 0) Cleared[0] = true;
             RivalIndex = new int[nodeCount];
+            UsedRivals = null;
             EventOnNode = new int[nodeCount];
             for (int i = 0; i < nodeCount; i++)
             {
@@ -897,6 +903,38 @@ namespace Malandro.Flow
             return PathTaken != null && pathIndex >= 0 && pathIndex < PathTaken.Length && PathTaken[pathIndex];
         }
 
+        /// <summary>Rivales ya enfrentados en esta run, en orden. Cada run nueva empieza vacía.</summary>
+        public static TeamDefinition[] UsedRivalList()
+        {
+            RestoreIfNeeded();
+            return UsedRivals;
+        }
+
+        public static void RememberUsedRival(TeamDefinition rival)
+        {
+            RestoreIfNeeded();
+            if (rival == null) return;
+            int count = UsedRivals != null ? UsedRivals.Length : 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (UsedRivals[i] == rival) return;
+            }
+
+            TeamDefinition[] next = new TeamDefinition[count + 1];
+            for (int i = 0; i < count; i++)
+                next[i] = UsedRivals[i];
+            next[count] = rival;
+            UsedRivals = next;
+            Persist();
+        }
+
+        public static void ClearUsedRivals()
+        {
+            RestoreIfNeeded();
+            UsedRivals = null;
+            Persist();
+        }
+
         public static void BeginCombat(int fromNode, int node, TeamDefinition rival, bool boss = false)
         {
             RestoreIfNeeded();
@@ -959,6 +997,7 @@ namespace Malandro.Flow
             SessionState.SetString(PathPaintedKey, PackInts(PathPainted));
             SessionState.SetString(PathFromKey, PackInts(PathPaintFrom));
             SessionState.SetString(RivalIndexKey, PackInts(RivalIndex));
+            SessionState.SetString(UsedRivalsKey, PackTeams(UsedRivals));
             SessionState.SetString(EventKey, PackInts(EventOnNode));
             SessionState.SetBool(OfferPendingKey, StartOfferPending);
             SessionState.SetString(OfferGuidsKey, PackStrings(StartOfferGuids));
@@ -1017,6 +1056,7 @@ namespace Malandro.Flow
             PathPainted = UnpackInts(SessionState.GetString(PathPaintedKey, string.Empty));
             PathPaintFrom = UnpackInts(SessionState.GetString(PathFromKey, string.Empty));
             RivalIndex = UnpackInts(SessionState.GetString(RivalIndexKey, string.Empty));
+            UsedRivals = UnpackTeams(SessionState.GetString(UsedRivalsKey, string.Empty));
             EventOnNode = UnpackInts(SessionState.GetString(EventKey, string.Empty));
             StartOfferPending = SessionState.GetBool(OfferPendingKey, false);
             StartOfferGuids = UnpackStrings(SessionState.GetString(OfferGuidsKey, string.Empty));
@@ -1141,6 +1181,33 @@ namespace Malandro.Flow
                 RememberOwnedAmulet(team.AuthoredAmuletSlot(i));
                 RememberOwnedAmulet(StoredMapAmulet(i));
             }
+        }
+
+        private static string PackTeams(TeamDefinition[] teams)
+        {
+            if (teams == null || teams.Length == 0) return string.Empty;
+            string[] guids = new string[teams.Length];
+            for (int i = 0; i < teams.Length; i++)
+                guids[i] = GuidOf(teams[i]);
+            return string.Join("|", guids);
+        }
+
+        private static TeamDefinition[] UnpackTeams(string packed)
+        {
+            if (string.IsNullOrEmpty(packed)) return null;
+            var list = new System.Collections.Generic.List<TeamDefinition>();
+#if UNITY_EDITOR
+            string[] parts = packed.Split('|');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (string.IsNullOrEmpty(parts[i])) continue;
+                string path = AssetDatabase.GUIDToAssetPath(parts[i]);
+                if (string.IsNullOrEmpty(path)) continue;
+                TeamDefinition team = AssetDatabase.LoadAssetAtPath<TeamDefinition>(path);
+                if (team != null) list.Add(team);
+            }
+#endif
+            return list.ToArray();
         }
 
         private static string PackOwned(ItemDefinition[] items)

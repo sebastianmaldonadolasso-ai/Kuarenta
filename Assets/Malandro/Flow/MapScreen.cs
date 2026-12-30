@@ -1,5 +1,6 @@
 using System.Collections;
 using Malandro.Content;
+using Malandro.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -256,44 +257,35 @@ namespace Malandro.Flow
             int nodeCount = Nodes != null ? Nodes.Length : 0;
             int pathCount = Paths != null ? Paths.Length : 0;
             RunMapState.Begin(nodeCount, pathCount);
-            RollRivals();
             ShuffleEvents();
         }
 
-        private void RollRivals()
-        {
-            if (Nodes == null || RivalPool == null || RivalPool.Length == 0) return;
-            TeamDefinition player = TeamSelectionState.ConfirmedTeam();
-            for (int i = 0; i < Nodes.Length; i++)
-            {
-                MapNodeView node = Nodes[i];
-                if (node == null || !IsCombat(node)) continue;
-                RunMapState.RivalIndex[node.NodeId] = PickRivalIndex(player);
-            }
-            RunMapState.Persist();
-        }
-
         /// <summary>
-        /// Elige al azar un equipo del pool. El equipo confirmado del jugador queda fuera.
+        /// Elige al azar un equipo del pool que todavía no salió en esta run.
+        /// El equipo confirmado del jugador queda fuera. Peleas y jefe comparten la lista.
+        /// Si el pool se agota, empieza otra vuelta y avisa en la consola.
         /// </summary>
         private int PickRivalIndex(TeamDefinition player)
         {
-            int eligible = 0;
-            for (int i = 0; i < RivalPool.Length; i++)
-            {
-                if (IsEligibleRival(RivalPool[i], player))
-                    eligible++;
-            }
-            if (eligible <= 0) return -1;
+            bool recycled;
+            int index = RivalDrawMath.Pick(
+                RivalPool,
+                team => IsEligibleRival(team, player),
+                RunMapState.UsedRivalList(),
+                count => UnityEngine.Random.Range(0, count),
+                out recycled);
+            if (index < 0) return -1;
 
-            int choice = Random.Range(0, eligible);
-            for (int i = 0; i < RivalPool.Length; i++)
+            if (recycled)
             {
-                if (!IsEligibleRival(RivalPool[i], player)) continue;
-                if (choice == 0) return i;
-                choice--;
+                Debug.LogWarning(
+                    "MapScreen: RivalPool se quedó sin rivales nuevos en esta run. "
+                    + "Se repite " + RivalPool[index].name + ".",
+                    this);
+                RunMapState.ClearUsedRivals();
             }
-            return -1;
+            RunMapState.RememberUsedRival(RivalPool[index]);
+            return index;
         }
 
         private static bool IsEligibleRival(TeamDefinition team, TeamDefinition player)
@@ -340,20 +332,30 @@ namespace Malandro.Flow
             }
         }
 
+        /// <summary>
+        /// El rival se sortea al entrar al combate, así los caminos no tomados no gastan rivales.
+        /// Volver a entrar al mismo nodo conserva su rival.
+        /// </summary>
         private TeamDefinition RivalFor(int nodeId)
         {
             if (RivalPool == null || RivalPool.Length == 0) return null;
             TeamDefinition player = TeamSelectionState.ConfirmedTeam();
-            if (RunMapState.RivalIndex != null && nodeId >= 0 && nodeId < RunMapState.RivalIndex.Length)
+            bool stored = RunMapState.RivalIndex != null && nodeId >= 0 && nodeId < RunMapState.RivalIndex.Length;
+            if (stored)
             {
                 int index = RunMapState.RivalIndex[nodeId];
                 if (index >= 0 && index < RivalPool.Length && IsEligibleRival(RivalPool[index], player))
                     return RivalPool[index];
             }
 
-            int fallback = PickRivalIndex(player);
-            if (fallback < 0) return null;
-            return RivalPool[fallback];
+            int drawn = PickRivalIndex(player);
+            if (drawn < 0) return null;
+            if (stored)
+            {
+                RunMapState.RivalIndex[nodeId] = drawn;
+                RunMapState.Persist();
+            }
+            return RivalPool[drawn];
         }
 
         private void PlaceToken(int nodeId)
