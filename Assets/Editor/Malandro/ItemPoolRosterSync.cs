@@ -7,6 +7,7 @@ namespace Malandro.Editor
     /// <summary>
     /// Cada ItemDefinition nuevo bajo Assets/Items entra a ContentRoster.Items.
     /// No quita ítems. Para dejar uno fuera: FueraDelPool, ExclusiveCharacter o ExclusiveTeam.
+    /// Los de Assets/Items/rivales quedan marcados como ítem de rival.
     /// </summary>
     public sealed class ItemPoolRosterSync : AssetPostprocessor
     {
@@ -40,7 +41,22 @@ namespace Malandro.Editor
             if (!path.StartsWith(ItemPool.ItemsFolder + "/")) return false;
             ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
             if (item == null) return false;
-            return AddToRoster(item);
+            bool marked = MarkRivalFolderItem(item, path);
+            return AddToRoster(item) || marked;
+        }
+
+        public static bool InRivalFolder(string path)
+        {
+            return !string.IsNullOrEmpty(path)
+                && path.StartsWith(ItemPool.RivalItemsFolder + "/", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool MarkRivalFolderItem(ItemDefinition item, string path)
+        {
+            if (item.RivalItem || !InRivalFolder(path)) return false;
+            item.RivalItem = true;
+            EditorUtility.SetDirty(item);
+            return true;
         }
 
         private static bool AddToRoster(ItemDefinition item)

@@ -150,6 +150,8 @@ namespace Malandro.Flow
             for (int i = 0; i < guids.Length; i++)
             {
                 items[i] = ItemPool.Load(guids[i]);
+                // Un ítem que salió del pool después del sorteo obliga a sortear de nuevo.
+                if (items[i] != null && !ItemPool.Belongs(items[i])) return null;
                 if (items[i] != null) found++;
             }
             return found > 0 ? items : null;
@@ -198,6 +200,7 @@ namespace Malandro.Flow
         {
             TeamDefinition team = TeamSelectionState.PlayTeam();
             if (team == null || item == null) return false;
+            if (ItemPool.IsExclusive(item)) return false;
 
             if (item.PassiveAmulet)
             {

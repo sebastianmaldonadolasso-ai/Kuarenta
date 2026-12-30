@@ -262,6 +262,7 @@ namespace Malandro.Flow
         {
             RestoreIfNeeded();
             if (item == null) return false;
+            if (ItemPool.IsExclusive(item)) return false;
             if (!string.IsNullOrEmpty(boxKey))
             {
                 if (ShopBoxBought(boxKey)) return false;

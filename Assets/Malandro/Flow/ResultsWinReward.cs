@@ -17,6 +17,7 @@ namespace Malandro.Flow
         {
             TeamDefinition team = RewardTeam();
             if (team == null || item == null) return false;
+            if (!CanGrant(item)) return false;
             RunMapState.RememberOwnedItem(item);
 
             if (item.PassiveAmulet)
@@ -39,6 +40,17 @@ namespace Malandro.Flow
                 return true;
             }
             return true;
+        }
+
+        /// <summary>Un ítem de rival solo se entrega tras vencer a su dueño.</summary>
+        public static bool CanGrant(ItemDefinition item)
+        {
+            if (item == null) return false;
+            if (!ItemPool.IsExclusive(item)) return true;
+            MatchRewardState.RestoreIfNeeded();
+            return MatchRewardState.Result == MatchResult.Victory
+                && MatchRewardState.RivalTeam != null
+                && MatchRewardState.RivalTeam.OwnsRivalItem(item);
         }
 
         /// <summary>

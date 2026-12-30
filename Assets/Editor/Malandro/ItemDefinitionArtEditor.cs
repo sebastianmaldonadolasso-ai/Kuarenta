@@ -317,15 +317,26 @@ namespace Malandro.Editor
 
                 if (iterator.name == "RivalItem")
                 {
-                    EditorGUILayout.PropertyField(iterator, new GUIContent("Ítem de rival", iterator.tooltip), true);
-                    if (iterator.boolValue)
+                    var rivalLabel = new GUIContent("Ítem de rival", iterator.tooltip);
+                    bool owned = serializedObject.FindProperty("ExclusiveCharacter").objectReferenceValue != null
+                        || serializedObject.FindProperty("ExclusiveTeam").objectReferenceValue != null;
+                    bool locked = owned || (iterator.boolValue
+                        && ItemPoolRosterSync.InRivalFolder(AssetDatabase.GetAssetPath(target)));
+                    if (locked)
                     {
-                        bool owned = serializedObject.FindProperty("ExclusiveCharacter").objectReferenceValue != null
-                            || serializedObject.FindProperty("ExclusiveTeam").objectReferenceValue != null;
+                        using (new EditorGUI.DisabledScope(true))
+                            EditorGUILayout.Toggle(rivalLabel, true);
+                    }
+                    else
+                    {
+                        EditorGUILayout.PropertyField(iterator, rivalLabel, true);
+                    }
+                    if (owned || iterator.boolValue)
+                    {
                         EditorGUILayout.HelpBox(
                             owned
-                                ? "Su dueño lo lleva y lo usa como rival. Al vencerlo sale siempre en una de las dos recompensas. Fuera del pool general y de la tienda."
-                                : "Asigná Exclusive Character o Exclusive Team para que alguien lo lleve y lo suelte.",
+                                ? "Su dueño lo lleva y lo usa como rival. Solo se obtiene al vencerlo: sale siempre en una de las dos recompensas. Fuera del pool general y de la tienda."
+                                : "Asigná Exclusive Character o Exclusive Team para que alguien lo lleve y lo suelte. Mientras tanto queda fuera del pool general.",
                             owned ? MessageType.Info : MessageType.Warning);
                     }
                     continue;

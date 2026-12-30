@@ -110,10 +110,18 @@ namespace Malandro.Content
             for (int i = 0; i < all.Count; i++)
             {
                 ItemDefinition item = all[i];
-                if (item.ExclusiveTeam != null && item.ExclusiveTeam != this) continue;
-                if (item.ExclusiveCharacter != owner) continue;
+                if (item.ExclusiveCharacter != owner || !OwnsRivalItem(item)) continue;
                 if (!result.Contains(item)) result.Add(item);
             }
+        }
+
+        /// <summary>True si este equipo o uno de sus integrantes es dueño del ítem de rival.</summary>
+        public bool OwnsRivalItem(ItemDefinition item)
+        {
+            if (item == null || !item.IsRivalItem) return false;
+            if (item.ExclusiveTeam != null && item.ExclusiveTeam != this) return false;
+            CharacterDefinition owner = item.ExclusiveCharacter;
+            return owner == null || owner == SeatA || owner == SeatB;
         }
 
         /// <summary>Slots de ítem cuando este equipo pelea como rival.</summary>

@@ -42,8 +42,9 @@ namespace Malandro.Flow
             IList<ItemDefinition> pool, int combat, char grade, RewardTierRow[] table, float sucreChance,
             IList<ItemDefinition> guaranteed = null, int guaranteedSlot = 0)
         {
+            // Los ítems de rival solo entran como garantizados, nunca por la tabla ni sus reemplazos.
             return RewardTierMath.Draw(
-                pool,
+                ItemPool.WithoutExclusive(pool),
                 item => item.Tier,
                 SucreOffer.IsSucre,
                 RewardTierMath.TiersFor(table, combat, grade),

@@ -9,22 +9,42 @@ namespace Malandro.Content
     /// <summary>
     /// Pool general de ítems y amuletos.
     /// Vive en ContentRoster.Items. En el editor también entran las fichas de Assets/Items.
-    /// Un ítem queda fuera si FueraDelPool está marcado, o si tiene ExclusiveCharacter o ExclusiveTeam.
+    /// Un ítem queda fuera si FueraDelPool o RivalItem están marcados, o si tiene ExclusiveCharacter o ExclusiveTeam.
     /// Tienda, oferta de inicio y reward de combate sacan de aquí al azar.
     /// </summary>
     public static class ItemPool
     {
         public const string RosterResource = "Malandro/ContentRoster";
         public const string ItemsFolder = "Assets/Items";
+        public const string RivalItemsFolder = ItemsFolder + "/rivales";
 
         public static bool Belongs(ItemDefinition item)
         {
             if (item == null) return false;
             if (item.FueraDelPool) return false;
-            if (item.RivalItem) return false;
-            if (item.ExclusiveCharacter != null) return false;
-            if (item.ExclusiveTeam != null) return false;
-            return true;
+            return !IsExclusive(item);
+        }
+
+        /// <summary>Ítem de un personaje o equipo. Solo se gana venciendo a su dueño.</summary>
+        public static bool IsExclusive(ItemDefinition item)
+        {
+            if (item == null) return false;
+            if (item.RivalItem) return true;
+            if (item.ExclusiveCharacter != null) return true;
+            if (item.ExclusiveTeam != null) return true;
+            return false;
+        }
+
+        /// <summary>Copia de la lista sin los ítems exclusivos.</summary>
+        public static List<ItemDefinition> WithoutExclusive(IList<ItemDefinition> items)
+        {
+            var list = new List<ItemDefinition>();
+            if (items == null) return list;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] != null && !IsExclusive(items[i])) list.Add(items[i]);
+            }
+            return list;
         }
 
         /// <summary>La tienda vende ítems y amuletos. La recompensa de sucres no entra.</summary>

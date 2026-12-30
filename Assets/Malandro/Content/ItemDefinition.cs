@@ -76,12 +76,12 @@ namespace Malandro.Content
         public ItemMaskFraming[] MaskFramings;
 
         [Header("Exclusividad (opcional)")]
-        [Tooltip("Si está asignado, este ítem es exclusivo de ese personaje y no entra al pool general.")]
+        [Tooltip("Dueño del ítem. Ese personaje lo lleva como rival y solo se obtiene al vencerlo. Queda fuera del pool general y de la tienda.")]
         public CharacterDefinition ExclusiveCharacter;
-        [Tooltip("Si está asignado, este ítem es exclusivo de ese equipo y no entra al pool general.")]
+        [Tooltip("Equipo dueño del ítem. Lo lleva como rival y solo se obtiene al vencerlo. Queda fuera del pool general y de la tienda.")]
         public TeamDefinition ExclusiveTeam;
         [InspectorName("Ítem de rival")]
-        [Tooltip("Marcado = el personaje o equipo exclusivo lo lleva y lo usa cuando pelea como rival. Al vencerlo, sale siempre como una de las dos recompensas. Queda fuera del pool general y de la tienda.")]
+        [Tooltip("Ítem único de un personaje o equipo. Su dueño lo lleva como rival y al vencerlo sale siempre como una de las dos recompensas. Queda fuera del pool general y de la tienda. Se activa solo al asignar un dueño.")]
         public bool RivalItem;
         [Tooltip("Marcado = este ítem no entra al pool general de tienda, inicio de mapa y reward.")]
         public bool FueraDelPool;
@@ -233,10 +233,10 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.TableFaceDown; }
         }
 
-        /// <summary>Ítem de rival con dueño asignado.</summary>
+        /// <summary>Todo ítem con dueño asignado es ítem de rival.</summary>
         public bool IsRivalItem
         {
-            get { return RivalItem && (ExclusiveCharacter != null || ExclusiveTeam != null); }
+            get { return ExclusiveCharacter != null || ExclusiveTeam != null; }
         }
 
         public bool HasPartnerCaidaDoubleEffect

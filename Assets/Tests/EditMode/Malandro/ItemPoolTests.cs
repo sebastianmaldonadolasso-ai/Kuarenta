@@ -49,5 +49,32 @@ namespace Malandro.Tests
             StringAssert.Contains("roster.Items", sync);
             StringAssert.Contains("Assets/Items", sync);
         }
+
+        [Test]
+        public void RivalItems_OnlyComeFromBeatingTheirOwner()
+        {
+            string root = Application.dataPath;
+            string pool = File.ReadAllText(Path.Combine(root, "Malandro/Content/ItemPool.cs"));
+            StringAssert.Contains("return !IsExclusive(item);", pool);
+            StringAssert.Contains("if (item.RivalItem) return true;", pool);
+
+            string item = File.ReadAllText(Path.Combine(root, "Malandro/Content/ItemDefinition.cs"));
+            StringAssert.Contains("get { return ExclusiveCharacter != null || ExclusiveTeam != null; }", item);
+
+            StringAssert.Contains("ItemPool.ShopBelongs", File.ReadAllText(Path.Combine(root, "Malandro/Flow/StoreScreen.cs")));
+            StringAssert.Contains("if (ItemPool.IsExclusive(item)) return false;", File.ReadAllText(Path.Combine(root, "Malandro/Flow/RunMapState.cs")));
+
+            string start = File.ReadAllText(Path.Combine(root, "Malandro/Flow/MapStartOffer.cs"));
+            StringAssert.Contains("!ItemPool.Belongs(items[i])) return null;", start);
+            StringAssert.Contains("if (ItemPool.IsExclusive(item)) return false;", start);
+
+            StringAssert.Contains("ItemPool.WithoutExclusive(pool)", File.ReadAllText(Path.Combine(root, "Malandro/Flow/RewardTierTable.cs")));
+            string grant = File.ReadAllText(Path.Combine(root, "Malandro/Flow/ResultsWinReward.cs"));
+            StringAssert.Contains("if (!CanGrant(item)) return false;", grant);
+            StringAssert.Contains("MatchResult.Victory", grant);
+            StringAssert.Contains("RivalTeam.OwnsRivalItem(item)", grant);
+
+            StringAssert.Contains("MarkRivalFolderItem", File.ReadAllText(Path.Combine(root, "Editor/Malandro/ItemPoolRosterSync.cs")));
+        }
     }
 }
