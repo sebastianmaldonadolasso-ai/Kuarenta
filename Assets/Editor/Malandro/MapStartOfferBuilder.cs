@@ -223,6 +223,9 @@ namespace Malandro.Editor
             view.NameCopy = name.GetComponent<LocalizedUiText>();
             view.KindItem = kindItem;
             view.KindPassive = kindPassive;
+            view.ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);
+            view.ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);
+            view.ShowKindColor();
         }
 
         private static float ItemMathSize()

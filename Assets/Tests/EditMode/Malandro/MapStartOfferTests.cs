@@ -80,5 +80,29 @@ namespace Malandro.Tests
             StringAssert.Contains("root.SetActive(true);", builder);
             StringAssert.DoesNotContain("root.SetActive(false);", builder);
         }
+
+        [Test]
+        public void MapStartOfferOption_UsesStoreKindColorsWithoutChangingText()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MapStartOfferOption.cs"));
+            string box = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreItemBox.cs"));
+            StringAssert.Contains("public Color ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);", src);
+            StringAssert.Contains("public Color ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);", src);
+            StringAssert.Contains("public Color ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);", box);
+            StringAssert.Contains("public Color ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);", box);
+            StringAssert.Contains("ShowKindColor", src);
+            StringAssert.DoesNotContain("KindItem.GetComponent<Text>().text", src);
+            StringAssert.DoesNotContain("KindPassive.GetComponent<Text>().text", src);
+            StringAssert.DoesNotContain("label.text", src);
+            StringAssert.DoesNotContain("KindItem.GetComponent<RectTransform>", src);
+            StringAssert.DoesNotContain("KindPassive.GetComponent<RectTransform>", src);
+
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Mapa.unity"));
+            StringAssert.Contains("ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}", scene);
+            StringAssert.Contains("ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}", scene);
+            StringAssert.Contains("Spanish: \"\\xCDtem\"", scene);
+            StringAssert.Contains("Spanish: Habilidad pasiva", scene);
+            StringAssert.Contains("m_AnchoredPosition: {x: -40, y: -154}", scene);
+        }
     }
 }

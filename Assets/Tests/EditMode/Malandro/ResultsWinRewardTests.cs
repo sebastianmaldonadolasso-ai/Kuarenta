@@ -40,6 +40,7 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("MaskRoot.anchorMin =", src);
             StringAssert.DoesNotContain("Name.rectTransform.anchoredPosition =", src);
             StringAssert.DoesNotContain("Description.rectTransform.anchoredPosition =", src);
+            StringAssert.DoesNotContain("label.text", src);
         }
 
         [Test]

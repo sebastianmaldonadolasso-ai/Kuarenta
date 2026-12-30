@@ -3014,6 +3014,8 @@ MonoBehaviour:
   NameCopy: {fileID: 1910002004}
   KindItem: {fileID: 1002096344}
   KindPassive: {fileID: 1379648101}
+  ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}
+  ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}
   CoverMask: 1
 --- !u!114 &189172096
 MonoBehaviour:
@@ -3558,6 +3560,8 @@ MonoBehaviour:
   NameCopy: {fileID: 1910001004}
   KindItem: {fileID: 1693039498}
   KindPassive: {fileID: 1568017950}
+  ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}
+  ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}
   CoverMask: 1
 --- !u!114 &237564239
 MonoBehaviour:
@@ -7353,7 +7357,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.55, g: 0.82, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10068,7 +10072,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.55, g: 0.82, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12412,7 +12416,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.58, b: 0.78, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13028,7 +13032,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.58, b: 0.78, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13587,7 +13591,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.58, b: 0.78, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13769,6 +13773,8 @@ MonoBehaviour:
   NameCopy: {fileID: 1910003004}
   KindItem: {fileID: 728372043}
   KindPassive: {fileID: 1431371344}
+  ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}
+  ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}
   CoverMask: 1
 --- !u!114 &1574774898
 MonoBehaviour:
@@ -14624,7 +14630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.55, g: 0.82, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

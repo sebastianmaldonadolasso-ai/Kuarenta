@@ -10,6 +10,7 @@ namespace Malandro.Flow
     /// El código pinta el ítem ofrecido y no mueve el layout.
     /// </summary>
     [DisallowMultipleComponent]
+    [ExecuteAlways]
     public sealed class MapStartOfferOption : MonoBehaviour
     {
         public Button Button;
@@ -27,7 +28,26 @@ namespace Malandro.Flow
         public LocalizedUiText NameCopy;
         public GameObject KindItem;
         public GameObject KindPassive;
+        [Tooltip("Color del Kind cuando la opción es un ítem. Mismos valores que Store1.")]
+        public Color ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);
+        [Tooltip("Color del Kind cuando la opción es un amuleto. Mismos valores que Store1.")]
+        public Color ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);
         public bool CoverMask = true;
+
+        private void OnEnable()
+        {
+            ShowKindColor();
+        }
+
+        private void OnValidate()
+        {
+            ShowKindColor();
+        }
+
+        private void Update()
+        {
+            ShowKindColor();
+        }
 
         [System.NonSerialized] public ItemDefinition Item;
         [System.NonSerialized] public int SucreAmount;
@@ -59,7 +79,25 @@ namespace Malandro.Flow
                 KindItem.SetActive(!sucre && !passive && item != null);
             if (KindPassive != null)
                 KindPassive.SetActive(!sucre && passive);
+            ShowKindColor();
             gameObject.SetActive(item != null);
+        }
+
+        /// <summary>
+        /// Pinta el Kind con los colores del Inspector. No toca el texto ni el layout.
+        /// </summary>
+        public void ShowKindColor()
+        {
+            ApplyKindColor(KindItem, ColorKindItem);
+            ApplyKindColor(KindPassive, ColorKindAmuleto);
+        }
+
+        private static void ApplyKindColor(GameObject kind, Color color)
+        {
+            if (kind == null) return;
+            Text label = kind.GetComponent<Text>();
+            if (label != null && label.color != color)
+                label.color = color;
         }
 
         /// <summary>
