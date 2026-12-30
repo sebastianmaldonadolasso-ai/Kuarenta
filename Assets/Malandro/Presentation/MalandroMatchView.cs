@@ -1931,7 +1931,7 @@ namespace Malandro.Presentation
                 root.SetAsLastSibling();
 
                 ApplyTableCardFace(root, card, size, selected);
-                ApplyTableCardFlip(root, card, size, i);
+                ApplyTableCardFlip(root, card, size);
                 ApplyGuarandaTableVisual(root, card.Id);
             }
 

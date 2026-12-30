@@ -40,7 +40,44 @@ namespace Malandro.Core
         }
 
         /// <summary>Duración por defecto del giro de las cartas de la mesa.</summary>
-        public const float DefaultTableDurationSec = 0.9f;
+        public const float DefaultTableDurationSec = 0.7f;
+        /// <summary>Separación por defecto entre el arranque de una carta de la mesa y la siguiente.</summary>
+        public const float DefaultTableStaggerSec = 0.12f;
+        public const float DefaultTableStaggerVariation = 0.3f;
+        public const float DefaultTableStaggerMaxSec = 0.5f;
+
+        /// <summary>
+        /// Retraso de arranque de cada carta, repartido en orden aleatorio.
+        /// La primera arranca en 0 y cada hueco varía ±variation (fracción del paso).
+        /// Si la última pasaría de maxSec, se comprimen todos los huecos. maxSec 0 = sin tope.
+        /// </summary>
+        public static float[] StaggerDelays(int count, float stepSec, float variation, float maxSec, Random rng)
+        {
+            float[] delays = new float[Math.Max(0, count)];
+            if (delays.Length < 2 || stepSec <= 0f) return delays;
+
+            float spread = Clamp01(variation);
+            float total = 0f;
+            for (int i = 1; i < delays.Length; i++)
+            {
+                float roll = rng != null ? (float)rng.NextDouble() * 2f - 1f : 0f;
+                total += stepSec * (1f + spread * roll);
+                delays[i] = total;
+            }
+            if (maxSec > 0f && total > maxSec)
+                for (int i = 1; i < delays.Length; i++)
+                    delays[i] *= maxSec / total;
+
+            if (rng != null)
+                for (int i = delays.Length - 1; i > 0; i--)
+                {
+                    int j = rng.Next(i + 1);
+                    float swap = delays[i];
+                    delays[i] = delays[j];
+                    delays[j] = swap;
+                }
+            return delays;
+        }
 
         /// <summary>Avanza hacia el dorso o hacia la cara. Duración 0 = instantáneo.</summary>
         public static float AdvanceToward(float flipT, bool toBack, float durationSec, float deltaTime)

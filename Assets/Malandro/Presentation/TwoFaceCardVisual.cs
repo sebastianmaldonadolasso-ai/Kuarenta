@@ -25,8 +25,12 @@ namespace Malandro.Presentation
         public bool PerspectiveFlip;
         [Tooltip("Segundos que tarda el giro, en los dos sentidos. 0 = instantáneo.")]
         [Min(0f)] public float FlipDurationSec = CardFlipMath.DefaultTableDurationSec;
-        [Tooltip("Segundos de retraso entre una carta y la siguiente.")]
-        [Min(0f)] public float FlipStaggerSec = 0.06f;
+        [Tooltip("Segundos entre el arranque de una carta y la siguiente, en orden aleatorio. 0 = todas a la vez.")]
+        [Min(0f)] public float FlipStaggerSec = CardFlipMath.DefaultTableStaggerSec;
+        [Tooltip("Cuánto varía al azar cada separación. 0.3 = ±30%.")]
+        [Range(0f, 0.8f)] public float FlipStaggerVariation = CardFlipMath.DefaultTableStaggerVariation;
+        [Tooltip("Retraso máximo de la última carta cuando hay muchas en la mesa. 0 = sin tope.")]
+        [Min(0f)] public float FlipStaggerMaxSec = CardFlipMath.DefaultTableStaggerMaxSec;
         [Tooltip("Fuerza de la perspectiva. 0 = plano.")]
         [Range(0f, 1.5f)] public float Perspective = 0.9f;
         [Tooltip("Cuánto crece la carta a mitad del giro.")]

@@ -550,8 +550,10 @@ MonoBehaviour:
   FlipT: 0
   MinSquash: 0.07
   PerspectiveFlip: 1
-  FlipDurationSec: 0.9
-  FlipStaggerSec: 0.06
+  FlipDurationSec: 0.7
+  FlipStaggerSec: 0.12
+  FlipStaggerVariation: 0.3
+  FlipStaggerMaxSec: 0.5
   Perspective: 0.9
   LiftScale: 0.15
   FlipShade: 0.3

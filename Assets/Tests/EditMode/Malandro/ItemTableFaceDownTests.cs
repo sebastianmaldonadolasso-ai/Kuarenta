@@ -146,6 +146,29 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Flip_StartsEachCardAtItsOwnTime()
+        {
+            var rng = new System.Random(7);
+            var firsts = new HashSet<int>();
+            for (int run = 0; run < 20; run++)
+            {
+                float[] delays = CardFlipMath.StaggerDelays(4, 0.12f, 0.3f, 0.5f, rng);
+                firsts.Add(Array.IndexOf(delays, 0f));
+                Array.Sort(delays);
+                Assert.That(delays[0], Is.EqualTo(0f));
+                for (int i = 1; i < delays.Length; i++)
+                    Assert.That(delays[i] - delays[i - 1], Is.InRange(0.083f, 0.157f));
+            }
+            Assert.That(firsts.Count, Is.GreaterThan(1));
+
+            float[] many = CardFlipMath.StaggerDelays(9, 0.12f, 0.3f, 0.5f, rng);
+            Array.Sort(many);
+            Assert.That(many[8], Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(CardFlipMath.StaggerDelays(1, 0.12f, 0.3f, 0.5f, rng), Is.EqualTo(new[] { 0f }));
+            Assert.That(CardFlipMath.StaggerDelays(3, 0f, 0.3f, 0.5f, rng), Is.EqualTo(new[] { 0f, 0f, 0f }));
+        }
+
+        [Test]
         public void RivalLoadout_FillsFreeSlotThenReplacesLast()
         {
             Assert.That(RivalItemMath.Loadout(new string[] { null, null }, new[] { "r" }), Is.EqualTo(new[] { "r", null }));

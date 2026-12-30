@@ -33,6 +33,8 @@ namespace Malandro.Presentation
         private readonly Dictionary<Guid, TwoFaceCardVisual> tableFlipViews =
             new Dictionary<Guid, TwoFaceCardVisual>();
         private readonly List<Guid> tableFlipIds = new List<Guid>();
+        private readonly List<Guid> tableFlipPending = new List<Guid>();
+        private readonly System.Random tableFlipRng = new System.Random();
         private readonly HashSet<Guid> tableFlipSkip = new HashSet<Guid>();
         private bool tableFlipTarget;
         private bool holdTableHidden;
@@ -136,7 +138,7 @@ namespace Malandro.Presentation
             tableFlipTarget = false;
         }
 
-        private void ApplyTableCardFlip(RectTransform root, Card card, float size, int order)
+        private void ApplyTableCardFlip(RectTransform root, Card card, float size)
         {
             TwoFaceCardVisual view = root.GetComponent<TwoFaceCardVisual>();
             if (view == null || view.Front == null || view.Back == null) return;
@@ -165,8 +167,6 @@ namespace Malandro.Presentation
                 t = 0f;
             }
             tableFlipT[card.Id] = t;
-            if (!Mathf.Approximately(t, FlipTargetFor(card.Id)) && !tableFlipDelay.ContainsKey(card.Id))
-                tableFlipDelay[card.Id] = order * view.FlipStaggerSec;
             tableFlipViews[card.Id] = view;
             view.SetFlipT(t);
         }
@@ -196,12 +196,37 @@ namespace Malandro.Presentation
             return false;
         }
 
+        /// <summary>Reparte los arranques entre las cartas que van a girar ahora, en los dos sentidos.</summary>
+        private void ScheduleTableFlipDelays()
+        {
+            tableFlipPending.Clear();
+            for (int i = 0; i < tableFlipIds.Count; i++)
+            {
+                Guid id = tableFlipIds[i];
+                float t;
+                if (tableFlipViews[id] == null || tableFlipDelay.ContainsKey(id)) continue;
+                if (tableFlipT.TryGetValue(id, out t) && !Mathf.Approximately(t, FlipTargetFor(id)))
+                    tableFlipPending.Add(id);
+            }
+            if (tableFlipPending.Count == 0) return;
+
+            TwoFaceCardVisual settings = tableFlipViews[tableFlipPending[0]];
+            float[] delays = settings.FlipDurationSec <= 0.0001f
+                ? new float[tableFlipPending.Count]
+                : CardFlipMath.StaggerDelays(
+                    tableFlipPending.Count, settings.FlipStaggerSec, settings.FlipStaggerVariation,
+                    settings.FlipStaggerMaxSec, tableFlipRng);
+            for (int i = 0; i < delays.Length; i++)
+                tableFlipDelay[tableFlipPending[i]] = delays[i];
+        }
+
         private void TickTableFlip()
         {
             if (paused || tableFlipViews.Count == 0) return;
             SyncTableFlipTarget();
             tableFlipIds.Clear();
             tableFlipIds.AddRange(tableFlipViews.Keys);
+            ScheduleTableFlipDelays();
             for (int i = 0; i < tableFlipIds.Count; i++)
             {
                 Guid id = tableFlipIds[i];
@@ -211,13 +236,15 @@ namespace Malandro.Presentation
                 float target = FlipTargetFor(id);
                 if (Mathf.Approximately(t, target)) continue;
 
+                float dt = Time.deltaTime;
                 float delay;
                 if (tableFlipDelay.TryGetValue(id, out delay) && delay > 0f)
                 {
-                    tableFlipDelay[id] = delay - Time.deltaTime;
-                    continue;
+                    tableFlipDelay[id] = Mathf.Max(0f, delay - dt);
+                    if (delay >= dt) continue;
+                    dt -= delay;
                 }
-                t = CardFlipMath.AdvanceToward(t, target > 0.5f, view.FlipDurationSec, Time.deltaTime);
+                t = CardFlipMath.AdvanceToward(t, target > 0.5f, view.FlipDurationSec, dt);
                 tableFlipT[id] = t;
                 view.SetFlipT(t);
             }
