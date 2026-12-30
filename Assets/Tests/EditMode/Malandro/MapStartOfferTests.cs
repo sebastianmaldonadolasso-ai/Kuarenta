@@ -60,5 +60,25 @@ namespace Malandro.Tests
             StringAssert.Contains("Spanish: \"Nombre del \\xEDtem\"", scene);
             StringAssert.Contains("NameCopy:", scene);
         }
+
+        [Test]
+        public void MapStartOfferPopup_StaysVisibleForInspectorEdit()
+        {
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Mapa.unity"));
+            int nameAt = scene.IndexOf("m_Name: Start Offer Popup");
+            Assert.That(nameAt, Is.GreaterThanOrEqualTo(0));
+            int activeAt = scene.IndexOf("m_IsActive:", nameAt);
+            Assert.That(activeAt, Is.GreaterThan(nameAt));
+            string activeLine = scene.Substring(activeAt, 14);
+            StringAssert.Contains("m_IsActive: 1", activeLine);
+
+            string offer = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MapStartOffer.cs"));
+            StringAssert.Contains("if (!Application.isPlaying) return;", offer);
+            StringAssert.Contains("Root.SetActive(false);", offer);
+
+            string builder = File.ReadAllText(Path.Combine(Application.dataPath, "Editor/Malandro/MapStartOfferBuilder.cs"));
+            StringAssert.Contains("root.SetActive(true);", builder);
+            StringAssert.DoesNotContain("root.SetActive(false);", builder);
+        }
     }
 }

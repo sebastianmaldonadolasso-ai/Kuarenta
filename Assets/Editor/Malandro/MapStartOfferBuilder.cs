@@ -50,7 +50,7 @@ namespace Malandro.Editor
             WireOffer(offer, root, LoadPool());
             screen.StartOffer = offer;
 
-            root.SetActive(false);
+            root.SetActive(true);
             EditorUtility.SetDirty(screen);
             EditorUtility.SetDirty(offer);
             EditorSceneManager.MarkSceneDirty(scene);
