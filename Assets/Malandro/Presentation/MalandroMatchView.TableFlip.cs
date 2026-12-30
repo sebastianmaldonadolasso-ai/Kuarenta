@@ -226,7 +226,7 @@ namespace Malandro.Presentation
             if (!PlayerTableFlipReady(index)) return false;
 
             // Solo antes de lanzar, en el turno del jugador.
-            if (resolving || simulation.State.CurrentSeat != SeatId.Player) return false;
+            if (resolving || !PlayerHasTurnForItems) return false;
             UsePlayerTableFlip(index);
             RefreshUI();
             return true;

@@ -91,6 +91,32 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void PlayerItems_OnlyOnInOwnTurn()
+        {
+            Assert.That(ItemCooldownMath.PlayerHasTurnForItems(SeatId.Player, false), Is.True);
+            Assert.That(ItemCooldownMath.PlayerHasTurnForItems(SeatId.Player, true), Is.False);
+            Assert.That(ItemCooldownMath.DimItemOffTurn(true, false, false), Is.False);
+            Assert.That(ItemCooldownMath.DimItemOffTurn(false, false, false), Is.True);
+            Assert.That(ItemCooldownMath.DimItemOffTurn(false, true, false), Is.True);
+            Assert.That(ItemCooldownMath.DimItemOffTurn(false, true, true), Is.False);
+
+            foreach (SeatId seat in new[] { SeatId.RivalA, SeatId.Partner, SeatId.RivalB })
+            {
+                Assert.That(ItemCooldownMath.PlayerHasTurnForItems(seat, false), Is.False);
+                foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
+                {
+                    var sim = new MatchSimulation(5);
+                    sim.State.Table.Add(new Card(Suit.S, 13));
+                    sim.State.Hp[0] = 10;
+                    sim.State.CurrentSeat = seat;
+                    var events = sim.Apply(new UseItemCommand(TeamId.Us, 0, kind, 1, 3, true,
+                        ItemCooldownKind.PorRonda, 1).WithActivatingSeat(SeatId.Player));
+                    Assert.That(events.Exists(e => e.Kind == "IllegalCommand"), Is.True, kind + " " + seat);
+                }
+            }
+        }
+
+        [Test]
         public void HudIconState_EffectActiveBeatsCooldown_AvailableIsNormal()
         {
             Assert.That(

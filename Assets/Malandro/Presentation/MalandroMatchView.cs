@@ -632,6 +632,7 @@ namespace Malandro.Presentation
             TickDealMotion();
             UpdateCursor();
             TickHandHover();
+            ReleaseItemsAfterTurnHandoff();
             HandleKeyboard();
             HandlePointer();
             TickAi();
@@ -2430,6 +2431,7 @@ namespace Malandro.Presentation
             simulation.StartNewMatch();
             ClearLocalPlayItemOverrides();
             ResetTableFlip();
+            itemsWaitForTurnHandoff = false;
             WireItemSlots();
             SyncAmuletEquipment();
             RefreshAmuletSlots();
@@ -2456,6 +2458,7 @@ namespace Malandro.Presentation
             BeforeTableFlipPlay(before);
             List<MatchEvent> events = simulation.Apply(command);
             AfterTableFlipPlay(actor, events, before);
+            HoldItemsForTurnHandoff(actor);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
                 pendingKnockdownDamageFx.HasValue || pendingImmediateDamageFx.Count > 0,
@@ -3691,7 +3694,7 @@ namespace Malandro.Presentation
 
             TeamId team = TeamForItemSlot(slot);
             int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
-            if (team == TeamId.Us && simulation.State.CurrentSeat != SeatId.Player)
+            if (team == TeamId.Us && !PlayerHasTurnForItems)
             {
                 feedback = "Los ítems del equipo solo se usan en tu turno.";
                 RefreshItemSlotUseVisuals();
@@ -4331,6 +4334,12 @@ namespace Malandro.Presentation
                 available = simulation.Items.IsAvailable(team, slotIndex);
                 effectActive = simulation.Items.IsEffectActive(team, slotIndex)
                     || AwaitsFaceDownThrow(team, slotIndex);
+                if (team == TeamId.Us && PlayerItemAt(slotIndex) != null
+                    && ItemCooldownMath.DimItemOffTurn(PlayerHasTurnForItems, effectActive, ui.ItemKeepActiveLookOffTurn))
+                {
+                    slot.SetInactive(ui.ItemOffTurnTint);
+                    return;
+                }
                 ItemDefinition blocked = available && !effectActive ? BlockedTableFlipItem(team, slotIndex) : null;
                 if (blocked != null)
                 {

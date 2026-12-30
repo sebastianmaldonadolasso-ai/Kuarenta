@@ -92,6 +92,19 @@ namespace Malandro.Core
         /// <summary>
         /// HUD: efecto activo gana sobre cooldown. Disponible = look normal.
         /// </summary>
+        /// <summary>Los ítems del jugador solo valen en su propio turno, ya entregado en pantalla.</summary>
+        public static bool PlayerHasTurnForItems(SeatId currentSeat, bool waitingForHandoff)
+        {
+            return currentSeat == SeatId.Player && !waitingForHandoff;
+        }
+
+        /// <summary>True si el ícono del jugador debe verse apagado por ser turno ajeno.</summary>
+        public static bool DimItemOffTurn(bool hasTurn, bool effectActive, bool keepActiveEffectLook)
+        {
+            if (hasTurn) return false;
+            return !(effectActive && keepActiveEffectLook);
+        }
+
         public static ItemHudIconState ResolveHudIconState(bool effectActive, bool available)
         {
             if (effectActive) return ItemHudIconState.EffectActive;
