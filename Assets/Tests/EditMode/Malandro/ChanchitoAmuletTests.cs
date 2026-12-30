@@ -228,6 +228,21 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void EveryMiniCard_HasItsBlockedMark()
+        {
+            string prefab = File.ReadAllText(Path.Combine(Application.dataPath,
+                "Malandro/Prefabs/Combat/MatchCanvas.prefab")).Replace("\r\n", "\n");
+            Assert.That(prefab.Split(new[] { "m_Name: Card Blocked Mark" }, System.StringSplitOptions.None).Length - 1,
+                Is.EqualTo(15));
+            StringAssert.DoesNotContain("BlockedMark: {fileID: 0}", prefab);
+            for (int i = 0; i < 5; i++)
+            {
+                StringAssert.Contains("BlockedMark: {fileID: 930500100100101" + i + "01}", prefab);
+                StringAssert.Contains("  - {fileID: 930500100100101" + i + "02}\n", prefab);
+            }
+        }
+
+        [Test]
         public void Chanchito_IsWired()
         {
             string root = Application.dataPath;
