@@ -71,10 +71,12 @@ namespace Malandro.Content
         public ItemMaskFraming[] MaskFramings;
 
         [Header("Exclusividad (opcional)")]
-        [Tooltip("Si está asignado, este ítem es exclusivo de ese personaje.")]
+        [Tooltip("Si está asignado, este ítem es exclusivo de ese personaje y no entra al pool general.")]
         public CharacterDefinition ExclusiveCharacter;
-        [Tooltip("Si está asignado, este ítem es exclusivo de ese equipo.")]
+        [Tooltip("Si está asignado, este ítem es exclusivo de ese equipo y no entra al pool general.")]
         public TeamDefinition ExclusiveTeam;
+        [Tooltip("Marcado = este ítem no entra al pool general de tienda, inicio de mapa y reward.")]
+        public bool FueraDelPool;
 
         [Header("Extensible")]
         [Tooltip("Espacio libre para atributos futuros (progresión, tienda, etc.).")]

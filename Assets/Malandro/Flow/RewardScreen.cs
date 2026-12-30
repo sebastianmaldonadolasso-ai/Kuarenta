@@ -9,7 +9,8 @@ using UnityEngine.UI;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Pantalla de reward. Posición, tamaño, rotación y textos fijos viven en la escena.
+    /// Pantalla de reward. Las ofertas salen al azar del pool general.
+    /// Posición, tamaño, rotación y textos fijos viven en la escena.
     /// El código cambia fase, sprites, valores de la partida y el color de Continuar final.
     /// Al mostrar el personaje, aplica Reward framing de la ficha a Rival/Art y no lo pisa después.
     /// No pisa el resto del layout ni los textos con LocalizedUiText.
@@ -566,14 +567,15 @@ namespace Malandro.Flow
 
         private ItemDefinition FirstPoolReward(bool amulet)
         {
-            if (Pool == null) return null;
-            for (int i = 0; i < Pool.Length; i++)
+            ItemDefinition[] pool = ItemPool.Members();
+            if (pool == null || pool.Length == 0)
+                pool = Pool;
+            if (pool == null) return null;
+            for (int i = 0; i < pool.Length; i++)
             {
-                ItemDefinition item = Pool[i];
+                ItemDefinition item = pool[i];
                 if (item == null || item.PassiveAmulet != amulet) continue;
-                ItemTier tier = ItemMath.ClampTier(item.Tier);
-                if (tier != ItemTier.Gris && tier != ItemTier.Azul && tier != ItemTier.Morado)
-                    continue;
+                if (!ItemPool.Belongs(item)) continue;
                 return item;
             }
             return null;
@@ -599,15 +601,16 @@ namespace Malandro.Flow
         private List<ItemDefinition> EligibleItems()
         {
             var list = new List<ItemDefinition>();
-            if (Pool == null) return list;
-            for (int i = 0; i < Pool.Length; i++)
+            ItemDefinition[] pool = ItemPool.Members();
+            if (pool == null || pool.Length == 0)
+                pool = Pool;
+            if (pool == null) return list;
+            for (int i = 0; i < pool.Length; i++)
             {
-                ItemDefinition item = Pool[i];
+                ItemDefinition item = pool[i];
                 if (item == null || list.Contains(item)) continue;
-                ItemTier tier = ItemMath.ClampTier(item.Tier);
-                if (tier != ItemTier.Gris && tier != ItemTier.Azul && tier != ItemTier.Morado)
-                    continue;
-                // Ítem o amuleto: los dos entran si el tier es de la oferta.
+                if (!ItemPool.Belongs(item)) continue;
+                // Ítem o amuleto: los dos entran al azar desde el pool general.
                 list.Add(item);
             }
             return list;

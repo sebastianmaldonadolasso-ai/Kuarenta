@@ -1,4 +1,5 @@
 using Malandro.Content;
+using Malandro.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -10,7 +11,8 @@ namespace Malandro.Flow
     /// El diamante es el mismo fondo de tier del preview del popup de versus.
     /// El precio sale del ítem: Precio si está escrito, si no el estándar del tier.
     /// Un click compra el ítem si alcanza el total de sucres. La caja vacía no hace nada.
-    /// El código no mueve el layout ni pisa la descripción.
+    /// En edición el código no mueve el layout ni pisa la descripción.
+    /// En Play, ShowDrawnItem pinta el ítem sorteado del pool.
     /// Si la descripción no cabe a 32, el tamaño baja a 28.
     /// </summary>
     [DisallowMultipleComponent]
@@ -95,6 +97,60 @@ namespace Malandro.Flow
 
             ApplySoldLook();
             return true;
+        }
+
+        /// <summary>
+        /// Pinta ícono, descripción y tipo del ítem sorteado. Solo en Play.
+        /// No mueve el rectángulo del ícono ni el resto del layout.
+        /// </summary>
+        public void ShowDrawnItem()
+        {
+            if (!Application.isPlaying) return;
+
+            if (Icon != null)
+            {
+                Sprite art = Item != null ? Item.ResolveArt(ItemArtSituation.Icon) : null;
+                Icon.sprite = art;
+                Icon.enabled = art != null;
+                Icon.preserveAspect = true;
+            }
+
+            if (Description != null && Item != null && Item.CodexDescription != null)
+            {
+                LocalizedUiText localized = Description.GetComponent<LocalizedUiText>();
+                if (localized != null)
+                {
+                    if (localized.Copy == null)
+                        localized.Copy = new LocalizedText4();
+                    localized.Copy.English = Item.CodexDescription.GetText(LocaleCodes.English);
+                    localized.Copy.French = Item.CodexDescription.GetText(LocaleCodes.French);
+                    localized.Copy.Spanish = Item.CodexDescription.GetText(LocaleCodes.Spanish);
+                    localized.Copy.Portuguese = Item.CodexDescription.GetText(LocaleCodes.Portuguese);
+                    localized.Apply();
+                }
+            }
+
+            if (Kind != null && Item != null)
+            {
+                LocalizedUiText localized = Kind.GetComponent<LocalizedUiText>();
+                if (localized != null)
+                {
+                    if (localized.Copy == null)
+                        localized.Copy = new LocalizedText4();
+                    bool amulet = Item.PassiveAmulet;
+                    localized.Copy.English = amulet ? "Amulet" : "Item";
+                    localized.Copy.French = amulet ? "Amulette" : "Objet";
+                    localized.Copy.Spanish = amulet ? "Amuleto" : "Ítem";
+                    localized.Copy.Portuguese = amulet ? "Amuleto" : "Item";
+                    localized.Apply();
+                }
+            }
+
+            ShowPrice();
+            ShowDiamond();
+            ShowDescriptionSize();
+            ShowKindColor();
+            ShowBought();
         }
 
         public void ShowPrice()

@@ -3,15 +3,12 @@ using Malandro.Content;
 using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace Malandro.Flow
 {
     /// <summary>
     /// Popup de inicio de run. Las 3 opciones y Ninguno son objetos de escena.
-    /// Solo aparece al empezar una run nueva.
+    /// Las ofertas salen al azar del pool general. Solo aparece al empezar una run nueva.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapStartOffer : MonoBehaviour
@@ -128,7 +125,7 @@ namespace Malandro.Flow
                 int index = Random.Range(0, eligible.Count);
                 picked[i] = eligible[index];
                 eligible.RemoveAt(index);
-                guids[i] = GuidOf(picked[i]);
+                guids[i] = ItemPool.KeyOf(picked[i]);
             }
             RunMapState.RememberStartOffer(guids);
             return picked;
@@ -141,7 +138,7 @@ namespace Malandro.Flow
             var items = new List<ItemDefinition>();
             for (int i = 0; i < guids.Length; i++)
             {
-                ItemDefinition item = LoadItem(guids[i]);
+                ItemDefinition item = ItemPool.Load(guids[i]);
                 if (item != null) items.Add(item);
             }
             return items.Count > 0 ? items.ToArray() : null;
@@ -150,16 +147,16 @@ namespace Malandro.Flow
         private List<ItemDefinition> EligibleItems()
         {
             var list = new List<ItemDefinition>();
-            ItemDefinition[] pool = Pool;
+            ItemDefinition[] pool = ItemPool.Members();
+            if (pool == null || pool.Length == 0)
+                pool = Pool;
             if (pool == null) return list;
             TeamDefinition team = TeamSelectionState.PlayTeam();
             for (int i = 0; i < pool.Length; i++)
             {
                 ItemDefinition item = pool[i];
                 if (item == null || list.Contains(item)) continue;
-                ItemTier tier = ItemMath.ClampTier(item.Tier);
-                if (tier != ItemTier.Gris && tier != ItemTier.Azul && tier != ItemTier.Morado)
-                    continue;
+                if (!ItemPool.Belongs(item)) continue;
                 if (team != null && TeamHasItem(team, item)) continue;
                 list.Add(item);
             }
@@ -216,26 +213,5 @@ namespace Malandro.Flow
             return false;
         }
 
-        private static string GuidOf(ItemDefinition item)
-        {
-#if UNITY_EDITOR
-            if (item == null) return string.Empty;
-            string path = AssetDatabase.GetAssetPath(item);
-            return string.IsNullOrEmpty(path) ? string.Empty : AssetDatabase.AssetPathToGUID(path);
-#else
-            return item != null ? item.ResolvedId : string.Empty;
-#endif
-        }
-
-        private static ItemDefinition LoadItem(string key)
-        {
-            if (string.IsNullOrEmpty(key)) return null;
-#if UNITY_EDITOR
-            string path = AssetDatabase.GUIDToAssetPath(key);
-            if (!string.IsNullOrEmpty(path))
-                return AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
-#endif
-            return null;
-        }
     }
 }

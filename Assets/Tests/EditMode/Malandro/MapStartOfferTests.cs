@@ -17,6 +17,8 @@ namespace Malandro.Tests
             string run = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RunMapState.cs"));
             string versus = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemPopup.cs"));
             StringAssert.Contains("Wire();", offer);
+            StringAssert.Contains("ItemPool.Members()", offer);
+            StringAssert.Contains("ItemPool.Belongs", offer);
             StringAssert.Contains("PlayTeam()", offer);
             StringAssert.Contains("AuthoredItemSlot", offer);
             StringAssert.Contains("BonusItemFor", offer);

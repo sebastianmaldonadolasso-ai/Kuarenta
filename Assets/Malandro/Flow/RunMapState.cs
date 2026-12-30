@@ -49,6 +49,7 @@ namespace Malandro.Flow
         public static ItemDefinition[] OwnedAmulets;
         public static ItemDefinition[] ShopBoughtItems;
         public static string[] ShopBoughtBoxes;
+        public static string[] ShopVisitKeys;
 
         private const string ActiveKey = "Malandro.RunMap.Active";
         private const string NewRunKey = "Malandro.RunMap.NewRun";
@@ -84,6 +85,7 @@ namespace Malandro.Flow
         private const string OwnedAmuletsKey = "Malandro.RunMap.OwnedAmulets";
         private const string ShopBoughtKey = "Malandro.RunMap.ShopBought";
         private const string ShopBoughtBoxesKey = "Malandro.RunMap.ShopBoughtBoxes";
+        private const string ShopVisitKeysKey = "Malandro.RunMap.ShopVisitKeys";
         private const int ItemBonusCount = 2;
         private const int AmuletBonusCount = 5;
         // Cleared queda en null si la versus se abre sin pasar por el mapa.
@@ -147,6 +149,7 @@ namespace Malandro.Flow
             SessionState.EraseString(OwnedAmuletsKey);
             SessionState.EraseString(ShopBoughtKey);
             SessionState.EraseString(ShopBoughtBoxesKey);
+            SessionState.EraseString(ShopVisitKeysKey);
             SessionState.EraseInt(SucresKey);
             SessionState.EraseBool(PendingBossKey);
             SessionState.EraseBool(RunWonKey);
@@ -333,6 +336,23 @@ namespace Malandro.Flow
             OwnedAmulets = null;
             ShopBoughtItems = null;
             ShopBoughtBoxes = null;
+            ShopVisitKeys = null;
+        }
+
+        /// <summary>Nueva visita a la tienda: sortea otras 10 cajas y limpia lo vendido de la visita anterior.</summary>
+        public static void BeginShopVisit()
+        {
+            RestoreIfNeeded();
+            ShopVisitKeys = null;
+            ShopBoughtBoxes = null;
+            Persist();
+        }
+
+        public static void RememberShopVisit(string[] keys)
+        {
+            RestoreIfNeeded();
+            ShopVisitKeys = keys;
+            Persist();
         }
 
         public static void ClearStartOffer()
@@ -926,6 +946,7 @@ namespace Malandro.Flow
             SessionState.SetString(OwnedAmuletsKey, PackOwned(OwnedAmulets));
             SessionState.SetString(ShopBoughtKey, PackOwned(ShopBoughtItems));
             SessionState.SetString(ShopBoughtBoxesKey, PackStrings(ShopBoughtBoxes));
+            SessionState.SetString(ShopVisitKeysKey, PackStrings(ShopVisitKeys));
             SessionState.SetInt(SucresKey, Sucres);
             SessionState.SetBool(PendingBossKey, PendingBoss);
             SessionState.SetBool(RunWonKey, RunWon);
@@ -985,6 +1006,7 @@ namespace Malandro.Flow
             OwnedAmulets = UnpackOwned(SessionState.GetString(OwnedAmuletsKey, string.Empty));
             ShopBoughtItems = UnpackOwned(SessionState.GetString(ShopBoughtKey, string.Empty));
             ShopBoughtBoxes = UnpackStrings(SessionState.GetString(ShopBoughtBoxesKey, string.Empty));
+            ShopVisitKeys = UnpackStrings(SessionState.GetString(ShopVisitKeysKey, string.Empty));
             EnsureBonusArrays();
             string guid = SessionState.GetString(RivalGuidKey, string.Empty);
             if (!string.IsNullOrEmpty(guid))

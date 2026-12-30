@@ -219,6 +219,7 @@ namespace Malandro.Flow
         private void OpenStore()
         {
             if (string.IsNullOrEmpty(StoreScene)) return;
+            RunMapState.BeginShopVisit();
             EditorInspectorGuard.ReleaseSceneSelection();
             SceneManager.LoadScene(StoreScene);
         }

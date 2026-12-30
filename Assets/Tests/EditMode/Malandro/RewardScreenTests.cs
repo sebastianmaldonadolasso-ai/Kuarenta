@@ -154,6 +154,8 @@ namespace Malandro.Tests
         {
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
             StringAssert.Contains("PassiveAmulet", reward);
+            StringAssert.Contains("ItemPool.Members()", reward);
+            StringAssert.Contains("ItemPool.Belongs", reward);
             StringAssert.Contains("PaintChosen", reward);
             StringAssert.Contains("ChosenDiamond", reward);
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));

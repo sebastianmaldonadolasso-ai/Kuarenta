@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
+namespace Malandro.Content
+{
+    /// <summary>
+    /// Pool general de ítems y amuletos.
+    /// Vive en ContentRoster.Items. En el editor también entran las fichas de Assets/Items.
+    /// Un ítem queda fuera si FueraDelPool está marcado, o si tiene ExclusiveCharacter o ExclusiveTeam.
+    /// Tienda, oferta de inicio y reward de combate sacan de aquí al azar.
+    /// </summary>
+    public static class ItemPool
+    {
+        public const string RosterResource = "Malandro/ContentRoster";
+        public const string ItemsFolder = "Assets/Items";
+
+        public static bool Belongs(ItemDefinition item)
+        {
+            if (item == null) return false;
+            if (item.FueraDelPool) return false;
+            if (item.ExclusiveCharacter != null) return false;
+            if (item.ExclusiveTeam != null) return false;
+            return true;
+        }
+
+        public static ItemDefinition[] Members()
+        {
+            var list = new List<ItemDefinition>();
+#if UNITY_EDITOR
+            AddEditorItems(list);
+#endif
+            AddRosterItems(list);
+            return list.ToArray();
+        }
+
+        public static ItemDefinition[] Draw(int count)
+        {
+            var eligible = new List<ItemDefinition>(Members());
+            if (count < 0) count = 0;
+            int n = eligible.Count < count ? eligible.Count : count;
+            var picked = new ItemDefinition[n];
+            for (int i = 0; i < n; i++)
+            {
+                int index = Random.Range(0, eligible.Count);
+                picked[i] = eligible[index];
+                eligible.RemoveAt(index);
+            }
+            return picked;
+        }
+
+        public static string KeyOf(ItemDefinition item)
+        {
+            if (item == null) return string.Empty;
+#if UNITY_EDITOR
+            string path = AssetDatabase.GetAssetPath(item);
+            if (!string.IsNullOrEmpty(path))
+            {
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                if (!string.IsNullOrEmpty(guid)) return guid;
+            }
+#endif
+            return item.ResolvedId;
+        }
+
+        public static ItemDefinition Load(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+#if UNITY_EDITOR
+            string path = AssetDatabase.GUIDToAssetPath(key);
+            if (!string.IsNullOrEmpty(path))
+            {
+                ItemDefinition byGuid = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
+                if (byGuid != null) return byGuid;
+            }
+#endif
+            return FindById(key);
+        }
+
+        public static ItemDefinition FindById(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            ItemDefinition[] members = Members();
+            for (int i = 0; i < members.Length; i++)
+            {
+                ItemDefinition item = members[i];
+                if (item != null && item.ResolvedId == id) return item;
+            }
+
+            ContentRoster roster = Resources.Load<ContentRoster>(RosterResource);
+            if (roster == null || roster.Items == null) return null;
+            for (int i = 0; i < roster.Items.Length; i++)
+            {
+                ItemDefinition item = roster.Items[i];
+                if (item != null && item.ResolvedId == id) return item;
+            }
+            return null;
+        }
+
+        private static void AddRosterItems(List<ItemDefinition> list)
+        {
+            ContentRoster roster = Resources.Load<ContentRoster>(RosterResource);
+            if (roster == null || roster.Items == null) return;
+            for (int i = 0; i < roster.Items.Length; i++)
+                TryAdd(list, roster.Items[i]);
+        }
+
+        private static void TryAdd(List<ItemDefinition> list, ItemDefinition item)
+        {
+            if (!Belongs(item) || list.Contains(item)) return;
+            list.Add(item);
+        }
+
+#if UNITY_EDITOR
+        private static void AddEditorItems(List<ItemDefinition> list)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:ItemDefinition", new[] { ItemsFolder });
+            if (guids == null) return;
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (string.IsNullOrEmpty(path)) continue;
+                TryAdd(list, AssetDatabase.LoadAssetAtPath<ItemDefinition>(path));
+            }
+        }
+#endif
+    }
+}

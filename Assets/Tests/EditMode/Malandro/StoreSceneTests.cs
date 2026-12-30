@@ -120,6 +120,9 @@ namespace Malandro.Tests
 
             string store = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreScreen.cs"));
             StringAssert.Contains("ShopFraming", store);
+            StringAssert.Contains("ItemPool.Draw", store);
+            StringAssert.Contains("FillPoolBoxes", store);
+            StringAssert.Contains("Application.isPlaying", store);
             StringAssert.DoesNotContain(".text =", store);
             StringAssert.DoesNotContain("RewardFraming", store);
             string box = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreItemBox.cs"));
@@ -133,6 +136,8 @@ namespace Malandro.Tests
             StringAssert.Contains("public Color ColorKindItem", box);
             StringAssert.Contains("public Color ColorKindAmuleto", box);
             StringAssert.Contains("ShowKindColor", box);
+            StringAssert.Contains("ShowDrawnItem", box);
+            StringAssert.Contains("Application.isPlaying", box);
             StringAssert.Contains("ShowDescriptionSize", box);
             StringAssert.Contains("DescriptionSize = 32", box);
             StringAssert.Contains("DescriptionSizeLong = 28", box);

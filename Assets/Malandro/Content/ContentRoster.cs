@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace Malandro.Content
 {
-    /// <summary>Catálogo de personajes y equipos (pool futuro de campaña).</summary>
+    /// <summary>Catálogo de personajes, equipos e ítems. Items es el pool general.</summary>
     [CreateAssetMenu(menuName = "Malandro/Content Roster", fileName = "ContentRoster")]
     public sealed class ContentRoster : ScriptableObject
     {
         public CharacterDefinition[] Characters;
         public TeamDefinition[] Teams;
-        [Tooltip("Catálogo de ítems (pool futuro de combate / tienda).")]
+        [Tooltip("Pool general de ítems y amuletos. Tienda, inicio de mapa y reward sacan de aquí. Un ítem exclusivo o con FueraDelPool no se sortea.")]
         public ItemDefinition[] Items;
 
         public IList<string> CollectCharacterIds()

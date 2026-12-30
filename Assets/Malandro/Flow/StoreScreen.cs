@@ -7,6 +7,7 @@ namespace Malandro.Flow
 {
     /// <summary>
     /// Tienda. Madrina usa Shop framing y la máscara de tienda.
+    /// En Play cada caja recibe un ítem al azar del pool general.
     /// No escribe textos de la escena ni mueve cajas, botones o el contador.
     /// </summary>
     [DisallowMultipleComponent]
@@ -34,7 +35,61 @@ namespace Malandro.Flow
 
         private void OnEnable()
         {
+            FillPoolBoxes();
             PaintShopkeeper();
+        }
+
+        /// <summary>
+        /// En Play llena las 10 cajas con ítems únicos del pool general.
+        /// En edición deja los ítems de la escena para no pisar el layout.
+        /// </summary>
+        public void FillPoolBoxes()
+        {
+            if (!Application.isPlaying) return;
+            if (Boxes == null || Boxes.Length == 0) return;
+
+            ItemDefinition[] stock = LoadShopVisit();
+            if (stock == null || stock.Length == 0)
+            {
+                stock = ItemPool.Draw(Boxes.Length);
+                RememberShopVisit(stock);
+            }
+
+            for (int i = 0; i < Boxes.Length; i++)
+            {
+                StoreItemBox box = Boxes[i];
+                if (box == null) continue;
+                box.Item = stock != null && i < stock.Length ? stock[i] : null;
+                box.ShowDrawnItem();
+            }
+        }
+
+        private static ItemDefinition[] LoadShopVisit()
+        {
+            string[] keys = RunMapState.ShopVisitKeys;
+            if (keys == null || keys.Length == 0) return null;
+            var items = new ItemDefinition[keys.Length];
+            int found = 0;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                items[i] = ItemPool.Load(keys[i]);
+                if (items[i] != null) found++;
+            }
+            return found > 0 ? items : null;
+        }
+
+        private static void RememberShopVisit(ItemDefinition[] stock)
+        {
+            if (stock == null)
+            {
+                RunMapState.RememberShopVisit(null);
+                return;
+            }
+
+            var keys = new string[stock.Length];
+            for (int i = 0; i < stock.Length; i++)
+                keys[i] = ItemPool.KeyOf(stock[i]);
+            RunMapState.RememberShopVisit(keys);
         }
 
         public void PaintShopkeeper()
