@@ -1045,6 +1045,7 @@ GameObject:
   - component: {fileID: 707783508}
   - component: {fileID: 707783507}
   - component: {fileID: 707783506}
+  - component: {fileID: 1930004000}
   m_Layer: 0
   m_Name: FlowCanvas
   m_TagString: Untagged
@@ -1088,6 +1089,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b6e1a9c84d2f4a70b8c3d5e7f0192a4b, type: 2}
   - {fileID: 11400000, guid: 0bdac753964f5bc448eaae5a78841af8, type: 2}
   - {fileID: 11400000, guid: 8c4e2a91b7d04f6e9a1c3d5e7f8092ab, type: 2}
+  TierTable: {fileID: 1930004000}
   Bar: {fileID: 1685823077}
   VictoryLabel: {fileID: 1647735450}
   DefeatLabel: {fileID: 594721570}
@@ -4718,6 +4720,101 @@ RectTransform:
   m_AnchoredPosition: {x: 181, y: -265}
   m_SizeDelta: {x: 220, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1930004000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 707783505}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cbd04ec70b34f26949cabc077441637, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.RewardTierTable
+  SucreChancePercent: 10
+  CombatWithoutRun: 1
+  Combats:
+  - Combate: Combate 1
+    S:
+      Opcion1: 1
+      Opcion2: 1
+    A:
+      Opcion1: 1
+      Opcion2: 1
+    B:
+      Opcion1: 1
+      Opcion2: 1
+    C:
+      Opcion1: 1
+      Opcion2: 1
+    D:
+      Opcion1: 1
+      Opcion2: 1
+  - Combate: Combate 2
+    S:
+      Opcion1: 2
+      Opcion2: 1
+    A:
+      Opcion1: 2
+      Opcion2: 1
+    B:
+      Opcion1: 1
+      Opcion2: 1
+    C:
+      Opcion1: 1
+      Opcion2: 1
+    D:
+      Opcion1: 1
+      Opcion2: 1
+  - Combate: Combate 3
+    S:
+      Opcion1: 3
+      Opcion2: 3
+    A:
+      Opcion1: 3
+      Opcion2: 2
+    B:
+      Opcion1: 2
+      Opcion2: 2
+    C:
+      Opcion1: 1
+      Opcion2: 1
+    D:
+      Opcion1: 1
+      Opcion2: 1
+  - Combate: Combate 4
+    S:
+      Opcion1: 4
+      Opcion2: 3
+    A:
+      Opcion1: 3
+      Opcion2: 3
+    B:
+      Opcion1: 3
+      Opcion2: 2
+    C:
+      Opcion1: 2
+      Opcion2: 2
+    D:
+      Opcion1: 1
+      Opcion2: 1
+  - Combate: Combate 5
+    S:
+      Opcion1: 4
+      Opcion2: 4
+    A:
+      Opcion1: 4
+      Opcion2: 3
+    B:
+      Opcion1: 3
+      Opcion2: 3
+    C:
+      Opcion1: 3
+      Opcion2: 2
+    D:
+      Opcion1: 2
+      Opcion2: 2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

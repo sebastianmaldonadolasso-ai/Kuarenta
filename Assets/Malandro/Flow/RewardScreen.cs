@@ -27,6 +27,8 @@ namespace Malandro.Flow
         public Image PopupFrame;
         public RewardItemOption[] Options;
         public ItemDefinition[] Pool;
+        [Tooltip("Tiers de la recompensa por combate y nota. Vacío = el RewardTierTable de este objeto.")]
+        public RewardTierTable TierTable;
         public RectTransform Bar;
         public GameObject VictoryLabel;
         public GameObject DefeatLabel;
@@ -630,16 +632,14 @@ namespace Malandro.Flow
             if (RunMapState.Active && MatchRewardState.Result == MatchResult.Victory)
                 RunMapState.BeginMatchReward();
 
-            var picked = new List<ItemDefinition>();
             List<ItemDefinition> eligible = EligibleItems();
-            int want = 2;
-            while (picked.Count < want && eligible.Count > 0)
-            {
-                int index = Random.Range(0, eligible.Count);
-                picked.Add(eligible[index]);
-                eligible.RemoveAt(index);
-            }
-            return picked.ToArray();
+            char grade = RewardGradeMath.Grade(MatchRewardState.PlayerLife, true);
+            RewardTierTable table = TierTable != null ? TierTable : GetComponent<RewardTierTable>();
+            if (table != null)
+                return table.Draw(eligible, grade);
+            return RewardTierTable.Draw(
+                eligible, Mathf.Max(1, RunMapState.CombatsWonInRun()), grade,
+                null, RewardTierMath.DefaultSucreChancePercent);
         }
 
         private List<ItemDefinition> EligibleItems()

@@ -42,6 +42,7 @@ namespace Malandro.Flow
         public static bool BattleLoadoutReady;
         public static bool BattleAmuletsReady;
         public static int Sucres;
+        public static int CombatsWon;
         public static bool PendingBoss;
         public static bool RunWon;
         public static TeamDefinition BattleTeam;
@@ -81,6 +82,7 @@ namespace Malandro.Flow
         private const string BattleReadyKey = "Malandro.RunMap.BattleReady";
         private const string BattleAmuletsReadyKey = "Malandro.RunMap.BattleAmuletsReady";
         private const string SucresKey = "Malandro.RunMap.Sucres";
+        private const string CombatsWonKey = "Malandro.RunMap.CombatsWon";
         private const string PendingBossKey = "Malandro.RunMap.PendingBoss";
         private const string RunWonKey = "Malandro.RunMap.RunWon";
         private const string BattleItemsKey = "Malandro.RunMap.BattleItems";
@@ -119,6 +121,7 @@ namespace Malandro.Flow
             ClearMatchReward();
             ClearItemBag();
             Sucres = 0;
+            CombatsWon = 0;
             PendingBoss = false;
             RunWon = false;
             restored = false;
@@ -158,6 +161,7 @@ namespace Malandro.Flow
             SessionState.EraseString(ShopBoughtBoxesKey);
             SessionState.EraseString(ShopVisitKeysKey);
             SessionState.EraseInt(SucresKey);
+            SessionState.EraseInt(CombatsWonKey);
             SessionState.EraseBool(PendingBossKey);
             SessionState.EraseBool(RunWonKey);
 #endif
@@ -214,6 +218,7 @@ namespace Malandro.Flow
             ClearMatchReward();
             ClearItemBag();
             Sucres = 0;
+            CombatsWon = 0;
             PendingBoss = false;
             RunWon = false;
             StartOfferPending = true;
@@ -964,11 +969,19 @@ namespace Malandro.Flow
             RestoreIfNeeded();
             if (PendingNode < 0) return;
             CurrentNode = PendingNode;
+            CombatsWon++;
             MarkCleared(PendingNode);
             PendingNode = -1;
             PendingFrom = -1;
             PendingRival = null;
             Persist();
+        }
+
+        /// <summary>Combates ganados en la run, incluido el recién ganado. 0 fuera de una run.</summary>
+        public static int CombatsWonInRun()
+        {
+            RestoreIfNeeded();
+            return Active ? CombatsWon : 0;
         }
 
         public static void AbandonPendingCombat()
@@ -1021,6 +1034,7 @@ namespace Malandro.Flow
             SessionState.SetString(ShopBoughtBoxesKey, PackStrings(ShopBoughtBoxes));
             SessionState.SetString(ShopVisitKeysKey, PackStrings(ShopVisitKeys));
             SessionState.SetInt(SucresKey, Sucres);
+            SessionState.SetInt(CombatsWonKey, CombatsWon);
             SessionState.SetBool(PendingBossKey, PendingBoss);
             SessionState.SetBool(RunWonKey, RunWon);
             if (PendingRival == null)
@@ -1073,6 +1087,7 @@ namespace Malandro.Flow
             BattleLoadoutReady = SessionState.GetBool(BattleReadyKey, false);
             BattleAmuletsReady = SessionState.GetBool(BattleAmuletsReadyKey, false);
             Sucres = SessionState.GetInt(SucresKey, 0);
+            CombatsWon = SessionState.GetInt(CombatsWonKey, 0);
             PendingBoss = SessionState.GetBool(PendingBossKey, false);
             RunWon = SessionState.GetBool(RunWonKey, false);
             BattleItems = UnpackItems(SessionState.GetString(BattleItemsKey, string.Empty), ItemBonusCount);

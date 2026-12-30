@@ -53,6 +53,18 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void BottomRoute_HasFiveFights()
+        {
+            int[] route = { 0, 1, 2, 3, 4, 6, 10, 11, 12, 14, 15 };
+            int[] expected = { 0, 1, 1, 2, 3, 1, 1, 2, 1, 3, BossKind };
+            for (int i = 0; i < route.Length; i++)
+            {
+                Assert.That(kinds[route[i]], Is.EqualTo(expected[i]), "node " + route[i]);
+                if (i > 0) CollectionAssert.Contains(links[route[i - 1]], route[i]);
+            }
+        }
+
+        [Test]
         public void EveryConnection_HasAPath()
         {
             var used = new HashSet<string>();
