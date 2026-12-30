@@ -20,7 +20,7 @@ namespace Malandro.Presentation
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    public sealed class ItemSlotView : MonoBehaviour, IPointerClickHandler
+    public sealed partial class ItemSlotView : MonoBehaviour, IPointerClickHandler
     {
         [Header("Editable en prefab")]
         public RectTransform SlotRoot;
@@ -384,6 +384,8 @@ namespace Malandro.Presentation
 
             // Apply fuerza blanco en TierBase — reaplicar tint de uso/cooldown.
             ApplyUseVisual();
+            if (Application.isPlaying)
+                RefreshHover();
 
 #if UNITY_EDITOR
             if (!Application.isPlaying)

@@ -3638,6 +3638,7 @@ namespace Malandro.Presentation
             slot.SlotId = slotId;
             slot.UseClicked -= OnItemSlotUseClicked;
             slot.UseClicked += OnItemSlotUseClicked;
+            slot.EnableMatchHover(ui);
             ItemDefinition item = team == null ? null
                 : team == rivalTeam && team != playerTeam ? RivalItemAt((int)slotId) : team.GetItemSlot(slotId);
             if (Application.isPlaying && slot.PlayMatchOverride != null && team == playerTeam)

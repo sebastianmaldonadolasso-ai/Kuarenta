@@ -1,4 +1,5 @@
 using Malandro.Content;
+using Malandro.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,7 +7,7 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// Tooltip de amuleto. Objeto de escena editable: se mueve y redimensiona en el Inspector.
-    /// En Play se muestra junto al slot equipado al pasar el cursor.
+    /// En Play se muestra junto al slot equipado al pasar el cursor. También sirve a los ítems.
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -17,8 +18,15 @@ namespace Malandro.Presentation
         public Text Label;
         [Tooltip("Desplazamiento desde el borde derecho del slot hover. Editable en Inspector.")]
         public Vector2 BesideOffset = new Vector2(24f, 0f);
+        [Tooltip("Ítems: distancia mínima entre el tooltip y los bordes superior e inferior de la pantalla.")]
+        [Min(0f)] public float ItemScreenMargin = 24f;
+        [Tooltip("Ítems: agranda el alto del tooltip cuando el texto no cabe. Si cabe, conserva el tamaño del Inspector.")]
+        public bool ItemGrowToFitText = true;
 
         private bool showing;
+        private Object owner;
+        private float extraHeight;
+        private bool labelGrew;
 
         private void OnEnable()
         {
@@ -34,6 +42,24 @@ namespace Malandro.Presentation
 
         public void Show(ItemDefinition item, RectTransform beside)
         {
+            ShowFor(item, beside, null);
+        }
+
+        /// <summary>Mismo tooltip para un ítem: queda dentro de la pantalla y crece si el texto no cabe.</summary>
+        public void ShowForItem(ItemDefinition item, RectTransform beside, Object slot)
+        {
+            ShowFor(item, beside, slot);
+        }
+
+        /// <summary>Oculta solo si el tooltip sigue siendo de ese slot.</summary>
+        public void HideFor(Object slot)
+        {
+            if (showing && owner == slot)
+                Hide();
+        }
+
+        private void ShowFor(ItemDefinition item, RectTransform beside, Object slot)
+        {
             if (item == null)
             {
                 Hide();
@@ -42,6 +68,7 @@ namespace Malandro.Presentation
 
             EnsureWired();
             showing = true;
+            owner = slot;
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
 
@@ -57,8 +84,14 @@ namespace Malandro.Presentation
             if (BackgroundImage != null)
                 BackgroundImage.raycastTarget = false;
 
+            FitHeight(slot != null && ItemGrowToFitText);
+
             if (beside != null)
+            {
                 PlaceBeside(beside);
+                if (slot != null)
+                    KeepInsideVertically();
+            }
 
             transform.SetAsLastSibling();
         }
@@ -66,6 +99,7 @@ namespace Malandro.Presentation
         public void Hide()
         {
             showing = false;
+            owner = null;
             if (!Application.isPlaying) return;
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);
@@ -128,6 +162,45 @@ namespace Malandro.Presentation
             }
 
             tip.localPosition = new Vector3(local.x, local.y, tip.localPosition.z);
+        }
+
+        private void FitHeight(bool grow)
+        {
+            RectTransform tip = Root != null ? Root : transform as RectTransform;
+            if (tip == null || Label == null) return;
+            RectTransform label = Label.rectTransform;
+
+            if (extraHeight > 0f)
+            {
+                tip.sizeDelta -= new Vector2(0f, extraHeight);
+                if (labelGrew) label.sizeDelta -= new Vector2(0f, extraHeight);
+                extraHeight = 0f;
+                labelGrew = false;
+            }
+
+            if (!grow || Label.resizeTextForBestFit) return;
+            extraHeight = ItemHoverMath.ExtraHeight(Mathf.Ceil(Label.preferredHeight), label.rect.height);
+            if (extraHeight <= 0f) return;
+
+            tip.sizeDelta += new Vector2(0f, extraHeight);
+            labelGrew = label != tip && Mathf.Approximately(label.anchorMin.y, label.anchorMax.y);
+            if (labelGrew) label.sizeDelta += new Vector2(0f, extraHeight);
+        }
+
+        private void KeepInsideVertically()
+        {
+            RectTransform tip = Root != null ? Root : transform as RectTransform;
+            RectTransform parent = tip != null ? tip.parent as RectTransform : null;
+            if (parent == null) return;
+
+            float scale = Mathf.Abs(tip.localScale.y);
+            Vector3 local = tip.localPosition;
+            local.y += ItemHoverMath.KeepInside(
+                local.y + tip.rect.yMin * scale,
+                tip.rect.height * scale,
+                parent.rect.yMin + ItemScreenMargin,
+                parent.rect.yMax - ItemScreenMargin);
+            tip.localPosition = local;
         }
 
         private static ItemDefinition FindFirstEquippedLocalAmulet()

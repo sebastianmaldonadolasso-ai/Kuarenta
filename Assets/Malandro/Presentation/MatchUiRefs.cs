@@ -41,6 +41,10 @@ namespace Malandro.Presentation
         public ItemSlotView RivalItemSlot0;
         [Tooltip("Opcional: slot 1 rivales (misma lógica de uso/cooldown).")]
         public ItemSlotView RivalItemSlot1;
+        [Tooltip("Tamaño del ítem al pasar el mouse en combate. 1.1 = 10% más grande. 1 = sin cambio.")]
+        [Min(1f)] public float ItemHoverScale = Malandro.Core.ItemHoverMath.DefaultScale;
+        [Tooltip("Segundos que tarda el ítem en crecer y en volver. 0 = instantáneo.")]
+        [Min(0f)] public float ItemHoverDurationSec = Malandro.Core.ItemHoverMath.DefaultDurationSec;
 
         [Header("Amuletos del equipo local (editables)")]
         [Tooltip("Slots de amuleto del jugador. Cada uno se puede mover en Scene. La cantidad visible sale del equipo.")]
@@ -48,7 +52,7 @@ namespace Malandro.Presentation
         [Header("Amuletos del equipo rival (editables)")]
         [Tooltip("Slots de amuleto del rival. Cada uno se puede mover en Scene. La cantidad visible sale del equipo rival.")]
         public AmuletSlotView[] RivalAmuletSlots;
-        [Tooltip("Tooltip de descripción. Objeto MatchCanvas/Amulet Tooltip, movible en Inspector. Sirve a los slots de ambos equipos.")]
+        [Tooltip("Tooltip de descripción. Objeto MatchCanvas/Amulet Tooltip, movible en Inspector. Sirve a los amuletos e ítems de ambos equipos.")]
         public AmuletTooltipView AmuletTooltip;
 
         [Header("Seats (Partner, RivalA, RivalB — Player no usa panel)")]
