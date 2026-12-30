@@ -2430,6 +2430,7 @@ namespace Malandro.Presentation
             simulation.StartNewMatch();
             ClearLocalPlayItemOverrides();
             ResetTableFlip();
+            ResetItemBlock();
             itemsWaitForTurnHandoff = false;
             WireItemSlots();
             SyncAmuletEquipment();
@@ -2455,8 +2456,10 @@ namespace Malandro.Presentation
             lockedHpUs = simulation.State.GetHp(TeamId.Us);
             lockedHpThem = simulation.State.GetHp(TeamId.Them);
             BeforeTableFlipPlay(before);
+            BeforeItemBlockPlay();
             List<MatchEvent> events = simulation.Apply(command);
             AfterTableFlipPlay(actor, events, before);
+            AfterItemBlockPlay(actor, events);
             HoldItemsForTurnHandoff(actor);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
@@ -2749,6 +2752,7 @@ namespace Malandro.Presentation
             FlushImmediateDamageFeedback();
             if (DeferUntilDamageParticlesFinish(BeginTurnPause)) return;
             OnTableFlipPlayResolved();
+            OnItemBlockPlayResolved();
             UnlockHpDisplay();
 
             // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
@@ -2865,6 +2869,7 @@ namespace Malandro.Presentation
             SetResolving(false, "watchdog-release:" + stuck);
             OnTableFlipPlayResolved();
             FinishRivalTableFlipWait();
+            OnItemBlockPlayResolved();
             RefreshUI();
             RefreshSeats();
         }
@@ -3658,6 +3663,7 @@ namespace Malandro.Presentation
         {
             if (slot == null || simulation == null) return;
             if (HandleTableFlipClick(slot)) return;
+            if (HandleItemBlockClick(slot)) return;
             if (paused || resolving) return;
 
             ItemDefinition item = slot.LastAppliedItem;
@@ -4326,6 +4332,8 @@ namespace Malandro.Presentation
             if (slot == null) return;
             bool available = true;
             bool effectActive = false;
+            bool blocked = ShowsItemBlock(slot);
+            slot.SetBlockedMark(blocked);
             if (simulation != null && simulation.Items != null)
             {
                 TeamId team = TeamForItemSlot(slot);
@@ -4336,10 +4344,11 @@ namespace Malandro.Presentation
                 // Mientras un ítem espera objetivo, otro click en cualquier slot cancela la elección.
                 slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(
                     effectActive, simulation.Items.IsAwaitingTarget, ui.ItemHoverGrowsWhileActive));
-                if (team == TeamId.Us && PlayerItemAt(slotIndex) != null
+                if (blocked || (team == TeamId.Us && PlayerItemAt(slotIndex) != null
                     && ItemCooldownMath.PlayerItemLooksInactive(
-                        PlayerHasTurnForItems, available, BlockedTableFlipItem(team, slotIndex) != null,
-                        effectActive, ui.ItemKeepActiveLookOffTurn))
+                        PlayerHasTurnForItems, available,
+                        BlockedTableFlipItem(team, slotIndex) != null || PlayerHoldsItemBlock(slotIndex),
+                        effectActive, ui.ItemKeepActiveLookOffTurn)))
                 {
                     slot.SetInactive(ui.ItemInactiveTint, ui.ItemInactiveOpacity);
                     return;

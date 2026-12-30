@@ -34,6 +34,9 @@ namespace Malandro.Core
         private bool nextThrowFaceDown;
         private int nextThrowSlot;
         private bool playerFlippedThisRound;
+        // Bloqueo de ítems sobre cada equipo. El cooldown del ítem que bloquea corre desde su uso.
+        private readonly bool[] blocked = new bool[2];
+        private readonly bool[] blockedForOneTurn = new bool[2];
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -98,6 +101,7 @@ namespace Malandro.Core
         {
             cooldown.ResetAll();
             ClearFaceDown();
+            ClearBlocks();
             awaitingTarget = false;
             awaitingHandCard = false;
             hasPendingTableCard = false;
@@ -123,6 +127,7 @@ namespace Malandro.Core
         public bool IsAvailable(TeamId team, int slotIndex)
         {
             int i = Index(team, slotIndex);
+            if (IsTeamBlocked(team)) return false;
             if (effects[i].Active) return false;
             return cooldown.IsAvailable(ItemEffectMath.TeamKey(team), slotIndex);
         }
@@ -266,6 +271,40 @@ namespace Malandro.Core
                 hasCooldown,
                 cooldownKind,
                 cooldownCount);
+        }
+
+        /// <summary>True mientras ese equipo no puede usar ninguno de sus ítems.</summary>
+        public bool IsTeamBlocked(TeamId team)
+        {
+            return blocked[(int)team];
+        }
+
+        public void BlockTeam(TeamId team, ItemBlockDuration duration)
+        {
+            blocked[(int)team] = true;
+            blockedForOneTurn[(int)team] =
+                ItemEffectMath.ClampBlockDuration(duration) == ItemBlockDuration.Turn;
+        }
+
+        /// <summary>Asiento que usa los ítems del equipo. Su turno cierra el bloqueo de un turno.</summary>
+        public static bool SeatUsesTeamItems(SeatId seat, TeamId team)
+        {
+            return team == TeamId.Us
+                ? ItemCooldownMath.SeatTicksPorTurnoForUsTeam(seat)
+                : ItemCooldownMath.SeatTicksPorTurnoForThemTeam(seat);
+        }
+
+        public void OnSeatTurnEnded(SeatId seat, TeamId team)
+        {
+            int i = (int)team;
+            if (blocked[i] && blockedForOneTurn[i] && SeatUsesTeamItems(seat, team))
+                blocked[i] = false;
+        }
+
+        private void ClearBlocks()
+        {
+            blocked[0] = blocked[1] = false;
+            blockedForOneTurn[0] = blockedForOneTurn[1] = false;
         }
 
         /// <summary>Voltea una carta de la mesa para el equipo indicado.</summary>
@@ -462,6 +501,9 @@ namespace Malandro.Core
 
             if (eventKind == ItemCooldownMath.EventDealOccurred)
                 TickHandEffects();
+
+            if (eventKind == ItemCooldownMath.EventRoundEnded)
+                ClearBlocks();
 
             if (eventKind == ItemCooldownMath.EventTurnStarted)
             {

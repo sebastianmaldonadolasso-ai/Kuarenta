@@ -52,6 +52,10 @@ namespace Malandro.Presentation
         [Tooltip("Framing de la ficha que lee este slot. Icon si la pantalla no tiene el suyo.")]
         public ItemArtSituation ArtSituation = ItemArtSituation.Icon;
 
+        [Header("Bloqueo")]
+        [Tooltip("X que se muestra sobre el ítem mientras el rival lo tiene bloqueado. Conserva su propio color y opacidad. En edición podés activarla para ajustarla; en Play arranca oculta.")]
+        public GameObject BlockedMark;
+
         /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>
         public event Action<ItemSlotView> UseClicked;
 
@@ -88,6 +92,7 @@ namespace Malandro.Presentation
         {
             EnsureWired();
             EnablePlayClickTarget();
+            if (Application.isPlaying) SetBlockedMark(false);
             if (!Application.isPlaying)
                 RefreshPreview();
             else
@@ -171,6 +176,27 @@ namespace Malandro.Presentation
             inactiveTint = tint;
             inactiveOpacity = Mathf.Clamp01(opacity);
             ApplyUseVisual();
+        }
+
+        /// <summary>Muestra u oculta la X de bloqueo. No toca su color, tamaño ni posición.</summary>
+        public void SetBlockedMark(bool visible)
+        {
+            if (BlockedMark == null) return;
+            if (visible) KeepBlockedMarkOnTop();
+            if (BlockedMark.activeSelf != visible) BlockedMark.SetActive(visible);
+        }
+
+        public bool IsBlockedMarkVisible
+        {
+            get { return BlockedMark != null && BlockedMark.activeSelf; }
+        }
+
+        private void KeepBlockedMarkOnTop()
+        {
+            if (BlockedMark == null) return;
+            Transform mark = BlockedMark.transform;
+            if (mark.parent != null && mark.GetSiblingIndex() != mark.parent.childCount - 1)
+                mark.SetAsLastSibling();
         }
 
         private void ApplyInactiveChrome()
@@ -821,6 +847,7 @@ namespace Malandro.Presentation
             // Frame siempre encima de la máscara.
             if (FrameImage != null && FrameImage.transform != null)
                 FrameImage.transform.SetAsLastSibling();
+            KeepBlockedMarkOnTop();
 
             if (MaskImage != null)
             {
@@ -1134,6 +1161,7 @@ namespace Malandro.Presentation
             Transform frame = slotRt.Find("Frame");
             if (frame != null)
                 frame.SetAsLastSibling();
+            KeepBlockedMarkOnTop();
         }
 #endif
     }

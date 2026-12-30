@@ -56,6 +56,10 @@ namespace Malandro.Content
         public int AiMinTableCards = 2;
         [Tooltip("Mesa boca abajo, solo jugador: cartas mínimas en la mesa para poder usarlo. Con menos, el ícono se ve apagado.")]
         public int PlayerMinTableCards = 1;
+        [Tooltip("Bloqueo de ítems. Una ronda = hasta que termina la ronda en curso. Un turno = hasta que termina el siguiente turno del jugador.")]
+        public ItemBlockDuration BlockDuration = ItemBlockDuration.Round;
+        [Tooltip("Bloqueo de ítems, solo rival: marcado = espera a que el jugador tenga al menos un ítem que pueda usar. Desmarcado = lo usa aunque todos estén en cooldown.")]
+        public bool AiBlockOnlyUsableItems = true;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
@@ -233,6 +237,11 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.TableFaceDown; }
         }
 
+        public bool HasItemBlockEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.ItemBlock; }
+        }
+
         /// <summary>Todo ítem con dueño asignado es ítem de rival.</summary>
         public bool IsRivalItem
         {
@@ -318,6 +327,7 @@ namespace Malandro.Content
             CartonStrikeDamage = ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage);
             if (AiMinTableCards < 0) AiMinTableCards = 0;
             if (PlayerMinTableCards < 1) PlayerMinTableCards = 1;
+            BlockDuration = ItemEffectMath.ClampBlockDuration(BlockDuration);
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

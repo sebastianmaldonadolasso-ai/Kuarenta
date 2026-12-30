@@ -48,7 +48,18 @@ namespace Malandro.Core
         /// </summary>
         PartnerRankEcho = 13,
         /// <summary>Las cartas que hay en la mesa quedan boca abajo para el equipo contrario hasta que se capturan.</summary>
-        TableFaceDown = 14
+        TableFaceDown = 14,
+        /// <summary>El equipo contrario no puede usar sus ítems equipados mientras dura.</summary>
+        ItemBlock = 15
+    }
+
+    /// <summary>Cuánto dura un bloqueo de ítems.</summary>
+    public enum ItemBlockDuration
+    {
+        /// <summary>Hasta que termina la ronda en curso.</summary>
+        Round = 0,
+        /// <summary>Hasta que termina el siguiente turno de quien usa los ítems bloqueados.</summary>
+        Turn = 1
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -86,7 +97,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.TableFaceDown) return ItemEffectKind.TableFaceDown;
+            if (i > (int)ItemEffectKind.ItemBlock) return ItemEffectKind.ItemBlock;
             return kind;
         }
 
@@ -177,6 +188,8 @@ namespace Malandro.Core
                     return "Eco de valores al compañero";
                 case ItemEffectKind.TableFaceDown:
                     return "Mesa boca abajo para el rival";
+                case ItemEffectKind.ItemBlock:
+                    return "Bloquear ítems del rival";
                 default:
                     return "Ninguno";
             }
@@ -247,6 +260,22 @@ namespace Malandro.Core
                 + "en esa ronda (Rival Skips Flip After Player en MalandroMatchView). "
                 + "La IA afectada ignora las cartas volteadas. "
                 + "Solo el uso tiene cooldown.";
+        }
+
+        public static ItemBlockDuration ClampBlockDuration(ItemBlockDuration duration)
+        {
+            return duration == ItemBlockDuration.Turn ? ItemBlockDuration.Turn : ItemBlockDuration.Round;
+        }
+
+        public static string ItemBlockResumenSpanish(ItemBlockDuration duration)
+        {
+            string span = ClampBlockDuration(duration) == ItemBlockDuration.Turn
+                ? "durante el siguiente turno del jugador"
+                : "hasta que termina la ronda";
+            return "Resumen: bloquea todos los ítems equipados del equipo contrario " + span + ". "
+                + "Los amuletos y los efectos que ya estaban en curso siguen funcionando. "
+                + "El rival lo usa en su primer turno de la ronda, justo después de jugar su carta. "
+                + "Por ahora solo lo usa el rival. El cooldown empieza al activarlo.";
         }
 
         public static string TeamKey(TeamId team)

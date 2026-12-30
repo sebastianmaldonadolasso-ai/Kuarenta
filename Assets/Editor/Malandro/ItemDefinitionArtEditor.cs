@@ -249,7 +249,9 @@ namespace Malandro.Editor
                     || iterator.name == "CartonCardsRequired" || iterator.propertyPath == "CartonCardsRequired"
                     || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage"
                     || iterator.name == "AiMinTableCards"
-                    || iterator.name == "PlayerMinTableCards")
+                    || iterator.name == "PlayerMinTableCards"
+                    || iterator.name == "BlockDuration"
+                    || iterator.name == "AiBlockOnlyUsableItems")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -387,7 +389,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.RankSevenKnockdownBonus),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstIncomingKnockdownBlock),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerRankEcho),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.TableFaceDown)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.TableFaceDown),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemBlock)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -537,6 +540,24 @@ namespace Malandro.Editor
                 EditorGUILayout.LabelField(
                     ItemEffectMath.TableFaceDownResumenSpanish()
                     + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual). El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.ItemBlock)
+            {
+                SerializedProperty blockProp = serializedObject.FindProperty("BlockDuration");
+                ItemBlockDuration block = ItemEffectMath.ClampBlockDuration((ItemBlockDuration)blockProp.intValue);
+                block = (ItemBlockDuration)EditorGUILayout.Popup(
+                    new GUIContent("Duración del bloqueo", blockProp.tooltip),
+                    (int)block,
+                    new[] { "Una ronda", "Un turno" });
+                blockProp.intValue = (int)block;
+                SerializedProperty usableProp = serializedObject.FindProperty("AiBlockOnlyUsableItems");
+                EditorGUILayout.PropertyField(
+                    usableProp, new GUIContent("Rival: solo si hay ítems usables", usableProp.tooltip));
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.ItemBlockResumenSpanish(block)
+                    + " La X se ajusta en MatchCanvas, dentro de Powerup 0 y Powerup 1 (objeto Blocked Mark). "
+                    + "El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.CardReveal)

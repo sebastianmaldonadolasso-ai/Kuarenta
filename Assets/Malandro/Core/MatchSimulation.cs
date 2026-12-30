@@ -527,6 +527,9 @@ namespace Malandro.Core
                     return false;
             }
 
+            if (effectKind == ItemEffectKind.ItemBlock && !CanBlockItems(command.Team))
+                return false;
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -571,6 +574,13 @@ namespace Malandro.Core
                     items.ArmFaceDownThrow(command.SlotIndex);
                 Add("ItemUsed", teamName + " voltea las cartas de la mesa para "
                     + TeamName(Opposite(command.Team)) + ".");
+                return true;
+            }
+
+            if (effectKind == ItemEffectKind.ItemBlock)
+            {
+                items.BlockTeam(Opposite(command.Team), command.BlockDuration);
+                Add("ItemUsed", teamName + " bloquea los ítems de " + TeamName(Opposite(command.Team)) + ".");
                 return true;
             }
 
@@ -716,6 +726,7 @@ namespace Malandro.Core
             // El lanzamiento boca abajo vale solo para el turno en que se activó.
             items.TakeFaceDownThrow();
             if (State.MatchOver) return;
+            items.OnSeatTurnEnded(State.CurrentSeat, State.GetSeat(State.CurrentSeat).Team);
             amulets.OnSeatTurnEnded(State.CurrentSeat);
             State.Phase = MatchPhase.AwaitingPlay;
             if (AllHandsEmpty())
@@ -754,6 +765,17 @@ namespace Malandro.Core
                 if (State.Seats[i].Team == team && SeatPlaysAgainThisRound(State.Seats[i].Id))
                     return true;
             return false;
+        }
+
+        /// <summary>
+        /// Por ahora solo el rival bloquea ítems. Hace falta que el jugador
+        /// todavía juegue en esta ronda y que sus ítems no estén ya bloqueados.
+        /// </summary>
+        public bool CanBlockItems(TeamId team)
+        {
+            if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
+            if (team != TeamId.Them) return false;
+            return !items.IsTeamBlocked(TeamId.Us) && SeatPlaysAgainThisRound(SeatId.Player);
         }
 
         /// <summary>

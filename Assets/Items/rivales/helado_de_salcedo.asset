@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: helado_de_salcedo
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: helado_de_salcedo
+  DisplayName: Helado de Salcedo
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: "Once per round. Blocks every item equipped by the opposing team for one round."
+    - Locale: pt
+      Text: "Uma vez por rodada. Bloqueia todos os itens equipados da equipe rival durante uma rodada."
+    - Locale: fr
+      Text: "Une fois par manche. Bloque tous les objets équipés par l'équipe adverse pendant une manche."
+    - Locale: es
+      Text: "Una vez por ronda. Bloquea todos los ítems equipados del equipo rival durante una ronda."
+  Tier: 3
+  Precio: 
+  TypeFlags: 1
+  PassiveAmulet: 0
+  EffectKind: 15
+  EffectDurationTurns: 1
+  EffectDurationUnit: 0
+  ExtraCaidaDamage: 0
+  Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  PlayerMinTableCards: 1
+  BlockDuration: 0
+  AiBlockOnlyUsableItems: 1
+  CooldownKind: 2
+  CooldownCount: 1
+  MasterArt: {fileID: -501958936116054339, guid: 9df37d4c1e59c8c49a7cf14dd953b37e, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: -28}
+    Zoom: 0.5
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 7
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 11400000, guid: c1edf6f1ab1615e4d8ad0560abb5dd79, type: 2}
+  ExclusiveTeam: {fileID: 0}
+  RivalItem: 1
+  FueraDelPool: 1
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []
