@@ -115,6 +115,30 @@ namespace Malandro.Flow
             ClearLegacyArt();
             ShowMember(MemberA, team, TeamSlot.A, true);
             ShowMember(MemberB, team, TeamSlot.B, true);
+            ApplyVersusOrder(team);
+        }
+
+        /// <summary>
+        /// Pone delante al integrante elegido en Foto versus. Solo intercambia el orden
+        /// de Member A y Member B; no toca sprite, encuadre ni RectTransform.
+        /// </summary>
+        public void ApplyVersusOrder(TeamDefinition team)
+        {
+            if (MemberA == null || MemberA.View == null || MemberB == null || MemberB.View == null) return;
+            Transform a = MemberA.View.transform;
+            Transform b = MemberB.View.transform;
+            if (a == b || a.parent == null || a.parent != b.parent) return;
+
+            bool wantAInFront = team != null && team.VersusFrontMember == TeamVersusFrontMember.MemberA;
+            int indexA = a.GetSiblingIndex();
+            int indexB = b.GetSiblingIndex();
+            bool aInFront = indexA > indexB;
+            if (aInFront == wantAInFront) return;
+
+            Transform back = aInFront ? b : a;
+            Transform front = aInFront ? a : b;
+            back.SetSiblingIndex(Mathf.Max(indexA, indexB));
+            front.SetSiblingIndex(Mathf.Min(indexA, indexB));
         }
 
         public void ApplySharedMask(MaskDefinition mask)

@@ -117,6 +117,41 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void VersusPhoto_FrontMemberDefaultsToMemberBAndOnlyReorders()
+        {
+            string team = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Content/TeamDefinition.cs"));
+            string photo = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/TeamPhotoMaskView.cs"));
+            string editor = File.ReadAllText(Path.Combine(Application.dataPath, "Editor/Malandro/TeamDefinitionEditor.cs"));
+            string select = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/TeamSelectScreen.cs"));
+
+            StringAssert.Contains("public TeamVersusFrontMember VersusFrontMember = TeamVersusFrontMember.MemberB;", team);
+            StringAssert.Contains("MemberB = 0,", team);
+            StringAssert.Contains("MemberA = 1", team);
+            StringAssert.Contains("DrawVersusFrontMember(team);", editor);
+            StringAssert.Contains("Miembro delante", editor);
+            StringAssert.Contains("RefreshMemberOrder()", editor);
+            StringAssert.DoesNotContain("ApplyVersusOrder", select);
+
+            int showTeam = photo.IndexOf("public void ShowTeam(");
+            int showVersus = photo.IndexOf("public void ShowVersusTeam(");
+            int apply = photo.IndexOf("public void ApplyVersusOrder(");
+            int applyEnd = photo.IndexOf("public void ApplySharedMask(");
+            Assert.That(showTeam, Is.GreaterThanOrEqualTo(0));
+            Assert.That(showVersus, Is.GreaterThan(showTeam));
+            Assert.That(apply, Is.GreaterThan(showVersus));
+            Assert.That(applyEnd, Is.GreaterThan(apply));
+            StringAssert.DoesNotContain("ApplyVersusOrder", photo.Substring(showTeam, showVersus - showTeam));
+            StringAssert.Contains("ApplyVersusOrder(team);", photo.Substring(showVersus, apply - showVersus));
+
+            string body = photo.Substring(apply, applyEnd - apply);
+            StringAssert.Contains("SetSiblingIndex", body);
+            StringAssert.DoesNotContain("anchoredPosition", body);
+            StringAssert.DoesNotContain("sizeDelta", body);
+            StringAssert.DoesNotContain("localScale", body);
+            StringAssert.DoesNotContain("sprite", body);
+        }
+
+        [Test]
         public void VsScene_KeepsAuthoredRivalPortraitLayout()
         {
             string yaml = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/VS.unity"));

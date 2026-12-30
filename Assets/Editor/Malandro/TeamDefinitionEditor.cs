@@ -386,11 +386,69 @@ namespace Malandro.Editor
                 + "Cada integrante guarda sprite, offset, zoom, tamaño, rotación y flip. Arrastrá la previa = pan. Rueda = zoom.",
                 MessageType.Info);
 
+            DrawVersusFrontMember(team);
+
             bool changed = false;
             DrawVersusMember(team, team.VersusMemberAPortrait, 3, "Member A", ref changed);
             DrawVersusMember(team, team.VersusMemberBPortrait, 4, "Member B", ref changed);
             if (!changed) return;
             RefreshVersusScreens();
+        }
+
+        private static void DrawVersusFrontMember(TeamDefinition team)
+        {
+            string a = VersusMemberLabel("Member A", team.SeatA);
+            string b = VersusMemberLabel("Member B", team.SeatB);
+            var options = new[]
+            {
+                b + " delante, " + a + " detrás",
+                a + " delante, " + b + " detrás"
+            };
+            int current = team.VersusFrontMember == TeamVersusFrontMember.MemberA ? 1 : 0;
+
+            EditorGUILayout.Space(6f);
+            EditorGUILayout.LabelField(
+                new GUIContent(
+                    "Miembro delante",
+                    "Qué integrante se dibuja delante y cuál detrás en la pantalla VS. No cambia sprite ni encuadre."),
+                EditorStyles.boldLabel);
+            int next = EditorGUILayout.Popup(current, options);
+            if (next == current) return;
+
+            Undo.RecordObject(team, "Change versus front member");
+            team.VersusFrontMember = next == 1 ? TeamVersusFrontMember.MemberA : TeamVersusFrontMember.MemberB;
+            EditorUtility.SetDirty(team);
+            RefreshVersusMemberOrder();
+        }
+
+        private static string VersusMemberLabel(string label, CharacterDefinition character)
+        {
+            string name = character != null ? character.ResolvedDisplayName : null;
+            if (string.IsNullOrEmpty(name)) return label;
+            // "/" abriría un submenú en el Popup.
+            return label + " (" + name.Replace('/', '-') + ")";
+        }
+
+        private static void RefreshVersusMemberOrder()
+        {
+            VersusScreen[] screens = Object.FindObjectsByType<VersusScreen>(FindObjectsInactive.Include);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                if (screens[i] != null)
+                    screens[i].RefreshMemberOrder();
+            }
+            SceneView.RepaintAll();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
+
+        private void OnEnable()
+        {
+            Undo.undoRedoPerformed += RefreshVersusMemberOrder;
+        }
+
+        private void OnDisable()
+        {
+            Undo.undoRedoPerformed -= RefreshVersusMemberOrder;
         }
 
         private void DrawVersusMember(

@@ -44,6 +44,7 @@ namespace Malandro.Content
 
         [HideInInspector] public TeamVersusPortrait VersusMemberAPortrait = new TeamVersusPortrait();
         [HideInInspector] public TeamVersusPortrait VersusMemberBPortrait = new TeamVersusPortrait();
+        [HideInInspector] public TeamVersusFrontMember VersusFrontMember = TeamVersusFrontMember.MemberB;
 
         [Header("Miniatura (solo asiento A)")]
         [Tooltip("Máscara cuadrada de la miniatura. Vacío = usa la máscara cuadrada de la miniatura en SeleccionEquipo.")]
@@ -249,6 +250,16 @@ namespace Malandro.Content
             if (Zoom > CharacterArtMath.MaxZoom) Zoom = CharacterArtMath.MaxZoom;
             RotationDegrees = CharacterArtMath.NormalizeRotationDegrees(RotationDegrees);
         }
+    }
+
+    /// <summary>
+    /// Integrante que se dibuja delante en la Foto versus. El otro queda detrás.
+    /// MemberB es 0 para que los equipos existentes conserven el orden de la escena VS.
+    /// </summary>
+    public enum TeamVersusFrontMember
+    {
+        MemberB = 0,
+        MemberA = 1
     }
 
     /// <summary>

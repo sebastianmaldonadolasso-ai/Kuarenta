@@ -156,6 +156,13 @@ namespace Malandro.Flow
             ShowDeck();
         }
 
+        /// <summary>Reaplica solo qué integrante va delante en cada foto.</summary>
+        public void RefreshMemberOrder()
+        {
+            if (PlayerPhoto != null) PlayerPhoto.ApplyVersusOrder(ResolvePlayer());
+            if (RivalPhoto != null) RivalPhoto.ApplyVersusOrder(ResolveRival());
+        }
+
         public void PlayMatch()
         {
             if (!Application.isPlaying) return;
