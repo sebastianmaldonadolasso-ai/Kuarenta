@@ -505,6 +505,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a71af71b76d24de78f78c24cc0842653, type: 2}
   - {fileID: 11400000, guid: 5a2636c875e244ff92b4921a368fc3fa, type: 2}
   - {fileID: 11400000, guid: 90377ad487964d49b4523e732642fed0, type: 2}
+  - {fileID: 11400000, guid: b22d349ae2eb26c4c8d6fa327be759e3, type: 2}
+  - {fileID: 11400000, guid: 343c99ca70955fb46916e96a223c3799, type: 2}
+  - {fileID: 11400000, guid: 7c0e015a767204d489258e82e780c06a, type: 2}
+  - {fileID: 11400000, guid: 308283a67a251fe4e970e93ad3525020, type: 2}
+  - {fileID: 11400000, guid: e9dc83c6eeca71e458efd14fa1c74bda, type: 2}
   VersusScene: VS
   MatchScene: MalandroMatch
   StoreScene: Store1
