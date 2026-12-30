@@ -577,6 +577,7 @@ namespace Malandro.Editor
             // Reanuda Apply (Rect tool pudo haberlo suspendido) y sincroniza Scene/Prefab Mode.
             CharacterPortraitMaskView.SetSuspendFramingApply(false);
             CharacterPortraitMaskView.EditorRefreshViewsForCharacter(character);
+            CharacterVisScreen.EditorRefreshAll();
             // Test Seat: aplicar Portrait aunque PreviewCharacter del asiento sea otro.
             ApplyFramingToTestSeatMask(character);
         }
@@ -1561,6 +1562,8 @@ namespace Malandro.Editor
                 screen.RefreshShopFraming(character);
                 EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
             }
+
+            CharacterVisScreen.EditorRefreshAll();
         }
 
         private static void PushRewardFramingToScene(CharacterDefinition character)
@@ -1576,6 +1579,8 @@ namespace Malandro.Editor
                 screen.RefreshRewardFraming(character);
                 EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
             }
+
+            CharacterVisScreen.EditorRefreshAll();
         }
 
     }
