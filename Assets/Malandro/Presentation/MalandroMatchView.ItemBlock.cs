@@ -181,6 +181,7 @@ namespace Malandro.Presentation
         private void OnItemBlockPlayResolved()
         {
             itemBlockHeldOnScreen = false;
+            OnCardBlockPlayResolved();
             if (string.IsNullOrEmpty(itemBlockNotice)) return;
             if (simulation != null && !simulation.State.MatchOver && simulation.Items.IsTeamBlocked(TeamId.Us))
                 feedback = itemBlockNotice;
@@ -214,6 +215,7 @@ namespace Malandro.Presentation
                 if (!onlyUsable) return true;
                 if (!simulation.Items.IsAvailable(TeamId.Us, slot)) continue;
                 if (item.HasItemBlockEffect && !CanUseItemBlock(TeamId.Us)) continue;
+                if (CardBlockLooksUnavailable(TeamId.Us, item)) continue;
                 if (item.HasHpRecoverEffect
                     && simulation.State.GetHp(TeamId.Us) >= simulation.State.MaxHp) continue;
                 if (item.HasCartonStrikeEffect
@@ -243,6 +245,7 @@ namespace Malandro.Presentation
         private void ResetItemBlock()
         {
             itemBlockNotice = null;
+            cardBlockNotice = null;
             itemBlockHeldOnScreen = false;
         }
     }

@@ -265,6 +265,8 @@ namespace Malandro.Presentation
             public int HoverBuffer;
             public bool Charging;
             public bool Interactive;
+            /// <summary>Bloqueada por un ítem: recibe el click, pero no se levanta ni se juega.</summary>
+            public bool Blocked;
             public bool InHold;
             public bool DealReleased;
             public bool DealArrived;
@@ -837,6 +839,8 @@ namespace Malandro.Presentation
                     Guid? hovered = HitTestHandCard(screen);
                     if (hovered.HasValue && simulation.CanPlaceHold(SeatId.Player, hovered.Value))
                         ApplyCommandWithMotion(new PlaceHoldCommand(SeatId.Player, hovered.Value));
+                    else if (hovered.HasValue && IsPlayerCardBlocked(hovered.Value))
+                        ShowBlockedCardNotice();
                 }
                 return;
             }
@@ -851,6 +855,11 @@ namespace Malandro.Presentation
             {
                 Guid? hovered = HitTestHandCard(screen);
                 if (!hovered.HasValue) return;
+                if (IsPlayerCardBlocked(hovered.Value))
+                {
+                    ShowBlockedCardNotice();
+                    return;
+                }
                 if (!simulation.CanPlay(SeatId.Player, hovered.Value)) return;
 
                 Card card = FindInHand(simulation.State.GetSeat(SeatId.Player), hovered.Value);
@@ -939,6 +948,12 @@ namespace Malandro.Presentation
             if (TryAiItemBlock(current))
             {
                 aiTimer = Mathf.Max(0.05f, RivalItemBlockDelaySec);
+                return;
+            }
+
+            if (TryAiCardBlock(current))
+            {
+                aiTimer = Mathf.Max(0.05f, RivalCardBlockDelaySec);
                 return;
             }
 
@@ -1050,7 +1065,8 @@ namespace Malandro.Presentation
             }
 
             Guid? hovered = HitTestHandCard(screen);
-            if (hovered.HasValue && hovered != lastHoveredCardId && InputGate.AllowsCardPlay(CurrentMode()))
+            if (hovered.HasValue && hovered != lastHoveredCardId && InputGate.AllowsCardPlay(CurrentMode())
+                && !IsPlayerCardBlocked(hovered.Value))
             {
                 if (sfx != null) sfx.PlayHover();
             }
@@ -1117,7 +1133,7 @@ namespace Malandro.Presentation
                 if (dealMotionActive && !visual.DealReleased)
                     continue;
 
-                bool wantHover = visual.Interactive && hovered.HasValue && hovered.Value == visual.CardId;
+                bool wantHover = visual.Interactive && !visual.Blocked && hovered.HasValue && hovered.Value == visual.CardId;
                 if (wantHover) visual.HoverBuffer = HoverBufferMax;
                 else if (visual.HoverBuffer > 0) visual.HoverBuffer--;
 
@@ -2165,7 +2181,8 @@ namespace Malandro.Presentation
             for (int i = 0; i < player.Hand.Count; i++)
             {
                 Card c = player.Hand[i];
-                fp.Append(c.Id).Append(':').Append(c.InHold ? 'H' : 'N').Append(c.HoldReady ? 'R' : '_').Append(';');
+                fp.Append(c.Id).Append(':').Append(c.InHold ? 'H' : 'N').Append(c.HoldReady ? 'R' : '_')
+                    .Append(IsPlayerCardBlocked(c.Id) ? 'B' : '_').Append(';');
             }
             string nextFp = fp.ToString();
             if (nextFp == handFingerprint && handVisuals.Count == player.Hand.Count
@@ -2380,6 +2397,7 @@ namespace Malandro.Presentation
                 ThrowRect = view.ThrowRect,
                 HoldRect = view.HoldRect
             };
+            ApplyCardBlockVisual(view, visual);
             rect.anchoredPosition = new Vector2(startX, startY);
             rect.localRotation = Quaternion.Euler(0, 0, startAngle);
 
@@ -3696,6 +3714,7 @@ namespace Malandro.Presentation
             if (slot == null || simulation == null || IsRivalItemSlot(slot)) return;
             if (HandleTableFlipClick(slot)) return;
             if (HandleItemBlockClick(slot)) return;
+            if (HandleCardBlockClick(slot)) return;
             if (paused || resolving) return;
 
             ItemDefinition item = slot.LastAppliedItem;
@@ -4350,13 +4369,17 @@ namespace Malandro.Presentation
             SeatId revealedSeat)
         {
             if (row == null) return;
-            if (!revealing || revealedSeat != seat || simulation == null)
+            if (simulation == null || !revealing || revealedSeat != seat)
             {
-                row.Hide();
+                if (simulation != null && ShowBlockedRivalHand && activeCardBack != null && !newRoundPending
+                    && simulation.Items.BlockedCardCount(seat) > 0)
+                    row.ShowHand(simulation.State.GetSeat(seat), simulation.Items, BlockedCardDarkening, activeCardBack);
+                else
+                    row.Hide();
                 return;
             }
 
-            row.ShowHand(simulation.State.GetSeat(seat));
+            row.ShowHand(simulation.State.GetSeat(seat), simulation.Items, BlockedCardDarkening);
         }
 
         private void RefreshItemSlotUseVisuals()
@@ -4382,6 +4405,7 @@ namespace Malandro.Presentation
                 effectActive = simulation.Items.IsEffectActive(team, slotIndex)
                     || AwaitsFaceDownThrow(team, slotIndex)
                     || ShowsBlocking(team, slotIndex)
+                    || ShowsCardBlocking(team, slotIndex)
                     || ShowsRivalItemUse(team, slotIndex);
                 // Mientras un ítem espera objetivo, otro click en cualquier slot cancela la elección.
                 slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(
@@ -4394,7 +4418,8 @@ namespace Malandro.Presentation
                     && ItemCooldownMath.PlayerSlotLooksInactive(
                         item != null,
                         rivalSlot ? RivalHasTurnForItems(item) : PlayerHasTurnForItems, available,
-                        BlockedTableFlipItem(team, slotIndex) != null || ItemBlockLooksUnavailable(team, item),
+                        BlockedTableFlipItem(team, slotIndex) != null || ItemBlockLooksUnavailable(team, item)
+                            || CardBlockLooksUnavailable(team, item),
                         effectActive, ui.ItemKeepActiveLookOffTurn)))
                 {
                     slot.SetInactive(ui.ItemInactiveTint, ui.ItemInactiveOpacity);

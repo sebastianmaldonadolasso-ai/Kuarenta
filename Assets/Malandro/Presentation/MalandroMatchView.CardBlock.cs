@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using Malandro.Content;
+using Malandro.Core;
+using UnityEngine;
+
+namespace Malandro.Presentation
+{
+    /// <summary>Bloqueo de cartas de la mano (Rosa Eterna). Lo usan el rival y el jugador.</summary>
+    public sealed partial class MalandroMatchView
+    {
+        [Header("Bloqueo de cartas")]
+        [Tooltip("Cuánto se oscurece una carta bloqueada. 0.4 = 40% más oscura. 0 = sin oscurecer. La X se ajusta en el prefab HandCard (objeto Blocked Mark).")]
+        [Range(0f, 1f)] public float BlockedCardDarkening = 0.4f;
+        [Tooltip("Marcado = mientras dura el bloqueo se ve la mano del rival afectado boca abajo, con sus cartas bloqueadas marcadas.")]
+        public bool ShowBlockedRivalHand = true;
+        [Tooltip("Segundos que espera el rival entre bloquear tus cartas y lanzar la suya.")]
+        [Range(0f, 5f)] public float RivalCardBlockDelaySec = 1f;
+        [Tooltip("Aviso cuando el rival bloquea tus cartas. {0} = personaje, {1} = ítem, {2} = cantidad.")]
+        public LocalizedText4 CardBlockUsedText = new LocalizedText4
+        {
+            Spanish = "{0} usa {1}: {2} de tus cartas están bloqueadas.",
+            English = "{0} uses {1}: {2} of your cards are blocked.",
+            French = "{0} utilise {1} : {2} de tes cartes sont bloquées.",
+            Portuguese = "{0} usa {1}: {2} das suas cartas estão bloqueadas."
+        };
+        [Tooltip("Aviso cuando bloqueás cartas de un rival. {0} = rival, {1} = ítem, {2} = cantidad.")]
+        public LocalizedText4 PlayerCardBlockUsedText = new LocalizedText4
+        {
+            Spanish = "{1}: {2} cartas de {0} están bloqueadas.",
+            English = "{1}: {2} of {0}'s cards are blocked.",
+            French = "{1} : {2} cartes de {0} sont bloquées.",
+            Portuguese = "{1}: {2} cartas de {0} estão bloqueadas."
+        };
+        [Tooltip("Aviso cuando ningún rival tiene cartas suficientes. {0} = mínimo de cartas.")]
+        public LocalizedText4 CardBlockUnavailableText = new LocalizedText4
+        {
+            Spanish = "Ningún rival tiene {0} cartas libres para bloquear. El ítem no se gasta.",
+            English = "No rival has {0} cards available to block. The item isn't used.",
+            French = "Aucun rival n'a {0} cartes disponibles à bloquer. L'objet n'est pas utilisé.",
+            Portuguese = "Nenhum rival tem {0} cartas disponíveis para bloquear. O item não é gasto."
+        };
+        [Tooltip("Aviso al hacer click en una carta bloqueada.")]
+        public LocalizedText4 CardBlockedClickText = new LocalizedText4
+        {
+            Spanish = "Esa carta está bloqueada este turno.",
+            English = "That card is blocked this turn.",
+            French = "Cette carte est bloquée ce tour-ci.",
+            Portuguese = "Essa carta está bloqueada neste turno."
+        };
+
+        /// <summary>Aviso del bloqueo recién activado. Vuelve cuando aterriza la carta del rival.</summary>
+        private string cardBlockNotice;
+
+        private bool IsPlayerCardBlocked(Guid cardId)
+        {
+            return simulation != null && simulation.Items != null
+                && simulation.Items.IsCardBlocked(SeatId.Player, cardId);
+        }
+
+        private void ApplyCardBlockVisual(HandCardView view, HandCardVisual visual)
+        {
+            visual.Blocked = IsPlayerCardBlocked(visual.CardId);
+            if (view.BlockedMark != null) view.BlockedMark.SetActive(visual.Blocked);
+            if (!visual.Blocked || visual.Image == null) return;
+            float k = 1f - Mathf.Clamp01(BlockedCardDarkening);
+            Color c = visual.Image.color;
+            visual.Image.color = new Color(c.r * k, c.g * k, c.b * k, c.a);
+        }
+
+        private void ShowBlockedCardNotice()
+        {
+            string text = TableFlipText(CardBlockedClickText);
+            if (string.IsNullOrEmpty(text)) return;
+            feedback = text;
+            RefreshUI();
+        }
+
+        private bool CanUseCardBlock(TeamId team, ItemDefinition item)
+        {
+            SeatId target;
+            return simulation.TryFindCardBlockTarget(team, item.ResolvedCardBlockCount, out target);
+        }
+
+        private bool CardBlockLooksUnavailable(TeamId team, ItemDefinition item)
+        {
+            return item != null && item.HasCardBlockEffect && !CanUseCardBlock(team, item);
+        }
+
+        private bool ShowsCardBlocking(TeamId team, int slot)
+        {
+            return simulation.Items.CardBlockingSlot(team) == slot;
+        }
+
+        private bool UseCardBlock(ItemDefinition item, TeamId team, int slot, SeatId seat, out string text)
+        {
+            text = null;
+            SeatId target;
+            if (!simulation.TryFindCardBlockTarget(team, item.ResolvedCardBlockCount, out target)) return false;
+            List<MatchEvent> used = simulation.Apply(
+                new UseItemCommand(
+                    team,
+                    slot,
+                    item.ResolvedEffectKind,
+                    item.ResolvedEffectDurationTurns,
+                    0,
+                    item.HasCooldown,
+                    item.ResolvedCooldownKind,
+                    item.ResolvedCooldownCount)
+                    .WithActivatingSeat(seat)
+                    .WithCardBlockCount(item.ResolvedCardBlockCount));
+            if (used.Count == 0 || used.Exists(e => e.Kind == "IllegalCommand")) return false;
+            ReadEvents(used, deferFx: false);
+
+            bool mine = team == TeamId.Us;
+            text = TableFlipText(mine ? PlayerCardBlockUsedText : CardBlockUsedText);
+            if (string.IsNullOrEmpty(text))
+                text = item.ResolvedDisplayName + " activado.";
+            else
+                text = text
+                    .Replace("{0}", simulation.State.GetSeat(mine ? target : seat).DisplayName)
+                    .Replace("{1}", item.ResolvedDisplayName)
+                    .Replace("{2}", simulation.Items.BlockedCardCount(target).ToString());
+            return true;
+        }
+
+        /// <summary>Click del jugador en el ítem. False = seguir con el flujo normal.</summary>
+        private bool HandleCardBlockClick(ItemSlotView slot)
+        {
+            if (paused || resolving || ui == null || TeamForItemSlot(slot) != TeamId.Us) return false;
+            if (simulation.Items.IsAwaitingTarget || !PlayerHasTurnForItems) return false;
+            int index = (int)ItemMath.ClampSlot(slot.SlotId);
+            ItemDefinition item = PlayerItemAt(index);
+            if (item == null || !item.HasCardBlockEffect) return false;
+            if (!simulation.Items.IsAvailable(TeamId.Us, index)) return false;
+
+            string text;
+            if (UseCardBlock(item, TeamId.Us, index, SeatId.Player, out text))
+            {
+                feedback = text;
+                history.Add(item.ResolvedDisplayName + " — usado.");
+                while (history.Count > 40) history.RemoveAt(0);
+            }
+            else
+                feedback = (TableFlipText(CardBlockUnavailableText) ?? string.Empty)
+                    .Replace("{0}", CardBlockMath.MinHandCards(item.ResolvedCardBlockCount).ToString());
+            RefreshItemSlotUseVisuals();
+            RefreshUI();
+            return true;
+        }
+
+        /// <summary>El rival bloquea cartas del jugador en su turno, antes de lanzar.</summary>
+        private bool TryAiCardBlock(SeatState actor)
+        {
+            if (actor == null || actor.Team != TeamId.Them || rivalTeam == null) return false;
+            if (simulation.Items.IsAwaitingTarget) return false;
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                ItemDefinition item = RivalItemAt(slot);
+                if (item == null || !item.HasCardBlockEffect) continue;
+                if (!RivalSeatMayUse(item, actor.Id)) continue;
+                if (!simulation.Items.IsAvailable(actor.Team, slot)) continue;
+                string text;
+                if (!UseCardBlock(item, actor.Team, slot, actor.Id, out text)) continue;
+                feedback = cardBlockNotice = text;
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return true;
+            }
+            return false;
+        }
+
+        private void OnCardBlockPlayResolved()
+        {
+            if (string.IsNullOrEmpty(cardBlockNotice)) return;
+            if (simulation != null && !simulation.State.MatchOver
+                && simulation.Items.BlockedCardCount(SeatId.Player) > 0)
+                feedback = cardBlockNotice;
+            cardBlockNotice = null;
+        }
+    }
+}

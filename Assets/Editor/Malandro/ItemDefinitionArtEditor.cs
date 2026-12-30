@@ -250,7 +250,8 @@ namespace Malandro.Editor
                     || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage"
                     || iterator.name == "AiMinTableCards"
                     || iterator.name == "PlayerMinTableCards"
-                    || iterator.name == "AiBlockOnlyUsableItems")
+                    || iterator.name == "AiBlockOnlyUsableItems"
+                    || iterator.name == "CardBlockCount")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -389,7 +390,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstIncomingKnockdownBlock),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerRankEcho),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.TableFaceDown),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemBlock)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemBlock),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardBlock)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -539,6 +541,18 @@ namespace Malandro.Editor
                 EditorGUILayout.LabelField(
                     ItemEffectMath.TableFaceDownResumenSpanish()
                     + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual). El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.CardBlock)
+            {
+                SerializedProperty countProp = serializedObject.FindProperty("CardBlockCount");
+                countProp.intValue = EditorGUILayout.IntSlider(
+                    new GUIContent("Cartas bloqueadas", countProp.tooltip),
+                    countProp.intValue, CardBlockMath.MinCount, CardBlockMath.MaxCount);
+                EditorGUILayout.LabelField(
+                    CardBlockMath.ResumenSpanish(countProp.intValue)
+                    + " La X se ajusta en el prefab HandCard (objeto Blocked Mark). "
+                    + "El oscurecido, en MalandroMatchView (Blocked Card Darkening).",
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.ItemBlock)

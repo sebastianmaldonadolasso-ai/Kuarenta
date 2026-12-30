@@ -38,6 +38,10 @@ namespace Malandro.Core
         // El cooldown del ítem que bloquea corre desde su uso.
         private readonly bool[] blockedSeats = new bool[4];
         private readonly int[] blockSource = { -1, -1 };
+        // Cartas bloqueadas en la mano de cada asiento hasta que termina su turno.
+        private readonly HashSet<Guid>[] blockedCards =
+            { new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>() };
+        private readonly int[] cardBlockSource = { -1, -1 };
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -97,6 +101,7 @@ namespace Malandro.Core
                 cooldown.ClearSlot(ItemEffectMath.TeamKey(team), slot);
             }
             blockSource[(int)(team == TeamId.Us ? TeamId.Them : TeamId.Us)] = -1;
+            cardBlockSource[(int)team] = -1;
         }
 
         public void ResetAll()
@@ -310,10 +315,58 @@ namespace Malandro.Core
         {
             if (SeatUsesTeamItems(seat, team))
                 blockedSeats[(int)seat] = false;
+            blockedCards[(int)seat].Clear();
+        }
+
+        public void BlockCards(SeatId target, IEnumerable<Guid> cards, TeamId source, int sourceSlot)
+        {
+            HashSet<Guid> set = blockedCards[(int)target];
+            set.Clear();
+            set.UnionWith(cards);
+            cardBlockSource[(int)source] = sourceSlot;
+        }
+
+        public void ReplaceBlockedCards(SeatId target, IEnumerable<Guid> cards)
+        {
+            blockedCards[(int)target].Clear();
+            blockedCards[(int)target].UnionWith(cards);
+        }
+
+        public void MoveBlockedCard(SeatId target, Guid from, Guid to)
+        {
+            if (blockedCards[(int)target].Remove(from)) blockedCards[(int)target].Add(to);
+        }
+
+        public void UnblockCard(SeatId target, Guid card)
+        {
+            blockedCards[(int)target].Remove(card);
+        }
+
+        public bool IsCardBlocked(SeatId seat, Guid card)
+        {
+            return blockedCards[(int)seat].Contains(card);
+        }
+
+        public int BlockedCardCount(SeatId seat)
+        {
+            return blockedCards[(int)seat].Count;
+        }
+
+        /// <summary>Slot de ese equipo que mantiene cartas bloqueadas. -1 = ninguno.</summary>
+        public int CardBlockingSlot(TeamId team)
+        {
+            for (int i = 0; i < blockedCards.Length; i++)
+            {
+                TeamId owner = ItemCooldownMath.SeatTicksPorTurnoForThemTeam((SeatId)i) ? TeamId.Them : TeamId.Us;
+                if (owner != team && blockedCards[i].Count > 0) return cardBlockSource[(int)team];
+            }
+            return -1;
         }
 
         private void ClearBlocks()
         {
+            for (int i = 0; i < blockedCards.Length; i++) blockedCards[i].Clear();
+            cardBlockSource[0] = cardBlockSource[1] = -1;
             for (int i = 0; i < blockedSeats.Length; i++) blockedSeats[i] = false;
             blockSource[0] = blockSource[1] = -1;
         }

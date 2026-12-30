@@ -10,6 +10,8 @@ namespace Malandro.Core
     public sealed class MatchSimulation
     {
         private readonly Random random;
+        // Aparte del reparto, para que bloquear cartas no cambie las manos siguientes.
+        private readonly Random cardBlockRandom;
         private readonly List<MatchEvent> events = new List<MatchEvent>();
         private readonly MatchItemRuntime items = new MatchItemRuntime();
         private readonly MatchAmuletRuntime amulets = new MatchAmuletRuntime();
@@ -38,6 +40,7 @@ namespace Malandro.Core
         public MatchSimulation(int? seed, bool startImmediately)
         {
             random = seed.HasValue ? new Random(seed.Value) : new Random();
+            cardBlockRandom = seed.HasValue ? new Random(seed.Value ^ 0x5bd1e995) : new Random();
             if (startImmediately) StartNewMatch();
         }
 
@@ -159,14 +162,17 @@ namespace Malandro.Core
             SeatState player = State.GetSeat(seat);
             if (player.Hold.Used || player.Hold.Card != null || player.Hand.Count <= 1) return false;
             Card card = FindCard(player, cardId);
-            return card != null && !card.InHold;
+            if (card == null || card.InHold) return false;
+            if (items.BlockedCardCount(seat) == 0) return true;
+            // Con cartas bloqueadas, el hold no puede llevarse la única carta jugable.
+            return !items.IsCardBlocked(seat, cardId) && CountPlayableCards(player) > 1;
         }
 
         public bool CanPlay(SeatId seat, Guid cardId)
         {
             if (State.MatchOver || State.Phase != MatchPhase.AwaitingPlay || State.CurrentSeat != seat) return false;
             Card card = FindCard(State.GetSeat(seat), cardId);
-            return card != null && (!card.InHold || card.HoldReady);
+            return card != null && (!card.InHold || card.HoldReady) && !items.IsCardBlocked(seat, cardId);
         }
 
         public bool CanUseCartonPower(SeatId seat)
@@ -533,6 +539,12 @@ namespace Malandro.Core
                     || !CanBlockItems(command.Team)))
                 return false;
 
+            SeatId cardBlockTarget = SeatId.Player;
+            if (effectKind == ItemEffectKind.CardBlock
+                && (activator != State.CurrentSeat || State.GetSeat(activator).Team != command.Team
+                    || !TryFindCardBlockTarget(command.Team, command.CardBlockCount, out cardBlockTarget)))
+                return false;
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -589,6 +601,17 @@ namespace Malandro.Core
                     if (State.Seats[i].Team == blockedTeam && !SeatPlaysAgainThisRound(State.Seats[i].Id))
                         items.OnSeatTurnEnded(State.Seats[i].Id, blockedTeam);
                 Add("ItemUsed", teamName + " bloquea los ítems de " + TeamName(Opposite(command.Team)) + ".");
+                return true;
+            }
+
+            if (effectKind == ItemEffectKind.CardBlock)
+            {
+                SeatState target = State.GetSeat(cardBlockTarget);
+                List<Guid> picked = CardBlockMath.Pick(
+                    target.Hand, CardBlockMath.ClampCount(command.CardBlockCount), cardBlockRandom);
+                items.BlockCards(target.Id, picked, command.Team, command.SlotIndex);
+                Add("ItemUsed", teamName + " bloquea " + picked.Count + " cartas de la mano de "
+                    + target.DisplayName + ".");
                 return true;
             }
 
@@ -668,6 +691,7 @@ namespace Malandro.Core
 
             if (!items.TryCommitCardSwap()) return false;
             items.ForgetFaceDown(tableCard.Id);
+            items.MoveBlockedCard(activator, handCard.Id, tableCard.Id);
 
             string holdNote = lostHold ? " La carta que salió de la mano pierde el hold." : "";
             Add("ItemUsed", seat.DisplayName + " intercambia " + handCard.ShortName
@@ -692,6 +716,7 @@ namespace Malandro.Core
             if (seat == null || seat.Hand.Count == 0) return false;
 
             int drawCount = seat.Hand.Count;
+            int blockedCount = items.BlockedCardCount(activator);
             bool lostHold = false;
             for (int i = 0; i < seat.Hand.Count; i++)
             {
@@ -722,6 +747,10 @@ namespace Malandro.Core
                 seat.Hand.Add(State.Deck[0]);
                 State.Deck.RemoveAt(0);
             }
+
+            // El bloqueo sigue sobre la mano nueva.
+            if (blockedCount > 0)
+                items.ReplaceBlockedCards(activator, CardBlockMath.Pick(seat.Hand, blockedCount, cardBlockRandom));
 
             string holdNote = lostHold ? " El hold se pierde." : "";
             Add("ItemUsed", seat.DisplayName + " renueva la mano: descarta "
@@ -792,6 +821,49 @@ namespace Malandro.Core
                     return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Mano que recibiría el bloqueo de cartas. El rival apunta al jugador. El jugador apunta
+        /// al siguiente rival en el orden de turno que tenga cartas suficientes.
+        /// </summary>
+        public bool TryFindCardBlockTarget(TeamId team, int count, out SeatId target)
+        {
+            target = SeatId.Player;
+            if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
+            int need = CardBlockMath.MinHandCards(count);
+            int from = team == TeamId.Us ? (int)SeatId.Player : (int)State.CurrentSeat;
+            for (int step = 1; step < State.Seats.Length; step++)
+            {
+                SeatState seat = State.Seats[(from + step) % State.Seats.Length];
+                if (!MatchItemRuntime.SeatUsesTeamItems(seat.Id, Opposite(team))) continue;
+                if (seat.Hand.Count < need || items.BlockedCardCount(seat.Id) > 0) continue;
+                if (CountPlayableCards(seat) == 0) continue;
+                target = seat.Id;
+                return true;
+            }
+            return false;
+        }
+
+        private int CountPlayableCards(SeatState seat)
+        {
+            int count = 0;
+            for (int i = 0; i < seat.Hand.Count; i++)
+                if (CardBlockMath.IsPlayable(seat.Hand[i]) && !items.IsCardBlocked(seat.Id, seat.Hand[i].Id))
+                    count++;
+            return count;
+        }
+
+        /// <summary>Nadie empieza su turno sin una carta que pueda lanzar.</summary>
+        private void EnsurePlayableCard(SeatState seat)
+        {
+            if (items.BlockedCardCount(seat.Id) == 0 || CountPlayableCards(seat) > 0) return;
+            for (int i = 0; i < seat.Hand.Count; i++)
+            {
+                if (!CardBlockMath.IsPlayable(seat.Hand[i])) continue;
+                items.UnblockCard(seat.Id, seat.Hand[i].Id);
+                return;
+            }
         }
 
         /// <summary>
@@ -906,6 +978,7 @@ namespace Malandro.Core
 
         private void BeginCurrentTurn()
         {
+            EnsurePlayableCard(State.GetSeat(State.CurrentSeat));
             Add("TurnStarted", "Turno de " + State.GetSeat(State.CurrentSeat).DisplayName + ".");
             items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, State.CurrentSeat);
         }

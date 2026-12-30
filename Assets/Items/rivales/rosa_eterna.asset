@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: rosa_eterna
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: rosa_eterna
+  DisplayName: Rosa Eterna
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: "When activated, blocks 2 random cards in the rival's hand for one turn. Requires 3 or more cards in that hand.\nCooldown: 1 round"
+    - Locale: pt
+      Text: "Quando ativado, bloqueia 2 cartas aleatórias da mão do rival durante um turno. Requer 3 ou mais cartas nessa mão.\nCooldown: 1 rodada"
+    - Locale: fr
+      Text: "Quand il est activé, bloque 2 cartes au hasard dans la main du rival pendant un tour. Nécessite 3 cartes ou plus dans cette main.\nCooldown : 1 manche"
+    - Locale: es
+      Text: "Cuando se activa, bloquea 2 cartas aleatorias de la mano del rival durante un turno. Requiere 3 o más cartas en esa mano.\nCooldown: 1 ronda"
+  Tier: 3
+  Precio: 
+  TypeFlags: 1
+  PassiveAmulet: 0
+  EffectKind: 16
+  EffectDurationTurns: 1
+  EffectDurationUnit: 0
+  ExtraCaidaDamage: 0
+  Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  PlayerMinTableCards: 1
+  AiBlockOnlyUsableItems: 1
+  CardBlockCount: 2
+  CooldownKind: 2
+  CooldownCount: 1
+  MasterArt: {fileID: -3441245182132240607, guid: d829bae6cb7885549935a7f7232b4d24, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 0.8
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 7
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 11400000, guid: 1a0a6b359aeb6f5429945dec0e5450b5, type: 2}
+  ExclusiveTeam: {fileID: 0}
+  RivalItem: 1
+  FueraDelPool: 1
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

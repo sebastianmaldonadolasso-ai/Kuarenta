@@ -41,13 +41,14 @@ namespace Malandro.Core
                 return new UseCartonPowerCommand(seatId);
 
             Card held = seat.Hold.Card;
-            if (held != null && held.HoldReady)
+            if (held != null && held.HoldReady && !simulation.Items.IsCardBlocked(seat.Id, held.Id))
             {
                 List<CaptureOption> holdOptions = simulation.GetVisibleCaptureOptions(held, seat.Team);
                 bool knockdown = HasKnockdown(holdOptions);
                 bool otherCard = false;
                 for (int i = 0; i < seat.Hand.Count; i++)
-                    if (!seat.Hand[i].InHold) otherCard = true;
+                    if (!seat.Hand[i].InHold && !simulation.Items.IsCardBlocked(seat.Id, seat.Hand[i].Id))
+                        otherCard = true;
                 if (knockdown || !otherCard)
                     return new PlayCardCommand(seat.Id, held.Id);
             }
@@ -62,6 +63,8 @@ namespace Malandro.Core
                 {
                     Card card = seat.Hand[i];
                     if (card.InHold) continue;
+                    if (simulation.Items.BlockedCardCount(seat.Id) > 0 && !simulation.CanPlaceHold(seat.Id, card.Id))
+                        continue;
                     int options = simulation.GetVisibleCaptureOptions(card, seat.Team).Count;
                     if (EasyAiHoldMath.CardIsHoldCandidate(options, aiAlwaysHold))
                         holdCandidates.Add(card);

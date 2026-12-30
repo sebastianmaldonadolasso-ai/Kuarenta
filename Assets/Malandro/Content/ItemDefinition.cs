@@ -58,6 +58,8 @@ namespace Malandro.Content
         public int PlayerMinTableCards = 1;
         [Tooltip("Bloqueo de ítems, solo rival: marcado = espera a que el jugador tenga al menos un ítem que pueda usar. Desmarcado = lo usa aunque todos estén en cooldown.")]
         public bool AiBlockOnlyUsableItems = true;
+        [Tooltip("Bloqueo de cartas: cuántas cartas de la mano contraria se bloquean. La mano debe tener al menos una más, contando la de hold.")]
+        public int CardBlockCount = CardBlockMath.DefaultCount;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
@@ -235,6 +237,16 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.TableFaceDown; }
         }
 
+        public bool HasCardBlockEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.CardBlock; }
+        }
+
+        public int ResolvedCardBlockCount
+        {
+            get { return CardBlockMath.ClampCount(CardBlockCount); }
+        }
+
         public bool HasItemBlockEffect
         {
             get { return ResolvedEffectKind == ItemEffectKind.ItemBlock; }
@@ -325,6 +337,7 @@ namespace Malandro.Content
             CartonStrikeDamage = ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage);
             if (AiMinTableCards < 0) AiMinTableCards = 0;
             if (PlayerMinTableCards < 1) PlayerMinTableCards = 1;
+            CardBlockCount = CardBlockMath.ClampCount(CardBlockCount);
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

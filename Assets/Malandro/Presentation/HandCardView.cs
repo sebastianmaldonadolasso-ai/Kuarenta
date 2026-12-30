@@ -21,6 +21,9 @@ namespace Malandro.Presentation
         public RectTransform ThrowRect;
         public RectTransform HoldRect;
         public CardHandTag Tag;
+        [Header("Bloqueo")]
+        [Tooltip("X que se muestra sobre la carta mientras está bloqueada. Conserva su propio color, tamaño y posición. En edición podés activarla para ajustarla; en Play arranca oculta.")]
+        public GameObject BlockedMark;
 
         private void Reset()
         {

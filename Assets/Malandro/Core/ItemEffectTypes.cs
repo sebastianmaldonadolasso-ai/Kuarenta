@@ -50,7 +50,9 @@ namespace Malandro.Core
         /// <summary>Las cartas que hay en la mesa quedan boca abajo para el equipo contrario hasta que se capturan.</summary>
         TableFaceDown = 14,
         /// <summary>El equipo contrario no puede usar sus ítems equipados durante su siguiente turno.</summary>
-        ItemBlock = 15
+        ItemBlock = 15,
+        /// <summary>Bloquea cartas al azar de una mano contraria durante su siguiente turno.</summary>
+        CardBlock = 16
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -88,7 +90,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.ItemBlock) return ItemEffectKind.ItemBlock;
+            if (i > (int)ItemEffectKind.CardBlock) return ItemEffectKind.CardBlock;
             return kind;
         }
 
@@ -181,6 +183,8 @@ namespace Malandro.Core
                     return "Mesa boca abajo para el rival";
                 case ItemEffectKind.ItemBlock:
                     return "Bloquear ítems del rival";
+                case ItemEffectKind.CardBlock:
+                    return "Bloquear cartas de la mano rival";
                 default:
                     return "Ninguno";
             }

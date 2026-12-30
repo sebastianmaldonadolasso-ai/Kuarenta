@@ -39,7 +39,9 @@ namespace Malandro.Presentation
             gameObject.SetActive(false);
         }
 
-        public void ShowHand(SeatState seat)
+        /// <param name="hiddenBack">Si no es null, las cartas se muestran boca abajo con ese dorso.</param>
+        public void ShowHand(
+            SeatState seat, MatchItemRuntime items = null, float darkening = 0f, Sprite hiddenBack = null)
         {
             gameObject.SetActive(true);
             DrawAboveSeatChrome();
@@ -52,7 +54,9 @@ namespace Malandro.Presentation
                 {
                     Card card = seat.Hand[i];
                     if (card == null || Cards[shown] == null) continue;
-                    Cards[shown].Show(card, FaceFor(card.Suit, false), FaceFor(card.Suit, true));
+                    if (hiddenBack != null) Cards[shown].ShowBack(hiddenBack);
+                    else Cards[shown].Show(card, FaceFor(card.Suit, false), FaceFor(card.Suit, true));
+                    Cards[shown].SetBlocked(items != null && items.IsCardBlocked(seat.Id, card.Id), darkening);
                     shown++;
                 }
             }

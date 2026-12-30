@@ -80,6 +80,8 @@ namespace Malandro.Core
         public bool HasActivatingSeat;
         /// <summary>Mesa boca abajo del jugador: cartas mínimas en la mesa.</summary>
         public int MinTableCards = 1;
+        /// <summary>Bloqueo de cartas: cuántas cartas de la mano se bloquean.</summary>
+        public int CardBlockCount = CardBlockMath.DefaultCount;
 
         public UseItemCommand(
             TeamId team,
@@ -115,6 +117,12 @@ namespace Malandro.Core
         {
             ActivatingSeat = seat;
             HasActivatingSeat = true;
+            return this;
+        }
+
+        public UseItemCommand WithCardBlockCount(int count)
+        {
+            CardBlockCount = count;
             return this;
         }
 
