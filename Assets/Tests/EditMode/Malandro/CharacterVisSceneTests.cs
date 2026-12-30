@@ -105,6 +105,15 @@ namespace Malandro.Tests
             StringAssert.Contains("Assets/Teams", src);
             StringAssert.Contains("CharacterArtSituation.SuperCaida", src);
             StringAssert.Contains("RewardFraming", src);
+            StringAssert.Contains("ForeignToSelectedPreview", src);
+            StringAssert.Contains("SelectedPreviewsDrifted", src);
+            StringAssert.Contains("LastAppliedCharacter", src);
+            StringAssert.Contains("IsSelectedCharacterPreview", src);
+            StringAssert.DoesNotContain("MatchPartnerPreview == view", src);
+
+            string editor = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Editor/Malandro/CharacterDefinitionArtEditor.cs"));
+            StringAssert.Contains("CharacterVisScreen.ForeignToSelectedPreview", editor);
             StringAssert.DoesNotContain("CharacterArtSituation.Caida", src);
             StringAssert.DoesNotContain("ShopFraming", src);
             StringAssert.DoesNotContain("TeamPhotoMaskView", src);

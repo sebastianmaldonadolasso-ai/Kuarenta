@@ -41,6 +41,12 @@ namespace Malandro.Presentation
 
         private Image legacyPortrait;
         private CharacterDefinition lastApplied;
+
+        /// <summary>Última ficha aplicada a esta vista. character_vis la usa para detectar un preview ajeno.</summary>
+        public CharacterDefinition LastAppliedCharacter
+        {
+            get { return lastApplied; }
+        }
         private bool lastHold;
         private CharacterArtSituation lastSituation = CharacterArtSituation.Portrait;
         private MaskDefinition lastMaskOverride;
@@ -155,6 +161,14 @@ namespace Malandro.Presentation
             return MatchCastMath.TryParseSeatIdFromObjectName(SeatObjectNameOrParent(), out seat);
         }
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// character_vis registra esto para que un refresh del compañero no pinte
+        /// las máscaras del personaje seleccionado.
+        /// </summary>
+        public static System.Func<CharacterPortraitMaskView, CharacterDefinition, bool> EditorSkipRefresh;
+#endif
+
         /// <summary>
         /// Reaplica framing/arte desde la ficha en Scene y Prefab Mode (stage incluido).
         /// Cada vista usa su PreviewSituation / lastSituation (banner SuperCaida ≠ portrait).
@@ -171,6 +185,10 @@ namespace Malandro.Presentation
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null) continue;
+#if UNITY_EDITOR
+                if (EditorSkipRefresh != null && EditorSkipRefresh(view, character))
+                    continue;
+#endif
 
                 CharacterDefinition editResolved = Application.isPlaying
                     ? null

@@ -45,6 +45,9 @@ namespace Malandro.Flow
         private void OnEnable()
         {
             HookRewardClip();
+#if UNITY_EDITOR
+            CharacterPortraitMaskView.EditorSkipRefresh = SkipForeignSelectedPreview;
+#endif
             Apply();
         }
 
@@ -60,7 +63,8 @@ namespace Malandro.Flow
                 && appliedCharacter == Character
                 && appliedPartner == partner
                 && appliedHold == HoldPreviewActive(Character)
-                && appliedFramingStamp == FramingStamp(Character, partner))
+                && appliedFramingStamp == FramingStamp(Character, partner)
+                && !SelectedPreviewsDrifted())
                 return;
             Apply();
         }
@@ -82,6 +86,8 @@ namespace Malandro.Flow
             ReleaseRewardClip();
 #if UNITY_EDITOR
             EditorApplication.delayCall -= ApplyIfAlive;
+            if (CharacterPortraitMaskView.EditorSkipRefresh == SkipForeignSelectedPreview)
+                CharacterPortraitMaskView.EditorSkipRefresh = null;
 #endif
         }
 
@@ -126,6 +132,61 @@ namespace Malandro.Flow
                 if (screens[i] != null)
                     screens[i].Apply();
             }
+        }
+
+        /// <summary>
+        /// True si esta vista es un preview del personaje seleccionado y la ficha
+        /// que se está pintando no es esa. El marco del compañero queda fuera.
+        /// </summary>
+        public static bool ForeignToSelectedPreview(
+            CharacterPortraitMaskView view,
+            CharacterDefinition character)
+        {
+            if (view == null) return false;
+            CharacterVisScreen[] screens = FindObjectsByType<CharacterVisScreen>(FindObjectsInactive.Include);
+            for (int i = 0; i < screens.Length; i++)
+            {
+                CharacterVisScreen screen = screens[i];
+                if (screen == null || !screen.IsSelectedCharacterPreview(view)) continue;
+                if (screen.Character != character) return true;
+            }
+            return false;
+        }
+
+        private static bool SkipForeignSelectedPreview(
+            CharacterPortraitMaskView view,
+            CharacterDefinition character)
+        {
+            return ForeignToSelectedPreview(view, character);
+        }
+
+        private bool IsSelectedCharacterPreview(CharacterPortraitMaskView view)
+        {
+            if (view == null) return false;
+            return view == MatchAllyPreview
+                || view == MatchRivalPreview
+                || view == SuperCaidaPreview;
+        }
+
+        private bool SelectedPreviewsDrifted()
+        {
+            if (PreviewDrifted(MatchAllyPreview)) return true;
+            if (PreviewDrifted(MatchRivalPreview)) return true;
+            if (PreviewDrifted(SuperCaidaPreview)) return true;
+            if (RewardArt == null || Character == null) return false;
+
+            Sprite art = Character.ResolveArt(CharacterArtSituation.PortraitRival, false);
+            if (art == null)
+                art = Character.ResolveArt(CharacterArtSituation.Portrait, false);
+            return RewardArt.sprite != art;
+        }
+
+        private bool PreviewDrifted(CharacterPortraitMaskView view)
+        {
+            if (view == null) return false;
+            if (view.PreviewCharacter != Character) return true;
+            CharacterDefinition applied = view.LastAppliedCharacter;
+            return applied != null && applied != Character;
         }
 
         private void ApplyMask(

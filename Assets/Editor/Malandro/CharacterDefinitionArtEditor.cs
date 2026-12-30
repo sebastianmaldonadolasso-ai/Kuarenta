@@ -931,6 +931,7 @@ namespace Malandro.Editor
             {
                 CharacterPortraitMaskView view = views[i];
                 if (view == null || !view.IsBannerMaskPreview) continue;
+                if (CharacterVisScreen.ForeignToSelectedPreview(view, character)) continue;
                 bool hold = CharacterArtEditorPreview.GetHoldPreview(character);
                 view.Apply(character, hold, CharacterArtSituation.SuperCaida, 0, bannerMask);
             }
