@@ -53,8 +53,8 @@ namespace Malandro.Tests
         [Test]
         public void OffTurn_FadesFrameArtAndBackground()
         {
-            StringAssert.Contains("public float ItemOffTurnOpacity = 0.4f;", Source("MatchUiRefs.cs"));
-            StringAssert.Contains("slot.SetOffTurn(ui.ItemOffTurnTint, ui.ItemOffTurnOpacity);", Source("MalandroMatchView.cs"));
+            StringAssert.Contains("public float ItemInactiveOpacity = 0.4f;", Source("MatchUiRefs.cs"));
+            StringAssert.Contains("slot.SetInactive(ui.ItemInactiveTint, ui.ItemInactiveOpacity);", Source("MalandroMatchView.cs"));
             string slot = Source("ItemSlotView.cs");
             StringAssert.Contains("FrameImage.color = frameRestColor;", slot);
             StringAssert.Contains("BackgroundImage.color = backgroundRestColor;", slot);

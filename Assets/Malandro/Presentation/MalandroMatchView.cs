@@ -4335,15 +4335,11 @@ namespace Malandro.Presentation
                 effectActive = simulation.Items.IsEffectActive(team, slotIndex)
                     || AwaitsFaceDownThrow(team, slotIndex);
                 if (team == TeamId.Us && PlayerItemAt(slotIndex) != null
-                    && ItemCooldownMath.DimItemOffTurn(PlayerHasTurnForItems, effectActive, ui.ItemKeepActiveLookOffTurn))
+                    && ItemCooldownMath.PlayerItemLooksInactive(
+                        PlayerHasTurnForItems, available, BlockedTableFlipItem(team, slotIndex) != null,
+                        effectActive, ui.ItemKeepActiveLookOffTurn))
                 {
-                    slot.SetOffTurn(ui.ItemOffTurnTint, ui.ItemOffTurnOpacity);
-                    return;
-                }
-                ItemDefinition blocked = available && !effectActive ? BlockedTableFlipItem(team, slotIndex) : null;
-                if (blocked != null)
-                {
-                    slot.SetInactive(blocked.PlayerInactiveTint);
+                    slot.SetInactive(ui.ItemInactiveTint, ui.ItemInactiveOpacity);
                     return;
                 }
             }

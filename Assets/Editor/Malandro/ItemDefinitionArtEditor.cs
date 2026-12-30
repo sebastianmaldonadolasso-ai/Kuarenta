@@ -249,8 +249,7 @@ namespace Malandro.Editor
                     || iterator.name == "CartonCardsRequired" || iterator.propertyPath == "CartonCardsRequired"
                     || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage"
                     || iterator.name == "AiMinTableCards"
-                    || iterator.name == "PlayerMinTableCards"
-                    || iterator.name == "PlayerInactiveTint")
+                    || iterator.name == "PlayerMinTableCards")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -520,16 +519,13 @@ namespace Malandro.Editor
                 if (playerMinProp != null)
                     playerMinProp.intValue = Mathf.Max(1, EditorGUILayout.IntField(
                         new GUIContent("Jugador: mínimo en mesa", playerMinProp.tooltip), playerMinProp.intValue));
-                SerializedProperty tintProp = serializedObject.FindProperty("PlayerInactiveTint");
-                if (tintProp != null)
-                    EditorGUILayout.PropertyField(tintProp, new GUIContent("Jugador: color apagado", tintProp.tooltip));
                 SerializedProperty aiMinProp = serializedObject.FindProperty("AiMinTableCards");
                 if (aiMinProp != null)
                     aiMinProp.intValue = Mathf.Max(0, EditorGUILayout.IntField(
                         new GUIContent("Rival: mínimo en mesa", aiMinProp.tooltip), aiMinProp.intValue));
                 EditorGUILayout.LabelField(
                     ItemEffectMath.TableFaceDownResumenSpanish()
-                    + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual).",
+                    + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual). El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.CardReveal)

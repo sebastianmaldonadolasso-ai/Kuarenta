@@ -59,7 +59,7 @@ namespace Malandro.Presentation
         private ItemDefinition playMatchOverride;
         private ItemHudIconState hudIconState = ItemHudIconState.Available;
         private Color? inactiveTint;
-        private float? offTurnOpacity;
+        private float? inactiveOpacity;
         private bool chromeFaded;
         private Color frameRestColor = Color.white;
         private Color backgroundRestColor = Color.white;
@@ -157,34 +157,25 @@ namespace Malandro.Presentation
         {
             hudIconState = state;
             inactiveTint = null;
-            offTurnOpacity = null;
-            ApplyUseVisual();
-        }
-
-        /// <summary>Ícono apagado con un color propio. El hover sigue funcionando.</summary>
-        public void SetInactive(Color tint)
-        {
-            hudIconState = ItemHudIconState.Cooldown;
-            inactiveTint = tint;
-            offTurnOpacity = null;
+            inactiveOpacity = null;
             ApplyUseVisual();
         }
 
         /// <summary>
-        /// Fuera de turno: oscurece ícono y marco, y baja la opacidad de todo el slot.
-        /// SetHudIconState o SetInactive lo restauran. El hover sigue funcionando.
+        /// Ítem apagado (turno ajeno, cooldown o condición): oscurece ícono y marco
+        /// y baja la opacidad de todo el slot. SetHudIconState lo restaura. El hover sigue funcionando.
         /// </summary>
-        public void SetOffTurn(Color tint, float opacity)
+        public void SetInactive(Color tint, float opacity)
         {
             hudIconState = ItemHudIconState.Cooldown;
             inactiveTint = tint;
-            offTurnOpacity = Mathf.Clamp01(opacity);
+            inactiveOpacity = Mathf.Clamp01(opacity);
             ApplyUseVisual();
         }
 
-        private void ApplyOffTurnChrome()
+        private void ApplyInactiveChrome()
         {
-            if (!offTurnOpacity.HasValue)
+            if (!inactiveOpacity.HasValue)
             {
                 if (!chromeFaded) return;
                 if (FrameImage != null) FrameImage.color = frameRestColor;
@@ -205,7 +196,7 @@ namespace Malandro.Presentation
                 chromeFaded = true;
             }
 
-            float opacity = offTurnOpacity.Value;
+            float opacity = inactiveOpacity.Value;
             Color tint = inactiveTint.HasValue ? inactiveTint.Value : Color.white;
             if (FrameImage != null)
                 FrameImage.color = new Color(
@@ -241,10 +232,10 @@ namespace Malandro.Presentation
                 float r, g, b;
                 ItemCooldownMath.UnavailableRgb(out r, out g, out b);
                 color = inactiveTint.HasValue ? inactiveTint.Value : new Color(r, g, b, 1f);
-                if (offTurnOpacity.HasValue) color.a *= offTurnOpacity.Value;
+                if (inactiveOpacity.HasValue) color.a *= inactiveOpacity.Value;
             }
 
-            ApplyOffTurnChrome();
+            ApplyInactiveChrome();
 
             if (ArtImage != null) ArtImage.color = color;
             if (IconImage != null && IconImage.enabled) IconImage.color = color;

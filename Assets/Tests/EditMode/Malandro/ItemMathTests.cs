@@ -99,6 +99,11 @@ namespace Malandro.Tests
             Assert.That(ItemCooldownMath.DimItemOffTurn(false, false, false), Is.True);
             Assert.That(ItemCooldownMath.DimItemOffTurn(false, true, false), Is.True);
             Assert.That(ItemCooldownMath.DimItemOffTurn(false, true, true), Is.False);
+            Assert.That(ItemCooldownMath.PlayerItemLooksInactive(true, true, false, false, false), Is.False);
+            Assert.That(ItemCooldownMath.PlayerItemLooksInactive(false, true, false, false, false), Is.True);
+            Assert.That(ItemCooldownMath.PlayerItemLooksInactive(true, false, false, false, false), Is.True);
+            Assert.That(ItemCooldownMath.PlayerItemLooksInactive(true, true, true, false, false), Is.True);
+            Assert.That(ItemCooldownMath.PlayerItemLooksInactive(true, false, false, true, false), Is.False);
 
             foreach (SeatId seat in new[] { SeatId.RivalA, SeatId.Partner, SeatId.RivalB })
             {

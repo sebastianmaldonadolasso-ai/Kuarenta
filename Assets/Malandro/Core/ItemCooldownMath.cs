@@ -105,6 +105,14 @@ namespace Malandro.Core
             return !(effectActive && keepActiveEffectLook);
         }
 
+        /// <summary>Un ítem del jugador se ve apagado en turno ajeno, en cooldown o si no cumple su condición.</summary>
+        public static bool PlayerItemLooksInactive(
+            bool hasTurn, bool available, bool blocked, bool effectActive, bool keepActiveEffectLook)
+        {
+            if (DimItemOffTurn(hasTurn, effectActive, keepActiveEffectLook)) return true;
+            return !effectActive && (!available || blocked);
+        }
+
         public static ItemHudIconState ResolveHudIconState(bool effectActive, bool available)
         {
             if (effectActive) return ItemHudIconState.EffectActive;
