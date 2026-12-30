@@ -635,11 +635,14 @@ namespace Malandro.Flow
             List<ItemDefinition> eligible = EligibleItems();
             char grade = RewardGradeMath.Grade(MatchRewardState.PlayerLife, true);
             RewardTierTable table = TierTable != null ? TierTable : GetComponent<RewardTierTable>();
+            List<ItemDefinition> rivalDrops = MatchRewardState.RivalTeam != null
+                ? MatchRewardState.RivalTeam.RivalItems()
+                : null;
             if (table != null)
-                return table.Draw(eligible, grade);
+                return table.Draw(eligible, grade, rivalDrops);
             return RewardTierTable.Draw(
                 eligible, Mathf.Max(1, RunMapState.CombatsWonInRun()), grade,
-                null, RewardTierMath.DefaultSucreChancePercent);
+                null, RewardTierMath.DefaultSucreChancePercent, rivalDrops);
         }
 
         private List<ItemDefinition> EligibleItems()

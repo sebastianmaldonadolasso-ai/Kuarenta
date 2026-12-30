@@ -20,6 +20,10 @@ namespace Malandro.Flow
         [Min(1)]
         public int CombatWithoutRun = 1;
 
+        [Tooltip("Opción (1 o 2) que ocupa el ítem de rival garantizado al vencer a su dueño. Ignora la tabla para esa opción.")]
+        [Range(1, 2)]
+        public int RivalItemOption = 1;
+
         [Tooltip("Una fila por combate de la run. Después de la última se repite la última. Las notas menores que D usan D. Si falta un tier se usa el más cercano, primero el de abajo.")]
         public RewardTierRow[] Combats = RewardTierMath.DefaultTable();
 
@@ -29,13 +33,14 @@ namespace Malandro.Flow
             return won > 0 ? won : Mathf.Max(1, CombatWithoutRun);
         }
 
-        public ItemDefinition[] Draw(IList<ItemDefinition> pool, char grade)
+        public ItemDefinition[] Draw(IList<ItemDefinition> pool, char grade, IList<ItemDefinition> guaranteed = null)
         {
-            return Draw(pool, CombatNumber(), grade, Combats, SucreChancePercent);
+            return Draw(pool, CombatNumber(), grade, Combats, SucreChancePercent, guaranteed, RivalItemOption - 1);
         }
 
         public static ItemDefinition[] Draw(
-            IList<ItemDefinition> pool, int combat, char grade, RewardTierRow[] table, float sucreChance)
+            IList<ItemDefinition> pool, int combat, char grade, RewardTierRow[] table, float sucreChance,
+            IList<ItemDefinition> guaranteed = null, int guaranteedSlot = 0)
         {
             return RewardTierMath.Draw(
                 pool,
@@ -44,7 +49,9 @@ namespace Malandro.Flow
                 RewardTierMath.TiersFor(table, combat, grade),
                 sucreChance,
                 count => Random.Range(0, count),
-                Random.value);
+                Random.value,
+                guaranteed,
+                guaranteedSlot);
         }
     }
 }

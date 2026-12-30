@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: anillo_del_abuelo
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: anillo_del_abuelo
+  DisplayName: Anillo del abuelo
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: Once per round. For 1 turn, the table cards are face down for your rivals.
+    - Locale: pt
+      Text: Uma vez por rodada. Por 1 turno, as cartas da mesa ficam viradas para baixo para os rivais.
+    - Locale: fr
+      Text: "Une fois par manche. Pendant 1 tour, les cartes de la table sont face cach\xE9e pour les rivaux."
+    - Locale: es
+      Text: Una vez por ronda. Durante 1 turno, las cartas de la mesa quedan boca abajo para los rivales.
+  Tier: 4
+  Precio: 
+  TypeFlags: 2
+  PassiveAmulet: 0
+  EffectKind: 14
+  EffectDurationTurns: 1
+  EffectDurationUnit: 0
+  ExtraCaidaDamage: 0
+  Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  CooldownKind: 2
+  CooldownCount: 1
+  MasterArt: {fileID: 5579645193213327536, guid: 74eb01ee5e9b31c4784fa6ae854bda28, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 0.85
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 7
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 11400000, guid: 96eaf232889d46a4a02eaf38bda21aee, type: 2}
+  ExclusiveTeam: {fileID: 0}
+  RivalItem: 1
+  FueraDelPool: 1
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

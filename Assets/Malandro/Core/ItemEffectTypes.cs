@@ -46,7 +46,9 @@ namespace Malandro.Core
         /// <summary>
         /// Amuleto: en cada mano, el compañero puede recibir un valor que ya tiene el primer asiento.
         /// </summary>
-        PartnerRankEcho = 13
+        PartnerRankEcho = 13,
+        /// <summary>Las cartas de la mesa quedan boca abajo para el equipo contrario.</summary>
+        TableFaceDown = 14
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -84,7 +86,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.PartnerRankEcho) return ItemEffectKind.PartnerRankEcho;
+            if (i > (int)ItemEffectKind.TableFaceDown) return ItemEffectKind.TableFaceDown;
             return kind;
         }
 
@@ -173,6 +175,8 @@ namespace Malandro.Core
                     return "Anula la primera caída de la ronda";
                 case ItemEffectKind.PartnerRankEcho:
                     return "Eco de valores al compañero";
+                case ItemEffectKind.TableFaceDown:
+                    return "Mesa boca abajo para el rival";
                 default:
                     return "Ninguno";
             }
@@ -232,6 +236,14 @@ namespace Malandro.Core
                 + " cartas del cartón del equipo que lo usa y el rival pierde "
                 + dmg + " HP. Si el cartón tiene menos de " + cards
                 + " cartas, el ítem no se gasta.";
+        }
+
+        public static string TableFaceDownResumenSpanish(int durationTurns)
+        {
+            return "Resumen: al activar, las cartas de la mesa quedan boca abajo para el equipo contrario durante "
+                + ClampDurationTurns(durationTurns)
+                + " turno(s) de cada rival. La IA afectada juega una carta al azar. "
+                + "El cooldown empieza al activar. El efecto termina al acabar la ronda.";
         }
 
         public static string TeamKey(TeamId team)

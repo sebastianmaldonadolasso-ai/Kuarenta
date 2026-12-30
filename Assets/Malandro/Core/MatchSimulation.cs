@@ -258,7 +258,9 @@ namespace Malandro.Core
                 return true;
             }
 
-            if (player.Controller == ControllerKind.Human && options.Count > 1)
+            // Con la mesa boca abajo no se elige captura: mostrarla revelaría las cartas.
+            if (player.Controller == ControllerKind.Human && options.Count > 1
+                && !items.IsTableFaceDownFor(seat))
             {
                 if (captureOptionIndex.HasValue
                     && captureOptionIndex.Value >= 0
@@ -480,6 +482,12 @@ namespace Malandro.Core
                 if (State.GetCarton(command.Team).Count < need) return false;
             }
 
+            if (effectKind == ItemEffectKind.TableFaceDown)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                if (!TeamPlaysAgainThisRound(Opposite(command.Team))) return false;
+            }
+
             if (!items.TryUse(
                     command.Team,
                     command.SlotIndex,
@@ -515,6 +523,14 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.CartonStrike)
                 return StrikeWithCarton(command.Team, command.CartonCardsRequired, command.CartonStrikeDamage);
+
+            if (effectKind == ItemEffectKind.TableFaceDown)
+            {
+                DropSpentTableFaceDownSeats();
+                Add("ItemUsed", teamName + " voltea las cartas de la mesa para "
+                    + TeamName(Opposite(command.Team)) + ".");
+                return true;
+            }
 
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {
@@ -656,6 +672,8 @@ namespace Malandro.Core
         {
             if (State.MatchOver) return;
             amulets.OnSeatTurnEnded(State.CurrentSeat);
+            items.OnSeatTurnEnded(State.CurrentSeat);
+            DropSpentTableFaceDownSeats();
             State.Phase = MatchPhase.AwaitingPlay;
             if (AllHandsEmpty())
             {
@@ -679,6 +697,27 @@ namespace Malandro.Core
 
             if (State.Deck.Count > 0) StartDeal();
             else EndRound();
+        }
+
+        /// <summary>True si el asiento todavía juega otra carta en esta ronda.</summary>
+        public bool SeatPlaysAgainThisRound(SeatId seat)
+        {
+            return State.Deck.Count > 0 || State.GetSeat(seat).Hand.Count > 0;
+        }
+
+        public bool TeamPlaysAgainThisRound(TeamId team)
+        {
+            for (int i = 0; i < State.Seats.Length; i++)
+                if (State.Seats[i].Team == team && SeatPlaysAgainThisRound(State.Seats[i].Id))
+                    return true;
+            return false;
+        }
+
+        private void DropSpentTableFaceDownSeats()
+        {
+            for (int i = 0; i < State.Seats.Length; i++)
+                if (!SeatPlaysAgainThisRound(State.Seats[i].Id))
+                    items.DropTableFaceDown(State.Seats[i].Id);
         }
 
         private bool AllHandsEmpty()

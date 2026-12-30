@@ -21,6 +21,7 @@ namespace Malandro.Content
         {
             if (item == null) return false;
             if (item.FueraDelPool) return false;
+            if (item.RivalItem) return false;
             if (item.ExclusiveCharacter != null) return false;
             if (item.ExclusiveTeam != null) return false;
             return true;
@@ -30,6 +31,30 @@ namespace Malandro.Content
         public static bool ShopBelongs(ItemDefinition item)
         {
             return Belongs(item) && !item.RecompensaSucres;
+        }
+
+        /// <summary>Ítems de rival del catálogo, estén o no en el pool.</summary>
+        public static List<ItemDefinition> RivalItems()
+        {
+            var list = new List<ItemDefinition>();
+            ContentRoster roster = Resources.Load<ContentRoster>(RosterResource);
+            if (roster != null && roster.Items != null)
+            {
+                for (int i = 0; i < roster.Items.Length; i++)
+                    TryAddRival(list, roster.Items[i]);
+            }
+#if UNITY_EDITOR
+            string[] guids = AssetDatabase.FindAssets("t:ItemDefinition", new[] { ItemsFolder });
+            for (int i = 0; i < guids.Length; i++)
+                TryAddRival(list, AssetDatabase.LoadAssetAtPath<ItemDefinition>(
+                    AssetDatabase.GUIDToAssetPath(guids[i])));
+#endif
+            return list;
+        }
+
+        private static void TryAddRival(List<ItemDefinition> list, ItemDefinition item)
+        {
+            if (item != null && item.IsRivalItem && !list.Contains(item)) list.Add(item);
         }
 
         public static ItemDefinition[] Members()

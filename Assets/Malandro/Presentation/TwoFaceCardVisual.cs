@@ -20,6 +20,32 @@ namespace Malandro.Presentation
 
         public float MinSquash = CardFlipMath.DefaultMinSquash;
 
+        [Header("Giro 3D (cartas de la mesa)")]
+        [Tooltip("Usa perspectiva, elevación y sombra en vez del aplastado plano.")]
+        public bool PerspectiveFlip;
+        [Tooltip("Segundos que tarda el giro, en los dos sentidos. 0 = instantáneo.")]
+        [Min(0f)] public float FlipDurationSec = CardFlipMath.DefaultTableDurationSec;
+        [Tooltip("Segundos de retraso entre una carta y la siguiente.")]
+        [Min(0f)] public float FlipStaggerSec = 0.06f;
+        [Tooltip("Fuerza de la perspectiva. 0 = plano.")]
+        [Range(0f, 1.5f)] public float Perspective = 0.9f;
+        [Tooltip("Cuánto crece la carta a mitad del giro.")]
+        [Range(0f, 0.5f)] public float LiftScale = 0.15f;
+        [Tooltip("Cuánto se oscurece la carta a mitad del giro.")]
+        [Range(0f, 0.8f)] public float FlipShade = 0.3f;
+        [Tooltip("Aviso sobre la carta mientras los rivales juegan a ciegas. El color se edita en su Image.")]
+        public Image BlindRivalCue;
+
+        public CardFlipPerspective FrontPerspective;
+        public CardFlipPerspective BackPerspective;
+        public CardFlipPerspective ShadowPerspective;
+
+        public bool IsFaceDown
+        {
+            get { return CardFlipMath.ShowBack(FlipT); }
+        }
+
+
         public void SetSprites(Sprite front, Sprite back)
         {
             if (Front != null)
@@ -49,10 +75,21 @@ namespace Malandro.Presentation
             if (Front != null) Front.gameObject.SetActive(!showBack);
             if (Back != null) Back.gameObject.SetActive(showBack);
 
-            float squash = CardFlipMath.SquashScaleX(FlipT, MinSquash);
-            RectTransform root = FlipRoot != null ? FlipRoot : transform as RectTransform;
-            if (root != null)
-                root.localScale = new Vector3(squash, 1f, 1f);
+            if (PerspectiveFlip)
+            {
+                float t = CardFlipMath.Ease(FlipT);
+                float scale = 1f + LiftScale * CardFlipMath.Lift(t);
+                if (FrontPerspective != null) FrontPerspective.Set(t, Perspective, MinSquash, scale, FlipShade);
+                if (BackPerspective != null) BackPerspective.Set(t, Perspective, MinSquash, scale, FlipShade);
+                if (ShadowPerspective != null) ShadowPerspective.Set(t, Perspective, MinSquash, 1f, 0f);
+            }
+            else
+            {
+                float squash = CardFlipMath.SquashScaleX(FlipT, MinSquash);
+                RectTransform root = FlipRoot != null ? FlipRoot : transform as RectTransform;
+                if (root != null)
+                    root.localScale = new Vector3(squash, 1f, 1f);
+            }
 
             if (Shadow != null && showBack && Back != null && Back.sprite != null)
                 Shadow.sprite = Back.sprite;

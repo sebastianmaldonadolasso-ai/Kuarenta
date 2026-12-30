@@ -117,7 +117,9 @@ namespace Malandro.Core
             RewardTierPair tiers,
             float sucreChancePercent,
             Func<int, int> randomIndex,
-            float sucreRoll) where T : class
+            float sucreRoll,
+            IList<T> guaranteed = null,
+            int guaranteedSlot = 0) where T : class
         {
             var items = new List<T>();
             var sucres = new List<T>();
@@ -136,8 +138,29 @@ namespace Malandro.Core
                 && (sucreChancePercent >= 100f || sucreRoll * 100f < sucreChancePercent);
             var wanted = new[] { ItemMath.ClampTier(tiers.Opcion1), ItemMath.ClampTier(tiers.Opcion2) };
             var picked = new T[2];
+
+            // Recompensas garantizadas: ocupan su opción sin mirar la tabla de tiers.
+            if (guaranteed != null)
+            {
+                int slot = guaranteedSlot == 1 ? 1 : 0;
+                for (int i = 0; i < guaranteed.Count; i++)
+                {
+                    T drop = guaranteed[i];
+                    if (drop == null || drop == picked[0] || drop == picked[1]) continue;
+                    if (picked[slot] != null) slot = 1 - slot;
+                    if (picked[slot] != null) break;
+                    picked[slot] = drop;
+                    items.Remove(drop);
+                    sucres.Remove(drop);
+                }
+            }
+            if (sucres.Count == 0 || (picked[0] != null && picked[1] != null)) sucre = false;
+
             if (sucre)
-                picked[Index(randomIndex, 2)] = sucres[Index(randomIndex, sucres.Count)];
+            {
+                int slot = picked[0] != null ? 1 : picked[1] != null ? 0 : Index(randomIndex, 2);
+                picked[slot] = sucres[Index(randomIndex, sucres.Count)];
+            }
 
             // Primero los tiers exactos, para que un reemplazo no le quite el ítem a la otra opción.
             for (int i = 0; i < 2; i++)

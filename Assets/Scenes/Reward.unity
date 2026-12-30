@@ -4734,6 +4734,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.RewardTierTable
   SucreChancePercent: 10
   CombatWithoutRun: 1
+  RivalItemOption: 1
   Combats:
   - Combate: Combate 1
     S:

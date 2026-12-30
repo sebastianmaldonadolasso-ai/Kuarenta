@@ -88,6 +88,59 @@ namespace Malandro.Content
             return GetItemSlot((ItemSlotId)index);
         }
 
+        /// <summary>
+        /// Ítems de rival de este equipo: los de Exclusive Team y los de Exclusive Character
+        /// de sus integrantes, primero el asiento A. Son también la recompensa al vencerlo.
+        /// </summary>
+        public System.Collections.Generic.List<ItemDefinition> RivalItems()
+        {
+            var result = new System.Collections.Generic.List<ItemDefinition>();
+            var all = ItemPool.RivalItems();
+            AddRivalItems(result, all, null);
+            if (SeatA != null) AddRivalItems(result, all, SeatA);
+            if (SeatB != null) AddRivalItems(result, all, SeatB);
+            return result;
+        }
+
+        private void AddRivalItems(
+            System.Collections.Generic.List<ItemDefinition> result,
+            System.Collections.Generic.List<ItemDefinition> all,
+            CharacterDefinition owner)
+        {
+            for (int i = 0; i < all.Count; i++)
+            {
+                ItemDefinition item = all[i];
+                if (item.ExclusiveTeam != null && item.ExclusiveTeam != this) continue;
+                if (item.ExclusiveCharacter != owner) continue;
+                if (!result.Contains(item)) result.Add(item);
+            }
+        }
+
+        /// <summary>Slots de ítem cuando este equipo pelea como rival.</summary>
+        public ItemDefinition[] RivalLoadout()
+        {
+            var slots = new ItemDefinition[ItemMath.SlotsPerTeam];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                ItemDefinition item = GetItemSlot(i);
+                slots[i] = item != null ? item : null;
+            }
+            var carried = new System.Collections.Generic.List<ItemDefinition>();
+            foreach (ItemDefinition item in RivalItems())
+                if (!item.PassiveAmulet) carried.Add(item);
+            return RivalItemMath.Loadout(slots, carried);
+        }
+
+        /// <summary>Asiento del dueño de un ítem de rival. False si lo puede usar cualquiera.</summary>
+        public bool TryRivalItemOwner(ItemDefinition item, out TeamSlot owner)
+        {
+            owner = TeamSlot.A;
+            if (item == null || !item.IsRivalItem || item.ExclusiveCharacter == null) return false;
+            if (item.ExclusiveCharacter == SeatA) return true;
+            owner = TeamSlot.B;
+            return item.ExclusiveCharacter == SeatB;
+        }
+
         public int ResolvedAmuletSlotCount
         {
             get

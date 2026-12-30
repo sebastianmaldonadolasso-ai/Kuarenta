@@ -52,6 +52,8 @@ namespace Malandro.Content
         public int CartonCardsRequired = ItemEffectMath.DefaultCartonCardsRequired;
         [Tooltip("Daño al rival al activar Cartón y daño.")]
         public int CartonStrikeDamage = ItemEffectMath.DefaultCartonStrikeDamage;
+        [Tooltip("Mesa boca abajo: cartas mínimas en la mesa para que la IA rival lo use.")]
+        public int AiMinTableCards = 2;
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
         [Tooltip(
@@ -75,6 +77,9 @@ namespace Malandro.Content
         public CharacterDefinition ExclusiveCharacter;
         [Tooltip("Si está asignado, este ítem es exclusivo de ese equipo y no entra al pool general.")]
         public TeamDefinition ExclusiveTeam;
+        [InspectorName("Ítem de rival")]
+        [Tooltip("Marcado = el personaje o equipo exclusivo lo lleva y lo usa cuando pelea como rival. Al vencerlo, sale siempre como una de las dos recompensas. Queda fuera del pool general y de la tienda.")]
+        public bool RivalItem;
         [Tooltip("Marcado = este ítem no entra al pool general de tienda, inicio de mapa y reward.")]
         public bool FueraDelPool;
 
@@ -220,6 +225,17 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.CartonStrike; }
         }
 
+        public bool HasTableFaceDownEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.TableFaceDown; }
+        }
+
+        /// <summary>Ítem de rival con dueño asignado.</summary>
+        public bool IsRivalItem
+        {
+            get { return RivalItem && (ExclusiveCharacter != null || ExclusiveTeam != null); }
+        }
+
         public bool HasPartnerCaidaDoubleEffect
         {
             get
@@ -297,6 +313,7 @@ namespace Malandro.Content
             HealHp = ItemEffectMath.ClampHealHp(HealHp);
             CartonCardsRequired = ItemEffectMath.ClampCartonCardsRequired(CartonCardsRequired);
             CartonStrikeDamage = ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage);
+            if (AiMinTableCards < 0) AiMinTableCards = 0;
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

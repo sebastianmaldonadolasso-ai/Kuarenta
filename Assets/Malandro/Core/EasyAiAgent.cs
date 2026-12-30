@@ -39,6 +39,16 @@ namespace Malandro.Core
                     simulation.CanUseCartonPower(seatId)))
                 return new UseCartonPowerCommand(seatId);
 
+            // Mesa boca abajo: juega a ciegas una carta legal al azar.
+            if (simulation.Items.IsTableFaceDownFor(seatId))
+            {
+                List<Card> blind = new List<Card>();
+                for (int i = 0; i < seat.Hand.Count; i++)
+                    if (simulation.CanPlay(seat.Id, seat.Hand[i].Id)) blind.Add(seat.Hand[i]);
+                if (blind.Count == 0) return null;
+                return new PlayCardCommand(seat.Id, blind[random.Next(blind.Count)].Id);
+            }
+
             Card held = seat.Hold.Card;
             if (held != null && held.HoldReady)
             {

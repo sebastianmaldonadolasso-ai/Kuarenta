@@ -293,6 +293,7 @@ namespace Malandro.Flow
         private void ShowItems(TeamDefinition team, VersusItemView[] views, bool amulets, bool playerSide)
         {
             if (views == null) return;
+            ItemDefinition[] rivalLoadout = team != null && !amulets && !playerSide ? team.RivalLoadout() : null;
             for (int i = 0; i < views.Length; i++)
             {
                 if (views[i] == null) continue;
@@ -302,6 +303,8 @@ namespace Malandro.Flow
                     item = preview;
                 else if (amulets && playerSide && AmuletPopup != null && AmuletPopup.TryPreviewItem(i, out preview))
                     item = preview;
+                else if (rivalLoadout != null)
+                    item = i < rivalLoadout.Length ? rivalLoadout[i] : null;
                 else if (team != null)
                     item = amulets ? team.GetAmuletSlot(i) : team.GetItemSlot(i);
                 views[i].Show(item);

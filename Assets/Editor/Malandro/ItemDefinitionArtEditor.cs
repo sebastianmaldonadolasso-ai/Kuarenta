@@ -247,7 +247,8 @@ namespace Malandro.Editor
                     || iterator.name == "Multiplicador" || iterator.propertyPath == "Multiplicador"
                     || iterator.name == "HealHp" || iterator.propertyPath == "HealHp"
                     || iterator.name == "CartonCardsRequired" || iterator.propertyPath == "CartonCardsRequired"
-                    || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage")
+                    || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage"
+                    || iterator.name == "AiMinTableCards")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -313,6 +314,22 @@ namespace Malandro.Editor
                     continue;
                 }
 
+                if (iterator.name == "RivalItem")
+                {
+                    EditorGUILayout.PropertyField(iterator, new GUIContent("Ítem de rival", iterator.tooltip), true);
+                    if (iterator.boolValue)
+                    {
+                        bool owned = serializedObject.FindProperty("ExclusiveCharacter").objectReferenceValue != null
+                            || serializedObject.FindProperty("ExclusiveTeam").objectReferenceValue != null;
+                        EditorGUILayout.HelpBox(
+                            owned
+                                ? "Su dueño lo lleva y lo usa como rival. Al vencerlo sale siempre en una de las dos recompensas. Fuera del pool general y de la tienda."
+                                : "Asigná Exclusive Character o Exclusive Team para que alguien lo lleve y lo suelte.",
+                            owned ? MessageType.Info : MessageType.Warning);
+                    }
+                    continue;
+                }
+
                 EditorGUILayout.PropertyField(iterator, true);
             }
         }
@@ -357,7 +374,8 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstHandRankBias),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.RankSevenKnockdownBonus),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.FirstIncomingKnockdownBlock),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerRankEcho)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.PartnerRankEcho),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.TableFaceDown)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -492,6 +510,21 @@ namespace Malandro.Editor
                         cartonDamageProp != null
                             ? cartonDamageProp.intValue
                             : ItemEffectMath.DefaultCartonStrikeDamage),
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (kind == ItemEffectKind.TableFaceDown)
+            {
+                turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
+                    EditorGUILayout.IntField(
+                        new GUIContent("Duración (turnos)", "Turnos que juega a ciegas cada rival."),
+                        turnsProp.intValue));
+                SerializedProperty aiMinProp = serializedObject.FindProperty("AiMinTableCards");
+                if (aiMinProp != null)
+                    aiMinProp.intValue = Mathf.Max(0, EditorGUILayout.IntField(
+                        new GUIContent("IA: mínimo en mesa", aiMinProp.tooltip), aiMinProp.intValue));
+                EditorGUILayout.LabelField(
+                    ItemEffectMath.TableFaceDownResumenSpanish(turnsProp.intValue)
+                    + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual).",
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.CardReveal)
