@@ -230,6 +230,7 @@ namespace Malandro.Presentation
             public Vector2 CanvasPos;
             public float Angle;
             public Sprite Sprite;
+            public Sprite HiddenFace;
             public bool InHold;
             public int? GridIndex;
             public int Rank;
@@ -844,9 +845,7 @@ namespace Malandro.Presentation
 
                 Card card = FindInHand(simulation.State.GetSeat(SeatId.Player), hovered.Value);
                 pressCardId = hovered;
-                pressOptions = simulation.Items.IsTableFaceDownFor(SeatId.Player)
-                    ? new List<CaptureOption>()
-                    : simulation.GetCaptureOptions(card, TeamId.Us);
+                pressOptions = simulation.GetVisibleCaptureOptions(card, TeamId.Us);
                 choosingCapture = pressOptions.Count >= 2;
                 chooseIndex = choosingCapture ? CaptureIndexFromPointer(screen, pressOptions.Count) : 0;
                 RefreshUI();
@@ -901,7 +900,7 @@ namespace Malandro.Presentation
 
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
-            if (TableFlipRunning()) return;
+            if (TableFlipRunning() || tableFlipWindowLeft > 0f) return;
 
             if (TryAiHandRefresh(current))
             {
@@ -922,12 +921,6 @@ namespace Malandro.Presentation
             }
 
             if (TryAiCardSwap(current))
-            {
-                aiTimer = 0.05f;
-                return;
-            }
-
-            if (TryAiTableFaceDown(current))
             {
                 aiTimer = 0.05f;
                 return;
@@ -2460,17 +2453,15 @@ namespace Malandro.Presentation
             // Congela HP visual al valor pre-Apply; el commit es al llegar al montón / fin limpia.
             lockedHpUs = simulation.State.GetHp(TeamId.Us);
             lockedHpThem = simulation.State.GetHp(TeamId.Them);
-            bool hiddenBefore = simulation.Items.IsTableFaceDownFor(SeatId.Player);
-            bool cueBefore = simulation.Items.IsTableFaceDownFor(TeamId.Them);
+            BeforeTableFlipPlay(before);
             List<MatchEvent> events = simulation.Apply(command);
-            HoldTableFlipDuringMotion(before, hiddenBefore, cueBefore);
+            AfterTableFlipPlay(actor, events);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
                 pendingKnockdownDamageFx.HasValue || pendingImmediateDamageFx.Count > 0,
                 pendingLimpiaDamageFx.HasValue);
             if (!TryBeginCardMotion(before, events, actor))
             {
-                ReleaseTableFlipHold();
                 RefreshUI();
                 if (pendingFx.Count > 0)
                     PumpFxQueue();
@@ -2755,7 +2746,7 @@ namespace Malandro.Presentation
                 CommitLimpiaVisualDamage(refreshHp: false);
             FlushImmediateDamageFeedback();
             if (DeferUntilDamageParticlesFinish(BeginTurnPause)) return;
-            ReleaseTableFlipHold();
+            OnTableFlipPlayResolved();
             UnlockHpDisplay();
 
             // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
@@ -2868,7 +2859,7 @@ namespace Malandro.Presentation
             if (fx != null) fx.ForceStop();
             UnlockHpDisplay();
             SetResolving(false, "watchdog-release:" + stuck);
-            ReleaseTableFlipHold();
+            OnTableFlipPlayResolved();
             RefreshUI();
             RefreshSeats();
         }
@@ -2976,11 +2967,6 @@ namespace Malandro.Presentation
                 start = ThrowOriginCanvas(actor);
                 startAngle = RandomFlightStartAngle();
                 sprite = art != null ? art.GetFace(played) : null;
-                if (simulation.Items.IsTableFaceDownFor(SeatId.Player) && activeCardBack != null)
-                {
-                    sprite = activeCardBack;
-                    tableFlipT[played.Id] = 1f;
-                }
             }
 
             int slot = played.GridIndex.HasValue ? played.GridIndex.Value : 0;
@@ -3181,6 +3167,7 @@ namespace Malandro.Presentation
                             UnityEngine.Random.Range(-10f, 10f) * GmScale,
                             UnityEngine.Random.Range(-10f, 10f) * GmScale);
                     CardFlightLayer.Flight gathered = stopFlights[arrivedStop];
+                    RevealCapturedCard(stop, gathered);
                     flightLayer.AttachFollower(gathered, lead, off);
                     pack.Add(gathered);
                     if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(arrivedStop, stops.Count))
@@ -3234,6 +3221,7 @@ namespace Malandro.Presentation
 
                 // Primera parada: la carta sobre la que “cayó”.
                 CardFlightLayer.Flight firstTableCard = stopFlights[0];
+                RevealCapturedCard(stops[0], firstTableCard);
                 flightLayer.AttachFollower(firstTableCard, lead, Vector2.zero);
                 pack.Add(firstTableCard);
                 if (CaptureCollectSfxMath.ShouldPlayOnStopArrival(0, stops.Count))
@@ -3612,6 +3600,7 @@ namespace Malandro.Presentation
                 simulation.Apply(new CancelItemTargetCommand());
             if (simulation != null && simulation.Items != null)
                 simulation.Items.ResetTeamSlots(TeamId.Us);
+            armedTableFlipSlot = -1;
             RefreshItemSlotUseVisuals();
             message = "Ítems de esta partida: " + slot0.ResolvedDisplayName
                 + " / " + slot1.ResolvedDisplayName + ".";
@@ -3660,6 +3649,7 @@ namespace Malandro.Presentation
         private void OnItemSlotUseClicked(ItemSlotView slot)
         {
             if (slot == null || simulation == null) return;
+            if (HandleTableFlipClick(slot)) return;
             if (paused || resolving) return;
 
             ItemDefinition item = slot.LastAppliedItem;
@@ -3739,7 +3729,7 @@ namespace Malandro.Presentation
                 if (item.HasCardSwapEffect && simulation.State.Table.Count == 0)
                     feedback = "No hay cartas en la mesa. El ítem no se gasta.";
                 else if (item.HasTableFaceDownEffect && simulation.Items.IsAvailable(team, slotIndex))
-                    feedback = "La mesa no se puede voltear ahora. El ítem no se gasta.";
+                    feedback = TableFlipText(TableFlipUnavailableText);
                 else if (item.HasHandRefreshEffect)
                     feedback = "No se puede renovar la mano ahora. El ítem no se gasta.";
                 else if (item.HasHpRecoverEffect && simulation.State.GetHp(team) >= simulation.State.MaxHp)
@@ -3989,7 +3979,7 @@ namespace Malandro.Presentation
             bool choosing = simulation != null && simulation.Items != null
                 && simulation.Items.IsAwaitingHandCard
                 && simulation.Items.PendingActivatingSeat == SeatId.Player;
-            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing);
+            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing || TableFlipArmedForHand(visual.CardId));
         }
 
         private static void SetNamedChildActive(Transform root, string childName, bool active)
@@ -4163,6 +4153,9 @@ namespace Malandro.Presentation
             if (current == null || simulation == null || simulation.Items == null) return false;
             if (current.Team != TeamId.Them) return false;
             if (simulation.State.Table.Count == 0 || current.Hand.Count == 0) return false;
+            Card tableCard = simulation.State.Table.Find(
+                c => !simulation.Items.IsFaceDownFor(c.Id, current.Team));
+            if (tableCard == null) return false;
 
             TeamDefinition team = current.Team == TeamId.Us ? playerTeam : rivalTeam;
             if (team == null) return false;
@@ -4191,7 +4184,6 @@ namespace Malandro.Presentation
                         item.ResolvedCartonStrikeDamage).WithActivatingSeat(current.Id));
                 if (!simulation.Items.IsAwaitingTableCard) continue;
 
-                Card tableCard = simulation.State.Table[0];
                 Card handCard = current.Hand[0];
                 simulation.Apply(new ChooseItemTableCardCommand(tableCard.Id));
                 List<MatchEvent> swapped = simulation.Apply(new ChooseItemHandCardCommand(handCard.Id));
@@ -4331,7 +4323,8 @@ namespace Malandro.Presentation
                 TeamId team = TeamForItemSlot(slot);
                 int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
                 available = simulation.Items.IsAvailable(team, slotIndex);
-                effectActive = simulation.Items.IsEffectActive(team, slotIndex);
+                effectActive = simulation.Items.IsEffectActive(team, slotIndex)
+                    || TableFlipArmed(team, slotIndex);
             }
 
             slot.SetHudIconState(ItemCooldownMath.ResolveHudIconState(effectActive, available));

@@ -514,16 +514,12 @@ namespace Malandro.Editor
             }
             else if (kind == ItemEffectKind.TableFaceDown)
             {
-                turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
-                    EditorGUILayout.IntField(
-                        new GUIContent("Duración (turnos)", "Turnos que juega a ciegas cada rival."),
-                        turnsProp.intValue));
                 SerializedProperty aiMinProp = serializedObject.FindProperty("AiMinTableCards");
                 if (aiMinProp != null)
                     aiMinProp.intValue = Mathf.Max(0, EditorGUILayout.IntField(
                         new GUIContent("IA: mínimo en mesa", aiMinProp.tooltip), aiMinProp.intValue));
                 EditorGUILayout.LabelField(
-                    ItemEffectMath.TableFaceDownResumenSpanish(turnsProp.intValue)
+                    ItemEffectMath.TableFaceDownResumenSpanish()
                     + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual).",
                     EditorStyles.wordWrappedMiniLabel);
             }

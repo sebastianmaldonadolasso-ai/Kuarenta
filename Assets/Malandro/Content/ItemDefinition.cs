@@ -52,7 +52,7 @@ namespace Malandro.Content
         public int CartonCardsRequired = ItemEffectMath.DefaultCartonCardsRequired;
         [Tooltip("Daño al rival al activar Cartón y daño.")]
         public int CartonStrikeDamage = ItemEffectMath.DefaultCartonStrikeDamage;
-        [Tooltip("Mesa boca abajo: cartas mínimas en la mesa para que la IA rival lo use.")]
+        [Tooltip("Mesa boca abajo: cartas mínimas para voltear, contadas después de su jugada, para que la IA rival lo use.")]
         public int AiMinTableCards = 2;
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]

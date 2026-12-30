@@ -9,10 +9,11 @@ namespace Malandro.Tests
 {
     public sealed class ItemTableFaceDownTests
     {
-        private static bool Use(MatchSimulation sim, TeamId team, SeatId seat, int turns = 1)
+        private static bool Use(MatchSimulation sim, TeamId team, SeatId seat,
+            ItemCooldownKind cooldown = ItemCooldownKind.PorRonda)
         {
             List<MatchEvent> events = sim.Apply(new UseItemCommand(
-                team, 0, ItemEffectKind.TableFaceDown, turns, 3, true, ItemCooldownKind.PorRonda, 1)
+                team, 0, ItemEffectKind.TableFaceDown, 1, 3, true, cooldown, 1)
                 .WithActivatingSeat(seat));
             return !events.Exists(e => e.Kind == "IllegalCommand");
         }
@@ -24,69 +25,144 @@ namespace Malandro.Tests
             sim.Apply(new PlayCardCommand(seat.Id, seat.Hand[0].Id, 0));
         }
 
-        [Test]
-        public void PlayerUse_BlindsEachRivalForOneTurn()
+        private static Card OnTable(MatchSimulation sim, Suit suit, int rank)
         {
-            var sim = new MatchSimulation(5);
-            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.Player), Is.False);
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.Partner), Is.False);
-            Assert.That(sim.Items.CaidaBonusForTeam(TeamId.Us), Is.EqualTo(0));
+            var card = new Card(suit, rank);
+            sim.State.Table.Add(card);
+            return card;
+        }
 
-            PlayAny(sim);
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.RivalA), Is.True);
-            PlayAny(sim);
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.RivalA), Is.False);
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.RivalB), Is.True);
-            PlayAny(sim);
-            PlayAny(sim);
-            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.Player));
-            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+        private static List<Card> Hand(MatchSimulation sim, SeatId seat, params int[] ranks)
+        {
+            List<Card> hand = sim.State.GetSeat(seat).Hand;
+            hand.Clear();
+            foreach (int rank in ranks) hand.Add(new Card(Suit.C, rank));
+            return hand;
+        }
+
+        private static Guid AiPick(MatchSimulation sim, SeatId seat)
+        {
+            var play = EasyAiAgent.Decide(sim, seat, new System.Random(1), false, 1.0) as PlayCardCommand;
+            Assert.That(play, Is.Not.Null);
+            return play.CardId;
         }
 
         [Test]
-        public void RivalUse_ReachesThePlayerAfterThePartner()
+        public void FlippedCards_StayHiddenUntilCaptured()
+        {
+            var sim = new MatchSimulation(5);
+            Card hidden = OnTable(sim, Suit.S, 13);
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Them), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Us), Is.False);
+            Assert.That(sim.Items.CaidaBonusForTeam(TeamId.Us), Is.EqualTo(0));
+
+            // Nadie lleva un 13, así que la carta cruza turnos y el segundo reparto.
+            foreach (SeatState seat in sim.State.Seats) Hand(sim, seat.Id, 1, 1, 1);
+            foreach (Card card in sim.State.Deck.FindAll(c => c.Rank == 13)) sim.State.Deck.Remove(card);
+            for (int i = 0; i < 12; i++) PlayAny(sim);
+            Assert.That(sim.State.HandIndex, Is.EqualTo(1));
+            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Them), Is.True);
+
+            sim.State.Table.RemoveAll(c => c != hidden);
+            List<Card> hand = Hand(sim, SeatId.Player, 13, 2);
+            sim.Apply(new PlayCardCommand(SeatId.Player, hand[0].Id, 0));
+            Assert.That(sim.State.GetCarton(TeamId.Us), Does.Contain(hidden));
+            Assert.That(sim.Items.HasFaceDownFor(TeamId.Them), Is.False);
+        }
+
+        [Test]
+        public void CardsPlayedLater_LandFaceUp()
+        {
+            var sim = new MatchSimulation(5);
+            Card hidden = OnTable(sim, Suit.S, 13);
+            List<Card> hand = Hand(sim, SeatId.Player, 11, 12);
+            Card later = hand[0];
+            Use(sim, TeamId.Us, SeatId.Player);
+            sim.Apply(new PlayCardCommand(SeatId.Player, later.Id));
+            Assert.That(sim.State.Table, Does.Contain(later));
+            Assert.That(sim.Items.IsFaceDownFor(later.Id, TeamId.Them), Is.False);
+            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Them), Is.True);
+        }
+
+        [Test]
+        public void UseAfterPlaying_FlipsTheThrownCard()
+        {
+            var sim = new MatchSimulation(5);
+            Card thrown = Hand(sim, SeatId.Player, 11, 12)[0];
+            sim.Apply(new PlayCardCommand(SeatId.Player, thrown.Id));
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(thrown.Id, TeamId.Them), Is.True);
+
+            var late = new MatchSimulation(5);
+            PlayAny(late);
+            PlayAny(late);
+            OnTable(late, Suit.S, 13);
+            Assert.That(Use(late, TeamId.Us, SeatId.Player), Is.False);
+        }
+
+        [Test]
+        public void RivalUse_HidesFromPlayerAndPartner()
         {
             var sim = new MatchSimulation(5);
             PlayAny(sim);
+            Card thrown = Hand(sim, SeatId.RivalA, 13, 12)[0];
+            sim.State.Table.Clear();
+            sim.Apply(new PlayCardCommand(SeatId.RivalA, thrown.Id));
             Assert.That(Use(sim, TeamId.Them, SeatId.RivalA), Is.True);
-            PlayAny(sim);
-            PlayAny(sim);
-            PlayAny(sim);
-            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.Player));
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.Player), Is.True);
-            PlayAny(sim);
-            Assert.That(sim.Items.IsTableFaceDownFor(SeatId.Player), Is.False);
+            Assert.That(sim.Items.IsFaceDownFor(thrown.Id, TeamId.Us), Is.True);
+
+            List<Card> partner = Hand(sim, SeatId.Partner, 1, 13);
+            Assert.That(AiPick(sim, SeatId.Partner), Is.EqualTo(partner[0].Id));
+        }
+
+        [Test]
+        public void OnlyTheUseHasCooldown()
+        {
+            var sim = new MatchSimulation(5);
+            Card first = OnTable(sim, Suit.S, 13);
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player, ItemCooldownKind.PorTurno), Is.True);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+            for (int i = 0; i < 8; i++)
+            {
+                sim.State.Table.RemoveAll(c => c != first);
+                PlayAny(sim);
+            }
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(first.Id, TeamId.Them), Is.True);
+
+            Card second = OnTable(sim, Suit.S, 12);
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player, ItemCooldownKind.PorTurno), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(second.Id, TeamId.Them), Is.True);
         }
 
         [Test]
         public void Cooldown_OncePerRound()
         {
             var sim = new MatchSimulation(5);
+            OnTable(sim, Suit.S, 13);
             Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
             for (int i = 0; i < 24; i++) PlayAny(sim);
             Assert.That(sim.State.HandIndex, Is.EqualTo(1));
+            OnTable(sim, Suit.S, 12);
             Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.False);
             while (sim.State.RoundNumber == 1) PlayAny(sim);
+            Assert.That(sim.Items.HasFaceDownFor(TeamId.Them), Is.False);
             while (sim.State.CurrentSeat != SeatId.Player) PlayAny(sim);
+            OnTable(sim, Suit.S, 12);
             Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
         }
 
         [Test]
-        public void RoundEnd_ClearsEffectAndCooldown()
+        public void NothingToFlip_DoesNotSpend()
         {
             var sim = new MatchSimulation(5);
-            for (int i = 0; i < 36; i++) PlayAny(sim);
-            Assert.That(Use(sim, TeamId.Us, SeatId.Player, 5), Is.True);
-            while (sim.State.RoundNumber == 1) PlayAny(sim);
-            Assert.That(sim.Items.IsTableFaceDownFor(TeamId.Them), Is.False);
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.False);
             Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
-        }
 
-        [Test]
-        public void NoOpponentTurnLeft_DoesNotSpend()
-        {
-            var sim = new MatchSimulation(5);
+            OnTable(sim, Suit.S, 13);
             sim.State.Deck.Clear();
             sim.State.GetSeat(SeatId.RivalA).Hand.Clear();
             sim.State.GetSeat(SeatId.RivalB).Hand.Clear();
@@ -95,36 +171,44 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void BlindAi_PlaysRandomCard()
+        public void AffectedAi_IgnoresHiddenCardsAndPlaysVisibleOnes()
         {
             var sim = new MatchSimulation(5);
+            Card hidden = OnTable(sim, Suit.S, 13);
+            sim.State.LastUncapturedCard = hidden;
+            sim.State.LastUncapturedTeam = TeamId.Us;
+            List<Card> hand = Hand(sim, SeatId.RivalA, 13, 1, 11);
+            sim.State.CurrentSeat = SeatId.RivalA;
+            Assert.That(AiPick(sim, SeatId.RivalA), Is.EqualTo(hand[0].Id));
+
+            sim.State.CurrentSeat = SeatId.Player;
             Use(sim, TeamId.Us, SeatId.Player);
             sim.State.CurrentSeat = SeatId.RivalA;
-            sim.State.Table.Add(new Card(Suit.S, sim.State.GetSeat(SeatId.RivalA).Hand[0].Rank));
-            var rng = new System.Random(1);
-            var seen = new HashSet<Guid>();
-            for (int i = 0; i < 60; i++)
-            {
-                var play = EasyAiAgent.Decide(sim, SeatId.RivalA, rng, true, 0.0, true) as PlayCardCommand;
-                Assert.That(play, Is.Not.Null);
-                seen.Add(play.CardId);
-            }
-            Assert.That(seen.Count, Is.GreaterThan(2));
+            Assert.That(AiPick(sim, SeatId.RivalA), Is.EqualTo(hand[1].Id));
+
+            OnTable(sim, Suit.H, 11);
+            Assert.That(AiPick(sim, SeatId.RivalA), Is.EqualTo(hand[2].Id));
         }
 
         [Test]
-        public void BlindPlayer_SkipsCaptureChoice()
+        public void PlayerChoice_OnlyOffersVisibleCaptures()
         {
             var sim = new MatchSimulation(5);
-            sim.State.Table.Add(new Card(Suit.S, 5));
-            sim.State.Table.Add(new Card(Suit.H, 2));
-            sim.State.Table.Add(new Card(Suit.H, 3));
-            var card = new Card(Suit.C, 5);
-            sim.State.GetSeat(SeatId.Player).Hand.Add(card);
+            OnTable(sim, Suit.S, 5);
+            OnTable(sim, Suit.H, 2);
             Use(sim, TeamId.Them, SeatId.RivalB);
-            sim.Apply(new PlayCardCommand(SeatId.Player, card.Id));
+            Card card = Hand(sim, SeatId.Player, 5, 13)[0];
+            Assert.That(sim.GetVisibleCaptureOptions(card, TeamId.Us), Is.Empty);
+
+            Card three = OnTable(sim, Suit.H, 3);
+            Assert.That(sim.GetVisibleCaptureOptions(card, TeamId.Us), Is.Empty);
+            Card two = OnTable(sim, Suit.D, 2);
+            Assert.That(sim.GetVisibleCaptureOptions(card, TeamId.Us).Count, Is.EqualTo(1));
+
+            sim.Apply(new PlayCardCommand(SeatId.Player, card.Id, 0));
             Assert.That(sim.State.Phase, Is.EqualTo(MatchPhase.AwaitingPlay));
-            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            Assert.That(sim.State.GetCarton(TeamId.Us), Does.Contain(two));
+            Assert.That(sim.State.GetCarton(TeamId.Us), Does.Contain(three));
         }
 
         [Test]

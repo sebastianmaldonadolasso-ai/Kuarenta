@@ -13,6 +13,7 @@ namespace Malandro.Core
         private readonly List<MatchEvent> events = new List<MatchEvent>();
         private readonly MatchItemRuntime items = new MatchItemRuntime();
         private readonly MatchAmuletRuntime amulets = new MatchAmuletRuntime();
+        private SeatId? lastPlayedSeat;
 
         public MatchState State { get; private set; }
 
@@ -211,6 +212,21 @@ namespace Malandro.Core
                 team);
         }
 
+        /// <summary>Capturas posibles contando solo las cartas que ese equipo ve boca arriba.</summary>
+        public List<CaptureOption> GetVisibleCaptureOptions(Card card, TeamId team)
+        {
+            if (!items.HasFaceDownFor(team)) return GetCaptureOptions(card, team);
+            List<Card> visible = new List<Card>(State.Table.Count);
+            for (int i = 0; i < State.Table.Count; i++)
+                if (!items.IsFaceDownFor(State.Table[i].Id, team)) visible.Add(State.Table[i]);
+            return CaptureRules.GetCaptureOptions(
+                card,
+                visible,
+                State.LastUncapturedCard,
+                State.LastUncapturedTeam,
+                team);
+        }
+
         private bool PlaceHold(SeatId seat, Guid cardId)
         {
             if (!CanPlaceHold(seat, cardId)) return false;
@@ -258,9 +274,28 @@ namespace Malandro.Core
                 return true;
             }
 
-            // Con la mesa boca abajo no se elige captura: mostrarla revelaría las cartas.
-            if (player.Controller == ControllerKind.Human && options.Count > 1
-                && !items.IsTableFaceDownFor(seat))
+            // Si alguna captura toca una carta boca abajo, solo se elige entre las visibles.
+            // El índice recibido es el de GetVisibleCaptureOptions.
+            if (options.Count > 1 && items.HasFaceDownFor(player.Team))
+            {
+                List<CaptureOption> visible = GetVisibleCaptureOptions(played, player.Team);
+                if (visible.Count < options.Count)
+                {
+                    CaptureOption picked;
+                    if (visible.Count == 0)
+                        picked = options[CaptureRules.PreferredCaptureIndex(options)];
+                    else if (player.Controller == ControllerKind.Human && captureOptionIndex.HasValue
+                        && captureOptionIndex.Value >= 0 && captureOptionIndex.Value < visible.Count)
+                        picked = visible[captureOptionIndex.Value];
+                    else
+                        picked = visible[CaptureRules.PreferredCaptureIndex(visible)];
+                    ExecuteCapture(played, picked, player.Team);
+                    FinishResolvedPlay();
+                    return true;
+                }
+            }
+
+            if (player.Controller == ControllerKind.Human && options.Count > 1)
             {
                 if (captureOptionIndex.HasValue
                     && captureOptionIndex.Value >= 0
@@ -366,6 +401,7 @@ namespace Malandro.Core
             for (int i = 0; i < taken.Count; i++)
             {
                 taken[i].GridIndex = null;
+                items.ForgetFaceDown(taken[i].Id);
                 State.GetCarton(team).Add(taken[i]);
             }
             played.GridIndex = null;
@@ -448,12 +484,14 @@ namespace Malandro.Core
                 && State.Phase != MatchPhase.AwaitingCaptureChoice)
                 return false;
             if (!ItemMath.IsValidSlotIndex(command.SlotIndex)) return false;
-            // Los ítems del equipo local solo se usan en el turno del jugador.
-            if (command.Team == TeamId.Us && State.CurrentSeat != SeatId.Player)
-                return false;
-
             SeatId activator = command.HasActivatingSeat ? command.ActivatingSeat : State.CurrentSeat;
             ItemEffectKind effectKind = ItemEffectMath.ClampKind(command.EffectKind);
+            // Los ítems del equipo local solo se usan en el turno del jugador.
+            // Voltear la mesa también vale justo después de su jugada.
+            if (command.Team == TeamId.Us && State.CurrentSeat != SeatId.Player
+                && !(effectKind == ItemEffectKind.TableFaceDown && JustPlayed(SeatId.Player)))
+                return false;
+
             if (effectKind == ItemEffectKind.CardSwap)
             {
                 if (State.Phase != MatchPhase.AwaitingPlay) return false;
@@ -484,8 +522,7 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.TableFaceDown)
             {
-                if (State.Phase != MatchPhase.AwaitingPlay) return false;
-                if (!TeamPlaysAgainThisRound(Opposite(command.Team))) return false;
+                if (CountFlippableCards(command.Team) == 0) return false;
             }
 
             if (!items.TryUse(
@@ -526,7 +563,8 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.TableFaceDown)
             {
-                DropSpentTableFaceDownSeats();
+                for (int i = 0; i < State.Table.Count; i++)
+                    items.SetFaceDown(State.Table[i].Id, Opposite(command.Team));
                 Add("ItemUsed", teamName + " voltea las cartas de la mesa para "
                     + TeamName(Opposite(command.Team)) + ".");
                 return true;
@@ -607,6 +645,7 @@ namespace Malandro.Core
                 State.LastUncapturedCard = handCard;
 
             if (!items.TryCommitCardSwap()) return false;
+            items.ForgetFaceDown(tableCard.Id);
 
             string holdNote = lostHold ? " La carta que salió de la mano pierde el hold." : "";
             Add("ItemUsed", seat.DisplayName + " intercambia " + handCard.ShortName
@@ -672,8 +711,7 @@ namespace Malandro.Core
         {
             if (State.MatchOver) return;
             amulets.OnSeatTurnEnded(State.CurrentSeat);
-            items.OnSeatTurnEnded(State.CurrentSeat);
-            DropSpentTableFaceDownSeats();
+            lastPlayedSeat = State.CurrentSeat;
             State.Phase = MatchPhase.AwaitingPlay;
             if (AllHandsEmpty())
             {
@@ -713,11 +751,25 @@ namespace Malandro.Core
             return false;
         }
 
-        private void DropSpentTableFaceDownSeats()
+        /// <summary>True si ese asiento hizo la última jugada de esta ronda.</summary>
+        public bool JustPlayed(SeatId seat)
         {
-            for (int i = 0; i < State.Seats.Length; i++)
-                if (!SeatPlaysAgainThisRound(State.Seats[i].Id))
-                    items.DropTableFaceDown(State.Seats[i].Id);
+            return lastPlayedSeat.HasValue && lastPlayedSeat.Value == seat;
+        }
+
+        /// <summary>
+        /// Cartas que el equipo voltearía ahora. 0 si no se puede voltear:
+        /// mesa vacía, todo ya volteado o ningún rival vuelve a jugar en la ronda.
+        /// </summary>
+        public int CountFlippableCards(TeamId team)
+        {
+            if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return 0;
+            TeamId target = Opposite(team);
+            if (!TeamPlaysAgainThisRound(target)) return 0;
+            int count = 0;
+            for (int i = 0; i < State.Table.Count; i++)
+                if (!items.IsFaceDownFor(State.Table[i].Id, target)) count++;
+            return count;
         }
 
         private bool AllHandsEmpty()
@@ -774,6 +826,8 @@ namespace Malandro.Core
             State.Phase = MatchPhase.Dealing;
             State.Deck.Clear();
             State.Table.Clear();
+            items.ClearFaceDown();
+            lastPlayedSeat = null;
             State.LastUncapturedCard = null;
             State.LastUncapturedTeam = null;
             for (int suit = 0; suit < 4; suit++)

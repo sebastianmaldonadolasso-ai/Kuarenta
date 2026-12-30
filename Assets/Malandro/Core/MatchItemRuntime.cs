@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Malandro.Core
 {
@@ -22,12 +23,14 @@ namespace Malandro.Core
             public ItemEffectDurationUnit DurationUnit;
             public SeatId RevealedSeat;
             public bool SpendsUseOnStart;
-            /// <summary>Mesa boca abajo: turnos que le quedan a cada asiento contrario.</summary>
-            public int[] BlindTurns;
         }
 
         private readonly ItemCooldownBoard cooldown = new ItemCooldownBoard();
         private readonly EffectSlot[] effects = new EffectSlot[ItemMath.SlotsPerTeam * 2];
+        // Cartas de la mesa boca abajo para cada equipo. Viven aparte del slot:
+        // el ítem solo tiene cooldown y la carta sigue volteada hasta que la capturan.
+        private readonly HashSet<Guid>[] faceDown =
+            { new HashSet<Guid>(), new HashSet<Guid>() };
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -91,6 +94,7 @@ namespace Malandro.Core
         public void ResetAll()
         {
             cooldown.ResetAll();
+            ClearFaceDown();
             awaitingTarget = false;
             awaitingHandCard = false;
             hasPendingTableCard = false;
@@ -234,39 +238,13 @@ namespace Malandro.Core
                 e.DurationUnit = ItemEffectDurationUnit.Turns;
                 e.RevealedSeat = SeatId.Player;
                 e.SpendsUseOnStart = false;
-                e.BlindTurns = null;
                 effects[i] = e;
                 cooldown.LockForEffect(ItemEffectMath.TeamKey(team), slotIndex);
                 return true;
             }
 
-            if (kind == ItemEffectKind.TableFaceDown)
-            {
-                TeamId target = team == TeamId.Us ? TeamId.Them : TeamId.Us;
-                if (IsTableFaceDownFor(target)) return false;
-                if (!cooldown.TryBeginUse(
-                        ItemEffectMath.TeamKey(team), slotIndex, hasCooldown, cooldownKind, cooldownCount))
-                    return false;
-
-                EffectSlot e = default(EffectSlot);
-                e.Active = true;
-                e.RemainingTurns = ItemEffectMath.ClampDurationTurns(durationTurns);
-                e.HasCooldown = hasCooldown;
-                e.CooldownKind = cooldownKind;
-                e.CooldownCount = cooldownCount;
-                e.ActivatingSeat = activatingSeat;
-                e.Kind = ItemEffectKind.TableFaceDown;
-                e.DurationUnit = ItemEffectDurationUnit.Turns;
-                e.SpendsUseOnStart = true;
-                e.BlindTurns = new int[4];
-                for (int s = 0; s < 4; s++)
-                    if (CartonPowerMath.TeamForSeat((SeatId)s) == target)
-                        e.BlindTurns[s] = e.RemainingTurns;
-                effects[Index(team, slotIndex)] = e;
-                return true;
-            }
-
             if (kind == ItemEffectKind.HandRefresh
+                || kind == ItemEffectKind.TableFaceDown
                 || kind == ItemEffectKind.HpRecover
                 || kind == ItemEffectKind.CartonStrike)
             {
@@ -287,54 +265,33 @@ namespace Malandro.Core
                 cooldownCount);
         }
 
-        /// <summary>True si este asiento todavía debe jugar sin ver la mesa.</summary>
-        public bool IsTableFaceDownFor(SeatId seat)
+        /// <summary>Voltea una carta de la mesa para el equipo indicado.</summary>
+        public void SetFaceDown(Guid cardId, TeamId hiddenFrom)
         {
-            for (int i = 0; i < effects.Length; i++)
-            {
-                EffectSlot e = effects[i];
-                if (e.Active && e.BlindTurns != null && e.BlindTurns[(int)seat] > 0) return true;
-            }
-            return false;
+            faceDown[(int)hiddenFrom].Add(cardId);
         }
 
-        public bool IsTableFaceDownFor(TeamId team)
+        public bool IsFaceDownFor(Guid cardId, TeamId team)
         {
-            for (int s = 0; s < 4; s++)
-                if (CartonPowerMath.TeamForSeat((SeatId)s) == team && IsTableFaceDownFor((SeatId)s))
-                    return true;
-            return false;
+            return faceDown[(int)team].Contains(cardId);
         }
 
-        /// <summary>Cada jugada de un asiento afectado gasta uno de sus turnos a ciegas.</summary>
-        public void OnSeatTurnEnded(SeatId seat)
+        public bool HasFaceDownFor(TeamId team)
         {
-            for (int i = 0; i < effects.Length; i++)
-            {
-                EffectSlot e = effects[i];
-                if (!e.Active || e.BlindTurns == null || e.BlindTurns[(int)seat] <= 0) continue;
-                e.BlindTurns[(int)seat]--;
-                int left = 0;
-                for (int s = 0; s < 4; s++)
-                    left = Math.Max(left, e.BlindTurns[s]);
-                e.RemainingTurns = left;
-                e.Active = left > 0;
-                effects[i] = e;
-            }
+            return faceDown[(int)team].Count > 0;
         }
 
-        /// <summary>Quita a un asiento que ya no vuelve a jugar en esta ronda.</summary>
-        public void DropTableFaceDown(SeatId seat)
+        /// <summary>La carta fue capturada (o ya no está en la mesa).</summary>
+        public void ForgetFaceDown(Guid cardId)
         {
-            while (IsTableFaceDownFor(seat))
-                OnSeatTurnEnded(seat);
+            faceDown[0].Remove(cardId);
+            faceDown[1].Remove(cardId);
         }
 
-        private void EndTableFaceDown()
+        public void ClearFaceDown()
         {
-            for (int i = 0; i < effects.Length; i++)
-                if (effects[i].BlindTurns != null)
-                    effects[i] = default(EffectSlot);
+            faceDown[0].Clear();
+            faceDown[1].Clear();
         }
 
         public bool CancelTargeting()
@@ -411,7 +368,6 @@ namespace Malandro.Core
             e.DurationUnit = pendingDurationUnit;
             e.RevealedSeat = seat;
             e.SpendsUseOnStart = true;
-            e.BlindTurns = null;
             effects[i] = e;
             awaitingTarget = false;
             awaitingHandCard = false;
@@ -431,7 +387,7 @@ namespace Malandro.Core
             for (int i = 0; i < effects.Length; i++)
             {
                 EffectSlot e = effects[i];
-                if (!e.Active || e.BlindTurns != null) continue;
+                if (!e.Active) continue;
                 if (e.DurationUnit != ItemEffectDurationUnit.Turns) continue;
                 if (e.ActivatingSeat != seat) continue;
                 e.RemainingTurns--;
@@ -480,9 +436,6 @@ namespace Malandro.Core
                 OnActivatorTurnStarted(currentSeatAfterEvent);
                 return;
             }
-
-            if (eventKind == ItemCooldownMath.EventRoundEnded)
-                EndTableFaceDown();
 
             cooldown.TickMatchEvent(eventKind);
         }

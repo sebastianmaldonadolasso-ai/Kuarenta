@@ -6,6 +6,7 @@ namespace Malandro.Core
     /// <summary>
     /// Fase B IA fácil: hold ocasional en carta sin captura; prioriza caída;
     /// si no, primera captura disponible o carta de menor rango.
+    /// Ignora las cartas de la mesa que están boca abajo para su equipo.
     /// </summary>
     public static class EasyAiAgent
     {
@@ -39,20 +40,10 @@ namespace Malandro.Core
                     simulation.CanUseCartonPower(seatId)))
                 return new UseCartonPowerCommand(seatId);
 
-            // Mesa boca abajo: juega a ciegas una carta legal al azar.
-            if (simulation.Items.IsTableFaceDownFor(seatId))
-            {
-                List<Card> blind = new List<Card>();
-                for (int i = 0; i < seat.Hand.Count; i++)
-                    if (simulation.CanPlay(seat.Id, seat.Hand[i].Id)) blind.Add(seat.Hand[i]);
-                if (blind.Count == 0) return null;
-                return new PlayCardCommand(seat.Id, blind[random.Next(blind.Count)].Id);
-            }
-
             Card held = seat.Hold.Card;
             if (held != null && held.HoldReady)
             {
-                List<CaptureOption> holdOptions = simulation.GetCaptureOptions(held, seat.Team);
+                List<CaptureOption> holdOptions = simulation.GetVisibleCaptureOptions(held, seat.Team);
                 bool knockdown = HasKnockdown(holdOptions);
                 bool otherCard = false;
                 for (int i = 0; i < seat.Hand.Count; i++)
@@ -71,7 +62,7 @@ namespace Malandro.Core
                 {
                     Card card = seat.Hand[i];
                     if (card.InHold) continue;
-                    int options = simulation.GetCaptureOptions(card, seat.Team).Count;
+                    int options = simulation.GetVisibleCaptureOptions(card, seat.Team).Count;
                     if (EasyAiHoldMath.CardIsHoldCandidate(options, aiAlwaysHold))
                         holdCandidates.Add(card);
                 }
@@ -93,7 +84,7 @@ namespace Malandro.Core
             Card chosen = null;
             for (int i = 0; i < legal.Count; i++)
             {
-                List<CaptureOption> options = simulation.GetCaptureOptions(legal[i], seat.Team);
+                List<CaptureOption> options = simulation.GetVisibleCaptureOptions(legal[i], seat.Team);
                 if (HasKnockdown(options))
                 {
                     chosen = legal[i];
@@ -105,7 +96,7 @@ namespace Malandro.Core
             {
                 for (int i = 0; i < legal.Count; i++)
                 {
-                    if (simulation.GetCaptureOptions(legal[i], seat.Team).Count > 0)
+                    if (simulation.GetVisibleCaptureOptions(legal[i], seat.Team).Count > 0)
                     {
                         chosen = legal[i];
                         break;
