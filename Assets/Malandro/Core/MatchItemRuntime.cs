@@ -31,6 +31,8 @@ namespace Malandro.Core
         // el ítem solo tiene cooldown y la carta sigue volteada hasta que la capturan.
         private readonly HashSet<Guid>[] faceDown =
             { new HashSet<Guid>(), new HashSet<Guid>() };
+        private bool nextThrowFaceDown;
+        private int nextThrowSlot;
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -292,6 +294,33 @@ namespace Malandro.Core
         {
             faceDown[0].Clear();
             faceDown[1].Clear();
+            nextThrowFaceDown = false;
+        }
+
+        /// <summary>True si la próxima carta que lance el jugador va boca abajo.</summary>
+        public bool NextThrowFaceDown
+        {
+            get { return nextThrowFaceDown; }
+        }
+
+        /// <summary>True si ese slot preparó la próxima carta boca abajo.</summary>
+        public bool AwaitsFaceDownThrow(int slotIndex)
+        {
+            return nextThrowFaceDown && nextThrowSlot == slotIndex;
+        }
+
+        public void ArmFaceDownThrow(int slotIndex)
+        {
+            nextThrowFaceDown = true;
+            nextThrowSlot = slotIndex;
+        }
+
+        /// <summary>Consume el lanzamiento boca abajo pendiente.</summary>
+        public bool TakeFaceDownThrow()
+        {
+            bool armed = nextThrowFaceDown;
+            nextThrowFaceDown = false;
+            return armed;
         }
 
         public bool CancelTargeting()

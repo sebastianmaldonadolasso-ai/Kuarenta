@@ -26,13 +26,13 @@ namespace Malandro.Presentation
             French = "Table face cachée",
             Portuguese = "Mesa virada para baixo"
         };
-        [Tooltip("Aviso cuando preparás el ítem antes de jugar tu carta.")]
-        public LocalizedText4 TableFlipArmedText = new LocalizedText4
+        [Tooltip("Aviso cuando activás el ítem antes de lanzar tu carta.")]
+        public LocalizedText4 FaceDownThrowText = new LocalizedText4
         {
-            Spanish = "Jugá una carta: la mesa se voltea después. Otro click en el ítem cancela.",
-            English = "Play a card: the table flips right after. Click the item again to cancel.",
-            French = "Joue une carte : la table se retourne juste après. Reclique sur l'objet pour annuler.",
-            Portuguese = "Jogue uma carta: a mesa vira logo depois. Clique no item de novo para cancelar."
+            Spanish = "Mesa volteada. La carta que lances irá boca abajo.",
+            English = "Table flipped. The card you play will go face down.",
+            French = "Table retournée. La carte que tu joues ira face cachée.",
+            Portuguese = "Mesa virada. A carta que você jogar irá virada para baixo."
         };
         [Tooltip("Aviso cuando no hay nada que voltear.")]
         public LocalizedText4 TableFlipUnavailableText = new LocalizedText4
@@ -42,8 +42,8 @@ namespace Malandro.Presentation
             French = "Aucune carte à retourner maintenant. L'objet n'est pas utilisé.",
             Portuguese = "Não há cartas para virar agora. O item não é gasto."
         };
-        [Tooltip("Segundos mínimos, desde que termina tu jugada, en los que todavía podés usar el ítem antes de que juegue el siguiente. Solo aplica si tenés el ítem listo. 0 = sin espera extra.")]
-        [Min(0f)] public float TableFlipAfterPlaySec = 2f;
+        [Tooltip("Solo para el jugador. Segundos que tarda en voltearse la carta lanzada después de activar el ítem. 0 = sale boca abajo desde el inicio.")]
+        [Range(0f, 0.5f)] public float FaceDownThrowFlipSec = 0.15f;
         [Tooltip("Solo para el rival. Segundos que espera después de que su carta queda en la mesa y antes de activar el ítem, para que el jugador pueda leerla. El turno no avanza durante la espera. 0 = sin espera.")]
         [Range(0f, 10f)] public float RivalTableFlipDelaySec = 2f;
 
@@ -56,12 +56,11 @@ namespace Malandro.Presentation
         private readonly List<Guid> tableFlipPending = new List<Guid>();
         private readonly System.Random tableFlipRng = new System.Random();
 
-        /// <summary>Slot del jugador preparado para usarse después de su jugada. -1 = ninguno.</summary>
-        private int armedTableFlipSlot = -1;
         /// <summary>Asiento cuya jugada se está animando.</summary>
         private SeatId? tableFlipPlaySeat;
-        private bool tableFlipWindowOpen;
-        private float tableFlipWindowLeft;
+        /// <summary>Carta del jugador que va a salir boca abajo en esta jugada.</summary>
+        private bool faceDownThrowPending;
+        private Guid? faceDownThrowCard;
         /// <summary>Rival que va a usar el ítem cuando termine su espera.</summary>
         private SeatId? rivalTableFlipSeat;
         private float rivalTableFlipLeft;
@@ -97,15 +96,24 @@ namespace Malandro.Presentation
                 && simulation.Items.IsAvailable(TeamId.Us, slot);
         }
 
-        private bool TableFlipArmed(TeamId team, int slot)
+        private bool AwaitsFaceDownThrow(TeamId team, int slot)
         {
-            return team == TeamId.Us && armedTableFlipSlot == slot;
+            return team == TeamId.Us && simulation.Items.AwaitsFaceDownThrow(slot);
         }
 
-        private bool TableFlipArmedForHand(Guid cardId)
+        private bool FaceDownThrowForHand(Guid cardId)
         {
-            return armedTableFlipSlot >= 0 && !tableFlipPlaySeat.HasValue && simulation != null
+            return simulation != null && simulation.Items.NextThrowFaceDown
                 && simulation.CanPlay(SeatId.Player, cardId);
+        }
+
+        /// <summary>Ítem del jugador que debe verse apagado porque la mesa no permite usarlo.</summary>
+        private ItemDefinition BlockedTableFlipItem(TeamId team, int slot)
+        {
+            if (team != TeamId.Us) return null;
+            ItemDefinition item = PlayerItemAt(slot);
+            if (item == null || !item.HasTableFaceDownEffect) return null;
+            return simulation.CanFlipTableBeforeThrow(item.PlayerMinTableCards) ? null : item;
         }
 
         private bool UseTableFlip(ItemDefinition item, TeamId team, int slot, SeatId seat)
@@ -121,7 +129,9 @@ namespace Malandro.Presentation
                     item.ResolvedCooldownKind,
                     item.ResolvedCooldownCount,
                     item.ResolvedCaidaMultiplier,
-                    item.ResolvedEffectDurationUnit).WithActivatingSeat(seat));
+                    item.ResolvedEffectDurationUnit)
+                    .WithActivatingSeat(seat)
+                    .WithMinTableCards(item.PlayerMinTableCards));
             if (used.Count == 0 || used.Exists(e => e.Kind == "IllegalCommand")) return false;
             ReadEvents(used, deferFx: false);
             return true;
@@ -129,15 +139,13 @@ namespace Malandro.Presentation
 
         private void UsePlayerTableFlip(int slot)
         {
-            armedTableFlipSlot = -1;
-            tableFlipWindowLeft = 0f;
             ItemDefinition item = PlayerItemAt(slot);
             if (item != null && UseTableFlip(item, TeamId.Us, slot, SeatId.Player))
             {
-                feedback = item.ResolvedDisplayName + " activado.";
+                feedback = TableFlipText(FaceDownThrowText);
+                if (string.IsNullOrEmpty(feedback)) feedback = item.ResolvedDisplayName + " activado.";
                 history.Add(item.ResolvedDisplayName + " — usado.");
                 while (history.Count > 40) history.RemoveAt(0);
-                tableFlipWindowOpen = false;
             }
             else
                 feedback = TableFlipText(TableFlipUnavailableText);
@@ -217,34 +225,9 @@ namespace Malandro.Presentation
             int index = (int)ItemMath.ClampSlot(slot.SlotId);
             if (!PlayerTableFlipReady(index)) return false;
 
-            if (tableFlipPlaySeat == SeatId.Player)
-            {
-                // La carta todavía está en el aire: se usa al terminar la jugada.
-                armedTableFlipSlot = armedTableFlipSlot == index ? -1 : index;
-                RefreshItemSlotUseVisuals();
-                return true;
-            }
-            if (tableFlipWindowOpen && simulation.JustPlayed(SeatId.Player))
-            {
-                UsePlayerTableFlip(index);
-                RefreshUI();
-                return true;
-            }
+            // Solo antes de lanzar, en el turno del jugador.
             if (resolving || simulation.State.CurrentSeat != SeatId.Player) return false;
-
-            if (armedTableFlipSlot == index)
-            {
-                armedTableFlipSlot = -1;
-                feedback = PlayerItemAt(index).ResolvedDisplayName + " cancelado.";
-            }
-            else if (!simulation.TeamPlaysAgainThisRound(TeamId.Them))
-                feedback = TableFlipText(TableFlipUnavailableText);
-            else
-            {
-                armedTableFlipSlot = index;
-                feedback = TableFlipText(TableFlipArmedText);
-            }
-            RefreshItemSlotUseVisuals();
+            UsePlayerTableFlip(index);
             RefreshUI();
             return true;
         }
@@ -252,25 +235,24 @@ namespace Malandro.Presentation
         /// <summary>Antes de aplicar la jugada: lo capturado espera boca abajo hasta que lo recogen.</summary>
         private void BeforeTableFlipPlay(Dictionary<Guid, CardPose> before)
         {
-            tableFlipWindowOpen = false;
-            tableFlipWindowLeft = 0f;
             tableFlipPlaySeat = null;
+            faceDownThrowPending = simulation.Items.NextThrowFaceDown;
+            faceDownThrowCard = null;
             if (activeCardBack == null) return;
             foreach (CardPose pose in before.Values)
             {
-                if (!pose.GridIndex.HasValue || !simulation.Items.IsFaceDownFor(pose.Id, TeamId.Us)) continue;
+                if (!pose.GridIndex.HasValue || !ShowsFaceDown(pose.Id)) continue;
                 pose.HiddenFace = pose.Sprite;
                 pose.Sprite = activeCardBack;
             }
         }
 
-        private void AfterTableFlipPlay(SeatId actor, List<MatchEvent> events)
+        private void AfterTableFlipPlay(SeatId actor, List<MatchEvent> events, Dictionary<Guid, CardPose> before)
         {
-            if (simulation.State.MatchOver)
-            {
-                armedTableFlipSlot = -1;
-                return;
-            }
+            if (faceDownThrowPending && !simulation.Items.NextThrowFaceDown && actor == SeatId.Player)
+                MarkFaceDownThrow(before);
+            faceDownThrowPending = false;
+            if (simulation.State.MatchOver) return;
             for (int i = 0; i < events.Count; i++)
             {
                 string kind = events[i].Kind;
@@ -282,7 +264,35 @@ namespace Malandro.Presentation
             }
         }
 
-        /// <summary>La jugada terminó de animarse: momento de voltear la mesa.</summary>
+        /// <summary>La carta lanzada llega boca abajo. Si captura, se descubre al impactar.</summary>
+        private void MarkFaceDownThrow(Dictionary<Guid, CardPose> before)
+        {
+            Card landed = FindPlayedToTableCard(before);
+            if (landed != null)
+            {
+                faceDownThrowCard = landed.Id;
+                tableFlipT[landed.Id] = 1f;
+                return;
+            }
+
+            List<Card> carton = simulation.State.GetCarton(TeamId.Us);
+            for (int i = carton.Count - 1; i >= 0; i--)
+            {
+                CardPose pose;
+                if (!before.TryGetValue(carton[i].Id, out pose) || pose.GridIndex.HasValue) continue;
+                faceDownThrowCard = pose.Id;
+                pose.HiddenFace = pose.Sprite;
+                return;
+            }
+        }
+
+        private void ThrowFaceDownIfArmed(Guid cardId, CardFlightLayer.Flight flight)
+        {
+            if (!faceDownThrowCard.HasValue || faceDownThrowCard.Value != cardId || flightLayer == null) return;
+            flightLayer.ThrowFaceDown(flight, FaceDownThrowFlipSec, activeCardBack);
+        }
+
+        /// <summary>La jugada terminó de animarse: momento en que el rival voltea la mesa.</summary>
         private void OnTableFlipPlayResolved()
         {
             if (!tableFlipPlaySeat.HasValue) return;
@@ -291,29 +301,20 @@ namespace Malandro.Presentation
             if (simulation.State.MatchOver) return;
 
             if (actor != SeatId.Player)
-            {
                 BeginAiTableFaceDown(simulation.State.GetSeat(actor));
-                return;
-            }
-            if (armedTableFlipSlot >= 0)
-            {
-                UsePlayerTableFlip(armedTableFlipSlot);
-                return;
-            }
-            if (simulation.State.CurrentSeat == SeatId.Player || !simulation.JustPlayed(actor)) return;
-            if (simulation.CountFlippableCards(TeamId.Us) == 0) return;
-            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
-            {
-                if (!PlayerTableFlipReady(slot)) continue;
-                tableFlipWindowOpen = true;
-                tableFlipWindowLeft = TableFlipAfterPlaySec;
-                return;
-            }
         }
 
-        private static void RevealCapturedCard(CardPose pose, CardFlightLayer.Flight flight)
+        private void RevealCapturedCard(CardPose pose, CardFlightLayer.Flight flight)
         {
             if (pose.HiddenFace == null || flight == null || flight.TwoFace == null) return;
+            if (faceDownThrowCard.HasValue && faceDownThrowCard.Value == pose.Id)
+            {
+                flight.FlipActive = false;
+                flight.FlipT = 0f;
+                flight.TwoFace.SetSprites(pose.HiddenFace, activeCardBack);
+                flight.TwoFace.SetFlipT(0f);
+                return;
+            }
             flight.TwoFace.SetSprites(pose.HiddenFace, pose.Sprite);
         }
 
@@ -336,15 +337,14 @@ namespace Malandro.Presentation
         {
             tableFlipT.Clear();
             tableFlipDelay.Clear();
-            armedTableFlipSlot = -1;
             tableFlipPlaySeat = null;
-            tableFlipWindowOpen = false;
-            tableFlipWindowLeft = 0f;
+            faceDownThrowPending = false;
+            faceDownThrowCard = null;
             rivalTableFlipSeat = null;
             rivalTableFlipLeft = 0f;
         }
 
-        private void ApplyTableCardFlip(RectTransform root, Card card, float size)
+        private void ApplyTableCardFlip(RectTransform root, Card card, float size, bool selected)
         {
             TwoFaceCardVisual view = root.GetComponent<TwoFaceCardVisual>();
             if (view == null || view.Front == null || view.Back == null) return;
@@ -356,7 +356,7 @@ namespace Malandro.Presentation
                 bool cue = front != null
                     && simulation.Items.IsFaceDownFor(card.Id, TeamId.Them)
                     && !simulation.Items.IsFaceDownFor(card.Id, TeamId.Us);
-                view.BlindRivalCue.sprite = front;
+                view.BlindRivalCue.sprite = back != null ? back : front;
                 view.BlindRivalCue.rectTransform.sizeDelta = new Vector2(size, size);
                 view.BlindRivalCue.gameObject.SetActive(cue);
             }
@@ -364,6 +364,13 @@ namespace Malandro.Presentation
 
             view.Back.sprite = back;
             view.Back.rectTransform.sizeDelta = new Vector2(size, size);
+            if (selected)
+            {
+                // La opción de captura elegida también se marca sobre el dorso.
+                UnityEngine.UI.Outline outline = view.Back.gameObject.AddComponent<UnityEngine.UI.Outline>();
+                outline.effectColor = pressOptions[chooseIndex].IsKnockdown ? Red : Gold;
+                outline.effectDistance = new Vector2(4, 4);
+            }
 
             float t;
             if (!tableFlipT.TryGetValue(card.Id, out t))
@@ -375,11 +382,17 @@ namespace Malandro.Presentation
             view.SetFlipT(t);
         }
 
+        /// <summary>Se ven boca abajo las cartas que volteó el rival y las que volteó el jugador.</summary>
+        private bool ShowsFaceDown(Guid id)
+        {
+            return simulation.Items.IsFaceDownFor(id, TeamId.Us) || simulation.Items.IsFaceDownFor(id, TeamId.Them);
+        }
+
         private float FlipTargetFor(Guid id)
         {
             float t;
             if (simulation.State.MatchOver && tableFlipT.TryGetValue(id, out t)) return t >= 0.5f ? 1f : 0f;
-            return simulation.Items.IsFaceDownFor(id, TeamId.Us) ? 1f : 0f;
+            return ShowsFaceDown(id) ? 1f : 0f;
         }
 
         private bool TableFlipRunning()
@@ -421,7 +434,6 @@ namespace Malandro.Presentation
         private void TickTableFlip()
         {
             if (paused || simulation == null) return;
-            if (tableFlipWindowLeft > 0f) tableFlipWindowLeft -= Time.deltaTime;
             if (tableFlipViews.Count == 0) return;
             tableFlipIds.Clear();
             tableFlipIds.AddRange(tableFlipViews.Keys);

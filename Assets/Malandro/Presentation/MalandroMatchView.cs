@@ -900,7 +900,7 @@ namespace Malandro.Presentation
 
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
-            if (TableFlipRunning() || tableFlipWindowLeft > 0f) return;
+            if (TableFlipRunning()) return;
 
             if (TryAiHandRefresh(current))
             {
@@ -1924,7 +1924,7 @@ namespace Malandro.Presentation
                 root.SetAsLastSibling();
 
                 ApplyTableCardFace(root, card, size, selected);
-                ApplyTableCardFlip(root, card, size);
+                ApplyTableCardFlip(root, card, size, selected);
                 ApplyGuarandaTableVisual(root, card.Id);
             }
 
@@ -2455,7 +2455,7 @@ namespace Malandro.Presentation
             lockedHpThem = simulation.State.GetHp(TeamId.Them);
             BeforeTableFlipPlay(before);
             List<MatchEvent> events = simulation.Apply(command);
-            AfterTableFlipPlay(actor, events);
+            AfterTableFlipPlay(actor, events, before);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(
                 pendingKnockdownDamageFx.HasValue || pendingImmediateDamageFx.Count > 0,
@@ -2982,7 +2982,7 @@ namespace Malandro.Presentation
             RefreshHand(CurrentMode());
             RefreshTable();
 
-            flightLayer.Spawn(sprite, start, startAngle, dest, destAngle, () =>
+            CardFlightLayer.Flight thrown = flightLayer.Spawn(sprite, start, startAngle, dest, destAngle, () =>
             {
                 hiddenFromHand.Remove(played.Id);
                 hiddenFromTable.Remove(played.Id);
@@ -2991,6 +2991,7 @@ namespace Malandro.Presentation
                 RefreshHand(CurrentMode());
                 DelayMotion(0.02f, FinishMotion);
             }, CardMotionMath.MoveLerpPerFrame, CardMotionMath.ArriveTablePx, FlightStartScale, 1f);
+            ThrowFaceDownIfArmed(played.Id, thrown);
         }
 
         private Card FindPlayedToTableCard(Dictionary<Guid, CardPose> before)
@@ -3208,6 +3209,7 @@ namespace Malandro.Presentation
             lead = flightLayer.SpawnLead(leadPose.Sprite, leadStart, leadStartAngle, firstStop, () =>
             {
                 pack.Add(lead);
+                RevealCapturedCard(leadPose, lead);
                 if (stops.Count == 0)
                 {
                     if (skipLeadTravelToFirstStop)
@@ -3241,6 +3243,7 @@ namespace Malandro.Presentation
                 else
                     afterStopPause(() => goToStop(1));
             }, leadStartScale, 1f);
+            ThrowFaceDownIfArmed(leadPose.Id, lead);
         }
 
         private void StageCaptureTableFlights(Dictionary<Guid, CardPose> before, TeamId team, SeatId actor)
@@ -3603,7 +3606,6 @@ namespace Malandro.Presentation
                 simulation.Apply(new CancelItemTargetCommand());
             if (simulation != null && simulation.Items != null)
                 simulation.Items.ResetTeamSlots(TeamId.Us);
-            armedTableFlipSlot = -1;
             RefreshItemSlotUseVisuals();
             message = "Ítems de esta partida: " + slot0.ResolvedDisplayName
                 + " / " + slot1.ResolvedDisplayName + ".";
@@ -3983,7 +3985,7 @@ namespace Malandro.Presentation
             bool choosing = simulation != null && simulation.Items != null
                 && simulation.Items.IsAwaitingHandCard
                 && simulation.Items.PendingActivatingSeat == SeatId.Player;
-            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing || TableFlipArmedForHand(visual.CardId));
+            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing || FaceDownThrowForHand(visual.CardId));
         }
 
         private static void SetNamedChildActive(Transform root, string childName, bool active)
@@ -4328,7 +4330,13 @@ namespace Malandro.Presentation
                 int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
                 available = simulation.Items.IsAvailable(team, slotIndex);
                 effectActive = simulation.Items.IsEffectActive(team, slotIndex)
-                    || TableFlipArmed(team, slotIndex);
+                    || AwaitsFaceDownThrow(team, slotIndex);
+                ItemDefinition blocked = available && !effectActive ? BlockedTableFlipItem(team, slotIndex) : null;
+                if (blocked != null)
+                {
+                    slot.SetInactive(blocked.PlayerInactiveTint);
+                    return;
+                }
             }
 
             slot.SetHudIconState(ItemCooldownMath.ResolveHudIconState(effectActive, available));

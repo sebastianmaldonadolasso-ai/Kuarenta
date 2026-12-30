@@ -78,6 +78,8 @@ namespace Malandro.Core
         public int CartonStrikeDamage;
         public SeatId ActivatingSeat;
         public bool HasActivatingSeat;
+        /// <summary>Mesa boca abajo del jugador: cartas mínimas en la mesa.</summary>
+        public int MinTableCards = 1;
 
         public UseItemCommand(
             TeamId team,
@@ -113,6 +115,12 @@ namespace Malandro.Core
         {
             ActivatingSeat = seat;
             HasActivatingSeat = true;
+            return this;
+        }
+
+        public UseItemCommand WithMinTableCards(int count)
+        {
+            MinTableCards = count;
             return this;
         }
     }

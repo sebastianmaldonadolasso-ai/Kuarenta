@@ -248,7 +248,9 @@ namespace Malandro.Editor
                     || iterator.name == "HealHp" || iterator.propertyPath == "HealHp"
                     || iterator.name == "CartonCardsRequired" || iterator.propertyPath == "CartonCardsRequired"
                     || iterator.name == "CartonStrikeDamage" || iterator.propertyPath == "CartonStrikeDamage"
-                    || iterator.name == "AiMinTableCards")
+                    || iterator.name == "AiMinTableCards"
+                    || iterator.name == "PlayerMinTableCards"
+                    || iterator.name == "PlayerInactiveTint")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -514,6 +516,13 @@ namespace Malandro.Editor
             }
             else if (kind == ItemEffectKind.TableFaceDown)
             {
+                SerializedProperty playerMinProp = serializedObject.FindProperty("PlayerMinTableCards");
+                if (playerMinProp != null)
+                    playerMinProp.intValue = Mathf.Max(1, EditorGUILayout.IntField(
+                        new GUIContent("Jugador: mínimo en mesa", playerMinProp.tooltip), playerMinProp.intValue));
+                SerializedProperty tintProp = serializedObject.FindProperty("PlayerInactiveTint");
+                if (tintProp != null)
+                    EditorGUILayout.PropertyField(tintProp, new GUIContent("Jugador: color apagado", tintProp.tooltip));
                 SerializedProperty aiMinProp = serializedObject.FindProperty("AiMinTableCards");
                 if (aiMinProp != null)
                     aiMinProp.intValue = Mathf.Max(0, EditorGUILayout.IntField(

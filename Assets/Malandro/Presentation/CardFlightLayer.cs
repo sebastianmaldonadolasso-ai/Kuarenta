@@ -177,6 +177,16 @@ namespace Malandro.Presentation
             }
         }
 
+        /// <summary>La carta lanzada viaja boca abajo. Duración 0 = dorso desde el primer cuadro.</summary>
+        public void ThrowFaceDown(Flight flight, float durationSec, Sprite back)
+        {
+            if (flight == null || flight.TwoFace == null || back == null) return;
+            BeginFlipToBack(flight, durationSec, back);
+            if (durationSec > 0.0001f) return;
+            flight.FlipT = 1f;
+            flight.TwoFace.SetFlipT(1f);
+        }
+
         /// <summary>Spin de impacto en la carta jugada (GM +20°/f × 20 f + rebote + squash).</summary>
         public void BeginImpactSpin(Flight flight, float durationSec, float gmScale, Action onDone = null)
         {

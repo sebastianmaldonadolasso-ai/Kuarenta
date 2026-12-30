@@ -58,6 +58,7 @@ namespace Malandro.Presentation
         private ItemDefinition lastApplied;
         private ItemDefinition playMatchOverride;
         private ItemHudIconState hudIconState = ItemHudIconState.Available;
+        private Color? inactiveTint;
 
         /// <summary>
         /// Si true, no reaplica framing desde la ficha (Rect tool libre en Mask/Art).
@@ -151,6 +152,15 @@ namespace Malandro.Presentation
         public void SetHudIconState(ItemHudIconState state)
         {
             hudIconState = state;
+            inactiveTint = null;
+            ApplyUseVisual();
+        }
+
+        /// <summary>Ícono apagado con un color propio. El hover sigue funcionando.</summary>
+        public void SetInactive(Color tint)
+        {
+            hudIconState = ItemHudIconState.Cooldown;
+            inactiveTint = tint;
             ApplyUseVisual();
         }
 
@@ -177,7 +187,7 @@ namespace Malandro.Presentation
             {
                 float r, g, b;
                 ItemCooldownMath.UnavailableRgb(out r, out g, out b);
-                color = new Color(r, g, b, 1f);
+                color = inactiveTint.HasValue ? inactiveTint.Value : new Color(r, g, b, 1f);
             }
 
             if (ArtImage != null) ArtImage.color = color;

@@ -54,6 +54,13 @@ namespace Malandro.Content
         public int CartonStrikeDamage = ItemEffectMath.DefaultCartonStrikeDamage;
         [Tooltip("Mesa boca abajo, solo rival: cartas mínimas en la mesa después de su jugada (incluida la que lanzó) para que lo use. Si hay menos, lo guarda para otro turno.")]
         public int AiMinTableCards = 2;
+        [Tooltip("Mesa boca abajo, solo jugador: cartas mínimas en la mesa para poder usarlo. Con menos, el ícono se ve apagado.")]
+        public int PlayerMinTableCards = 1;
+        [Tooltip("Mesa boca abajo, solo jugador: color que oscurece el ícono mientras no se puede usar. Blanco = sin oscurecer.")]
+        public Color PlayerInactiveTint = new Color(
+            ItemCooldownMath.UnavailableDimFactor,
+            ItemCooldownMath.UnavailableDimFactor,
+            ItemCooldownMath.UnavailableDimFactor, 1f);
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
         [Tooltip(
@@ -314,6 +321,7 @@ namespace Malandro.Content
             CartonCardsRequired = ItemEffectMath.ClampCartonCardsRequired(CartonCardsRequired);
             CartonStrikeDamage = ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage);
             if (AiMinTableCards < 0) AiMinTableCards = 0;
+            if (PlayerMinTableCards < 1) PlayerMinTableCards = 1;
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

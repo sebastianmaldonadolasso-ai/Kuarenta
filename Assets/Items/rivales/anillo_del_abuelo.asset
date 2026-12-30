@@ -18,13 +18,13 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: "Once per round. Right after you play, the table cards flip face down for your rivals until captured. Cards played later land face up."
+      Text: "Once per round. Before you play, flip the table cards face down. The card you play also goes face down. Rivals can't see them until captured."
     - Locale: pt
-      Text: "Uma vez por rodada. Logo após sua jogada, as cartas da mesa ficam viradas para baixo para os rivais até serem capturadas. As jogadas depois caem viradas para cima."
+      Text: "Uma vez por rodada. Antes de jogar, vire as cartas da mesa para baixo. A carta que você jogar também vai virada. Os rivais não as veem até serem capturadas."
     - Locale: fr
-      Text: "Une fois par manche. Juste après ton coup, les cartes de la table passent face cachée pour les rivaux jusqu'à leur capture. Celles jouées ensuite restent visibles."
+      Text: "Une fois par manche. Avant de jouer, retourne les cartes de la table. La carte que tu joues part aussi face cachée. Les rivaux ne les voient pas avant leur capture."
     - Locale: es
-      Text: "Una vez por ronda. Justo después de tu jugada, las cartas de la mesa quedan boca abajo para los rivales hasta que las capturen. Las que se juegan después caen boca arriba."
+      Text: "Una vez por ronda. Antes de jugar, voltea las cartas de la mesa. La carta que lances también va boca abajo. Los rivales no las ven hasta que las capturen."
   Tier: 4
   Precio: 
   TypeFlags: 2

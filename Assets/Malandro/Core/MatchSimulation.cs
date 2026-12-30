@@ -13,7 +13,6 @@ namespace Malandro.Core
         private readonly List<MatchEvent> events = new List<MatchEvent>();
         private readonly MatchItemRuntime items = new MatchItemRuntime();
         private readonly MatchAmuletRuntime amulets = new MatchAmuletRuntime();
-        private SeatId? lastPlayedSeat;
 
         public MatchState State { get; private set; }
 
@@ -262,11 +261,13 @@ namespace Malandro.Core
 
             Add("CardPlayed", player.DisplayName + " juega " + played.ShortName + (fromHold ? " desde hold." : "."));
             List<CaptureOption> options = GetCaptureOptions(played, player.Team);
+            bool faceDownThrow = seat == SeatId.Player && items.TakeFaceDownThrow();
 
             if (options.Count == 0)
             {
                 played.GridIndex = CaptureRules.FindFreeGridSlot(State.Table);
                 State.Table.Add(played);
+                if (faceDownThrow) items.SetFaceDown(played.Id, Opposite(player.Team));
                 State.LastUncapturedCard = played;
                 State.LastUncapturedTeam = player.Team;
                 Add("CardWentToTable", played.ShortName + " queda en la mesa.");
@@ -487,9 +488,7 @@ namespace Malandro.Core
             SeatId activator = command.HasActivatingSeat ? command.ActivatingSeat : State.CurrentSeat;
             ItemEffectKind effectKind = ItemEffectMath.ClampKind(command.EffectKind);
             // Los ítems del equipo local solo se usan en el turno del jugador.
-            // Voltear la mesa también vale justo después de su jugada.
-            if (command.Team == TeamId.Us && State.CurrentSeat != SeatId.Player
-                && !(effectKind == ItemEffectKind.TableFaceDown && JustPlayed(SeatId.Player)))
+            if (command.Team == TeamId.Us && State.CurrentSeat != SeatId.Player)
                 return false;
 
             if (effectKind == ItemEffectKind.CardSwap)
@@ -522,7 +521,10 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.TableFaceDown)
             {
-                if (CountFlippableCards(command.Team) == 0) return false;
+                if (command.Team == TeamId.Us
+                    ? !CanFlipTableBeforeThrow(command.MinTableCards)
+                    : CountFlippableCards(command.Team) == 0)
+                    return false;
             }
 
             if (!items.TryUse(
@@ -565,6 +567,8 @@ namespace Malandro.Core
             {
                 for (int i = 0; i < State.Table.Count; i++)
                     items.SetFaceDown(State.Table[i].Id, Opposite(command.Team));
+                if (command.Team == TeamId.Us)
+                    items.ArmFaceDownThrow(command.SlotIndex);
                 Add("ItemUsed", teamName + " voltea las cartas de la mesa para "
                     + TeamName(Opposite(command.Team)) + ".");
                 return true;
@@ -711,7 +715,6 @@ namespace Malandro.Core
         {
             if (State.MatchOver) return;
             amulets.OnSeatTurnEnded(State.CurrentSeat);
-            lastPlayedSeat = State.CurrentSeat;
             State.Phase = MatchPhase.AwaitingPlay;
             if (AllHandsEmpty())
             {
@@ -751,10 +754,15 @@ namespace Malandro.Core
             return false;
         }
 
-        /// <summary>True si ese asiento hizo la última jugada de esta ronda.</summary>
-        public bool JustPlayed(SeatId seat)
+        /// <summary>
+        /// True si la mesa permite que el jugador la voltee antes de lanzar su carta.
+        /// No mira de quién es el turno: sirve también para apagar el ícono.
+        /// </summary>
+        public bool CanFlipTableBeforeThrow(int minTableCards)
         {
-            return lastPlayedSeat.HasValue && lastPlayedSeat.Value == seat;
+            if (State == null || items.NextThrowFaceDown) return false;
+            if (State.Table.Count < Math.Max(1, minTableCards)) return false;
+            return CountFlippableCards(TeamId.Us) > 0;
         }
 
         /// <summary>
@@ -827,7 +835,6 @@ namespace Malandro.Core
             State.Deck.Clear();
             State.Table.Clear();
             items.ClearFaceDown();
-            lastPlayedSeat = null;
             State.LastUncapturedCard = null;
             State.LastUncapturedTeam = null;
             for (int suit = 0; suit < 4; suit++)

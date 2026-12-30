@@ -78,28 +78,81 @@ namespace Malandro.Tests
             Card hidden = OnTable(sim, Suit.S, 13);
             List<Card> hand = Hand(sim, SeatId.Player, 11, 12);
             Card later = hand[0];
-            Use(sim, TeamId.Us, SeatId.Player);
+            Use(sim, TeamId.Them, SeatId.RivalB);
             sim.Apply(new PlayCardCommand(SeatId.Player, later.Id));
             Assert.That(sim.State.Table, Does.Contain(later));
-            Assert.That(sim.Items.IsFaceDownFor(later.Id, TeamId.Them), Is.False);
-            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Them), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(later.Id, TeamId.Us), Is.False);
+            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Us), Is.True);
         }
 
         [Test]
-        public void UseAfterPlaying_FlipsTheThrownCard()
+        public void PlayerUse_FlipsTableAndNextThrow()
+        {
+            var sim = new MatchSimulation(5);
+            Card hidden = OnTable(sim, Suit.S, 13);
+            List<Card> hand = Hand(sim, SeatId.Player, 11, 12);
+            Card thrown = hand[0];
+            Card later = hand[1];
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(hidden.Id, TeamId.Them), Is.True);
+            Assert.That(sim.Items.AwaitsFaceDownThrow(0), Is.True);
+
+            sim.Apply(new PlayCardCommand(SeatId.Player, thrown.Id));
+            Assert.That(sim.Items.IsFaceDownFor(thrown.Id, TeamId.Them), Is.True);
+            Assert.That(sim.Items.IsFaceDownFor(thrown.Id, TeamId.Us), Is.False);
+            Assert.That(sim.Items.NextThrowFaceDown, Is.False);
+
+            Card rival = Hand(sim, SeatId.RivalA, 7, 6)[0];
+            sim.Apply(new PlayCardCommand(SeatId.RivalA, rival.Id));
+            Assert.That(sim.Items.IsFaceDownFor(rival.Id, TeamId.Them), Is.False);
+            sim.State.CurrentSeat = SeatId.Player;
+            sim.Apply(new PlayCardCommand(SeatId.Player, later.Id));
+            Assert.That(sim.Items.IsFaceDownFor(later.Id, TeamId.Them), Is.False);
+        }
+
+        [Test]
+        public void PlayerUse_OnlyBeforeThrowing()
         {
             var sim = new MatchSimulation(5);
             Card thrown = Hand(sim, SeatId.Player, 11, 12)[0];
             sim.Apply(new PlayCardCommand(SeatId.Player, thrown.Id));
             Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
-            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.True);
-            Assert.That(sim.Items.IsFaceDownFor(thrown.Id, TeamId.Them), Is.True);
+            Assert.That(Use(sim, TeamId.Us, SeatId.Player), Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+        }
 
-            var late = new MatchSimulation(5);
-            PlayAny(late);
-            PlayAny(late);
-            OnTable(late, Suit.S, 13);
-            Assert.That(Use(late, TeamId.Us, SeatId.Player), Is.False);
+        [Test]
+        public void PlayerUse_RespectsMinimumTableCards()
+        {
+            var sim = new MatchSimulation(5);
+            Assert.That(sim.CanFlipTableBeforeThrow(1), Is.False);
+            OnTable(sim, Suit.S, 13);
+            Assert.That(sim.CanFlipTableBeforeThrow(1), Is.True);
+            var two = new UseItemCommand(TeamId.Us, 0, ItemEffectKind.TableFaceDown, 1, 3, true,
+                ItemCooldownKind.PorRonda, 1).WithActivatingSeat(SeatId.Player).WithMinTableCards(2);
+            sim.Apply(two);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+            OnTable(sim, Suit.S, 12);
+            sim.Apply(two);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+        }
+
+        [Test]
+        public void FaceDownThrow_CapturesNormallyAndKeepsTheRest()
+        {
+            var sim = new MatchSimulation(5);
+            Card taken = OnTable(sim, Suit.S, 11);
+            Card kept = OnTable(sim, Suit.S, 13);
+            Card thrown = Hand(sim, SeatId.Player, 11, 12)[0];
+            Use(sim, TeamId.Us, SeatId.Player);
+            sim.Apply(new PlayCardCommand(SeatId.Player, thrown.Id, 0));
+            Assert.That(sim.State.GetCarton(TeamId.Us), Does.Contain(taken));
+            Assert.That(sim.State.GetCarton(TeamId.Us), Does.Contain(thrown));
+            Assert.That(sim.Items.IsFaceDownFor(taken.Id, TeamId.Them), Is.False);
+            Assert.That(sim.Items.IsFaceDownFor(thrown.Id, TeamId.Them), Is.False);
+            Assert.That(sim.Items.IsFaceDownFor(kept.Id, TeamId.Them), Is.True);
+            Assert.That(sim.Items.NextThrowFaceDown, Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
         }
 
         [Test]

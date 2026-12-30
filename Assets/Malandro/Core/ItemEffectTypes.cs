@@ -240,10 +240,11 @@ namespace Malandro.Core
 
         public static string TableFaceDownResumenSpanish()
         {
-            return "Resumen: se usa justo después de jugar una carta. Las cartas que hay en la mesa quedan "
-                + "boca abajo para el equipo contrario hasta que alguien las captura. Las que se juegan después "
-                + "caen boca arriba. La IA afectada ignora las cartas volteadas. Solo el uso tiene cooldown. "
-                + "El jugador lo prepara con un click antes de jugar, o lo usa justo después de jugar.";
+            return "Resumen: el jugador lo usa antes de lanzar. Voltea la mesa y su carta sale boca abajo. "
+                + "Si esa carta captura, la captura es normal y el resto de la mesa sigue volteado. "
+                + "El rival lo usa justo después de jugar. Las cartas quedan boca abajo hasta que alguien las captura "
+                + "y las que se juegan después caen boca arriba. La IA afectada ignora las cartas volteadas. "
+                + "Solo el uso tiene cooldown.";
         }
 
         public static string TeamKey(TeamId team)
