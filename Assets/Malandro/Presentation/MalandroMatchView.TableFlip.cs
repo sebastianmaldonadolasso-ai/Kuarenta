@@ -44,6 +44,8 @@ namespace Malandro.Presentation
         };
         [Tooltip("Segundos mínimos, desde que termina tu jugada, en los que todavía podés usar el ítem antes de que juegue el siguiente. Solo aplica si tenés el ítem listo. 0 = sin espera extra.")]
         [Min(0f)] public float TableFlipAfterPlaySec = 2f;
+        [Tooltip("Solo para el rival. Segundos que espera después de que su carta queda en la mesa y antes de activar el ítem, para que el jugador pueda leerla. El turno no avanza durante la espera. 0 = sin espera.")]
+        [Range(0f, 10f)] public float RivalTableFlipDelaySec = 2f;
 
         private ItemDefinition[] rivalLoadout;
         private readonly Dictionary<Guid, float> tableFlipT = new Dictionary<Guid, float>();
@@ -60,6 +62,9 @@ namespace Malandro.Presentation
         private SeatId? tableFlipPlaySeat;
         private bool tableFlipWindowOpen;
         private float tableFlipWindowLeft;
+        /// <summary>Rival que va a usar el ítem cuando termine su espera.</summary>
+        private SeatId? rivalTableFlipSeat;
+        private float rivalTableFlipLeft;
 
         private ItemDefinition RivalItemAt(int slot)
         {
@@ -139,13 +144,14 @@ namespace Malandro.Presentation
             RefreshItemSlotUseVisuals();
         }
 
-        /// <summary>La IA rival lo usa después de jugar su carta.</summary>
-        private void TryAiTableFaceDown(SeatState actor)
+        /// <summary>Slot que la IA rival usaría después de jugar su carta. -1 = ninguno.</summary>
+        private int AiTableFaceDownSlot(SeatState actor)
         {
-            if (actor == null || actor.Team != TeamId.Them || rivalTeam == null) return;
-            if (!simulation.SeatPlaysAgainThisRound(SeatId.Player)) return;
+            if (actor == null || actor.Team != TeamId.Them || rivalTeam == null) return -1;
+            if (simulation.Items.IsAwaitingTarget) return -1;
+            if (!simulation.SeatPlaysAgainThisRound(SeatId.Player)) return -1;
             int flippable = simulation.CountFlippableCards(actor.Team);
-            if (flippable == 0) return;
+            if (flippable == 0) return -1;
 
             for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
             {
@@ -154,10 +160,53 @@ namespace Malandro.Presentation
                 if (!RivalSeatMayUse(item, actor.Id)) continue;
                 if (!simulation.Items.IsAvailable(actor.Team, slot)) continue;
                 if (flippable < item.AiMinTableCards) continue;
-                if (!UseTableFlip(item, actor.Team, slot, actor.Id)) continue;
+                return slot;
+            }
+            return -1;
+        }
+
+        private void TryAiTableFaceDown(SeatState actor)
+        {
+            int slot = AiTableFaceDownSlot(actor);
+            if (slot < 0) return;
+            ItemDefinition item = RivalItemAt(slot);
+            if (UseTableFlip(item, actor.Team, slot, actor.Id))
                 feedback = actor.DisplayName + " usa " + item.ResolvedDisplayName + ".";
+        }
+
+        /// <summary>Si el rival va a usar el ítem, deja ver la mesa un momento antes de voltearla.</summary>
+        private void BeginAiTableFaceDown(SeatState actor)
+        {
+            if (AiTableFaceDownSlot(actor) < 0) return;
+            if (RivalTableFlipDelaySec <= 0f)
+            {
+                TryAiTableFaceDown(actor);
                 return;
             }
+            rivalTableFlipSeat = actor.Id;
+            rivalTableFlipLeft = RivalTableFlipDelaySec;
+        }
+
+        /// <summary>True mientras el rival espera. La pausa entre turnos queda congelada.</summary>
+        private bool HoldTurnForRivalTableFlip(float dt)
+        {
+            if (!rivalTableFlipSeat.HasValue) return false;
+            resolvingElapsedSec = 0f;
+            if (paused) return true;
+            rivalTableFlipLeft -= dt;
+            if (rivalTableFlipLeft > 0f) return true;
+            FinishRivalTableFlipWait();
+            RefreshUI();
+            return true;
+        }
+
+        private void FinishRivalTableFlipWait()
+        {
+            if (!rivalTableFlipSeat.HasValue) return;
+            SeatId seat = rivalTableFlipSeat.Value;
+            rivalTableFlipSeat = null;
+            rivalTableFlipLeft = 0f;
+            TryAiTableFaceDown(simulation.State.GetSeat(seat));
         }
 
         /// <summary>Click del jugador en el ítem. False = seguir con el flujo normal de ítems.</summary>
@@ -243,7 +292,7 @@ namespace Malandro.Presentation
 
             if (actor != SeatId.Player)
             {
-                TryAiTableFaceDown(simulation.State.GetSeat(actor));
+                BeginAiTableFaceDown(simulation.State.GetSeat(actor));
                 return;
             }
             if (armedTableFlipSlot >= 0)
@@ -291,6 +340,8 @@ namespace Malandro.Presentation
             tableFlipPlaySeat = null;
             tableFlipWindowOpen = false;
             tableFlipWindowLeft = 0f;
+            rivalTableFlipSeat = null;
+            rivalTableFlipLeft = 0f;
         }
 
         private void ApplyTableCardFlip(RectTransform root, Card card, float size)

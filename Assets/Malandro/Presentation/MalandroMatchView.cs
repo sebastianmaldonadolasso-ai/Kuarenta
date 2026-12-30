@@ -2761,6 +2761,7 @@ namespace Malandro.Presentation
             lastPlayHadKnockdownFx = false;
             lastPlayHadSuperKnockdownFx = false;
             lastPlayHadLimpiaFx = false;
+            if (rivalTableFlipSeat.HasValue && turnPauseTimer <= 0f) turnPauseTimer = 0.01f;
             RefreshUI();
             RefreshSeats();
             if (!TurnPaceMath.BlocksNextPlay(false, turnPauseTimer))
@@ -2798,6 +2799,7 @@ namespace Malandro.Presentation
         private void TickTurnPause()
         {
             if (turnPauseTimer <= 0f) return;
+            if (HoldTurnForRivalTableFlip(Time.deltaTime)) return;
             turnPauseTimer -= Time.deltaTime;
             if (turnPauseTimer > 0f) return;
             turnPauseTimer = 0f;
@@ -2860,6 +2862,7 @@ namespace Malandro.Presentation
             UnlockHpDisplay();
             SetResolving(false, "watchdog-release:" + stuck);
             OnTableFlipPlayResolved();
+            FinishRivalTableFlipWait();
             RefreshUI();
             RefreshSeats();
         }
