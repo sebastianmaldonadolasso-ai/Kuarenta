@@ -20,6 +20,18 @@ namespace Malandro.Flow
         public Image Diamond;
         public Text NameText;
         public Text EffectText;
+        [Tooltip("Kind de un ítem. El texto, las traducciones y la posición se editan en el Inspector.")]
+        public GameObject KindItem;
+        [Tooltip("Kind de un amuleto. El texto, las traducciones y la posición se editan en el Inspector.")]
+        public GameObject KindAmuleto;
+        [Tooltip("Kind de una oferta de sucres. El texto, las traducciones y la posición se editan en el Inspector.")]
+        public GameObject KindDinero;
+        [Tooltip("Color del Kind cuando la opción es un ítem. Mismos valores que Store1 y Mapa.")]
+        public Color ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);
+        [Tooltip("Color del Kind cuando la opción es un amuleto. Mismos valores que Store1 y Mapa.")]
+        public Color ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);
+        [Tooltip("Color del Kind cuando la opción es una oferta de sucres. Mismo valor que Mapa.")]
+        public Color ColorKindDinero = new Color(1f, 0.92f, 0.2f, 1f);
         public Sprite GrayDiamond;
         public Sprite BlueDiamond;
         public Sprite PurpleDiamond;
@@ -52,6 +64,7 @@ namespace Malandro.Flow
             ApplySquare();
 
             ShowIcon(item);
+            ShowKind(item);
 
             if (Diamond != null)
             {
@@ -71,6 +84,43 @@ namespace Malandro.Flow
                 else
                     EffectText.text = item != null ? item.ResolvedCodexDescription : string.Empty;
             }
+        }
+
+        private void OnValidate()
+        {
+            ShowKindColor();
+        }
+
+        /// <summary>Enciende el Kind de la recompensa. No escribe su texto ni lo mueve.</summary>
+        public void ShowKind(ItemDefinition item)
+        {
+            bool sucre = SucreOffer.IsSucre(item);
+            bool amulet = item != null && item.PassiveAmulet;
+            SetKindActive(KindItem, item != null && !sucre && !amulet);
+            SetKindActive(KindAmuleto, !sucre && amulet);
+            SetKindActive(KindDinero, sucre);
+            ShowKindColor();
+        }
+
+        public void ShowKindColor()
+        {
+            ApplyKindColor(KindItem, ColorKindItem);
+            ApplyKindColor(KindAmuleto, ColorKindAmuleto);
+            ApplyKindColor(KindDinero, ColorKindDinero);
+        }
+
+        private static void SetKindActive(GameObject kind, bool active)
+        {
+            if (kind != null && kind.activeSelf != active)
+                kind.SetActive(active);
+        }
+
+        private static void ApplyKindColor(GameObject kind, Color color)
+        {
+            if (kind == null) return;
+            Text label = kind.GetComponent<Text>();
+            if (label != null && label.color != color)
+                label.color = color;
         }
 
         /// <summary>Pinta ícono y rombo. No escribe nombre ni efecto.</summary>

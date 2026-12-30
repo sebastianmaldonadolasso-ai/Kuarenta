@@ -182,6 +182,29 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void RewardPopup_ShowsKindLabelWithStoreAndMapColors()
+        {
+            string option = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardItemOption.cs"));
+            StringAssert.Contains("ShowKind(item);", option);
+            StringAssert.Contains("SetKindActive(KindDinero, sucre);", option);
+            StringAssert.DoesNotContain("label.text", option);
+            StringAssert.DoesNotContain("kind.transform", option);
+
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));
+            foreach (string kind in new[] { "Item", "Amuleto", "Dinero" })
+            {
+                Assert.That(scene.Split(new[] { "m_Name: Kind " + kind }, System.StringSplitOptions.None).Length - 1, Is.EqualTo(2), kind);
+                Assert.That(System.Text.RegularExpressions.Regex.Matches(scene, "  Kind" + kind + ": \\{fileID: [1-9]").Count, Is.EqualTo(2), kind);
+            }
+            StringAssert.Contains("ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}", scene);
+            StringAssert.Contains("ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}", scene);
+            StringAssert.Contains("ColorKindDinero: {r: 1, g: 0.92, b: 0.2, a: 1}", scene);
+            StringAssert.Contains("Spanish: \"\\xCDtem\"", scene);
+            StringAssert.Contains("Spanish: Amuleto", scene);
+            StringAssert.Contains("Spanish: Dinero", scene);
+        }
+
+        [Test]
         public void RewardPopup_FrameIsOnTopAndDiamondBehindIcon()
         {
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity")).Replace("\r\n", "\n");
