@@ -267,6 +267,7 @@ namespace Malandro.Presentation
             public bool Interactive;
             /// <summary>Bloqueada por un ítem: recibe el click, pero no se levanta ni se juega.</summary>
             public bool Blocked;
+            public Color HoldGlowColor = Color.white;
             public bool InHold;
             public bool DealReleased;
             public bool DealArrived;
@@ -1183,7 +1184,7 @@ namespace Malandro.Presentation
             ConfigureHoldOverlayRect(visual.GlowRect, HoldSelectedPivot);
             visual.GlowImage.sprite = frames[frameIndex];
             visual.GlowImage.preserveAspect = false;
-            visual.GlowImage.color = Color.white;
+            visual.GlowImage.color = visual.HoldGlowColor;
 
             if (visual.ShadowImage != null)
             {
@@ -2340,8 +2341,6 @@ namespace Malandro.Presentation
             image.preserveAspect = true;
             image.raycastTarget = true;
             if (image.sprite == null) image.color = Ivory;
-            if (!canPlay && !inHoldSlot)
-                image.color = new Color(image.color.r, image.color.g, image.color.b, 0.55f);
 
             CardHandTag tag = view.Tag != null ? view.Tag : view.GetComponentInChildren<CardHandTag>(true);
             if (tag == null) tag = image.gameObject.AddComponent<CardHandTag>();
@@ -2397,7 +2396,7 @@ namespace Malandro.Presentation
                 ThrowRect = view.ThrowRect,
                 HoldRect = view.HoldRect
             };
-            ApplyCardBlockVisual(view, visual);
+            ApplyHandCardShade(view, visual, !canPlay && !inHoldSlot);
             rect.anchoredPosition = new Vector2(startX, startY);
             rect.localRotation = Quaternion.Euler(0, 0, startAngle);
 

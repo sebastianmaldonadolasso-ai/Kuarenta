@@ -10,8 +10,7 @@ namespace Malandro.Presentation
     public sealed partial class MalandroMatchView
     {
         [Header("Bloqueo de cartas")]
-        [Tooltip("Cuánto se oscurece una carta bloqueada. 0.4 = 40% más oscura. 0 = sin oscurecer. La X se ajusta en el prefab HandCard (objeto Blocked Mark).")]
-        [Range(0f, 1f)] public float BlockedCardDarkening = 0.4f;
+        // El oscurecido y la X se ajustan en el prefab HandCard.
         [Tooltip("Marcado = mientras dura el bloqueo se ve la mano del rival afectado boca abajo, con sus cartas bloqueadas marcadas.")]
         public bool ShowBlockedRivalHand = true;
         [Tooltip("Segundos que espera el rival entre bloquear tus cartas y lanzar la suya.")]
@@ -58,14 +57,25 @@ namespace Malandro.Presentation
                 && simulation.Items.IsCardBlocked(SeatId.Player, cardId);
         }
 
-        private void ApplyCardBlockVisual(HandCardView view, HandCardVisual visual)
+        private float BlockedCardDarkening
+        {
+            get
+            {
+                HandCardView view = handCardPrefab != null ? handCardPrefab.GetComponent<HandCardView>() : null;
+                return view != null ? view.BlockedDarkening : CardBlockMath.DefaultBlockedDarkening;
+            }
+        }
+
+        /// <summary>Las cartas se atenúan oscureciendo toda la imagen, siempre con opacidad completa.</summary>
+        private void ApplyHandCardShade(HandCardView view, HandCardVisual visual, bool offTurn)
         {
             visual.Blocked = IsPlayerCardBlocked(visual.CardId);
             if (view.BlockedMark != null) view.BlockedMark.SetActive(visual.Blocked);
-            if (!visual.Blocked || visual.Image == null) return;
-            float k = 1f - Mathf.Clamp01(BlockedCardDarkening);
+            float k = CardBlockMath.Brightness(offTurn, view.OffTurnDarkening, visual.Blocked, view.BlockedDarkening);
+            visual.HoldGlowColor = visual.Blocked ? new Color(k, k, k, 1f) : Color.white;
+            if (visual.Image == null) return;
             Color c = visual.Image.color;
-            visual.Image.color = new Color(c.r * k, c.g * k, c.b * k, c.a);
+            visual.Image.color = new Color(c.r * k, c.g * k, c.b * k, 1f);
         }
 
         private void ShowBlockedCardNotice()

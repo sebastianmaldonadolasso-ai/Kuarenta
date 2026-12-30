@@ -206,6 +206,20 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void HandCards_DimByDarkeningAtFullOpacity()
+        {
+            float off = CardBlockMath.DefaultOffTurnDarkening;
+            float blocked = CardBlockMath.DefaultBlockedDarkening;
+            Assert.That(CardBlockMath.Brightness(false, off, false, blocked), Is.EqualTo(1f));
+            Assert.That(CardBlockMath.Brightness(true, off, false, blocked), Is.EqualTo(0.7f).Within(0.001f));
+            Assert.That(CardBlockMath.Brightness(false, off, true, blocked), Is.EqualTo(0.35f).Within(0.001f));
+            Assert.That(CardBlockMath.Brightness(true, off, true, blocked), Is.EqualTo(0.35f).Within(0.001f));
+            Assert.That(CardBlockMath.Brightness(true, 3f, false, 0f), Is.EqualTo(0f));
+            string view = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs"));
+            StringAssert.DoesNotContain("image.color.b, 0.55f", view);
+        }
+
+        [Test]
         public void RosaEterna_IsWiredAsMadrinaRivalItem()
         {
             string root = Application.dataPath;

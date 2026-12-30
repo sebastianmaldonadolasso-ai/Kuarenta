@@ -551,8 +551,7 @@ namespace Malandro.Editor
                     countProp.intValue, CardBlockMath.MinCount, CardBlockMath.MaxCount);
                 EditorGUILayout.LabelField(
                     CardBlockMath.ResumenSpanish(countProp.intValue)
-                    + " La X se ajusta en el prefab HandCard (objeto Blocked Mark). "
-                    + "El oscurecido, en MalandroMatchView (Blocked Card Darkening).",
+                    + " La X (objeto Blocked Mark) y el oscurecido (Blocked Darkening) se ajustan en el prefab HandCard.",
                     EditorStyles.wordWrappedMiniLabel);
             }
             else if (kind == ItemEffectKind.ItemBlock)

@@ -21,7 +21,12 @@ namespace Malandro.Presentation
         public RectTransform ThrowRect;
         public RectTransform HoldRect;
         public CardHandTag Tag;
+        [Header("Oscurecido")]
+        [Tooltip("Cuánto se oscurecen las cartas de la mano cuando no es tu turno. 0.3 = 30% más oscuras. 0 = sin oscurecer. La opacidad no cambia.")]
+        [Range(0f, 1f)] public float OffTurnDarkening = Malandro.Core.CardBlockMath.DefaultOffTurnDarkening;
         [Header("Bloqueo")]
+        [Tooltip("Cuánto se oscurece una carta bloqueada, también en la mano del rival. 0.65 = 65% más oscura. 0 = sin oscurecer. Fuera de turno se usa el más oscuro de los dos valores.")]
+        [Range(0f, 1f)] public float BlockedDarkening = Malandro.Core.CardBlockMath.DefaultBlockedDarkening;
         [Tooltip("X que se muestra sobre la carta mientras está bloqueada. Conserva su propio color, tamaño y posición. En edición podés activarla para ajustarla; en Play arranca oculta.")]
         public GameObject BlockedMark;
 

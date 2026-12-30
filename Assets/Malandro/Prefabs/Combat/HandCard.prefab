@@ -542,6 +542,8 @@ MonoBehaviour:
   ThrowRect: {fileID: 8182047911828580309}
   HoldRect: {fileID: 3857632566711082599}
   Tag: {fileID: 5411388563845554842}
+  OffTurnDarkening: 0.3
+  BlockedDarkening: 0.65
   BlockedMark: {fileID: 7103001001001004001}
 --- !u!222 &3243266269423376571
 CanvasRenderer:

@@ -11,6 +11,18 @@ namespace Malandro.Core
         /// <summary>Una mano tiene 5 cartas y siempre queda una libre.</summary>
         public const int MaxCount = 4;
 
+        public const float DefaultBlockedDarkening = 0.65f;
+        public const float DefaultOffTurnDarkening = 0.3f;
+
+        /// <summary>Brillo de una carta de la mano. Si está bloqueada fuera de turno manda el más oscuro.</summary>
+        public static float Brightness(bool offTurn, float offTurnDarkening, bool blocked, float blockedDarkening)
+        {
+            float darkening = 0f;
+            if (offTurn) darkening = Math.Max(darkening, offTurnDarkening);
+            if (blocked) darkening = Math.Max(darkening, blockedDarkening);
+            return 1f - Math.Max(0f, Math.Min(1f, darkening));
+        }
+
         public static int ClampCount(int count)
         {
             return Math.Max(MinCount, Math.Min(MaxCount, count));
