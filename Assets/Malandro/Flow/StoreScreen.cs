@@ -51,7 +51,7 @@ namespace Malandro.Flow
             ItemDefinition[] stock = LoadShopVisit();
             if (stock == null || stock.Length == 0)
             {
-                stock = ItemPool.Draw(Boxes.Length);
+                stock = ItemPool.DrawShop(Boxes.Length);
                 RememberShopVisit(stock);
             }
 
@@ -73,6 +73,8 @@ namespace Malandro.Flow
             for (int i = 0; i < keys.Length; i++)
             {
                 items[i] = ItemPool.Load(keys[i]);
+                if (items[i] != null && !ItemPool.ShopBelongs(items[i]))
+                    items[i] = null;
                 if (items[i] != null) found++;
             }
             return found > 0 ? items : null;

@@ -27,6 +27,7 @@ namespace Malandro.Flow
         public bool CoverMask = true;
 
         [System.NonSerialized] public ItemDefinition Item;
+        [System.NonSerialized] public int SucreAmount;
 
         /// <summary>Pinta solo el ícono. No toca descripción ni textos de la escena.</summary>
         public void ShowIcon(ItemDefinition item)
@@ -37,16 +38,23 @@ namespace Malandro.Flow
 
         public void Show(ItemDefinition item)
         {
+            Show(item, 0);
+        }
+
+        public void Show(ItemDefinition item, int sucreAmount)
+        {
             Item = item;
+            SucreAmount = sucreAmount;
             if (Button == null)
                 Button = GetComponent<Button>();
             ApplyIcon(item);
             ApplyDescription(item);
+            bool sucre = SucreOffer.IsSucre(item);
             bool passive = item != null && item.PassiveAmulet;
-            if (KindItem != null && KindItem.activeSelf == passive)
-                KindItem.SetActive(!passive);
-            if (KindPassive != null && KindPassive.activeSelf != passive)
-                KindPassive.SetActive(passive);
+            if (KindItem != null)
+                KindItem.SetActive(!sucre && !passive && item != null);
+            if (KindPassive != null)
+                KindPassive.SetActive(!sucre && passive);
             gameObject.SetActive(item != null);
         }
 
@@ -54,7 +62,13 @@ namespace Malandro.Flow
         {
             if (DescriptionCopy == null && Description != null)
                 DescriptionCopy = Description.GetComponent<LocalizedUiText>();
-            if (item == null || item.CodexDescription == null) return;
+            if (item == null) return;
+            if (SucreOffer.IsSucre(item))
+            {
+                ApplySucreDescription();
+                return;
+            }
+            if (item.CodexDescription == null) return;
 
             string en = item.CodexDescription.GetText(LocaleCodes.English);
             string fr = item.CodexDescription.GetText(LocaleCodes.French);
@@ -74,6 +88,27 @@ namespace Malandro.Flow
 
             if (Description != null)
                 Description.text = item.CodexDescription.ResolveSpanishOrAny();
+        }
+
+        private void ApplySucreDescription()
+        {
+            string next = SucreOffer.AmountText(SucreAmount);
+            if (DescriptionCopy == null && Description != null)
+                DescriptionCopy = Description.GetComponent<LocalizedUiText>();
+            if (DescriptionCopy != null)
+            {
+                if (DescriptionCopy.Copy == null)
+                    DescriptionCopy.Copy = new LocalizedText4();
+                DescriptionCopy.Copy.English = next;
+                DescriptionCopy.Copy.French = next;
+                DescriptionCopy.Copy.Spanish = next;
+                DescriptionCopy.Copy.Portuguese = next;
+                DescriptionCopy.Apply();
+                return;
+            }
+
+            if (Description != null)
+                Description.text = next;
         }
 
         private void ApplyIcon(ItemDefinition item)

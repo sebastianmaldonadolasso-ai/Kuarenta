@@ -78,6 +78,14 @@ namespace Malandro.Content
         [Tooltip("Marcado = este ítem no entra al pool general de tienda, inicio de mapa y reward.")]
         public bool FueraDelPool;
 
+        [Header("Recompensa de sucres")]
+        [Tooltip("Marcado = recompensa de sucres. Sale en el inicio de mapa y en Reward. No se vende en la tienda.")]
+        public bool RecompensaSucres;
+        [Tooltip("Mínimo de sucres. Solo múltiplos de 10.")]
+        public int SucreMinimo = SucreRewardMath.DefaultMin;
+        [Tooltip("Máximo de sucres. Solo múltiplos de 10. El 100 sale con menos peso.")]
+        public int SucreMaximo = SucreRewardMath.DefaultMax;
+
         [Header("Extensible")]
         [Tooltip("Espacio libre para atributos futuros (progresión, tienda, etc.).")]
         public string[] ExtraAttributeKeys;
@@ -289,6 +297,7 @@ namespace Malandro.Content
             HealHp = ItemEffectMath.ClampHealHp(HealHp);
             CartonCardsRequired = ItemEffectMath.ClampCartonCardsRequired(CartonCardsRequired);
             CartonStrikeDamage = ItemEffectMath.ClampCartonStrikeDamage(CartonStrikeDamage);
+            SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)
                 CodexDescription = LocalizedStringTable.CreateDefaultFour();

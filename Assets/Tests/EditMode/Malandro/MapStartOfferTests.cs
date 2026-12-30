@@ -19,6 +19,8 @@ namespace Malandro.Tests
             StringAssert.Contains("Wire();", offer);
             StringAssert.Contains("ItemPool.Members()", offer);
             StringAssert.Contains("ItemPool.Belongs", offer);
+            StringAssert.Contains("RecompensaSucres", offer);
+            StringAssert.Contains("ResolveStartOfferSucres", offer);
             StringAssert.Contains("PlayTeam()", offer);
             StringAssert.Contains("AuthoredItemSlot", offer);
             StringAssert.Contains("BonusItemFor", offer);

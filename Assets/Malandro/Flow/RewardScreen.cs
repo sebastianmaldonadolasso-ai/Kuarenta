@@ -118,7 +118,12 @@ namespace Malandro.Flow
         {
             if (!Application.isPlaying || option == null || option.Item == null) return;
             bool won = MatchRewardState.Result == MatchResult.Victory;
-            if (won && RunMapState.Active && !ResultsWinReward.TryEquip(option.Item))
+            if (won && RunMapState.Active && option.Item.RecompensaSucres)
+            {
+                int amount = option.SucreAmount > 0 ? option.SucreAmount : SucreOffer.Roll(option.Item);
+                RunMapState.GrantSucres(amount);
+            }
+            else if (won && RunMapState.Active && !ResultsWinReward.TryEquip(option.Item))
                 return;
 
             option.MarkChosen();
@@ -224,7 +229,8 @@ namespace Malandro.Flow
                 {
                     if (Options[i] == null) continue;
                     Options[i].Screen = this;
-                    Options[i].Show(offer != null && i < offer.Length ? offer[i] : null);
+                    ItemDefinition shown = offer != null && i < offer.Length ? offer[i] : null;
+                    Options[i].Show(shown, SucreOffer.Roll(shown));
                 }
             }
             SetActive(PopupRoot, true);
@@ -501,7 +507,8 @@ namespace Malandro.Flow
                     if (Options[i] == null) continue;
                     ItemDefinition shown = i == 1 && amulet != null ? amulet : item;
                     if (shown == null) shown = amulet;
-                    Options[i].Show(shown);
+                    int amount = shown != null && shown.RecompensaSucres ? shown.SucreMinimo : 0;
+                    Options[i].Show(shown, amount);
                 }
             }
             PaintChosen(item != null ? item : amulet);

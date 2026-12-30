@@ -37,7 +37,7 @@ namespace Malandro.Tests
             StringAssert.Contains("guid: d4a8c1e27b9f4a60c3d5e7f8091b2a4c", roster);
             StringAssert.Contains("guid: 0bdac753964f5bc448eaae5a78841af8", roster);
 
-            StringAssert.Contains("ItemPool.Draw", store);
+            StringAssert.Contains("ItemPool.DrawShop", store);
             StringAssert.Contains("Application.isPlaying", store);
             StringAssert.Contains("ShowDrawnItem", box);
             StringAssert.Contains("ResolvedShopPrice", box);

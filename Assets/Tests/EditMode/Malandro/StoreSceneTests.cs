@@ -120,7 +120,7 @@ namespace Malandro.Tests
 
             string store = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/StoreScreen.cs"));
             StringAssert.Contains("ShopFraming", store);
-            StringAssert.Contains("ItemPool.Draw", store);
+            StringAssert.Contains("ItemPool.DrawShop", store);
             StringAssert.Contains("FillPoolBoxes", store);
             StringAssert.Contains("Application.isPlaying", store);
             StringAssert.DoesNotContain(".text =", store);

@@ -33,13 +33,20 @@ namespace Malandro.Flow
         public bool IconRestStored;
 
         [System.NonSerialized] public ItemDefinition Item;
+        [System.NonSerialized] public int SucreAmount;
 
         private bool chosen;
         private bool hovering;
 
         public void Show(ItemDefinition item)
         {
+            Show(item, 0);
+        }
+
+        public void Show(ItemDefinition item, int sucreAmount)
+        {
             Item = item;
+            SucreAmount = sucreAmount;
             chosen = false;
             hovering = false;
             ApplySquare();
@@ -58,7 +65,12 @@ namespace Malandro.Flow
             if (NameText != null)
                 RewardNameWrap.Apply(NameText, item != null ? item.ResolvedDisplayName : string.Empty);
             if (EffectText != null)
-                EffectText.text = item != null ? item.ResolvedCodexDescription : string.Empty;
+            {
+                if (SucreOffer.IsSucre(item))
+                    EffectText.text = SucreOffer.AmountText(SucreAmount);
+                else
+                    EffectText.text = item != null ? item.ResolvedCodexDescription : string.Empty;
+            }
         }
 
         /// <summary>Pinta ícono y rombo. No escribe nombre ni efecto.</summary>

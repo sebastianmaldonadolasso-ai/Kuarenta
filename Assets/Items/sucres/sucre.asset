@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
+  m_Name: sucre
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
+  Id: sucre
+  DisplayName: Sucre
+  CodexStory: 
+  CodexDescription:
+    Entries:
+    - Locale: en
+      Text: 
+    - Locale: pt
+      Text: 
+    - Locale: fr
+      Text: 
+    - Locale: es
+      Text: 
+  Tier: 1
+  Precio: 
+  TypeFlags: 0
+  PassiveAmulet: 0
+  EffectKind: 0
+  EffectDurationTurns: 1
+  EffectDurationUnit: 0
+  ExtraCaidaDamage: 0
+  Multiplicador: 0
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
+  CooldownKind: 0
+  CooldownCount: 1
+  MasterArt: {fileID: -4483949093803344348, guid: 5a35acad5870824479cce22dcc08b976, type: 3}
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 0
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
+    Situation: 7
+    CustomKey: 
+    MaskOffset: {x: 0, y: 0}
+    MaskSize: 228.736
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ExclusiveCharacter: {fileID: 0}
+  ExclusiveTeam: {fileID: 0}
+  FueraDelPool: 0
+  RecompensaSucres: 1
+  SucreMinimo: 30
+  SucreMaximo: 100
+  ExtraAttributeKeys: []
+  ExtraAttributeValues: []

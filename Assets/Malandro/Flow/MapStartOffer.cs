@@ -56,7 +56,8 @@ namespace Malandro.Flow
                 for (int i = 0; i < Options.Length; i++)
                 {
                     if (Options[i] == null) continue;
-                    Options[i].Show(i < offer.Length ? offer[i] : null);
+                    int amount = i < offer.Length ? RunMapState.StartOfferSucreAmount(i) : 0;
+                    Options[i].Show(i < offer.Length ? offer[i] : null, amount);
                 }
             }
 
@@ -74,6 +75,13 @@ namespace Malandro.Flow
         public void Choose(MapStartOfferOption option)
         {
             if (!Application.isPlaying || option == null || option.Item == null) return;
+            if (option.Item.RecompensaSucres)
+            {
+                int amount = option.SucreAmount > 0 ? option.SucreAmount : SucreOffer.Roll(option.Item);
+                RunMapState.ResolveStartOfferSucres(amount);
+                Hide();
+                return;
+            }
             if (!TryEquip(option.Item))
                 return;
             Hide();
@@ -120,14 +128,16 @@ namespace Malandro.Flow
             int count = eligible.Count < 3 ? eligible.Count : 3;
             var picked = new ItemDefinition[count];
             var guids = new string[count];
+            var amounts = new int[count];
             for (int i = 0; i < count; i++)
             {
                 int index = Random.Range(0, eligible.Count);
                 picked[i] = eligible[index];
                 eligible.RemoveAt(index);
                 guids[i] = ItemPool.KeyOf(picked[i]);
+                amounts[i] = SucreOffer.Roll(picked[i]);
             }
-            RunMapState.RememberStartOffer(guids);
+            RunMapState.RememberStartOffer(guids, amounts);
             return picked;
         }
 
@@ -135,13 +145,14 @@ namespace Malandro.Flow
         {
             string[] guids = RunMapState.StartOfferGuids;
             if (guids == null || guids.Length == 0) return null;
-            var items = new List<ItemDefinition>();
+            var items = new ItemDefinition[guids.Length];
+            int found = 0;
             for (int i = 0; i < guids.Length; i++)
             {
-                ItemDefinition item = ItemPool.Load(guids[i]);
-                if (item != null) items.Add(item);
+                items[i] = ItemPool.Load(guids[i]);
+                if (items[i] != null) found++;
             }
-            return items.Count > 0 ? items.ToArray() : null;
+            return found > 0 ? items : null;
         }
 
         private List<ItemDefinition> EligibleItems()
@@ -157,7 +168,7 @@ namespace Malandro.Flow
                 ItemDefinition item = pool[i];
                 if (item == null || list.Contains(item)) continue;
                 if (!ItemPool.Belongs(item)) continue;
-                if (team != null && TeamHasItem(team, item)) continue;
+                if (!item.RecompensaSucres && team != null && TeamHasItem(team, item)) continue;
                 list.Add(item);
             }
             return list;

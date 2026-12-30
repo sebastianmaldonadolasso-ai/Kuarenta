@@ -26,6 +26,12 @@ namespace Malandro.Content
             return true;
         }
 
+        /// <summary>La tienda vende ítems y amuletos. La recompensa de sucres no entra.</summary>
+        public static bool ShopBelongs(ItemDefinition item)
+        {
+            return Belongs(item) && !item.RecompensaSucres;
+        }
+
         public static ItemDefinition[] Members()
         {
             var list = new List<ItemDefinition>();
@@ -38,7 +44,33 @@ namespace Malandro.Content
 
         public static ItemDefinition[] Draw(int count)
         {
-            var eligible = new List<ItemDefinition>(Members());
+            return DrawFrom(Members(), count);
+        }
+
+        public static ItemDefinition[] DrawShop(int count)
+        {
+            ItemDefinition[] members = Members();
+            var shop = new List<ItemDefinition>();
+            if (members != null)
+            {
+                for (int i = 0; i < members.Length; i++)
+                {
+                    if (ShopBelongs(members[i])) shop.Add(members[i]);
+                }
+            }
+            return DrawFrom(shop.ToArray(), count);
+        }
+
+        private static ItemDefinition[] DrawFrom(ItemDefinition[] members, int count)
+        {
+            var eligible = new List<ItemDefinition>();
+            if (members != null)
+            {
+                for (int i = 0; i < members.Length; i++)
+                {
+                    if (members[i] != null) eligible.Add(members[i]);
+                }
+            }
             if (count < 0) count = 0;
             int n = eligible.Count < count ? eligible.Count : count;
             var picked = new ItemDefinition[n];

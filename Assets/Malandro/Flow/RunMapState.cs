@@ -28,6 +28,7 @@ namespace Malandro.Flow
         public static int[] EventOnNode;
         public static bool StartOfferPending;
         public static string[] StartOfferGuids;
+        public static int[] StartOfferSucres;
         public static int BonusItemSlot = -1;
         public static ItemDefinition BonusItem;
         public static int BonusAmuletSlot = -1;
@@ -65,6 +66,7 @@ namespace Malandro.Flow
         private const string EventKey = "Malandro.RunMap.Event";
         private const string OfferPendingKey = "Malandro.RunMap.OfferPending";
         private const string OfferGuidsKey = "Malandro.RunMap.OfferGuids";
+        private const string OfferSucresKey = "Malandro.RunMap.OfferSucres";
         private const string BonusItemSlotKey = "Malandro.RunMap.BonusItemSlot";
         private const string BonusItemGuidKey = "Malandro.RunMap.BonusItemGuid";
         private const string BonusAmuletSlotKey = "Malandro.RunMap.BonusAmuletSlot";
@@ -132,6 +134,7 @@ namespace Malandro.Flow
             SessionState.EraseString(EventKey);
             SessionState.EraseBool(OfferPendingKey);
             SessionState.EraseString(OfferGuidsKey);
+            SessionState.EraseString(OfferSucresKey);
             SessionState.EraseInt(BonusItemSlotKey);
             SessionState.EraseString(BonusItemGuidKey);
             SessionState.EraseInt(BonusAmuletSlotKey);
@@ -225,6 +228,14 @@ namespace Malandro.Flow
         {
             RestoreIfNeeded();
             return Sucres;
+        }
+
+        public static void GrantSucres(int amount)
+        {
+            RestoreIfNeeded();
+            if (amount <= 0) return;
+            Sucres += amount;
+            Persist();
         }
 
         /// <summary>
@@ -359,6 +370,7 @@ namespace Malandro.Flow
         {
             StartOfferPending = false;
             StartOfferGuids = null;
+            StartOfferSucres = null;
             BonusItemSlot = -1;
             BonusItem = null;
             BonusAmuletSlot = -1;
@@ -416,12 +428,33 @@ namespace Malandro.Flow
 
         public static void RememberStartOffer(string[] guids)
         {
+            RememberStartOffer(guids, null);
+        }
+
+        public static void RememberStartOffer(string[] guids, int[] amounts)
+        {
             StartOfferGuids = guids;
+            StartOfferSucres = amounts;
             Persist();
+        }
+
+        public static int StartOfferSucreAmount(int index)
+        {
+            RestoreIfNeeded();
+            if (StartOfferSucres == null || index < 0 || index >= StartOfferSucres.Length)
+                return 0;
+            return StartOfferSucres[index];
         }
 
         public static void ResolveStartOfferNone()
         {
+            StartOfferPending = false;
+            Persist();
+        }
+
+        public static void ResolveStartOfferSucres(int amount)
+        {
+            GrantSucres(amount);
             StartOfferPending = false;
             Persist();
         }
@@ -929,6 +962,7 @@ namespace Malandro.Flow
             SessionState.SetString(EventKey, PackInts(EventOnNode));
             SessionState.SetBool(OfferPendingKey, StartOfferPending);
             SessionState.SetString(OfferGuidsKey, PackStrings(StartOfferGuids));
+            SessionState.SetString(OfferSucresKey, PackInts(StartOfferSucres));
             SessionState.SetInt(BonusItemSlotKey, BonusItemSlot);
             SessionState.SetString(BonusItemGuidKey, GuidOf(BonusItem));
             SessionState.SetInt(BonusAmuletSlotKey, BonusAmuletSlot);
@@ -986,6 +1020,7 @@ namespace Malandro.Flow
             EventOnNode = UnpackInts(SessionState.GetString(EventKey, string.Empty));
             StartOfferPending = SessionState.GetBool(OfferPendingKey, false);
             StartOfferGuids = UnpackStrings(SessionState.GetString(OfferGuidsKey, string.Empty));
+            StartOfferSucres = UnpackInts(SessionState.GetString(OfferSucresKey, string.Empty));
             BonusItemSlot = SessionState.GetInt(BonusItemSlotKey, -1);
             BonusItem = LoadItem(SessionState.GetString(BonusItemGuidKey, string.Empty));
             BonusAmuletSlot = SessionState.GetInt(BonusAmuletSlotKey, -1);
