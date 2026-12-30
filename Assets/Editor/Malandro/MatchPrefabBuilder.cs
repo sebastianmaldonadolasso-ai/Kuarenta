@@ -1270,6 +1270,7 @@ namespace Malandro.Editor
             panelGo.SetActive(false);
             // En Edit Mode el menú root queda activo; Panel off hasta F5 en Play.
             menuGo.SetActive(true);
+            menu.EnsureOnTop();
             return menu;
         }
 

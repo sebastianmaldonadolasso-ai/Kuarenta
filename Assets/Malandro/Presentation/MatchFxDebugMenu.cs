@@ -73,6 +73,7 @@ namespace Malandro.Presentation
 #endif
             if (Panel != null)
                 Panel.SetActive(false);
+            EnsureOnTop();
             WireButtons();
             ClearStatus();
         }
@@ -89,8 +90,55 @@ namespace Malandro.Presentation
                 bool next = !Panel.activeSelf;
                 Panel.SetActive(next);
                 if (next)
+                {
+                    EnsureOnTop();
                     RefreshAiAlwaysHoldUi();
+                }
             }
+        }
+
+        /// <summary>
+        /// Canvas propio sobre el HUD y los efectos, con su raycaster para recibir los clics.
+        /// Solo el cursor del juego queda encima.
+        /// </summary>
+        public void EnsureOnTop()
+        {
+            Canvas canvas = GetComponent<Canvas>();
+            int authored = MatchFxDebugMath.DefaultSortingOrder;
+            if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
+            else if (canvas.overrideSorting) authored = canvas.sortingOrder;
+            if (GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
+
+            Canvas root = canvas.rootCanvas;
+            MatchUiRefs refs = UiRefs != null ? UiRefs : GetComponentInParent<MatchUiRefs>();
+            Canvas cursor = refs != null && refs.CursorRect != null ? refs.CursorRect.GetComponent<Canvas>() : null;
+
+            int highest = root != null ? root.sortingOrder : 0;
+            if (root != null)
+            {
+                foreach (Canvas other in root.GetComponentsInChildren<Canvas>(true))
+                {
+                    if (other == cursor || other.transform.IsChildOf(transform)) continue;
+                    if (other.overrideSorting && other.sortingOrder > highest) highest = other.sortingOrder;
+                }
+            }
+
+            int order = MatchFxDebugMath.ResolveSortingOrder(authored, highest);
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = order;
+            if (cursor != null)
+            {
+                cursor.overrideSorting = true;
+                cursor.sortingOrder = MatchFxDebugMath.ResolveCursorSortingOrder(cursor.sortingOrder, order);
+            }
+        }
+
+        /// <summary>True si el menú abierto tapa ese punto de la pantalla.</summary>
+        public bool CoversScreenPoint(Vector2 screen)
+        {
+            if (Panel == null || !Panel.activeInHierarchy) return false;
+            RectTransform rect = Panel.transform as RectTransform;
+            return rect != null && RectTransformUtility.RectangleContainsScreenPoint(rect, screen, null);
         }
 
         private void WireButtons()

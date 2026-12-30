@@ -41,6 +41,33 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void SortingOrder_AboveEffectsBelowCursor()
+        {
+            int order = MatchFxDebugMath.ResolveSortingOrder(
+                MatchFxDebugMath.DefaultSortingOrder, MatchFxMath.DefaultFxOverlaySortingOrder);
+            Assert.That(order, Is.EqualTo(MatchFxDebugMath.DefaultSortingOrder));
+            Assert.That(MatchFxDebugMath.ResolveCursorSortingOrder(1000, order), Is.EqualTo(1000));
+
+            order = MatchFxDebugMath.ResolveSortingOrder(900, 1500);
+            Assert.That(order, Is.GreaterThan(1500));
+            Assert.That(MatchFxDebugMath.ResolveCursorSortingOrder(1000, order), Is.GreaterThan(order));
+        }
+
+        [Test]
+        public void MatchCanvas_FxDebugMenu_HasOwnCanvasAndRaycaster()
+        {
+            string yaml = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Malandro/Prefabs/Combat/MatchCanvas.prefab"));
+            int start = yaml.IndexOf("--- !u!223 &8101001001001006004");
+            int end = yaml.IndexOf("--- !u!1 &8101001001001006011");
+            Assert.That(start, Is.GreaterThanOrEqualTo(0));
+            string block = yaml.Substring(start, end - start);
+            StringAssert.Contains("m_OverrideSorting: 1", block);
+            StringAssert.Contains("m_SortingOrder: " + MatchFxDebugMath.DefaultSortingOrder, block);
+            StringAssert.Contains("UnityEngine.UI.GraphicRaycaster", block);
+        }
+
+        [Test]
         public void SeatForRole_MapsTeamSlots()
         {
             Assert.That(MatchFxDebugMath.SeatForRole(MatchFxDebugSeatRole.Player), Is.EqualTo(SeatId.Player));

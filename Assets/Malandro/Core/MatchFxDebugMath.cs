@@ -27,6 +27,22 @@ namespace Malandro.Core
 
     public static class MatchFxDebugMath
     {
+        /// <summary>Sobre el HUD (0) y los efectos (100), debajo del cursor (1000).</summary>
+        public const int DefaultSortingOrder = 900;
+        private const int MaxSortingOrder = 32767;
+
+        /// <summary>Conserva el orden elegido salvo que otra capa lo alcance.</summary>
+        public static int ResolveSortingOrder(int authored, int highestOther)
+        {
+            int order = authored > highestOther ? authored : highestOther + 1;
+            return order > MaxSortingOrder - 1 ? MaxSortingOrder - 1 : order;
+        }
+
+        /// <summary>El cursor del juego es lo único que queda encima del menú.</summary>
+        public static int ResolveCursorSortingOrder(int cursor, int menu)
+        {
+            return cursor > menu ? cursor : menu + 1;
+        }
         public static SeatId SeatForRole(MatchFxDebugSeatRole role)
         {
             switch (role)

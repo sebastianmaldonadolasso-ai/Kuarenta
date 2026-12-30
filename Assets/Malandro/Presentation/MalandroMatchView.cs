@@ -797,6 +797,8 @@ namespace Malandro.Presentation
 
             MatchInputMode mode = CurrentMode();
             Vector2 screen = mouse.position.ReadValue();
+            // Los clics sobre el menú F5 no llegan a la mesa. Soltar una carta ya tomada sí.
+            if (!pressCardId.HasValue && DebugMenuCovers(screen)) return;
 
             // Licor: el click de asiento o de carta no debe perderse detrás de cartas ni del Image invisible.
             if (simulation.Items != null && simulation.Items.IsAwaitingTarget)
@@ -1055,9 +1057,14 @@ namespace Malandro.Presentation
             lastHoveredCardId = hovered;
         }
 
+        private bool DebugMenuCovers(Vector2 screen)
+        {
+            return ui != null && ui.FxDebugMenu != null && ui.FxDebugMenu.CoversScreenPoint(screen);
+        }
+
         private Guid? HitTestHandCard(Vector2 screen)
         {
-            if (handContent == null || handVisuals.Count == 0) return null;
+            if (handContent == null || handVisuals.Count == 0 || DebugMenuCovers(screen)) return null;
             float cardSize = CardSpriteGm * GmScale;
             float half = cardSize * 0.5f;
             float marginX = HoverHitMarginXGm * GmScale;
