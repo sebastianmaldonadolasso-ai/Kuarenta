@@ -61,6 +61,14 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Cursor_KeepsPrefabSize()
+        {
+            string view = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs"));
+            StringAssert.Contains("cursorRect.position = screen;", view);
+            StringAssert.DoesNotContain("cursorRect.sizeDelta", view);
+        }
+
+        [Test]
         public void MissingRequiredRefs_ListsAbsent()
         {
             Dictionary<string, bool> present = new Dictionary<string, bool>

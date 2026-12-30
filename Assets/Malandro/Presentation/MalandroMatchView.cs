@@ -1024,7 +1024,6 @@ namespace Malandro.Presentation
             {
                 cursorImage.sprite = sprite;
                 cursorImage.color = Color.white;
-                cursorRect.sizeDelta = new Vector2(64, 64);
             }
             else
             {
