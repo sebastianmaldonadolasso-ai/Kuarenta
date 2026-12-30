@@ -1969,7 +1969,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.58, b: 0.78, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3319,7 +3319,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.55, g: 0.82, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3410,8 +3410,14 @@ MonoBehaviour:
   DefaultMask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
   Description: {fileID: 206528088}
   DescriptionCopy: {fileID: 206528085}
+  Name: {fileID: 0}
+  NameCopy: {fileID: 0}
   KindItem: {fileID: 1564746510}
   KindPassive: {fileID: 864752398}
+  KindDinero: {fileID: 0}
+  ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}
+  ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}
+  ColorKindDinero: {r: 1, g: 0.92, b: 0.2, a: 1}
   CoverMask: 1
 --- !u!114 &1593693224
 MonoBehaviour:
@@ -4538,6 +4544,12 @@ MonoBehaviour:
   Diamond: {fileID: 1938212026}
   NameText: {fileID: 1722871960}
   EffectText: {fileID: 1499082398}
+  KindItem: {fileID: 0}
+  KindAmuleto: {fileID: 0}
+  KindDinero: {fileID: 0}
+  ColorKindItem: {r: 0.55, g: 0.82, b: 1, a: 1}
+  ColorKindAmuleto: {r: 1, g: 0.58, b: 0.78, a: 1}
+  ColorKindDinero: {r: 1, g: 0.92, b: 0.2, a: 1}
   GrayDiamond: {fileID: -3448375686326499794, guid: 2492f96d1d82a374191ed462b0a9c7e5, type: 3}
   BlueDiamond: {fileID: 5854368726125467361, guid: 45832cd072b0a414a979cceea1729381, type: 3}
   PurpleDiamond: {fileID: 5530975992107445754, guid: cd29deb6e4f5a2d418663227b99b24e1, type: 3}
