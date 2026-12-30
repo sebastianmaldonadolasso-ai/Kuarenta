@@ -33,6 +33,14 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Hover_CapturesRestPoseOnlyOnce()
+        {
+            string src = Source("ItemSlotView.Hover.cs");
+            StringAssert.IsMatch(@"if \(!hoverApplied\)\s*\{\s*hoverBaseScale = rect\.localScale;\s*hoverBasePos = rect\.anchoredPosition;\s*\}", src);
+            Assert.That(src.Split(new[] { "hoverBasePos =" }, System.StringSplitOptions.None).Length, Is.EqualTo(2));
+        }
+
+        [Test]
         public void Tooltip_StaysOnScreenAndFitsText()
         {
             Assert.That(ItemHoverMath.KeepInside(-1040f, 240f, -1000f, 1000f), Is.EqualTo(40f));

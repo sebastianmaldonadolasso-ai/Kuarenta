@@ -19,9 +19,7 @@ namespace Malandro.Presentation
 
         private bool hoverApplied;
         private Vector3 hoverBaseScale;
-        private Vector3 hoverWrittenScale;
         private Vector2 hoverBasePos;
-        private Vector2 hoverWrittenPos;
 
         /// <summary>Activa el hover de combate con los ajustes y el tooltip de MatchCanvas.</summary>
         public void EnableMatchHover(MatchUiRefs refs)
@@ -110,7 +108,8 @@ namespace Malandro.Presentation
 
         /// <summary>
         /// Escala el slot entero desde su centro. Los hijos conservan su encuadre.
-        /// Si otra animación escribió escala o posición, ese valor pasa a ser la base.
+        /// La base se toma una sola vez al empezar el hover: sacudir el canvas padre
+        /// mete error de redondeo en anchoredPosition, y releerla acumularía el desplazamiento.
         /// </summary>
         private void ApplyHoverScale(float factor)
         {
@@ -119,10 +118,11 @@ namespace Malandro.Presentation
             bool rest = Mathf.Approximately(factor, 1f);
             if (rest && !hoverApplied) return;
 
-            Vector3 scale = rect.localScale;
-            Vector2 pos = rect.anchoredPosition;
-            if (!hoverApplied || scale != hoverWrittenScale) hoverBaseScale = scale;
-            if (!hoverApplied || pos != hoverWrittenPos) hoverBasePos = pos;
+            if (!hoverApplied)
+            {
+                hoverBaseScale = rect.localScale;
+                hoverBasePos = rect.anchoredPosition;
+            }
 
             if (rest)
             {
@@ -139,8 +139,7 @@ namespace Malandro.Presentation
             rect.anchoredPosition = hoverBasePos + new Vector2(
                 ItemHoverMath.CenterShift(offset.x, factor),
                 ItemHoverMath.CenterShift(offset.y, factor));
-            hoverWrittenScale = rect.localScale;
-            hoverWrittenPos = rect.anchoredPosition;
+
             hoverApplied = true;
         }
     }
