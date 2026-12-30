@@ -1175,7 +1175,7 @@ namespace Malandro.Editor
             bool preserveAspect = true;
             Vector2 pivot = new Vector2(0.5f, 0.5f);
             bool foundRewardMask = false;
-            RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include);
             for (int i = 0; i < screens.Length; i++)
             {
                 RewardScreen screen = screens[i];
@@ -1198,7 +1198,7 @@ namespace Malandro.Editor
 
             if (!foundRewardMask)
             {
-                CharacterVisScreen[] visScreens = Object.FindObjectsByType<CharacterVisScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                CharacterVisScreen[] visScreens = Object.FindObjectsByType<CharacterVisScreen>(FindObjectsInactive.Include);
                 for (int i = 0; i < visScreens.Length; i++)
                 {
                     CharacterVisScreen vis = visScreens[i];
@@ -1561,7 +1561,7 @@ namespace Malandro.Editor
             preview.MaskSprite = null;
             bool preserveAspect = false;
             Vector2 pivot = new Vector2(0.5f, 0.5f);
-            StoreScreen[] screens = Object.FindObjectsByType<StoreScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            StoreScreen[] screens = Object.FindObjectsByType<StoreScreen>(FindObjectsInactive.Include);
             for (int i = 0; i < screens.Length; i++)
             {
                 StoreScreen screen = screens[i];
@@ -1645,7 +1645,7 @@ namespace Malandro.Editor
             if (character == null || EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
 
-            StoreScreen[] screens = Object.FindObjectsByType<StoreScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            StoreScreen[] screens = Object.FindObjectsByType<StoreScreen>(FindObjectsInactive.Include);
             for (int i = 0; i < screens.Length; i++)
             {
                 StoreScreen screen = screens[i];
@@ -1662,7 +1662,7 @@ namespace Malandro.Editor
             if (character == null || EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
                 return;
 
-            RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            RewardScreen[] screens = Object.FindObjectsByType<RewardScreen>(FindObjectsInactive.Include);
             for (int i = 0; i < screens.Length; i++)
             {
                 RewardScreen screen = screens[i];

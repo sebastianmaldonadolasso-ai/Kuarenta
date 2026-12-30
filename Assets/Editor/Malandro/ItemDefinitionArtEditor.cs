@@ -841,7 +841,7 @@ namespace Malandro.Editor
             Vector2 diamondSize = new Vector2(120f, 120f);
             float diamondScale = 4.099f;
 
-            ItemVisScreen screen = Object.FindFirstObjectByType<ItemVisScreen>();
+            ItemVisScreen screen = Object.FindAnyObjectByType<ItemVisScreen>();
             RewardItemOption reward = screen != null ? screen.RewardPreview : null;
             if (reward != null && reward.Icon != null && reward.IconRestStored)
             {
