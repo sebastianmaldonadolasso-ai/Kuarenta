@@ -98,6 +98,11 @@ namespace Malandro.Tests
             string editor = File.ReadAllText(Path.Combine(
                 Application.dataPath, "Editor/Malandro/CharacterDefinitionArtEditor.cs"));
             StringAssert.Contains("CharacterVisScreen.EditorRefreshAll", editor);
+            StringAssert.Contains("\"Ficha\", \"Encuadre\"", editor);
+            StringAssert.Contains("DrawFramingPreviewTab", editor);
+            StringAssert.Contains("DrawRewardFramingPreview(character)", editor);
+            StringAssert.Contains("DrawShopFramingPreview(character)", editor);
+            StringAssert.Contains("DrawHoldPreviewControls", editor);
 
             string builds = File.ReadAllText(Path.Combine(
                 Application.dataPath, "../ProjectSettings/EditorBuildSettings.asset"));

@@ -13,12 +13,13 @@ using Object = UnityEngine.Object;
 namespace Malandro.Editor
 {
     /// <summary>
-    /// Inspector: ficha + pan/zoom/rotar/flip de MaskFramings con refresh en vivo a Scene.
+    /// Inspector: pestaña Ficha, y pestaña Encuadre con las previas de reward, tienda, combate y Hold Art.
     /// </summary>
     [CustomEditor(typeof(CharacterDefinition))]
     public sealed class CharacterDefinitionArtEditor : UnityEditor.Editor
     {
         private const float PreviewSize = 240f;
+        private int inspectorTab;
         private int framingIndex;
         private bool dragging;
         private Vector2 lastMouse;
@@ -32,9 +33,28 @@ namespace Malandro.Editor
         {
             CharacterDefinition character = (CharacterDefinition)target;
 
+            inspectorTab = GUILayout.Toolbar(inspectorTab, new[] { "Ficha", "Encuadre" });
+            EditorGUILayout.Space(6f);
+            if (inspectorTab == 0)
+            {
+                serializedObject.Update();
+                EditorGUI.BeginChangeCheck();
+                DrawPropertiesWithHoldPreviewToggle(character, false);
+                bool fichaChanged = EditorGUI.EndChangeCheck();
+                serializedObject.ApplyModifiedProperties();
+                if (fichaChanged)
+                    PushFramingToScene(character);
+                return;
+            }
+
+            DrawFramingPreviewTab(character);
+        }
+
+        private void DrawFramingPreviewTab(CharacterDefinition character)
+        {
             serializedObject.Update();
             EditorGUI.BeginChangeCheck();
-            bool holdPreviewChanged = DrawPropertiesWithHoldPreviewToggle(character);
+            bool holdPreviewChanged = DrawHoldPreviewControls(character);
             bool defaultChanged = EditorGUI.EndChangeCheck() || holdPreviewChanged;
             serializedObject.ApplyModifiedProperties();
 
@@ -73,7 +93,7 @@ namespace Malandro.Editor
             if (character.MasterArt == null)
             {
                 EditorGUILayout.HelpBox(
-                    "Master Art vacío: asigná el Sprite (p. ej. Resources/Nombre.png) arriba. "
+                    "Master Art vacío: asigná el Sprite (p. ej. Resources/Nombre.png) en la pestaña Ficha. "
                     + "Sin Master Art la previa y Scene no muestran el personaje.",
                     MessageType.Warning);
             }
@@ -87,7 +107,7 @@ namespace Malandro.Editor
                 EditorGUILayout.HelpBox(
                     "Mask Framings vacío: usá los botones de arriba "
                     + "(«Crear framings por defecto» o «Añadir framing Portrait / SuperCaida»). "
-                    + "También podés expandir la lista Mask Framings del Inspector y subir Size, "
+                    + "También podés expandir la lista Mask Framings en la pestaña Ficha y subir Size, "
                     + "pero los botones ya asignan las máscaras correctas.",
                     MessageType.Warning);
                 if (defaultChanged)
@@ -282,7 +302,7 @@ namespace Malandro.Editor
         /// Dibuja el inspector por defecto, con un toggle de ojo al lado de Hold Art
         /// (SessionState; no serializa en el asset).
         /// </summary>
-        private bool DrawPropertiesWithHoldPreviewToggle(CharacterDefinition character)
+        private bool DrawPropertiesWithHoldPreviewToggle(CharacterDefinition character, bool showHoldPreviewToggle)
         {
             bool holdPreviewChanged = false;
             SerializedProperty iterator = serializedObject.GetIterator();
@@ -303,7 +323,7 @@ namespace Malandro.Editor
                 if (iterator.name == "ShopFraming" || iterator.propertyPath == "ShopFraming")
                     continue;
 
-                if (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt")
+                if (showHoldPreviewToggle && (iterator.name == "HoldArt" || iterator.propertyPath == "HoldArt"))
                 {
                     // PropertyField a ancho completo empuja/oculta un Toggle en Horizontal:
                     // reservar ancho a la derecha con GetControlRect + GUI.Toggle etiquetado.
@@ -342,6 +362,47 @@ namespace Malandro.Editor
                 }
 
                 EditorGUILayout.PropertyField(iterator, true);
+            }
+
+            return holdPreviewChanged;
+        }
+
+        private bool DrawHoldPreviewControls(CharacterDefinition character)
+        {
+            SerializedProperty holdArt = serializedObject.FindProperty("HoldArt");
+            if (holdArt == null)
+                return false;
+
+            bool on = CharacterArtEditorPreview.GetHoldPreview(character);
+            const float toggleW = 96f;
+            Rect line = EditorGUILayout.GetControlRect(true);
+            Rect propRect = new Rect(line.x, line.y, Mathf.Max(40f, line.width - toggleW - 6f), line.height);
+            Rect togRect = new Rect(propRect.xMax + 4f, line.y, toggleW, line.height);
+            EditorGUI.BeginProperty(propRect, new GUIContent("Hold Art"), holdArt);
+            EditorGUI.PropertyField(propRect, holdArt, new GUIContent("Hold Art"), true);
+            EditorGUI.EndProperty();
+
+            bool next = GUI.Toggle(
+                togRect,
+                on,
+                new GUIContent(
+                    "VISUALIZAR",
+                    "VISUALIZAR Hold Art en Inspector y Scene (solo editor; no se guarda ni afecta Play)"),
+                EditorStyles.miniButton);
+            bool holdPreviewChanged = false;
+            if (next != on)
+            {
+                CharacterArtEditorPreview.SetHoldPreview(character, next);
+                holdPreviewChanged = true;
+                PushFramingToScene(character);
+                Repaint();
+            }
+
+            if (next && character.HoldArt == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Hold Art vacío: la previa usa el fallback del pipeline (Master Art / legacy).",
+                    MessageType.Info);
             }
 
             return holdPreviewChanged;
