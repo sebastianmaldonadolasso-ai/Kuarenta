@@ -50,14 +50,19 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void VersusItemView_ReadsItemVersusFraming()
+        public void VersusItemView_ReadsItemIconFraming()
         {
             string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/VersusItemView.cs"));
-            StringAssert.Contains("FindScreenFraming", src);
+            StringAssert.Contains("FindIconFraming", src);
+            StringAssert.Contains("ResolvedSquareMaskSize", src);
             StringAssert.Contains("ComputeMaskedArtLayout", src);
+            StringAssert.Contains("liveSide / framingSide", src);
             StringAssert.Contains("ItemArtSituation.Versus", src);
             StringAssert.Contains("ItemArtSituation.VersusPopup", src);
+            StringAssert.DoesNotContain("FindScreenFraming", src);
             StringAssert.DoesNotContain("trompo_madera", src);
+            StringAssert.DoesNotContain("MaskRoot.anchoredPosition", src);
+            StringAssert.DoesNotContain("MaskRoot.sizeDelta =", src);
         }
 
         [Test]

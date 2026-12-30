@@ -18,7 +18,7 @@ namespace Malandro.Flow
 
     /// <summary>
     /// Ítem o pasiva en la pantalla VS. Arte, fondo de tier y marcos viven en la escena.
-    /// El código pinta el sprite y no pisa size, position ni scale del Inspector.
+    /// El código pinta el sprite con el framing cuadrado Icon del ítem. No mueve máscara ni retrato.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class VersusItemView : MonoBehaviour
@@ -71,8 +71,7 @@ namespace Malandro.Flow
                 return;
             }
 
-            ItemArtSituation situation = ResolvedSituation();
-            ItemMaskFraming framing = ItemArtResolve.FindScreenFraming(item, situation);
+            ItemMaskFraming framing = ItemArtResolve.FindIconFraming(item);
             MaskDefinition maskDef = framing != null && framing.Mask != null
                 ? framing.Mask
                 : DefaultMask;
@@ -114,24 +113,31 @@ namespace Malandro.Flow
         {
             if (image == null || art == null) return;
             RectTransform artRect = image.rectTransform;
-            float side = MaskRoot != null
+            float liveSide = MaskRoot != null
                 ? ItemMath.SquareMaskSizeFromSizeDelta(MaskRoot.sizeDelta.x, MaskRoot.sizeDelta.y)
                 : ItemMath.DefaultSquareMaskSize;
-            if (side < ItemMath.MinSquareMaskSize)
-                side = ItemMath.DefaultSquareMaskSize;
+            if (liveSide < ItemMath.MinSquareMaskSize)
+                liveSide = ItemMath.DefaultSquareMaskSize;
+
+            float framingSide = framing != null
+                ? framing.ResolvedSquareMaskSize
+                : ItemMath.DefaultSquareMaskSize;
+            if (framingSide < ItemMath.MinSquareMaskSize)
+                framingSide = ItemMath.DefaultSquareMaskSize;
 
             ArtFraming artFraming = framing != null ? framing.ToFraming() : ArtFraming.Default;
             float artW = Mathf.Max(1f, art.rect.width);
             float artH = Mathf.Max(1f, art.rect.height);
             float sizeW, sizeH, posX, posY, scaleX, scaleY, rot;
             CharacterArtMath.ComputeMaskedArtLayout(
-                side, side, artW, artH, artFraming, CoverMask,
+                framingSide, framingSide, artW, artH, artFraming, CoverMask,
                 out sizeW, out sizeH, out posX, out posY, out scaleX, out scaleY, out rot);
 
+            float fit = liveSide / framingSide;
             artRect.anchorMin = artRect.anchorMax = new Vector2(0.5f, 0.5f);
             artRect.pivot = new Vector2(0.5f, 0.5f);
-            artRect.sizeDelta = new Vector2(Mathf.Max(1f, sizeW), Mathf.Max(1f, sizeH));
-            artRect.anchoredPosition = new Vector2(posX, posY);
+            artRect.sizeDelta = new Vector2(Mathf.Max(1f, sizeW * fit), Mathf.Max(1f, sizeH * fit));
+            artRect.anchoredPosition = new Vector2(posX * fit, posY * fit);
             artRect.localScale = new Vector3(scaleX, scaleY, 1f);
             artRect.localRotation = Quaternion.Euler(0f, 0f, rot);
         }
