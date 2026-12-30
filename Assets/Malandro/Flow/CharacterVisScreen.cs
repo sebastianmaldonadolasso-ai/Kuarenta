@@ -23,6 +23,7 @@ namespace Malandro.Flow
 
         public CharacterPortraitMaskView MatchAllyPreview;
         public CharacterPortraitMaskView MatchRivalPreview;
+        public CharacterPortraitMaskView MatchPartnerPreview;
         public CharacterPortraitMaskView SuperCaidaPreview;
         public RectTransform RewardMask;
         public Image RewardArt;
@@ -32,6 +33,7 @@ namespace Malandro.Flow
 
 #if UNITY_EDITOR
         private CharacterDefinition appliedCharacter;
+        private CharacterDefinition appliedPartner;
         private bool appliedHold;
         private bool appliedOnce;
         private int appliedFramingStamp;
@@ -51,10 +53,14 @@ namespace Malandro.Flow
         {
             if (Application.isPlaying) return;
             if (CharacterPortraitMaskView.IsFramingApplySuspended) return;
+            CharacterDefinition partner;
+            bool partnerSeatB;
+            FindPartner(Character, out partner, out partnerSeatB);
             if (appliedOnce
                 && appliedCharacter == Character
+                && appliedPartner == partner
                 && appliedHold == HoldPreviewActive(Character)
-                && appliedFramingStamp == FramingStamp(Character))
+                && appliedFramingStamp == FramingStamp(Character, partner))
                 return;
             Apply();
         }
@@ -95,13 +101,18 @@ namespace Malandro.Flow
 
             ApplyMask(MatchAllyPreview, CharacterArtSituation.Portrait, PortraitMask, true);
             ApplyMask(MatchRivalPreview, CharacterArtSituation.PortraitRival, PortraitMask, true);
+            ApplyPartner();
             ApplyMask(SuperCaidaPreview, CharacterArtSituation.SuperCaida, BannerMask, false);
             ApplyReward();
 
 #if UNITY_EDITOR
+            CharacterDefinition partner;
+            bool partnerSeatB;
+            FindPartner(Character, out partner, out partnerSeatB);
             appliedCharacter = Character;
+            appliedPartner = partner;
             appliedHold = HoldPreviewActive(Character);
-            appliedFramingStamp = FramingStamp(Character);
+            appliedFramingStamp = FramingStamp(Character, partner);
             appliedOnce = true;
 #endif
         }
@@ -128,6 +139,103 @@ namespace Malandro.Flow
             view.PreviewSituation = situation;
             bool holdActive = hold && HoldPreviewActive(Character);
             view.Apply(Character, holdActive, situation, 0, mask);
+        }
+
+        /// <summary>
+        /// El compañero sale del equipo de la ficha. Asiento A usa el marco RivalA;
+        /// asiento B usa el marco RivalB. El encuadre es el PortraitRival guardado.
+        /// </summary>
+        private void ApplyPartner()
+        {
+            if (MatchPartnerPreview == null) return;
+
+            CharacterDefinition partner;
+            bool partnerSeatB;
+            FindPartner(Character, out partner, out partnerSeatB);
+            ApplyPartnerMaskLayout(partnerSeatB);
+
+            MatchPartnerPreview.PreviewCharacter = partner;
+            MatchPartnerPreview.PreviewSituation = CharacterArtSituation.PortraitRival;
+            MatchPartnerPreview.Apply(
+                partner,
+                HoldPreviewActive(partner),
+                CharacterArtSituation.PortraitRival,
+                0,
+                PortraitMask);
+        }
+
+        private void ApplyPartnerMaskLayout(bool partnerSeatB)
+        {
+            RectTransform mask = MatchPartnerPreview.transform as RectTransform;
+            if (mask == null) return;
+
+            if (partnerSeatB)
+            {
+                mask.anchoredPosition = new Vector2(4.8002f, 7.1626f);
+                mask.sizeDelta = new Vector2(-40.3998f, -74.3252f);
+            }
+            else
+            {
+                mask.anchoredPosition = new Vector2(5.029785f, 6.1452026f);
+                mask.sizeDelta = new Vector2(-39.9408f, -72.29f);
+            }
+        }
+
+        private static void FindPartner(
+            CharacterDefinition character,
+            out CharacterDefinition partner,
+            out bool partnerSeatB)
+        {
+            partner = null;
+            partnerSeatB = false;
+            if (character == null) return;
+
+            TeamDefinition[] teams = LoadTeams();
+            if (teams == null) return;
+            for (int i = 0; i < teams.Length; i++)
+            {
+                TeamDefinition team = teams[i];
+                if (team == null) continue;
+                if (team.SeatA == character && team.SeatB != null && team.SeatB != character)
+                {
+                    partner = team.SeatB;
+                    partnerSeatB = true;
+                    return;
+                }
+                if (team.SeatB == character && team.SeatA != null && team.SeatA != character)
+                {
+                    partner = team.SeatA;
+                    partnerSeatB = false;
+                    return;
+                }
+            }
+        }
+
+        private static TeamDefinition[] LoadTeams()
+        {
+#if UNITY_EDITOR
+            string[] guids = AssetDatabase.FindAssets("t:TeamDefinition", new[] { "Assets/Teams" });
+            if (guids != null && guids.Length > 0)
+            {
+                System.Array.Sort(guids, System.StringComparer.Ordinal);
+                var teams = new TeamDefinition[guids.Length];
+                int count = 0;
+                for (int i = 0; i < guids.Length; i++)
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                    TeamDefinition team = AssetDatabase.LoadAssetAtPath<TeamDefinition>(path);
+                    if (team == null) continue;
+                    teams[count] = team;
+                    count++;
+                }
+                if (count == teams.Length) return teams;
+                var trimmed = new TeamDefinition[count];
+                for (int i = 0; i < count; i++) trimmed[i] = teams[i];
+                return trimmed;
+            }
+#endif
+            ContentRoster roster = Resources.Load<ContentRoster>("Malandro/ContentRoster");
+            return roster != null ? roster.Teams : null;
         }
 
         private void ApplyReward()
@@ -294,7 +402,17 @@ namespace Malandro.Flow
 #endif
         }
 
-        private static int FramingStamp(CharacterDefinition character)
+        private static int FramingStamp(CharacterDefinition character, CharacterDefinition partner)
+        {
+            unchecked
+            {
+                int stamp = StampOne(character);
+                stamp = stamp * 31 + StampOne(partner);
+                return stamp;
+            }
+        }
+
+        private static int StampOne(CharacterDefinition character)
         {
             if (character == null) return 0;
             unchecked
