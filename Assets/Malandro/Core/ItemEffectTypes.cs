@@ -243,7 +243,9 @@ namespace Malandro.Core
             return "Resumen: el jugador lo usa antes de lanzar. Voltea la mesa y su carta sale boca abajo. "
                 + "Si esa carta captura, la captura es normal y el resto de la mesa sigue volteado. "
                 + "El rival lo usa justo después de jugar. Las cartas quedan boca abajo hasta que alguien las captura "
-                + "y las que se juegan después caen boca arriba. La IA afectada ignora las cartas volteadas. "
+                + "y las que se juegan después caen boca arriba. Si el jugador ya lo usó, el rival no usa el suyo "
+                + "en esa ronda (Rival Skips Flip After Player en MalandroMatchView). "
+                + "La IA afectada ignora las cartas volteadas. "
                 + "Solo el uso tiene cooldown.";
         }
 

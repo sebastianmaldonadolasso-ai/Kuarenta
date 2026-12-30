@@ -713,6 +713,8 @@ namespace Malandro.Core
 
         private void FinishResolvedPlay()
         {
+            // El lanzamiento boca abajo vale solo para el turno en que se activó.
+            items.TakeFaceDownThrow();
             if (State.MatchOver) return;
             amulets.OnSeatTurnEnded(State.CurrentSeat);
             State.Phase = MatchPhase.AwaitingPlay;

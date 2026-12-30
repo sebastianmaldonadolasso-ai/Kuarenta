@@ -33,6 +33,7 @@ namespace Malandro.Core
             { new HashSet<Guid>(), new HashSet<Guid>() };
         private bool nextThrowFaceDown;
         private int nextThrowSlot;
+        private bool playerFlippedThisRound;
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -295,6 +296,7 @@ namespace Malandro.Core
             faceDown[0].Clear();
             faceDown[1].Clear();
             nextThrowFaceDown = false;
+            playerFlippedThisRound = false;
         }
 
         /// <summary>True si la próxima carta que lance el jugador va boca abajo.</summary>
@@ -309,10 +311,17 @@ namespace Malandro.Core
             return nextThrowFaceDown && nextThrowSlot == slotIndex;
         }
 
+        /// <summary>True desde que el jugador voltea la mesa hasta que termina la ronda.</summary>
+        public bool PlayerFlippedThisRound
+        {
+            get { return playerFlippedThisRound; }
+        }
+
         public void ArmFaceDownThrow(int slotIndex)
         {
             nextThrowFaceDown = true;
             nextThrowSlot = slotIndex;
+            playerFlippedThisRound = true;
         }
 
         /// <summary>Consume el lanzamiento boca abajo pendiente.</summary>

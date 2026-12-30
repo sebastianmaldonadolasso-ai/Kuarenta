@@ -46,6 +46,8 @@ namespace Malandro.Presentation
         [Range(0f, 0.5f)] public float FaceDownThrowFlipSec = 0.15f;
         [Tooltip("Solo para el rival. Segundos que espera después de que su carta queda en la mesa y antes de activar el ítem, para que el jugador pueda leerla. El turno no avanza durante la espera. 0 = sin espera.")]
         [Range(0f, 10f)] public float RivalTableFlipDelaySec = 2f;
+        [Tooltip("Solo para el rival. Marcado = si el jugador ya volteó la mesa en esta ronda, el rival no usa su propio ítem de volteo hasta la ronda siguiente. Así todas las cartas posteriores caen boca arriba.")]
+        public bool RivalSkipsFlipAfterPlayer = true;
 
         private ItemDefinition[] rivalLoadout;
         private readonly Dictionary<Guid, float> tableFlipT = new Dictionary<Guid, float>();
@@ -151,6 +153,7 @@ namespace Malandro.Presentation
         {
             if (actor == null || actor.Team != TeamId.Them || rivalTeam == null) return -1;
             if (simulation.Items.IsAwaitingTarget) return -1;
+            if (RivalSkipsFlipAfterPlayer && simulation.Items.PlayerFlippedThisRound) return -1;
             if (!simulation.SeatPlaysAgainThisRound(SeatId.Player)) return -1;
             int flippable = simulation.CountFlippableCards(actor.Team);
             if (flippable == 0) return -1;
