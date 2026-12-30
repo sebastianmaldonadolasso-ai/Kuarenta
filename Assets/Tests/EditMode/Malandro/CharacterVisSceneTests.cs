@@ -39,7 +39,13 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("StandaloneInputModule", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 805, y: 1202}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 693, y: 600}", yaml);
-            StringAssert.Contains("m_SizeDelta: {x: -160, y: -200}", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: -5.8582153, y: -3.183838}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: -38.2836, y: -53.632}", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: 5.029785, y: 6.1452026}", yaml);
+            StringAssert.Contains("m_SizeDelta: {x: -39.9408, y: -72.29}", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: -49.333313, y: -153.3335}", yaml);
+            StringAssert.Contains("m_AnchoredPosition: {x: -63.333313, y: -273.33362}", yaml);
+            StringAssert.DoesNotContain("m_SizeDelta: {x: -160, y: -200}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 1433.6, y: 1099.1462}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 1778.7078, y: 1436.2}", yaml);
             StringAssert.Contains("m_SizeDelta: {x: 900, y: 1400}", yaml);
