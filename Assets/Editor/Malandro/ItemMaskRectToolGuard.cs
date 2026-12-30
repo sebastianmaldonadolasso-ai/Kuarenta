@@ -54,7 +54,7 @@ namespace Malandro.Editor
             ItemSlotView[] slots =
                 prefabContentsRoot.GetComponentsInChildren<ItemSlotView>(true);
             for (int i = 0; i < slots.Length; i++)
-                CaptureSlotToFraming(slots[i]);
+                CaptureSavedSlot(slots[i]);
             // No re-Apply: el prefab guarda el sizeDelta del Rect Tool tal cual.
         }
 
@@ -100,8 +100,15 @@ namespace Malandro.Editor
         {
             var views = ItemSlotView.CollectEditorSlotViews();
             for (int i = 0; i < views.Count; i++)
-                CaptureSlotToFraming(views[i]);
+                CaptureSavedSlot(views[i]);
             CaptureItemVisPreviews();
+        }
+
+        /// <summary>Los slots rivales solo guardan el encuadre cuando se edita su Art o Mask.</summary>
+        private static void CaptureSavedSlot(ItemSlotView slot)
+        {
+            if (slot != null && slot.RivalSide && slot != _editedSlot) return;
+            CaptureSlotToFraming(slot);
         }
 
         private static void CaptureItemVisPreviews()

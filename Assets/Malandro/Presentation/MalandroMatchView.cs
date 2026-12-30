@@ -3664,7 +3664,7 @@ namespace Malandro.Presentation
             rivalLoadout = rivalTeam != null ? rivalTeam.RivalLoadout() : null;
             WireOneItemSlot(ui != null ? ui.ItemSlot0 : null, playerTeam, ItemSlotId.Slot0);
             WireOneItemSlot(ui != null ? ui.ItemSlot1 : null, playerTeam, ItemSlotId.Slot1);
-            // Misma API para rivales si hay HUD de ítems cableado.
+            // Los del rival solo se miran: sin click, con hover.
             WireOneItemSlot(ui != null ? ui.RivalItemSlot0 : null, rivalTeam, ItemSlotId.Slot0);
             WireOneItemSlot(ui != null ? ui.RivalItemSlot1 : null, rivalTeam, ItemSlotId.Slot1);
             RefreshItemSlotUseVisuals();
@@ -3673,14 +3673,16 @@ namespace Malandro.Presentation
         private void WireOneItemSlot(ItemSlotView slot, TeamDefinition team, ItemSlotId slotId)
         {
             if (slot == null) return;
+            bool rival = IsRivalItemSlot(slot);
+            slot.RivalSide = rival;
             slot.OwnerTeam = team;
             slot.SlotId = slotId;
             slot.UseClicked -= OnItemSlotUseClicked;
-            slot.UseClicked += OnItemSlotUseClicked;
+            if (!rival) slot.UseClicked += OnItemSlotUseClicked;
             slot.EnableMatchHover(ui);
             ItemDefinition item = team == null ? null
-                : team == rivalTeam && team != playerTeam ? RivalItemAt((int)slotId) : team.GetItemSlot(slotId);
-            if (Application.isPlaying && slot.PlayMatchOverride != null && team == playerTeam)
+                : rival ? RivalItemAt((int)slotId) : team.GetItemSlot(slotId);
+            if (!rival && Application.isPlaying && slot.PlayMatchOverride != null && team == playerTeam)
                 item = slot.PlayMatchOverride;
             if (item != null)
                 slot.Apply(item, applyMaskBoxFromFraming: true);
@@ -3691,7 +3693,7 @@ namespace Malandro.Presentation
 
         private void OnItemSlotUseClicked(ItemSlotView slot)
         {
-            if (slot == null || simulation == null) return;
+            if (slot == null || simulation == null || IsRivalItemSlot(slot)) return;
             if (HandleTableFlipClick(slot)) return;
             if (HandleItemBlockClick(slot)) return;
             if (paused || resolving) return;
@@ -3841,11 +3843,14 @@ namespace Malandro.Presentation
             RefreshUI();
         }
 
+        private bool IsRivalItemSlot(ItemSlotView slot)
+        {
+            return slot != null && ui != null && (slot == ui.RivalItemSlot0 || slot == ui.RivalItemSlot1);
+        }
+
         private TeamId TeamForItemSlot(ItemSlotView slot)
         {
-            if (slot != null && rivalTeam != null && slot.OwnerTeam == rivalTeam)
-                return TeamId.Them;
-            return TeamId.Us;
+            return IsRivalItemSlot(slot) ? TeamId.Them : TeamId.Us;
         }
 
         private void WireSeatItemTarget(SeatItemTargetView target)
@@ -4376,9 +4381,12 @@ namespace Malandro.Presentation
                 slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(
                     effectActive, simulation.Items.IsAwaitingTarget, ui.ItemHoverGrowsWhileActive));
                 bool playerSlot = slot == ui.ItemSlot0 || slot == ui.ItemSlot1;
-                if (blocked || (team == TeamId.Us && playerSlot
+                bool rivalSlot = team == TeamId.Them;
+                // El rival no se apaga por turno ajeno; sí vacío o en cooldown.
+                if (blocked || ((playerSlot || rivalSlot)
                     && ItemCooldownMath.PlayerSlotLooksInactive(
-                        PlayerItemAt(slotIndex) != null, PlayerHasTurnForItems, available,
+                        (rivalSlot ? RivalItemAt(slotIndex) : PlayerItemAt(slotIndex)) != null,
+                        rivalSlot || PlayerHasTurnForItems, available,
                         BlockedTableFlipItem(team, slotIndex) != null || PlayerHoldsItemBlock(slotIndex),
                         effectActive, ui.ItemKeepActiveLookOffTurn)))
                 {

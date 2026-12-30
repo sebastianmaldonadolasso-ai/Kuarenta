@@ -37,9 +37,9 @@ namespace Malandro.Presentation
         public ItemSlotView ItemSlot0;
         [Tooltip("Slot 1 del jugador (nodo Powerup 1).")]
         public ItemSlotView ItemSlot1;
-        [Tooltip("Opcional: slot 0 rivales (misma lógica de uso/cooldown).")]
+        [Tooltip("Slot 0 del rival (nodo Rival Powerup 0). Sin click; el hover muestra la descripción.")]
         public ItemSlotView RivalItemSlot0;
-        [Tooltip("Opcional: slot 1 rivales (misma lógica de uso/cooldown).")]
+        [Tooltip("Slot 1 del rival (nodo Rival Powerup 1). Sin click; el hover muestra la descripción.")]
         public ItemSlotView RivalItemSlot1;
         [Tooltip("Tamaño del ítem al pasar el mouse en combate. 1.1 = 10% más grande. 1 = sin cambio.")]
         [Min(1f)] public float ItemHoverScale = Malandro.Core.ItemHoverMath.DefaultScale;

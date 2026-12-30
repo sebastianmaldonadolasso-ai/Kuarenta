@@ -45,6 +45,8 @@ namespace Malandro.Presentation
         public ItemDefinition PreviewItem;
         [Tooltip("Equipo dueño del slot (jugador o rival). Vacío → PlayerTeam del layout.")]
         public TeamDefinition OwnerTeam;
+        [Tooltip("Slot del equipo rival: muestra los ítems que lleva como rival, incluidos los exclusivos, y no responde al click. El hover sigue mostrando la descripción.")]
+        public bool RivalSide;
         [Tooltip("Si true, el arte cubre la máscara antes de offset/zoom.")]
         public bool CoverMask = true;
         [Tooltip("Si false, no guarda el ítem en la memoria de Powerup 0/1. Usar en SeleccionEquipo.")]
@@ -128,11 +130,14 @@ namespace Malandro.Presentation
                 MatchLayoutSettings layoutAsset =
                     AssetDatabase.LoadAssetAtPath<MatchLayoutSettings>(
                         "Assets/Resources/Malandro/MatchLayoutSettings.asset");
+                if (RivalSide && layoutAsset != null)
+                    return layoutAsset.RivalTeam;
                 if (layoutAsset != null && layoutAsset.PlayerTeam != null)
                     return layoutAsset.PlayerTeam;
             }
 #endif
             MatchLayoutSettings layout = Resources.Load<MatchLayoutSettings>("Malandro/MatchLayoutSettings");
+            if (RivalSide) return layout != null ? layout.RivalTeam : null;
             TeamDefinition layoutTeam = layout != null ? layout.PlayerTeam : null;
             if (!Application.isPlaying) return layoutTeam;
             TeamDefinition chosen = TeamSelectionState.ConfirmedTeam();
@@ -141,7 +146,7 @@ namespace Malandro.Presentation
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying || RivalSide) return;
             if (eventData != null && eventData.button != PointerEventData.InputButton.Left)
                 return;
             if (UseClicked != null)
@@ -338,6 +343,8 @@ namespace Malandro.Presentation
             ItemDefinition fromTeam = ResolveTeamItem();
             if (fromTeam != null)
                 return fromTeam;
+            // Los ítems recordados son del jugador.
+            if (RivalSide) return null;
 
 #if UNITY_EDITOR
             ItemDefinition remembered = ResolveRememberedItem(SlotId);
@@ -395,6 +402,12 @@ namespace Malandro.Presentation
         {
             TeamDefinition team = ResolveOwnerTeam();
             if (team == null) return null;
+            if (RivalSide)
+            {
+                ItemDefinition[] loadout = team.RivalLoadout();
+                int index = (int)ItemMath.ClampSlot(SlotId);
+                return index < loadout.Length ? loadout[index] : null;
+            }
             return team.GetItemSlot(SlotId);
         }
 
@@ -427,9 +440,13 @@ namespace Malandro.Presentation
 #if UNITY_EDITOR
                 // SessionState: tras Play/Stop lastApplied se pierde; el GUID sobrevive.
                 // El override de Play no debe quedar como ítem de Edit Mode.
-                if (RememberSlotItem && (playMatchOverride == null || playMatchOverride != item))
+                if (RememberSlotItem && !RivalSide && (playMatchOverride == null || playMatchOverride != item))
                     RememberAppliedItem(SlotId, item);
 #endif
+            }
+            else if (!Application.isPlaying && RivalSide)
+            {
+                lastApplied = null;
             }
             else if (!Application.isPlaying)
             {
@@ -549,7 +566,7 @@ namespace Malandro.Presentation
                 view.EnsureWired();
 #endif
                 ItemDefinition item = view.ResolveEditModeItem();
-                if (item == null) continue;
+                if (item == null && !view.RivalSide) continue;
                 view.Apply(item, applyMaskBoxFromFraming: true);
             }
 #if UNITY_EDITOR
@@ -572,6 +589,7 @@ namespace Malandro.Presentation
                 if (view == null) continue;
                 if (onlyMatching && !view.UsesItem(item))
                     continue;
+                if (view.RivalSide && !view.UsesItem(item)) continue;
                 // Inspector / «Aplicar»: sí escribe MaskRoot desde la ficha.
                 view.Apply(item, applyMaskBoxFromFraming);
             }
@@ -602,6 +620,7 @@ namespace Malandro.Presentation
             {
                 ItemSlotView view = views[i];
                 if (view == null) continue;
+                if (view.RivalSide && !view.UsesItem(item)) continue;
                 view.EnsureWired();
 #if UNITY_EDITOR
                 view.EnsureMaskHierarchyEditor();
