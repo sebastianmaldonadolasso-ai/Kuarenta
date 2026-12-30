@@ -28,7 +28,31 @@ MonoBehaviour:
   VictoryArtOverride: {fileID: 0}
   DefeatArtOverride: {fileID: 0}
   SituationOverrides: []
-  MaskFramings: []
+  MaskFramings:
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 0
+    CustomKey: 
+    Offset: {x: -192, y: -230.66663}
+    Zoom: 1.4499999
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
+    Situation: 3
+    CustomKey: 
+    Offset: {x: -1112.6667, y: -1533.3335}
+    Zoom: 2.8000004
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  - Mask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
+    Situation: 6
+    CustomKey: 
+    Offset: {x: 79.999985, y: -193.99988}
+    Zoom: 1.15
+    RotationDegrees: 0
+    FlipHorizontal: 1
+    FlipVertical: 0
   Portrait: {fileID: 0}
   PortraitHold: {fileID: 0}
   PanelBack: {fileID: 0}
@@ -42,7 +66,13 @@ MonoBehaviour:
   VictoryMessages: []
   DefeatMessages: []
   RewardFraming:
-    Offset: {x: 0, y: 0}
+    Offset: {x: -523.1871, y: -441.11847}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ShopFraming:
+    Offset: {x: -136.66667, y: -53.33313}
     Zoom: 1
     RotationDegrees: 0
     FlipHorizontal: 0

@@ -40,8 +40,8 @@ MonoBehaviour:
   - Mask: {fileID: 11400000, guid: e4b7c2a19f8d4e6a9c1d2b3a4e5f6071, type: 2}
     Situation: 3
     CustomKey: 
-    Offset: {x: -523.3335, y: -925.33325}
-    Zoom: 2.8000004
+    Offset: {x: -876.66693, y: -1817.3333}
+    Zoom: 2.8000002
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
@@ -66,8 +66,14 @@ MonoBehaviour:
   VictoryMessages: []
   DefeatMessages: []
   RewardFraming:
-    Offset: {x: -297.4986, y: -331.69418}
+    Offset: {x: -317.81546, y: -362.35648}
     Zoom: 0.85
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ShopFraming:
+    Offset: {x: -20, y: 0}
+    Zoom: 1
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0

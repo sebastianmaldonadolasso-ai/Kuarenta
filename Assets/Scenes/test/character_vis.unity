@@ -376,7 +376,6 @@ RectTransform:
   - {fileID: 300011}
   - {fileID: 300031}
   - {fileID: 300041}
-  - {fileID: 100031}
   - {fileID: 439878033}
   - {fileID: 758136819}
   m_Father: {fileID: 0}
@@ -427,16 +426,16 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 100030}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 100023}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 980}
+  m_AnchoredPosition: {x: 1920, y: 2060}
   m_SizeDelta: {x: 400, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &100032
@@ -451,7 +450,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4a8e2b91d7f4a60b3c5d8e1f092a476, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Flow.CharacterVisScreen
-  Character: {fileID: 11400000, guid: c13a7e91b4d24f6083a5c7e9d1f20413, type: 2}
+  Character: {fileID: 11400000, guid: c22a7e91b4d24f6083a5c7e9d1f20422, type: 2}
   MatchAllyPreview: {fileID: 200015}
   MatchRivalPreview: {fileID: 210015}
   MatchPartnerPreview: {fileID: 1109393792}
@@ -608,7 +607,7 @@ MonoBehaviour:
   ArtRect: {fileID: 200021}
   ArtImage: {fileID: 200022}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: c13a7e91b4d24f6083a5c7e9d1f20413, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: c22a7e91b4d24f6083a5c7e9d1f20422, type: 2}
   PreviewSituation: 0
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
@@ -639,15 +638,15 @@ RectTransform:
   m_GameObject: {fileID: 200020}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.4499999, y: 1.4499999, z: 1}
+  m_LocalScale: {x: 1.3, y: 1.3, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 200011}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -192, y: -230.66663}
-  m_SizeDelta: {x: 872.7295, y: 1148.368}
+  m_AnchoredPosition: {x: 42.666656, y: -151.33337}
+  m_SizeDelta: {x: 1345.4564, y: 1148.368}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &200022
 MonoBehaviour:
@@ -669,7 +668,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1233543589146210433, guid: 53622b3b4262272448e9ae438c3a34f2, type: 3}
+  m_Sprite: {fileID: -8939990601989330136, guid: cbf9560b53dcf1c47b34b1cdd452a5de, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -834,7 +833,7 @@ MonoBehaviour:
   ArtRect: {fileID: 210021}
   ArtImage: {fileID: 210022}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: c13a7e91b4d24f6083a5c7e9d1f20413, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: c22a7e91b4d24f6083a5c7e9d1f20422, type: 2}
   PreviewSituation: 6
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
@@ -865,15 +864,15 @@ RectTransform:
   m_GameObject: {fileID: 210020}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: -1.15, y: 1.15, z: 1}
+  m_LocalScale: {x: 1.5999999, y: 1.5999999, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 210011}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 79.999985, y: -193.99988}
-  m_SizeDelta: {x: 653.0592, y: 859.3182}
+  m_AnchoredPosition: {x: -22, y: -162.66675}
+  m_SizeDelta: {x: 653.0592, y: 557.3962}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &210022
 MonoBehaviour:
@@ -895,7 +894,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1233543589146210433, guid: 53622b3b4262272448e9ae438c3a34f2, type: 3}
+  m_Sprite: {fileID: -8939990601989330136, guid: cbf9560b53dcf1c47b34b1cdd452a5de, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3278,15 +3277,15 @@ RectTransform:
   m_GameObject: {fileID: 861352867}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: -1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1109393791}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 652.6002, y: 646.22723}
+  m_AnchoredPosition: {x: -4.0000153, y: -240.00049}
+  m_SizeDelta: {x: 653.0592, y: 963.5917}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &861352869
 MonoBehaviour:
@@ -3308,7 +3307,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -698360841007939387, guid: 01ef1bfa043e808408cad93208b08ba4, type: 3}
+  m_Sprite: {fileID: 5796003916156797448, guid: a133083feca3e2048b1fb69ffc613e51, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3761,8 +3760,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 4.8002, y: 7.1626}
-  m_SizeDelta: {x: -40.3998, y: -74.3252}
+  m_AnchoredPosition: {x: 5.029785, y: 6.1452026}
+  m_SizeDelta: {x: -39.9408, y: -72.29}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1109393792
 MonoBehaviour:
@@ -3782,7 +3781,7 @@ MonoBehaviour:
   ArtRect: {fileID: 861352868}
   ArtImage: {fileID: 861352869}
   DefaultMask: {fileID: 11400000, guid: 9e267c51933443df90b45a49da5308a1, type: 2}
-  PreviewCharacter: {fileID: 11400000, guid: c14a7e91b4d24f6083a5c7e9d1f20414, type: 2}
+  PreviewCharacter: {fileID: 11400000, guid: c21a7e91b4d24f6083a5c7e9d1f20421, type: 2}
   PreviewSituation: 6
   CoverMask: 1
   hideLegacyPortraitWhenActive: 1
@@ -5245,23 +5244,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 81021001001005022, guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 1886.381
+      value: 1223.5999
       objectReference: {fileID: 0}
     - target: {fileID: 81021001001005022, guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495, type: 3}
       propertyPath: m_LocalScale.x
-      value: 2.8000004
+      value: 3.550001
       objectReference: {fileID: 0}
     - target: {fileID: 81021001001005022, guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495, type: 3}
       propertyPath: m_LocalScale.y
-      value: 2.8000004
+      value: 3.550001
       objectReference: {fileID: 0}
     - target: {fileID: 81021001001005022, guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -1112.6667
+      value: -112.66664
       objectReference: {fileID: 0}
     - target: {fileID: 81021001001005022, guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -1533.3335
+      value: -1405.3331
       objectReference: {fileID: 0}
     - target: {fileID: 81021001001005024, guid: c4a8f1e29b7d4650a3e6c8d1f0b2a495, type: 3}
       propertyPath: m_Sprite
@@ -5551,7 +5550,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -1233543589146210433, guid: 53622b3b4262272448e9ae438c3a34f2, type: 3}
+  m_Sprite: {fileID: -8939990601989330136, guid: cbf9560b53dcf1c47b34b1cdd452a5de, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5585,8 +5584,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -523.1871, y: -441.11847}
-  m_SizeDelta: {x: 1778.7078, y: 2340.4858}
+  m_AnchoredPosition: {x: -44.453804, y: -201.75189}
+  m_SizeDelta: {x: 1778.7078, y: 1518.1548}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
@@ -5595,3 +5594,4 @@ SceneRoots:
   - {fileID: 100004}
   - {fileID: 100013}
   - {fileID: 100023}
+  - {fileID: 100031}

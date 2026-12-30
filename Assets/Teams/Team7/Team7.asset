@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2172b3415142e897e89294678b5987, type: 3}
+  m_Name: Team7
+  m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.TeamDefinition
+  Name:
+    English: Team 7
+    French: 
+    Spanish: Equipo 7
+    Portuguese: 
+  SeatA: {fileID: 11400000, guid: c13a7e91b4d24f6083a5c7e9d1f20413, type: 2}
+  SeatB: {fileID: 11400000, guid: c14a7e91b4d24f6083a5c7e9d1f20414, type: 2}
+  ItemSlot0: {fileID: 0}
+  ItemSlot1: {fileID: 0}
+  AmuletSlotCount: 5
+  AmuletSlot0: {fileID: 0}
+  AmuletSlot1: {fileID: 0}
+  AmuletSlot2: {fileID: 0}
+  AmuletSlot3: {fileID: 0}
+  AmuletSlot4: {fileID: 0}
+  PortraitMask: {fileID: 0}
+  MemberAPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  MemberBPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberAPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  VersusMemberBPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    Scale: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ThumbnailMask: {fileID: 0}
+  ThumbnailPortrait:
+    Sprite: {fileID: 0}
+    Offset: {x: 0, y: 0}
+    Zoom: 1
+    RotationDegrees: 0
+    FlipHorizontal: 0
+    FlipVertical: 0
+  ThemeMusic: {fileID: 0}
+  History:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  GameplayDescription:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  Deseo:
+    English: 
+    French: 
+    Spanish: 
+    Portuguese: 
+  IsPlayable: 0
