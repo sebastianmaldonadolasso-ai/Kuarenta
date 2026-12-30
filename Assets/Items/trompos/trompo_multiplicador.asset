@@ -24,14 +24,19 @@ MonoBehaviour:
     - Locale: fr
       Text: 
     - Locale: es
-      Text: "Al activarse, multiplica el da\xF1o de ca\xEDda durante un turno."
+      Text: "Al activarse, duplica el da\xF1o de ca\xEDda durante un turno."
   Tier: 1
   Precio: 
   TypeFlags: 2
+  PassiveAmulet: 0
   EffectKind: 1
   EffectDurationTurns: 1
+  EffectDurationUnit: 0
   ExtraCaidaDamage: 0
   Multiplicador: 2
+  HealHp: 4
+  CartonCardsRequired: 5
+  CartonStrikeDamage: 3
   CooldownKind: 1
   CooldownCount: 1
   MasterArt: {fileID: -5131565288598712595, guid: 37b658fc8cdb0c84186184514a0a21ae, type: 3}
@@ -58,5 +63,9 @@ MonoBehaviour:
     FlipVertical: 0
   ExclusiveCharacter: {fileID: 0}
   ExclusiveTeam: {fileID: 0}
+  FueraDelPool: 0
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
   ExtraAttributeKeys: []
   ExtraAttributeValues: []

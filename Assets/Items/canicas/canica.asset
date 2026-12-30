@@ -37,6 +37,8 @@ MonoBehaviour:
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  PlayerMinTableCards: 1
   CooldownKind: 0
   CooldownCount: 1
   MasterArt: {fileID: 7735698758149837922, guid: cb6d2811056cddc419ed32bd55c3df32, type: 3}
@@ -63,6 +65,7 @@ MonoBehaviour:
     FlipVertical: 0
   ExclusiveCharacter: {fileID: 0}
   ExclusiveTeam: {fileID: 0}
+  RivalItem: 0
   FueraDelPool: 0
   RecompensaSucres: 0
   SucreMinimo: 30

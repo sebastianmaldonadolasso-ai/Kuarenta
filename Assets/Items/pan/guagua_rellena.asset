@@ -28,6 +28,7 @@ MonoBehaviour:
   Tier: 2
   Precio: 
   TypeFlags: 1
+  PassiveAmulet: 0
   EffectKind: 5
   EffectDurationTurns: 1
   EffectDurationUnit: 0
@@ -36,6 +37,9 @@ MonoBehaviour:
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  PlayerMinTableCards: 1
+  AiBlockOnlyUsableItems: 1
   CooldownKind: 3
   CooldownCount: 1
   MasterArt: {fileID: 2131152429539221094, guid: c1d5ebd895925054c968265098297f86, type: 3}
@@ -45,7 +49,7 @@ MonoBehaviour:
     CustomKey: 
     MaskOffset: {x: 0, y: 0}
     MaskSize: 228.736
-    Offset: {x: -24.00003, y: -185.333252}
+    Offset: {x: -24.00003, y: -185.33325}
     Zoom: 1.15
     RotationDegrees: 0
     FlipHorizontal: 0
@@ -62,5 +66,10 @@ MonoBehaviour:
     FlipVertical: 0
   ExclusiveCharacter: {fileID: 0}
   ExclusiveTeam: {fileID: 0}
+  RivalItem: 0
+  FueraDelPool: 0
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
   ExtraAttributeKeys: []
   ExtraAttributeValues: []

@@ -18,14 +18,14 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: "Once per round. Before you play, flip the table cards face down. The card you play also goes face down. Rivals can't see them until captured."
+      Text: Once per round. Before you play, flip the table cards face down. The card you play also goes face down. Rivals can't see them until captured.
     - Locale: pt
-      Text: "Uma vez por rodada. Antes de jogar, vire as cartas da mesa para baixo. A carta que você jogar também vai virada. Os rivais não as veem até serem capturadas."
+      Text: "Uma vez por rodada. Antes de jogar, vire as cartas da mesa para baixo. A carta que voc\xEA jogar tamb\xE9m vai virada. Os rivais n\xE3o as veem at\xE9 serem capturadas."
     - Locale: fr
-      Text: "Une fois par manche. Avant de jouer, retourne les cartes de la table. La carte que tu joues part aussi face cachée. Les rivaux ne les voient pas avant leur capture."
+      Text: "Une fois par manche. Avant de jouer, retourne les cartes de la table. La carte que tu joues part aussi face cach\xE9e. Les rivaux ne les voient pas avant leur capture."
     - Locale: es
-      Text: "Una vez por ronda. Antes de jugar, voltea las cartas de la mesa. La carta que lances también va boca abajo. Los rivales no las ven hasta que las capturen."
-  Tier: 4
+      Text: Al activarse coloca boca abajo a todas las cartas de la mesa
+  Tier: 3
   Precio: 
   TypeFlags: 2
   PassiveAmulet: 0
@@ -38,6 +38,8 @@ MonoBehaviour:
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
   AiMinTableCards: 3
+  PlayerMinTableCards: 1
+  AiBlockOnlyUsableItems: 1
   CooldownKind: 2
   CooldownCount: 1
   MasterArt: {fileID: 5579645193213327536, guid: 74eb01ee5e9b31c4784fa6ae854bda28, type: 3}
