@@ -88,6 +88,30 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Draw_TwoGuaranteedDropsFillBothOptionsForEveryCombatAndGrade()
+        {
+            var table = RewardTierMath.DefaultTable();
+            var full = Pool(ItemTier.Gris, ItemTier.Gris, ItemTier.Azul, ItemTier.Azul,
+                ItemTier.Morado, ItemTier.Morado, ItemTier.Dorado, ItemTier.Dorado);
+            var pools = new[] { full, Pool(), Pool(ItemTier.Gris), new List<Entry>() };
+            var drops = new[] { new Entry { Tier = ItemTier.Morado }, new Entry { Tier = ItemTier.Morado } };
+            var random = new System.Random(7);
+            for (int combat = 1; combat <= table.Length + 1; combat++)
+            foreach (char grade in "SABCDF")
+            foreach (List<Entry> pool in pools)
+            foreach (float chance in new[] { 0f, 10f, 100f })
+            for (int slot = 0; slot < 2; slot++)
+            {
+                Entry[] got = RewardTierMath.Draw(pool, e => e.Tier, e => e.Sucre,
+                    RewardTierMath.TiersFor(table, combat, grade), chance,
+                    n => random.Next(n), 0f, drops, slot);
+                Assert.That(got.Length, Is.EqualTo(2));
+                Assert.That(got[slot], Is.SameAs(drops[0]));
+                Assert.That(got[1 - slot], Is.SameAs(drops[1]));
+            }
+        }
+
+        [Test]
         public void RewardScene_HasEditableTableAndOnlyRewardUsesIt()
         {
             string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Reward.unity"));

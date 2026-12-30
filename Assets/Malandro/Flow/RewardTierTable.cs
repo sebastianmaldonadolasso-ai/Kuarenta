@@ -20,7 +20,7 @@ namespace Malandro.Flow
         [Min(1)]
         public int CombatWithoutRun = 1;
 
-        [Tooltip("Opción (1 o 2) que ocupa el ítem de rival garantizado al vencer a su dueño. Ignora la tabla para esa opción.")]
+        [Tooltip("Opción (1 o 2) que ocupa el ítem de rival garantizado al vencer a su dueño. Ignora la tabla para esa opción. Si el equipo tiene dos, el segundo ocupa la otra opción.")]
         [Range(1, 2)]
         public int RivalItemOption = 1;
 

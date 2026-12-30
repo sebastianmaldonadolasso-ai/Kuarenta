@@ -75,6 +75,7 @@ namespace Malandro.Flow
         private bool barRestStored;
         private bool wired;
         private bool choosing;
+        private bool choiceTaken;
         private ItemDefinition[] offer;
         private CharacterDefinition framedCharacter;
         private Vector2 framedOffset;
@@ -126,7 +127,18 @@ namespace Malandro.Flow
 
         public void Choose(RewardItemOption option)
         {
-            if (!Application.isPlaying || option == null || option.Item == null) return;
+            if (!Application.isPlaying) return;
+            if (TryTakeChoice(option))
+                StartCoroutine(ClosePopupThenBar());
+        }
+
+        /// <summary>
+        /// Entrega una sola recompensa. El popup sigue visible un momento después del clic,
+        /// así que cualquier otro clic se ignora. Si no se pudo entregar, la elección sigue abierta.
+        /// </summary>
+        private bool TryTakeChoice(RewardItemOption option)
+        {
+            if (choiceTaken || option == null || option.Item == null) return false;
             bool won = MatchRewardState.Result == MatchResult.Victory;
             int amount = 0;
             if (won && option.Item.RecompensaSucres)
@@ -136,13 +148,14 @@ namespace Malandro.Flow
                     RunMapState.GrantSucres(amount);
             }
             else if (won && RunMapState.Active && !ResultsWinReward.TryEquip(option.Item))
-                return;
+                return false;
 
+            choiceTaken = true;
             option.MarkChosen();
             MatchRewardState.RememberChoice(option.Item, amount);
             if (won && RunMapState.Active)
                 RunMapState.ResolveMatchReward();
-            StartCoroutine(ClosePopupThenBar());
+            return true;
         }
 
         public void ContinueFromBar()
@@ -234,6 +247,7 @@ namespace Malandro.Flow
 
         private void ShowPopup()
         {
+            choiceTaken = false;
             offer = ResolveOffer();
             if (Options != null)
             {

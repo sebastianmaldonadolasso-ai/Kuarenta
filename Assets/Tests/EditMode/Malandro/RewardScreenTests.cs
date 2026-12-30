@@ -150,6 +150,23 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void RewardChoice_AcceptsOnlyOneOption()
+        {
+            string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
+            StringAssert.Contains("if (TryTakeChoice(option))", reward);
+            int guard = reward.IndexOf("if (choiceTaken ||");
+            int grant = reward.IndexOf("RunMapState.GrantSucres(amount)");
+            int equip = reward.IndexOf("ResultsWinReward.TryEquip(option.Item)");
+            int taken = reward.IndexOf("choiceTaken = true;");
+            Assert.That(guard, Is.GreaterThanOrEqualTo(0));
+            Assert.That(grant, Is.GreaterThan(guard));
+            Assert.That(equip, Is.GreaterThan(guard));
+            // Se marca después de equipar: un intento fallido deja la elección abierta.
+            Assert.That(taken, Is.GreaterThan(equip));
+            StringAssert.Contains("choiceTaken = false;", reward);
+        }
+
+        [Test]
         public void RewardOffer_IncludesItemsAndAmulets()
         {
             string reward = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardScreen.cs"));
