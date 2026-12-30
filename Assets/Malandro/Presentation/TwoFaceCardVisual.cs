@@ -49,8 +49,6 @@ namespace Malandro.Presentation
         [Range(0f, 0.5f)] public float LiftScale = 0.15f;
         [Tooltip("Solo giro por script. Cuánto se oscurece la carta a mitad del giro.")]
         [Range(0f, 0.8f)] public float FlipShade = 0.3f;
-        [Tooltip("Aviso sobre la carta mientras los rivales juegan a ciegas. El color se edita en su Image.")]
-        public Image BlindRivalCue;
 
         public CardFlipPerspective FrontPerspective;
         public CardFlipPerspective BackPerspective;

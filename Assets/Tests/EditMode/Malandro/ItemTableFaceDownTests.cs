@@ -351,5 +351,15 @@ namespace Malandro.Tests
             StringAssert.Contains("TwoFaceCardVisual", prefab);
             StringAssert.Contains("FlipDurationSec:", prefab);
         }
+
+        [Test]
+        public void Ring_DoesNotTintCards()
+        {
+            string root = Application.dataPath;
+            string prefab = File.ReadAllText(Path.Combine(root, "Malandro/Prefabs/Combat/TableCard.prefab"));
+            StringAssert.DoesNotContain("BlindRivalCue", prefab);
+            StringAssert.Contains("SetNamedChildActive(visual.Rect, \"GuarandaSelect\", choosing);",
+                File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MalandroMatchView.cs")));
+        }
     }
 }

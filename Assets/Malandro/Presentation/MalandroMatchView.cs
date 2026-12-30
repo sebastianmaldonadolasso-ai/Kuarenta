@@ -3988,7 +3988,7 @@ namespace Malandro.Presentation
             bool choosing = simulation != null && simulation.Items != null
                 && simulation.Items.IsAwaitingHandCard
                 && simulation.Items.PendingActivatingSeat == SeatId.Player;
-            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing || FaceDownThrowForHand(visual.CardId));
+            SetNamedChildActive(visual.Rect, "GuarandaSelect", choosing);
         }
 
         private static void SetNamedChildActive(Transform root, string childName, bool active)

@@ -101,12 +101,6 @@ namespace Malandro.Presentation
             return team == TeamId.Us && simulation.Items.AwaitsFaceDownThrow(slot);
         }
 
-        private bool FaceDownThrowForHand(Guid cardId)
-        {
-            return simulation != null && simulation.Items.NextThrowFaceDown
-                && simulation.CanPlay(SeatId.Player, cardId);
-        }
-
         /// <summary>Ítem del jugador que debe verse apagado porque la mesa no permite usarlo.</summary>
         private ItemDefinition BlockedTableFlipItem(TeamId team, int slot)
         {
@@ -349,17 +343,7 @@ namespace Malandro.Presentation
             TwoFaceCardVisual view = root.GetComponent<TwoFaceCardVisual>();
             if (view == null || view.Front == null || view.Back == null) return;
 
-            Sprite front = view.Front.sprite;
             Sprite back = activeCardBack != null ? activeCardBack : view.Back.sprite;
-            if (view.BlindRivalCue != null)
-            {
-                bool cue = front != null
-                    && simulation.Items.IsFaceDownFor(card.Id, TeamId.Them)
-                    && !simulation.Items.IsFaceDownFor(card.Id, TeamId.Us);
-                view.BlindRivalCue.sprite = back != null ? back : front;
-                view.BlindRivalCue.rectTransform.sizeDelta = new Vector2(size, size);
-                view.BlindRivalCue.gameObject.SetActive(cue);
-            }
             if (back == null) return;
 
             view.Back.sprite = back;
