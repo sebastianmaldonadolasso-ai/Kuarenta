@@ -25,7 +25,7 @@ MonoBehaviour:
       Text: 
     - Locale: es
       Text: 
-  Tier: 1
+  Tier: 4
   Precio: 
   TypeFlags: 0
   PassiveAmulet: 0
@@ -57,7 +57,7 @@ MonoBehaviour:
     MaskOffset: {x: 0, y: 0}
     MaskSize: 228.736
     Offset: {x: 0, y: 0}
-    Zoom: 1
+    Zoom: 1.15
     RotationDegrees: 0
     FlipHorizontal: 0
     FlipVertical: 0
