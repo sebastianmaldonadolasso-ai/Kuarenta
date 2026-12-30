@@ -606,13 +606,13 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.CardBlock)
             {
-                SeatState target = State.GetSeat(cardBlockTarget);
-                List<Guid> picked = CardBlockMath.Pick(
-                    target.Hand, CardBlockMath.ClampCount(command.CardBlockCount), cardBlockRandom);
-                items.BlockCards(target.Id, picked, command.Team, command.SlotIndex);
-                Add("ItemUsed", teamName + " bloquea " + picked.Count + " cartas de la mano de "
-                    + target.DisplayName + ".");
-                return true;
+                if (items.IsAwaitingCardBlockTarget)
+                {
+                    items.SetPendingCardBlockCount(command.CardBlockCount);
+                    Add("ItemTargeting", teamName + " elige un rival para bloquear cartas de su mano.");
+                    return true;
+                }
+                return BlockCards(command.Team, command.SlotIndex, cardBlockTarget, command.CardBlockCount);
             }
 
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
@@ -635,9 +635,28 @@ namespace Malandro.Core
             return true;
         }
 
+        private bool BlockCards(TeamId team, int slot, SeatId targetSeat, int count)
+        {
+            SeatState target = State.GetSeat(targetSeat);
+            List<Guid> picked = CardBlockMath.Pick(target.Hand, CardBlockMath.ClampCount(count), cardBlockRandom);
+            items.BlockCards(target.Id, picked, team, slot);
+            Add("ItemUsed", TeamName(team) + " bloquea " + picked.Count + " cartas de la mano de "
+                + target.DisplayName + ".");
+            return true;
+        }
+
         private bool ChooseItemTarget(SeatId seat)
         {
             if (State.MatchOver) return false;
+            if (items.IsAwaitingCardBlockTarget)
+            {
+                TeamId team = items.PendingTeam;
+                int count = items.PendingCardBlockCount;
+                if (State.CurrentSeat != items.PendingActivatingSeat
+                    || !CanCardBlockSeat(team, count, seat) || !items.TryCommitCardBlock())
+                    return false;
+                return BlockCards(team, items.PendingSlot, seat, count);
+            }
             if (!items.TryChooseTarget(seat)) return false;
             SeatState revealed = State.GetSeat(seat);
             string name = revealed != null ? revealed.DisplayName : seat.ToString();
@@ -824,25 +843,38 @@ namespace Malandro.Core
         }
 
         /// <summary>
-        /// Mano que recibiría el bloqueo de cartas. El rival apunta al jugador. El jugador apunta
-        /// al siguiente rival en el orden de turno que tenga cartas suficientes.
+        /// Primera mano válida para el bloqueo de cartas. Para el rival es siempre la del jugador.
+        /// Para el jugador solo indica que hay algún rival que puede elegir.
         /// </summary>
         public bool TryFindCardBlockTarget(TeamId team, int count, out SeatId target)
         {
             target = SeatId.Player;
-            if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
-            int need = CardBlockMath.MinHandCards(count);
-            int from = team == TeamId.Us ? (int)SeatId.Player : (int)State.CurrentSeat;
-            for (int step = 1; step < State.Seats.Length; step++)
+            if (State == null) return false;
+            for (int i = 0; i < State.Seats.Length; i++)
             {
-                SeatState seat = State.Seats[(from + step) % State.Seats.Length];
-                if (!MatchItemRuntime.SeatUsesTeamItems(seat.Id, Opposite(team))) continue;
-                if (seat.Hand.Count < need || items.BlockedCardCount(seat.Id) > 0) continue;
-                if (CountPlayableCards(seat) == 0) continue;
-                target = seat.Id;
+                if (!CanCardBlockSeat(team, count, State.Seats[i].Id)) continue;
+                target = State.Seats[i].Id;
                 return true;
             }
             return false;
+        }
+
+        /// <summary>True si ese equipo puede bloquear cartas de la mano de ese asiento.</summary>
+        public bool CanCardBlockSeat(TeamId team, int count, SeatId seatId)
+        {
+            if (State == null || State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
+            if (!MatchItemRuntime.SeatUsesTeamItems(seatId, Opposite(team))) return false;
+            SeatState seat = State.GetSeat(seatId);
+            return seat.Hand.Count >= CardBlockMath.MinHandCards(count)
+                && items.BlockedCardCount(seat.Id) == 0
+                && CountPlayableCards(seat) > 0;
+        }
+
+        /// <summary>True si el bloqueo que espera objetivo acepta ese asiento.</summary>
+        public bool CanChooseCardBlockTarget(SeatId seat)
+        {
+            return items.IsAwaitingCardBlockTarget
+                && CanCardBlockSeat(items.PendingTeam, items.PendingCardBlockCount, seat);
         }
 
         private int CountPlayableCards(SeatState seat)

@@ -4275,6 +4275,12 @@ namespace Malandro.Presentation
             // El asiento del compañero tapa los Powerup: un click ahí cancela o reusa, no elige.
             if (PointerOverItemSlot(ui.ItemSlot0, screen) || PointerOverItemSlot(ui.ItemSlot1, screen))
                 return;
+            // Bloqueo de cartas: un rival válido gana si su caja se cruza con otra.
+            if (ChoosingCardBlockTarget)
+            {
+                if (simulation.CanChooseCardBlockTarget(SeatId.RivalA) && TrySeatTarget(ui.RivalAItemTarget, screen)) return;
+                if (simulation.CanChooseCardBlockTarget(SeatId.RivalB) && TrySeatTarget(ui.RivalBItemTarget, screen)) return;
+            }
             if (TrySeatTarget(ui.PartnerItemTarget, screen)) return;
             if (TrySeatTarget(ui.RivalAItemTarget, screen)) return;
             TrySeatTarget(ui.RivalBItemTarget, screen);
@@ -4303,6 +4309,11 @@ namespace Malandro.Presentation
         {
             if (simulation == null || paused || resolving) return;
             if (simulation.Items == null || !simulation.Items.IsAwaitingTarget) return;
+            if (ChoosingCardBlockTarget)
+            {
+                ChooseCardBlockTarget(seat);
+                return;
+            }
             if (seat == SeatId.Player)
             {
                 feedback = "No podés elegirte a vos.";
@@ -4338,9 +4349,12 @@ namespace Malandro.Presentation
             bool targeting = simulation != null
                 && simulation.Items != null
                 && simulation.Items.IsAwaitingTarget;
-            SetSeatTargeting(ui != null ? ui.PartnerItemTarget : null, targeting);
-            SetSeatTargeting(ui != null ? ui.RivalAItemTarget : null, targeting);
-            SetSeatTargeting(ui != null ? ui.RivalBItemTarget : null, targeting);
+            bool cardBlock = targeting && ChoosingCardBlockTarget;
+            SetSeatTargeting(ui != null ? ui.PartnerItemTarget : null, targeting && !cardBlock);
+            SetSeatTargeting(ui != null ? ui.RivalAItemTarget : null,
+                cardBlock ? simulation.CanChooseCardBlockTarget(SeatId.RivalA) : targeting);
+            SetSeatTargeting(ui != null ? ui.RivalBItemTarget : null,
+                cardBlock ? simulation.CanChooseCardBlockTarget(SeatId.RivalB) : targeting);
 
             SeatId revealedSeat = SeatId.Player;
             bool revealing = simulation != null

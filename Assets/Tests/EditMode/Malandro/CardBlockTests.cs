@@ -14,10 +14,23 @@ namespace Malandro.Tests
             return !events.Exists(e => e.Kind == "IllegalCommand");
         }
 
-        private static bool Use(MatchSimulation sim, SeatId seat, int count = 2, int slot = 0)
+        private static bool Start(MatchSimulation sim, SeatId seat, int count = 2, int slot = 0)
         {
             return Ok(sim.Apply(new UseItemCommand(sim.State.GetSeat(seat).Team, slot, ItemEffectKind.CardBlock,
                 1, 0, true, ItemCooldownKind.PorRonda, 1).WithActivatingSeat(seat).WithCardBlockCount(count)));
+        }
+
+        private static bool Choose(MatchSimulation sim, SeatId seat)
+        {
+            return Ok(sim.Apply(new ChooseItemTargetCommand(seat)));
+        }
+
+        /// <summary>Usa el ítem. El jugador confirma al primer rival válido.</summary>
+        private static bool Use(MatchSimulation sim, SeatId seat, int count = 2, int slot = 0)
+        {
+            if (!Start(sim, seat, count, slot)) return false;
+            if (seat != SeatId.Player) return true;
+            return Choose(sim, sim.CanChooseCardBlockTarget(SeatId.RivalA) ? SeatId.RivalA : SeatId.RivalB);
         }
 
         private static Card Playable(MatchSimulation sim, SeatId seat)
@@ -109,28 +122,101 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void PlayerBlock_TargetsTheNextEligibleRival()
+        public void PlayerBlock_WaitsForTheChosenRival()
         {
             var sim = new MatchSimulation(5);
-            Assert.That(Use(sim, SeatId.Player), Is.True);
+            Assert.That(Start(sim, SeatId.Player, 3), Is.True);
+            Assert.That(sim.Items.IsAwaitingCardBlockTarget, Is.True);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(0));
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+            Assert.That(Ok(sim.Apply(new PlayCardCommand(SeatId.Player, Playable(sim, SeatId.Player).Id, 0))), Is.False);
+
+            Assert.That(Choose(sim, SeatId.RivalB), Is.True);
+            Assert.That(sim.Items.IsAwaitingTarget, Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(3));
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(0));
+            Assert.That(sim.Items.CardBlockingSlot(TeamId.Us), Is.EqualTo(0));
+
+            Assert.That(Start(sim, SeatId.Player, 2, 1), Is.True);
+            Assert.That(Choose(sim, SeatId.RivalB), Is.False);
+            Assert.That(Choose(sim, SeatId.RivalA), Is.True);
             Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(2));
-            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(0));
-            Assert.That(Use(sim, SeatId.Player, 2, 1), Is.True);
-            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(2));
             PlayAny(sim);
             PlayAny(sim);
             Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(0));
-            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(2));
+            Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(3));
+        }
 
-            sim = new MatchSimulation(5);
+        [Test]
+        public void PlayerBlock_OnlyAcceptsRivalsWithThreeCards()
+        {
+            var sim = new MatchSimulation(5);
             Trim(sim, SeatId.RivalA, 2);
-            Assert.That(Use(sim, SeatId.Player), Is.True);
+            Trim(sim, SeatId.RivalB, 3);
+            Hold(sim, SeatId.RivalB);
+            Assert.That(Start(sim, SeatId.Player), Is.True);
+            foreach (SeatId invalid in new[] { SeatId.Player, SeatId.Partner, SeatId.RivalA })
+            {
+                Assert.That(sim.CanChooseCardBlockTarget(invalid), Is.False);
+                Assert.That(Choose(sim, invalid), Is.False);
+                Assert.That(sim.Items.IsAwaitingCardBlockTarget, Is.True);
+            }
+            Assert.That(sim.CanChooseCardBlockTarget(SeatId.RivalB), Is.True);
+            Assert.That(Choose(sim, SeatId.RivalB), Is.True);
             Assert.That(sim.Items.BlockedCardCount(SeatId.RivalB), Is.EqualTo(2));
 
             sim = new MatchSimulation(5);
             Trim(sim, SeatId.RivalA, 2);
             Trim(sim, SeatId.RivalB, 1);
-            Assert.That(Use(sim, SeatId.Player), Is.False);
+            Assert.That(Start(sim, SeatId.Player), Is.False);
+            Assert.That(sim.Items.IsAwaitingTarget, Is.False);
+        }
+
+        [Test]
+        public void PlayerBlock_CancelKeepsTheItem()
+        {
+            var sim = new MatchSimulation(5);
+            Assert.That(Start(sim, SeatId.Player), Is.True);
+            Assert.That(Ok(sim.Apply(new CancelItemTargetCommand())), Is.True);
+            Assert.That(sim.Items.IsAwaitingTarget, Is.False);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.True);
+            Assert.That(Choose(sim, SeatId.RivalA), Is.False);
+            Assert.That(Use(sim, SeatId.Player), Is.True);
+        }
+
+        [Test]
+        public void PlayerBlock_ChoiceIsIndependentFromTheRevealedHand()
+        {
+            foreach (SeatId target in new[] { SeatId.RivalA, SeatId.RivalB })
+            {
+                var sim = new MatchSimulation(5);
+                Assert.That(Ok(sim.Apply(new UseItemCommand(TeamId.Us, 1, ItemEffectKind.CardReveal,
+                    1, 0, true, ItemCooldownKind.PorPartida, 1, 0, ItemEffectDurationUnit.Hands))), Is.True);
+                Assert.That(Choose(sim, SeatId.RivalA), Is.True);
+                Assert.That(Start(sim, SeatId.Player), Is.True);
+                Assert.That(sim.Items.IsAwaitingCardBlockTarget, Is.True);
+                Assert.That(sim.Items.BlockedCardCount(SeatId.RivalA), Is.EqualTo(0));
+                Assert.That(Choose(sim, target), Is.True);
+                Assert.That(sim.Items.BlockedCardCount(target), Is.EqualTo(2));
+                SeatId revealed;
+                Assert.That(sim.Items.TryGetRevealedSeat(out revealed), Is.True);
+                Assert.That(revealed, Is.EqualTo(SeatId.RivalA));
+            }
+        }
+
+        [Test]
+        public void RivalBlock_TargetsThePlayerWithoutChoosing()
+        {
+            foreach (SeatId rival in new[] { SeatId.RivalA, SeatId.RivalB })
+            {
+                var sim = new MatchSimulation(5);
+                PlayUntil(sim, rival);
+                Assert.That(Start(sim, rival), Is.True);
+                Assert.That(sim.Items.IsAwaitingTarget, Is.False);
+                Assert.That(sim.Items.BlockedCardCount(SeatId.Player), Is.EqualTo(2));
+                Assert.That(sim.Items.BlockedCardCount(SeatId.Partner), Is.EqualTo(0));
+            }
         }
 
         [Test]

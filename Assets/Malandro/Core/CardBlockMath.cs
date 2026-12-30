@@ -75,7 +75,7 @@ namespace Malandro.Core
                 + " al azar de la mano contraria. No se pueden lanzar hasta que termina el siguiente turno de esa mano. "
                 + "Hacen falta " + MinHandCards(n) + " o más cartas, contando la de hold. "
                 + "Una carta en hold puede quedar bloqueada y conserva el hold. Siempre queda una carta jugable. "
-                + "El rival apunta al jugador; el jugador apunta al siguiente rival que juega y cumple el mínimo. "
+                + "El rival apunta al jugador; el jugador elige un rival que cumpla el mínimo y puede cancelar sin gastar el ítem. "
                 + "Se usa en el propio turno, antes de lanzar la carta. El cooldown empieza al activarlo.";
         }
     }

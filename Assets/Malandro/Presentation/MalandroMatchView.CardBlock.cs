@@ -31,6 +31,22 @@ namespace Malandro.Presentation
             French = "{1} : {2} cartes de {0} sont bloquées.",
             Portuguese = "{1}: {2} cartas de {0} estão bloqueadas."
         };
+        [Tooltip("Aviso al activar el ítem, mientras elegís rival. {0} = mínimo de cartas.")]
+        public LocalizedText4 CardBlockChooseText = new LocalizedText4
+        {
+            Spanish = "Elegí un rival con {0} o más cartas para bloquearle.",
+            English = "Choose a rival with {0} or more cards to block.",
+            French = "Choisis un rival avec {0} cartes ou plus à bloquer.",
+            Portuguese = "Escolha um rival com {0} ou mais cartas para bloquear."
+        };
+        [Tooltip("Aviso al hacer click en un personaje que no se puede bloquear. {0} = mínimo de cartas.")]
+        public LocalizedText4 CardBlockInvalidTargetText = new LocalizedText4
+        {
+            Spanish = "Solo podés elegir un rival con {0} o más cartas libres.",
+            English = "You can only choose a rival with {0} or more available cards.",
+            French = "Tu ne peux choisir qu'un rival avec {0} cartes disponibles ou plus.",
+            Portuguese = "Você só pode escolher um rival com {0} ou mais cartas disponíveis."
+        };
         [Tooltip("Aviso cuando ningún rival tiene cartas suficientes. {0} = mínimo de cartas.")]
         public LocalizedText4 CardBlockUnavailableText = new LocalizedText4
         {
@@ -102,11 +118,8 @@ namespace Malandro.Presentation
             return simulation.Items.CardBlockingSlot(team) == slot;
         }
 
-        private bool UseCardBlock(ItemDefinition item, TeamId team, int slot, SeatId seat, out string text)
+        private bool StartCardBlock(ItemDefinition item, TeamId team, int slot, SeatId seat)
         {
-            text = null;
-            SeatId target;
-            if (!simulation.TryFindCardBlockTarget(team, item.ResolvedCardBlockCount, out target)) return false;
             List<MatchEvent> used = simulation.Apply(
                 new UseItemCommand(
                     team,
@@ -121,20 +134,36 @@ namespace Malandro.Presentation
                     .WithCardBlockCount(item.ResolvedCardBlockCount));
             if (used.Count == 0 || used.Exists(e => e.Kind == "IllegalCommand")) return false;
             ReadEvents(used, deferFx: false);
-
-            bool mine = team == TeamId.Us;
-            text = TableFlipText(mine ? PlayerCardBlockUsedText : CardBlockUsedText);
-            if (string.IsNullOrEmpty(text))
-                text = item.ResolvedDisplayName + " activado.";
-            else
-                text = text
-                    .Replace("{0}", simulation.State.GetSeat(mine ? target : seat).DisplayName)
-                    .Replace("{1}", item.ResolvedDisplayName)
-                    .Replace("{2}", simulation.Items.BlockedCardCount(target).ToString());
             return true;
         }
 
-        /// <summary>Click del jugador en el ítem. False = seguir con el flujo normal.</summary>
+        private string CardBlockUsedNotice(ItemDefinition item, TeamId team, SeatId seat, SeatId target)
+        {
+            bool mine = team == TeamId.Us;
+            string name = item != null ? item.ResolvedDisplayName : string.Empty;
+            string text = TableFlipText(mine ? PlayerCardBlockUsedText : CardBlockUsedText);
+            if (string.IsNullOrEmpty(text)) return name + " activado.";
+            return text
+                .Replace("{0}", simulation.State.GetSeat(mine ? target : seat).DisplayName)
+                .Replace("{1}", name)
+                .Replace("{2}", simulation.Items.BlockedCardCount(target).ToString());
+        }
+
+        private static string CardBlockMinimumNotice(LocalizedText4 text, int count)
+        {
+            return (TableFlipText(text) ?? string.Empty)
+                .Replace("{0}", CardBlockMath.MinHandCards(count).ToString());
+        }
+
+        private bool ChoosingCardBlockTarget
+        {
+            get { return simulation != null && simulation.Items != null && simulation.Items.IsAwaitingCardBlockTarget; }
+        }
+
+        /// <summary>
+        /// Click del jugador en el ítem: abre la misma elección de asiento que el Licor de Serpiente.
+        /// False = seguir con el flujo normal, que también cancela la elección.
+        /// </summary>
         private bool HandleCardBlockClick(ItemSlotView slot)
         {
             if (paused || resolving || ui == null || TeamForItemSlot(slot) != TeamId.Us) return false;
@@ -144,19 +173,36 @@ namespace Malandro.Presentation
             if (item == null || !item.HasCardBlockEffect) return false;
             if (!simulation.Items.IsAvailable(TeamId.Us, index)) return false;
 
-            string text;
-            if (UseCardBlock(item, TeamId.Us, index, SeatId.Player, out text))
-            {
-                feedback = text;
-                history.Add(item.ResolvedDisplayName + " — usado.");
-                while (history.Count > 40) history.RemoveAt(0);
-            }
-            else
-                feedback = (TableFlipText(CardBlockUnavailableText) ?? string.Empty)
-                    .Replace("{0}", CardBlockMath.MinHandCards(item.ResolvedCardBlockCount).ToString());
+            bool choosing = StartCardBlock(item, TeamId.Us, index, SeatId.Player) && ChoosingCardBlockTarget;
+            feedback = CardBlockMinimumNotice(
+                choosing ? CardBlockChooseText : CardBlockUnavailableText, item.ResolvedCardBlockCount);
             RefreshItemSlotUseVisuals();
             RefreshUI();
             return true;
+        }
+
+        /// <summary>Confirma el rival elegido. Un personaje no válido deja la elección abierta.</summary>
+        private void ChooseCardBlockTarget(SeatId seat)
+        {
+            ItemDefinition item = PlayerItemAt(simulation.Items.PendingSlot);
+            int count = simulation.Items.PendingCardBlockCount;
+            List<MatchEvent> events = simulation.Apply(new ChooseItemTargetCommand(seat));
+            if (events.Exists(e => e.Kind == "IllegalCommand"))
+            {
+                feedback = CardBlockMinimumNotice(CardBlockInvalidTargetText, count);
+                RefreshUI();
+                return;
+            }
+
+            ReadEvents(events, deferFx: false);
+            feedback = CardBlockUsedNotice(item, TeamId.Us, SeatId.Player, seat);
+            if (item != null)
+            {
+                history.Add(item.ResolvedDisplayName + " — usado.");
+                while (history.Count > 40) history.RemoveAt(0);
+            }
+            RefreshItemSlotUseVisuals();
+            RefreshUI();
         }
 
         /// <summary>El rival bloquea cartas del jugador en su turno, antes de lanzar.</summary>
@@ -170,9 +216,8 @@ namespace Malandro.Presentation
                 if (item == null || !item.HasCardBlockEffect) continue;
                 if (!RivalSeatMayUse(item, actor.Id)) continue;
                 if (!simulation.Items.IsAvailable(actor.Team, slot)) continue;
-                string text;
-                if (!UseCardBlock(item, actor.Team, slot, actor.Id, out text)) continue;
-                feedback = cardBlockNotice = text;
+                if (!StartCardBlock(item, actor.Team, slot, actor.Id)) continue;
+                feedback = cardBlockNotice = CardBlockUsedNotice(item, actor.Team, actor.Id, SeatId.Player);
                 RefreshItemSlotUseVisuals();
                 RefreshUI();
                 return true;

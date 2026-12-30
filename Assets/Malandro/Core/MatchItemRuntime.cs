@@ -54,6 +54,7 @@ namespace Malandro.Core
         private bool awaitingHandCard;
         private Guid pendingTableCardId;
         private bool hasPendingTableCard;
+        private int pendingCardBlockCount = CardBlockMath.DefaultCount;
 
         public bool IsAwaitingTarget
         {
@@ -68,6 +69,31 @@ namespace Malandro.Core
         public bool IsAwaitingHandCard
         {
             get { return awaitingTarget && awaitingHandCard; }
+        }
+
+        public bool IsAwaitingCardBlockTarget
+        {
+            get { return awaitingTarget && PendingKind == ItemEffectKind.CardBlock; }
+        }
+
+        public TeamId PendingTeam
+        {
+            get { return pendingTeam; }
+        }
+
+        public int PendingSlot
+        {
+            get { return pendingSlot; }
+        }
+
+        public int PendingCardBlockCount
+        {
+            get { return pendingCardBlockCount; }
+        }
+
+        public void SetPendingCardBlockCount(int count)
+        {
+            pendingCardBlockCount = CardBlockMath.ClampCount(count);
         }
 
         public SeatId PendingActivatingSeat
@@ -220,7 +246,9 @@ namespace Malandro.Core
             if (!IsAvailable(team, slotIndex)) return false;
 
             ItemEffectKind kind = ItemEffectMath.ClampKind(effectKind);
-            if (kind == ItemEffectKind.CardReveal || kind == ItemEffectKind.CardSwap)
+            // El jugador elige a qué rival bloquearle cartas; el rival apunta directo al jugador.
+            if (kind == ItemEffectKind.CardReveal || kind == ItemEffectKind.CardSwap
+                || (kind == ItemEffectKind.CardBlock && team == TeamId.Us))
             {
                 awaitingTarget = true;
                 awaitingHandCard = false;
@@ -473,6 +501,21 @@ namespace Malandro.Core
             hasPendingTableCard = false;
             PendingKind = ItemEffectKind.None;
             return true;
+        }
+
+        /// <summary>Gasta el uso del bloqueo de cartas al confirmar el rival. Cancelar no lo gasta.</summary>
+        public bool TryCommitCardBlock()
+        {
+            if (!IsAwaitingCardBlockTarget) return false;
+            if (!IsAvailable(pendingTeam, pendingSlot)) return false;
+            if (!cooldown.TryBeginUse(
+                    ItemEffectMath.TeamKey(pendingTeam),
+                    pendingSlot,
+                    pendingHasCooldown,
+                    pendingCooldownKind,
+                    pendingCooldownCount))
+                return false;
+            return CancelTargeting();
         }
 
         /// <summary>
