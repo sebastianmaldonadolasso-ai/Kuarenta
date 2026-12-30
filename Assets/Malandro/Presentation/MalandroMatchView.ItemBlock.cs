@@ -9,6 +9,8 @@ namespace Malandro.Presentation
     public sealed partial class MalandroMatchView
     {
         [Header("Bloqueo de ítems")]
+        [Tooltip("Segundos que espera el rival entre activar el bloqueo y lanzar su carta.")]
+        [Range(0f, 5f)] public float RivalItemBlockDelaySec = 1f;
         [Tooltip("Aviso cuando el rival bloquea tus ítems. {0} = personaje, {1} = ítem.")]
         public LocalizedText4 ItemBlockUsedText = new LocalizedText4
         {
@@ -34,8 +36,8 @@ namespace Malandro.Presentation
             Portuguese = "Por enquanto só os rivais usam este item."
         };
 
-        /// <summary>Rival cuya jugada se está animando y que puede bloquear al terminar.</summary>
-        private SeatId? itemBlockSeat;
+        /// <summary>Aviso del bloqueo recién activado. Vuelve cuando aterriza la carta del rival.</summary>
+        private string itemBlockNotice;
         /// <summary>La simulación ya soltó el bloqueo, pero la jugada que lo cierra sigue en pantalla.</summary>
         private bool itemBlockHeldOnScreen;
 
@@ -73,35 +75,28 @@ namespace Malandro.Presentation
 
         private void BeforeItemBlockPlay()
         {
-            itemBlockSeat = null;
             itemBlockHeldOnScreen = simulation.Items.IsTeamBlocked(TeamId.Us);
         }
 
-        private void AfterItemBlockPlay(SeatId actor, List<MatchEvent> events)
+        private void AfterItemBlockPlay(List<MatchEvent> events)
         {
             bool played = false;
-            bool roundEnded = false;
             for (int i = 0; i < events.Count; i++)
             {
                 string kind = events[i].Kind;
                 if (kind == "CardWentToTable" || kind == "CaptureStarted") played = true;
-                else if (kind == "RoundEnded") roundEnded = true;
             }
 
             if (!played || simulation.State.MatchOver) itemBlockHeldOnScreen = false;
-            // La última jugada de la ronda ya abre la siguiente: ahí no se bloquea.
-            if (played && !roundEnded && !simulation.State.MatchOver
-                && simulation.State.GetSeat(actor).Team == TeamId.Them)
-                itemBlockSeat = actor;
         }
 
         private void OnItemBlockPlayResolved()
         {
             itemBlockHeldOnScreen = false;
-            if (!itemBlockSeat.HasValue) return;
-            SeatId seat = itemBlockSeat.Value;
-            itemBlockSeat = null;
-            TryAiItemBlock(simulation.State.GetSeat(seat));
+            if (string.IsNullOrEmpty(itemBlockNotice)) return;
+            if (simulation != null && !simulation.State.MatchOver && simulation.Items.IsTeamBlocked(TeamId.Us))
+                feedback = itemBlockNotice;
+            itemBlockNotice = null;
         }
 
         /// <summary>Slot con el que la IA rival bloquearía ahora. -1 = ninguno.</summary>
@@ -139,10 +134,11 @@ namespace Malandro.Presentation
             return false;
         }
 
-        private void TryAiItemBlock(SeatState actor)
+        /// <summary>El rival bloquea en su turno, antes de lanzar su carta.</summary>
+        private bool TryAiItemBlock(SeatState actor)
         {
             int slot = AiItemBlockSlot(actor);
-            if (slot < 0) return;
+            if (slot < 0) return false;
             ItemDefinition item = RivalItemAt(slot);
             List<MatchEvent> used = simulation.Apply(
                 new UseItemCommand(
@@ -154,20 +150,22 @@ namespace Malandro.Presentation
                     item.HasCooldown,
                     item.ResolvedCooldownKind,
                     item.ResolvedCooldownCount)
-                    .WithActivatingSeat(actor.Id)
-                    .WithBlockDuration(item.BlockDuration));
-            if (used.Count == 0 || used.Exists(e => e.Kind == "IllegalCommand")) return;
+                    .WithActivatingSeat(actor.Id));
+            if (used.Count == 0 || used.Exists(e => e.Kind == "IllegalCommand")) return false;
             ReadEvents(used, deferFx: false);
 
             string text = TableFlipText(ItemBlockUsedText);
             if (!string.IsNullOrEmpty(text))
                 feedback = text.Replace("{0}", actor.DisplayName).Replace("{1}", item.ResolvedDisplayName);
+            itemBlockNotice = feedback;
             RefreshItemSlotUseVisuals();
+            RefreshUI();
+            return true;
         }
 
         private void ResetItemBlock()
         {
-            itemBlockSeat = null;
+            itemBlockNotice = null;
             itemBlockHeldOnScreen = false;
         }
     }

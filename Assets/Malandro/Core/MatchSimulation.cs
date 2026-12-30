@@ -527,7 +527,10 @@ namespace Malandro.Core
                     return false;
             }
 
-            if (effectKind == ItemEffectKind.ItemBlock && !CanBlockItems(command.Team))
+            // Solo en el turno de quien lo activa, antes de lanzar su carta.
+            if (effectKind == ItemEffectKind.ItemBlock
+                && (activator != State.CurrentSeat || State.GetSeat(activator).Team != command.Team
+                    || !CanBlockItems(command.Team)))
                 return false;
 
             if (!items.TryUse(
@@ -579,7 +582,7 @@ namespace Malandro.Core
 
             if (effectKind == ItemEffectKind.ItemBlock)
             {
-                items.BlockTeam(Opposite(command.Team), command.BlockDuration);
+                items.BlockTeam(Opposite(command.Team));
                 Add("ItemUsed", teamName + " bloquea los ítems de " + TeamName(Opposite(command.Team)) + ".");
                 return true;
             }

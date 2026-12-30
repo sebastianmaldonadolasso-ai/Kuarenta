@@ -36,7 +36,6 @@ namespace Malandro.Core
         private bool playerFlippedThisRound;
         // Bloqueo de ítems sobre cada equipo. El cooldown del ítem que bloquea corre desde su uso.
         private readonly bool[] blocked = new bool[2];
-        private readonly bool[] blockedForOneTurn = new bool[2];
         private bool awaitingTarget;
         private TeamId pendingTeam;
         private int pendingSlot;
@@ -279,14 +278,12 @@ namespace Malandro.Core
             return blocked[(int)team];
         }
 
-        public void BlockTeam(TeamId team, ItemBlockDuration duration)
+        public void BlockTeam(TeamId team)
         {
             blocked[(int)team] = true;
-            blockedForOneTurn[(int)team] =
-                ItemEffectMath.ClampBlockDuration(duration) == ItemBlockDuration.Turn;
         }
 
-        /// <summary>Asiento que usa los ítems del equipo. Su turno cierra el bloqueo de un turno.</summary>
+        /// <summary>Asiento que usa los ítems del equipo. Su turno cierra el bloqueo.</summary>
         public static bool SeatUsesTeamItems(SeatId seat, TeamId team)
         {
             return team == TeamId.Us
@@ -296,15 +293,13 @@ namespace Malandro.Core
 
         public void OnSeatTurnEnded(SeatId seat, TeamId team)
         {
-            int i = (int)team;
-            if (blocked[i] && blockedForOneTurn[i] && SeatUsesTeamItems(seat, team))
-                blocked[i] = false;
+            if (SeatUsesTeamItems(seat, team))
+                blocked[(int)team] = false;
         }
 
         private void ClearBlocks()
         {
             blocked[0] = blocked[1] = false;
-            blockedForOneTurn[0] = blockedForOneTurn[1] = false;
         }
 
         /// <summary>Voltea una carta de la mesa para el equipo indicado.</summary>

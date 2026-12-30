@@ -7,11 +7,10 @@ namespace Malandro.Tests
 {
     public sealed class ItemBlockTests
     {
-        private static bool Block(MatchSimulation sim, ItemBlockDuration duration = ItemBlockDuration.Round,
-            TeamId team = TeamId.Them, SeatId seat = SeatId.RivalB)
+        private static bool Block(MatchSimulation sim, SeatId seat = SeatId.RivalB, TeamId team = TeamId.Them)
         {
             return !sim.Apply(new UseItemCommand(team, 0, ItemEffectKind.ItemBlock, 1, 0, true,
-                ItemCooldownKind.PorRonda, 1).WithActivatingSeat(seat).WithBlockDuration(duration))
+                ItemCooldownKind.PorRonda, 1).WithActivatingSeat(seat))
                 .Exists(e => e.Kind == "IllegalCommand");
         }
 
@@ -29,16 +28,17 @@ namespace Malandro.Tests
             sim.Apply(new PlayCardCommand(seat.Id, seat.Hand[0].Id, 0));
         }
 
-        private static void PlayUntilRound(MatchSimulation sim, int round)
+        private static void PlayUntil(MatchSimulation sim, SeatId seat)
         {
-            for (int i = 0; i < 60 && sim.State.RoundNumber < round; i++) PlayAny(sim);
-            Assert.That(sim.State.RoundNumber, Is.EqualTo(round));
+            for (int i = 0; i < 8 && sim.State.CurrentSeat != seat; i++) PlayAny(sim);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(seat));
         }
 
         [Test]
         public void Block_StopsEveryPlayerItem()
         {
             var sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.RivalB);
             Assert.That(Block(sim), Is.True);
             foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
             {
@@ -49,34 +49,32 @@ namespace Malandro.Tests
                         ItemCooldownKind.PorRonda, 1, SeatId.Player), Is.False, kind.ToString());
                 }
             }
+            PlayAny(sim);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.Player));
             Assert.That(PlayerUses(sim, 0), Is.False);
             Assert.That(sim.Items.IsAvailable(TeamId.Them, 1), Is.True);
             Assert.That(sim.Items.CaidaBonusForTeam(TeamId.Them), Is.EqualTo(0));
         }
 
         [Test]
-        public void RoundBlock_LastsUntilRoundEndsAndReturnsNextRound()
+        public void Block_OnlyWorksOnTheRivalsOwnTurn()
         {
             var sim = new MatchSimulation(5);
+            Assert.That(Block(sim), Is.False);
+            Assert.That(Block(sim, SeatId.Player), Is.False);
+            PlayUntil(sim, SeatId.RivalA);
+            Assert.That(Block(sim, SeatId.RivalB), Is.False);
+            PlayUntil(sim, SeatId.RivalB);
             Assert.That(Block(sim), Is.True);
-            for (int i = 0; i < 60 && sim.State.RoundNumber == 1; i++)
-            {
-                Assert.That(sim.Items.IsTeamBlocked(TeamId.Us), Is.True);
-                Assert.That(sim.Items.IsAvailable(TeamId.Them, 0), Is.False);
-                PlayAny(sim);
-            }
-            Assert.That(sim.State.RoundNumber, Is.EqualTo(2));
-            Assert.That(sim.Items.IsTeamBlocked(TeamId.Us), Is.False);
-            Assert.That(Block(sim), Is.True);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalB));
         }
 
         [Test]
-        public void TurnBlock_EndsWithThePlayersNextTurn()
+        public void Block_EndsWithThePlayersNextTurn()
         {
             var sim = new MatchSimulation(5);
-            PlayAny(sim);
-            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
-            Assert.That(Block(sim, ItemBlockDuration.Turn, TeamId.Them, SeatId.RivalA), Is.True);
+            PlayUntil(sim, SeatId.RivalA);
+            Assert.That(Block(sim, SeatId.RivalA), Is.True);
             for (int i = 0; i < 3; i++)
             {
                 PlayAny(sim);
@@ -86,22 +84,56 @@ namespace Malandro.Tests
             Assert.That(PlayerUses(sim, 0), Is.False);
             PlayAny(sim);
             Assert.That(sim.Items.IsTeamBlocked(TeamId.Us), Is.False);
-            Assert.That(Block(sim, ItemBlockDuration.Turn), Is.False);
-            PlayUntilRound(sim, 2);
-            Assert.That(Block(sim, ItemBlockDuration.Turn), Is.True);
+            PlayUntil(sim, SeatId.Player);
+            Assert.That(PlayerUses(sim, 0), Is.True);
+        }
+
+        [Test]
+        public void Block_SurvivesTheSecondDeal()
+        {
+            var sim = new MatchSimulation(5);
+            for (int i = 0; i < 19; i++) PlayAny(sim);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalB));
+            Assert.That(Block(sim), Is.True);
+            PlayAny(sim);
+            Assert.That(sim.State.HandIndex, Is.EqualTo(1));
+            Assert.That(sim.Items.IsTeamBlocked(TeamId.Us), Is.True);
+            PlayAny(sim);
+            Assert.That(sim.Items.IsTeamBlocked(TeamId.Us), Is.False);
+        }
+
+        [Test]
+        public void Cooldown_LastsUntilTheNextRound()
+        {
+            var sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.RivalB);
+            Assert.That(Block(sim), Is.True);
+            for (int i = 0; i < 60 && sim.State.RoundNumber == 1; i++)
+            {
+                Assert.That(sim.Items.IsAvailable(TeamId.Them, 0), Is.False);
+                PlayAny(sim);
+                if (sim.State.RoundNumber == 1 && sim.State.CurrentSeat == SeatId.RivalB)
+                    Assert.That(Block(sim), Is.False);
+            }
+            Assert.That(sim.State.RoundNumber, Is.EqualTo(2));
+            Assert.That(sim.Items.IsAvailable(TeamId.Them, 0), Is.True);
+            PlayUntil(sim, SeatId.RivalB);
+            Assert.That(Block(sim), Is.True);
         }
 
         [Test]
         public void Block_NeedsAPlayerTurnLeftAndClearsOnMatchEnd()
         {
             var sim = new MatchSimulation(5);
-            Assert.That(Block(sim, ItemBlockDuration.Round, TeamId.Us, SeatId.Player), Is.False);
+            Assert.That(Block(sim, SeatId.Player, TeamId.Us), Is.False);
+            PlayUntil(sim, SeatId.RivalB);
             sim.State.Deck.Clear();
             sim.State.GetSeat(SeatId.Player).Hand.Clear();
             Assert.That(Block(sim), Is.False);
             Assert.That(sim.Items.IsAvailable(TeamId.Them, 0), Is.True);
 
             sim = new MatchSimulation(5);
+            PlayUntil(sim, SeatId.RivalB);
             Assert.That(Block(sim), Is.True);
             Assert.That(sim.CanBlockItems(TeamId.Them), Is.False);
             sim.Finish(MatchResult.Victory);

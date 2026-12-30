@@ -80,7 +80,6 @@ namespace Malandro.Core
         public bool HasActivatingSeat;
         /// <summary>Mesa boca abajo del jugador: cartas mínimas en la mesa.</summary>
         public int MinTableCards = 1;
-        public ItemBlockDuration BlockDuration = ItemBlockDuration.Round;
 
         public UseItemCommand(
             TeamId team,
@@ -116,12 +115,6 @@ namespace Malandro.Core
         {
             ActivatingSeat = seat;
             HasActivatingSeat = true;
-            return this;
-        }
-
-        public UseItemCommand WithBlockDuration(ItemBlockDuration duration)
-        {
-            BlockDuration = duration;
             return this;
         }
 

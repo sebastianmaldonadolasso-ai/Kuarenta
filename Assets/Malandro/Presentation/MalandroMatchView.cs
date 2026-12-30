@@ -927,6 +927,12 @@ namespace Malandro.Presentation
                 return;
             }
 
+            if (TryAiItemBlock(current))
+            {
+                aiTimer = Mathf.Max(0.05f, RivalItemBlockDelaySec);
+                return;
+            }
+
             MatchCommand command = EasyAiAgent.Decide(
                 simulation, current.Id, aiRandom, rivalAAutoUseCartonPower,
                 holdRollOverride: null, aiAlwaysHold: aiAlwaysHold);
@@ -2459,7 +2465,7 @@ namespace Malandro.Presentation
             BeforeItemBlockPlay();
             List<MatchEvent> events = simulation.Apply(command);
             AfterTableFlipPlay(actor, events, before);
-            AfterItemBlockPlay(actor, events);
+            AfterItemBlockPlay(events);
             HoldItemsForTurnHandoff(actor);
             ReadEvents(events, deferFx: true);
             hpDisplayLocked = HpVisualCommitMath.ShouldLockForDeferredDamage(

@@ -49,17 +49,8 @@ namespace Malandro.Core
         PartnerRankEcho = 13,
         /// <summary>Las cartas que hay en la mesa quedan boca abajo para el equipo contrario hasta que se capturan.</summary>
         TableFaceDown = 14,
-        /// <summary>El equipo contrario no puede usar sus ítems equipados mientras dura.</summary>
+        /// <summary>El equipo contrario no puede usar sus ítems equipados durante su siguiente turno.</summary>
         ItemBlock = 15
-    }
-
-    /// <summary>Cuánto dura un bloqueo de ítems.</summary>
-    public enum ItemBlockDuration
-    {
-        /// <summary>Hasta que termina la ronda en curso.</summary>
-        Round = 0,
-        /// <summary>Hasta que termina el siguiente turno de quien usa los ítems bloqueados.</summary>
-        Turn = 1
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -262,19 +253,12 @@ namespace Malandro.Core
                 + "Solo el uso tiene cooldown.";
         }
 
-        public static ItemBlockDuration ClampBlockDuration(ItemBlockDuration duration)
+        public static string ItemBlockResumenSpanish()
         {
-            return duration == ItemBlockDuration.Turn ? ItemBlockDuration.Turn : ItemBlockDuration.Round;
-        }
-
-        public static string ItemBlockResumenSpanish(ItemBlockDuration duration)
-        {
-            string span = ClampBlockDuration(duration) == ItemBlockDuration.Turn
-                ? "durante el siguiente turno del jugador"
-                : "hasta que termina la ronda";
-            return "Resumen: bloquea todos los ítems equipados del equipo contrario " + span + ". "
+            return "Resumen: bloquea todos los ítems equipados del equipo contrario durante un turno. "
+                + "El bloqueo se quita cuando termina el siguiente turno del jugador. "
                 + "Los amuletos y los efectos que ya estaban en curso siguen funcionando. "
-                + "El rival lo usa en su primer turno de la ronda, justo después de jugar su carta. "
+                + "El rival lo usa en su turno, antes de lanzar su carta. "
                 + "Por ahora solo lo usa el rival. El cooldown empieza al activarlo.";
         }
 
