@@ -87,6 +87,96 @@ namespace Malandro.Tests
             Assert.That(got.Length, Is.EqualTo(2));
         }
 
+        private static Entry[] DrawGated(List<Entry> pool, RewardTierPair tiers, float chance, Entry[] drops,
+            int slot = 0, int pick = 0)
+        {
+            return RewardTierMath.Draw(pool, e => e.Tier, e => e.Sucre, tiers, chance, n => pick, 0f, drops, slot, true);
+        }
+
+        private static List<Entry> FullPool()
+        {
+            return Pool(ItemTier.Gris, ItemTier.Gris, ItemTier.Azul, ItemTier.Azul,
+                ItemTier.Morado, ItemTier.Morado, ItemTier.Dorado, ItemTier.Dorado);
+        }
+
+        [Test]
+        public void Draw_ExclusiveNeedsEqualOrHigherOptionTier()
+        {
+            var pool = FullPool();
+            var drop = new Entry { Tier = ItemTier.Morado };
+            var drops = new[] { drop };
+
+            Entry[] got = DrawGated(pool, new RewardTierPair(ItemTier.Azul, ItemTier.Gris), 0, drops);
+            Assert.That(got, Has.No.Member(drop));
+            Assert.That(got[0].Tier, Is.EqualTo(ItemTier.Azul));
+            Assert.That(got[1].Tier, Is.EqualTo(ItemTier.Gris));
+
+            foreach (ItemTier allowed in new[] { ItemTier.Morado, ItemTier.Dorado })
+            {
+                got = DrawGated(pool, new RewardTierPair(allowed, ItemTier.Azul), 0, drops);
+                Assert.That(got[0], Is.SameAs(drop));
+                Assert.That(got[1].Tier, Is.EqualTo(ItemTier.Azul));
+
+                // La opción preferida no alcanza: usa la otra y tiene prioridad sobre los sucres.
+                got = DrawGated(pool, new RewardTierPair(ItemTier.Azul, allowed), 100, drops);
+                Assert.That(got[1], Is.SameAs(drop));
+                Assert.That(got[0].Sucre, Is.True);
+            }
+        }
+
+        [Test]
+        public void Draw_BetterGradeNeverRemovesAnExclusive()
+        {
+            var table = RewardTierMath.DefaultTable();
+            var pool = FullPool();
+            foreach (ItemTier tier in new[] { ItemTier.Gris, ItemTier.Azul, ItemTier.Morado, ItemTier.Dorado })
+            for (int combat = 1; combat <= table.Length; combat++)
+            {
+                var drop = new Entry { Tier = tier };
+                bool seen = false;
+                foreach (char grade in "DCBAS")
+                {
+                    RewardTierPair tiers = RewardTierMath.TiersFor(table, combat, grade);
+                    bool shown = System.Array.IndexOf(DrawGated(pool, tiers, 100, new[] { drop }), drop) >= 0;
+                    Assert.That(shown, Is.EqualTo(tiers.Opcion1 >= tier || tiers.Opcion2 >= tier));
+                    if (seen) Assert.That(shown, Is.True);
+                    seen = shown;
+                }
+            }
+        }
+
+        [Test]
+        public void Draw_TwoExclusivesFillAsManyOptionsAsAllowed()
+        {
+            var pool = FullPool();
+            var a = new Entry { Tier = ItemTier.Morado };
+            var b = new Entry { Tier = ItemTier.Morado };
+            var drops = new[] { a, b };
+
+            var both = new RewardTierPair(ItemTier.Dorado, ItemTier.Morado);
+            Assert.That(DrawGated(pool, both, 100, drops), Is.EqualTo(new[] { a, b }));
+            Assert.That(DrawGated(pool, both, 100, drops, 1), Is.EqualTo(new[] { b, a }));
+
+            var one = new RewardTierPair(ItemTier.Morado, ItemTier.Azul);
+            Entry[] got = DrawGated(pool, one, 0, drops, 0, 0);
+            Assert.That(got[0], Is.SameAs(a));
+            Assert.That(got[1].Tier, Is.EqualTo(ItemTier.Azul));
+            Assert.That(DrawGated(pool, one, 0, drops, 0, 1)[0], Is.SameAs(b));
+
+            // El de tier bajo deja libre la única opción que admite al de tier alto.
+            var low = new Entry { Tier = ItemTier.Azul };
+            Assert.That(DrawGated(pool, both, 0, new[] { low, new Entry { Tier = ItemTier.Dorado } })[1], Is.SameAs(low));
+        }
+
+        [Test]
+        public void RewardTierTable_RespectsTiersByDefaultWithInspectorToggle()
+        {
+            string table = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/RewardTierTable.cs"));
+            StringAssert.Contains("public bool RivalItemsRespectTiers = true;", table);
+            StringAssert.Contains("RivalItemOption - 1, RivalItemsRespectTiers)", table);
+            StringAssert.Contains("bool guaranteedRespectTiers = true", table);
+        }
+
         [Test]
         public void Draw_TwoGuaranteedDropsFillBothOptionsForEveryCombatAndGrade()
         {

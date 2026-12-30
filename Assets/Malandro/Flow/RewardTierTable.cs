@@ -20,7 +20,10 @@ namespace Malandro.Flow
         [Min(1)]
         public int CombatWithoutRun = 1;
 
-        [Tooltip("Opción (1 o 2) que ocupa el ítem de rival garantizado al vencer a su dueño. Ignora la tabla para esa opción. Si el equipo tiene dos, el segundo ocupa la otra opción.")]
+        [Tooltip("Marcado = cada ítem de rival solo sale si una opción de la tabla tiene su tier o uno superior, y ocupa esa opción antes que los sucres y los ítems normales. Si hay más ítems de rival que opciones válidas, se sortea cuál sale. Desmarcado = salen siempre, sin mirar la tabla.")]
+        public bool RivalItemsRespectTiers = true;
+
+        [Tooltip("Opción (1 o 2) que prefiere el ítem de rival al vencer a su dueño. Si esa opción no admite su tier, usa la otra. Si el equipo tiene dos, el segundo ocupa la otra opción.")]
         [Range(1, 2)]
         public int RivalItemOption = 1;
 
@@ -35,14 +38,14 @@ namespace Malandro.Flow
 
         public ItemDefinition[] Draw(IList<ItemDefinition> pool, char grade, IList<ItemDefinition> guaranteed = null)
         {
-            return Draw(pool, CombatNumber(), grade, Combats, SucreChancePercent, guaranteed, RivalItemOption - 1);
+            return Draw(pool, CombatNumber(), grade, Combats, SucreChancePercent, guaranteed, RivalItemOption - 1, RivalItemsRespectTiers);
         }
 
         public static ItemDefinition[] Draw(
             IList<ItemDefinition> pool, int combat, char grade, RewardTierRow[] table, float sucreChance,
-            IList<ItemDefinition> guaranteed = null, int guaranteedSlot = 0)
+            IList<ItemDefinition> guaranteed = null, int guaranteedSlot = 0, bool guaranteedRespectTiers = true)
         {
-            // Los ítems de rival solo entran como garantizados, nunca por la tabla ni sus reemplazos.
+            // Los ítems de rival solo entran como drops de su dueño, nunca por el pool ni sus reemplazos.
             return RewardTierMath.Draw(
                 ItemPool.WithoutExclusive(pool),
                 item => item.Tier,
@@ -52,7 +55,8 @@ namespace Malandro.Flow
                 count => Random.Range(0, count),
                 Random.value,
                 guaranteed,
-                guaranteedSlot);
+                guaranteedSlot,
+                guaranteedRespectTiers);
         }
     }
 }

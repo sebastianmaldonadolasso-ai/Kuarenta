@@ -85,7 +85,7 @@ namespace Malandro.Content
         [Tooltip("Equipo dueño del ítem. Lo lleva como rival y solo se obtiene al vencerlo. Queda fuera del pool general y de la tienda.")]
         public TeamDefinition ExclusiveTeam;
         [InspectorName("Ítem de rival")]
-        [Tooltip("Ítem único de un personaje o equipo. Su dueño lo lleva como rival y al vencerlo sale siempre como una de las dos recompensas. Queda fuera del pool general y de la tienda. Se activa solo al asignar un dueño.")]
+        [Tooltip("Ítem único de un personaje o equipo. Su dueño lo lleva como rival y al vencerlo sale como una de las dos recompensas si la tabla de tiers lo permite. Queda fuera del pool general y de la tienda. Se activa solo al asignar un dueño.")]
         public bool RivalItem;
         [Tooltip("Marcado = este ítem no entra al pool general de tienda, inicio de mapa y reward.")]
         public bool FueraDelPool;

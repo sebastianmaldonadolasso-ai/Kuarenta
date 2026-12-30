@@ -337,7 +337,7 @@ namespace Malandro.Editor
                     {
                         EditorGUILayout.HelpBox(
                             owned
-                                ? "Su dueño lo lleva y lo usa como rival. Solo se obtiene al vencerlo: sale siempre en una de las dos recompensas. Fuera del pool general y de la tienda."
+                                ? "Su dueño lo lleva y lo usa como rival. Solo se obtiene al vencerlo: sale en una de las dos recompensas si la tabla de tiers de Reward ofrece su tier o uno superior (interruptor Rival Items Respect Tiers). Fuera del pool general y de la tienda."
                                 : "Asigná Exclusive Character o Exclusive Team para que alguien lo lleve y lo suelte. Mientras tanto queda fuera del pool general.",
                             owned ? MessageType.Info : MessageType.Warning);
                     }

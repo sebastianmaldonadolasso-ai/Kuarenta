@@ -109,6 +109,8 @@ namespace Malandro.Core
         /// <summary>
         /// Sortea dos opciones distintas. Los sucres no dependen de la nota ni del tier:
         /// con sucreChancePercent reemplazan una de las dos.
+        /// Los ítems garantizados ocupan su opción antes que los sucres y el pool.
+        /// Con guaranteedRespectTiers, cada uno necesita una opción de su tier o superior.
         /// </summary>
         public static T[] Draw<T>(
             IList<T> pool,
@@ -119,7 +121,8 @@ namespace Malandro.Core
             Func<int, int> randomIndex,
             float sucreRoll,
             IList<T> guaranteed = null,
-            int guaranteedSlot = 0) where T : class
+            int guaranteedSlot = 0,
+            bool guaranteedRespectTiers = false) where T : class
         {
             var items = new List<T>();
             var sucres = new List<T>();
@@ -139,8 +142,18 @@ namespace Malandro.Core
             var wanted = new[] { ItemMath.ClampTier(tiers.Opcion1), ItemMath.ClampTier(tiers.Opcion2) };
             var picked = new T[2];
 
+            if (guaranteed != null && guaranteedRespectTiers)
+            {
+                PlaceWithinTiers(picked, guaranteed, tierOf, wanted, guaranteedSlot == 1 ? 1 : 0, randomIndex);
+                for (int i = 0; i < 2; i++)
+                {
+                    if (picked[i] == null) continue;
+                    items.Remove(picked[i]);
+                    sucres.Remove(picked[i]);
+                }
+            }
             // Recompensas garantizadas: ocupan su opción sin mirar la tabla de tiers.
-            if (guaranteed != null)
+            else if (guaranteed != null)
             {
                 int slot = guaranteedSlot == 1 ? 1 : 0;
                 for (int i = 0; i < guaranteed.Count; i++)
@@ -188,6 +201,57 @@ namespace Malandro.Core
             for (int i = 0; i < 2; i++)
                 if (picked[i] != null) result.Add(picked[i]);
             return result.ToArray();
+        }
+
+        /// <summary>Una opción de la tabla admite un ítem exclusivo de su mismo tier o de uno menor.</summary>
+        public static bool AllowsExclusive(ItemTier optionTier, ItemTier itemTier)
+        {
+            return (int)ItemMath.ClampTier(optionTier) >= (int)ItemMath.ClampTier(itemTier);
+        }
+
+        /// <summary>
+        /// Coloca tantos exclusivos como permita la tabla. Si caben menos de los que hay, sortea cuáles.
+        /// El primero de la lista prefiere preferredSlot.
+        /// </summary>
+        private static void PlaceWithinTiers<T>(
+            T[] picked, IList<T> guaranteed, Func<T, ItemTier> tierOf, ItemTier[] wanted,
+            int preferredSlot, Func<int, int> randomIndex) where T : class
+        {
+            var drops = new List<T>();
+            for (int i = 0; i < guaranteed.Count; i++)
+                if (guaranteed[i] != null && !drops.Contains(guaranteed[i])) drops.Add(guaranteed[i]);
+
+            int other = 1 - preferredSlot;
+            var pairs = new List<T[]>();
+            var singles = new List<T[]>();
+            for (int i = 0; i < drops.Count; i++)
+            {
+                bool firstFits = AllowsExclusive(wanted[preferredSlot], tierOf(drops[i]));
+                bool firstFitsOther = AllowsExclusive(wanted[other], tierOf(drops[i]));
+                if (!firstFits && !firstFitsOther) continue;
+                singles.Add(Arrange(drops[i], null, firstFits ? preferredSlot : other));
+                for (int j = i + 1; j < drops.Count; j++)
+                {
+                    if (firstFits && AllowsExclusive(wanted[other], tierOf(drops[j])))
+                        pairs.Add(Arrange(drops[i], drops[j], preferredSlot));
+                    else if (firstFitsOther && AllowsExclusive(wanted[preferredSlot], tierOf(drops[j])))
+                        pairs.Add(Arrange(drops[i], drops[j], other));
+                }
+            }
+
+            List<T[]> choices = pairs.Count > 0 ? pairs : singles;
+            if (choices.Count == 0) return;
+            T[] chosen = choices[choices.Count > 1 ? Index(randomIndex, choices.Count) : 0];
+            picked[0] = chosen[0];
+            picked[1] = chosen[1];
+        }
+
+        private static T[] Arrange<T>(T first, T second, int slot) where T : class
+        {
+            var arranged = new T[2];
+            arranged[slot] = first;
+            arranged[1 - slot] = second;
+            return arranged;
         }
 
         private static T Take<T>(List<T> items, Func<T, ItemTier> tierOf, ItemTier tier, Func<int, int> randomIndex)
