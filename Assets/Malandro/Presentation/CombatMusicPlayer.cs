@@ -20,6 +20,7 @@ namespace Malandro.Presentation
         private int health;
         private float fade;
         private bool fadingOut;
+        private bool stopped;
         private double startTime;
         private int driftFrames;
 
@@ -98,9 +99,16 @@ namespace Malandro.Presentation
             fadingOut = true;
         }
 
+        public void Stop()
+        {
+            stopped = true;
+            if (NormalSource != null) NormalSource.Stop();
+            if (LowSource != null) LowSource.Stop();
+        }
+
         public void Tick(float deltaTime)
         {
-            if (settings == null || NormalSource == null) return;
+            if (stopped || settings == null || NormalSource == null) return;
             LowMix = CombatMusicMath.MoveTowards(LowMix, TargetMix, settings.CrossfadeSeconds, deltaTime);
             fade = fadingOut
                 ? CombatMusicMath.MoveTowards(fade, 0f, settings.FadeOutSeconds, deltaTime)

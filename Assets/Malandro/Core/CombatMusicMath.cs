@@ -6,9 +6,19 @@ namespace Malandro.Core
     public static class CombatMusicMath
     {
         public const int DefaultLowHealth = 10;
+        /// <summary>Vida que fija el botón "Vida 10" del menú debug.</summary>
+        public const int DebugHealth = 10;
         public const float DefaultCrossfadeSeconds = 1f;
         /// <summary>Desfase tolerado entre las dos versiones antes de realinearlas.</summary>
         public const double SyncToleranceSeconds = 0.04;
+
+        /// <summary>Fija la vida del jugador sin terminar la partida.</summary>
+        public static bool TrySetDebugHealth(MatchState state, int hp)
+        {
+            if (state == null || state.MatchOver) return false;
+            state.Hp[(int)TeamId.Us] = Math.Max(1, Math.Min(hp, state.MaxHp));
+            return true;
+        }
 
         public static bool IsLowHealth(int hp, int threshold)
         {

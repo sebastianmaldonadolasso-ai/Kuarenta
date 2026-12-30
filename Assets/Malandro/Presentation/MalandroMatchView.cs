@@ -681,6 +681,7 @@ namespace Malandro.Presentation
         {
             FadeOutCombatMusic();
             yield return FadeMatchToBlack();
+            StopCombatMusic();
             Malandro.Flow.EditorInspectorGuard.ReleaseSceneSelection();
             if (!string.IsNullOrEmpty(ResultsScene))
                 UnityEngine.SceneManagement.SceneManager.LoadScene(ResultsScene);

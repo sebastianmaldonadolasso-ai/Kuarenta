@@ -62,6 +62,42 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void DebugHealth_TriggersLowHealth()
+        {
+            var sim = new MatchSimulation(5);
+            int rival = sim.State.GetHp(TeamId.Them);
+            Assert.IsTrue(CombatMusicMath.TrySetDebugHealth(sim.State, CombatMusicMath.DebugHealth));
+            Assert.AreEqual(10, sim.State.GetHp(TeamId.Us));
+            Assert.AreEqual(rival, sim.State.GetHp(TeamId.Them));
+            Assert.IsTrue(CombatMusicMath.IsLowHealth(sim.State.GetHp(TeamId.Us), CombatMusicMath.DefaultLowHealth));
+            sim.Finish(MatchResult.Victory);
+            Assert.IsFalse(CombatMusicMath.TrySetDebugHealth(sim.State, 20));
+        }
+
+        [Test]
+        public void DebugMenu_HasLowHealthButton()
+        {
+            string yaml = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Malandro/Prefabs/Combat/MatchCanvas.prefab"));
+            StringAssert.Contains("m_Name: Vida 10 Button", yaml);
+            StringAssert.Contains("m_Text: Vida 10", yaml);
+            StringAssert.Contains("LowHealthButton: {fileID:", yaml);
+            StringAssert.DoesNotContain("LowHealthButton: {fileID: 0}", yaml);
+        }
+
+        [Test]
+        public void Music_StopsBeforeOpeningReward()
+        {
+            string src = File.ReadAllText(Path.Combine(
+                Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs"));
+            int start = src.IndexOf("IEnumerator FadeThenOpenReward()");
+            int stop = src.IndexOf("StopCombatMusic();", start);
+            int load = src.IndexOf("LoadScene(ResultsScene)", start);
+            Assert.That(stop, Is.GreaterThan(start));
+            Assert.That(stop, Is.LessThan(load));
+        }
+
+        [Test]
         public void Settings_HaveTrackPair()
         {
             string yaml = File.ReadAllText(Path.Combine(

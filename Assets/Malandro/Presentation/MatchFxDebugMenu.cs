@@ -56,6 +56,9 @@ namespace Malandro.Presentation
         [Tooltip("DEBUG Play: termina la partida como derrota y abre resultados.")]
         public Button LoseMatchButton;
 
+        [Tooltip("DEBUG Play: deja al jugador con 10 de vida.")]
+        public Button LowHealthButton;
+
         private bool wired;
         private readonly System.Random itemRandom = new System.Random();
 
@@ -101,6 +104,7 @@ namespace Malandro.Presentation
             WireAiAlwaysHoldControls();
             WireRandomizeItemsButton();
             WireMatchResultButtons();
+            WireLowHealthButton();
 
             // Compat: botón viejo → compañero (Us SeatB), o preview legacy si no hay botones nuevos.
             if (SuperCaidaPartnerButton == null && SuperCaidaButton != null)
@@ -168,6 +172,38 @@ namespace Malandro.Presentation
                 LoseMatchButton.onClick.RemoveAllListeners();
                 LoseMatchButton.onClick.AddListener(LoseMatch);
             }
+        }
+
+        private void WireLowHealthButton()
+        {
+            if (LowHealthButton == null && Panel != null)
+            {
+                Transform found = Panel.transform.Find("Vida 10 Button");
+                if (found != null)
+                    LowHealthButton = found.GetComponent<Button>();
+            }
+
+            if (LowHealthButton == null) return;
+            LowHealthButton.onClick.RemoveAllListeners();
+            LowHealthButton.onClick.AddListener(SetLowHealth);
+        }
+
+        public void SetLowHealth()
+        {
+            if (!Application.isPlaying)
+            {
+                SetStatus("Vida 10: solo en Play.");
+                return;
+            }
+
+            MalandroMatchView view = FindMatchView();
+            if (view == null || !view.DebugSetLowHealth())
+            {
+                SetStatus("Vida 10: no hay partida en curso.");
+                return;
+            }
+
+            SetStatus("Vida del jugador: " + CombatMusicMath.DebugHealth);
         }
 
         public void WinMatch()

@@ -34,8 +34,31 @@ namespace Malandro.Presentation
             if (combatMusic != null) combatMusic.FadeOut();
         }
 
+        private void StopCombatMusic()
+        {
+            if (combatMusic != null) combatMusic.Stop();
+        }
+
+        /// <summary>F5: deja al jugador con 10 de vida para probar la música de vida baja.</summary>
+        public bool DebugSetLowHealth()
+        {
+            return Application.isPlaying && ApplyDebugHealth(CombatMusicMath.DebugHealth);
+        }
+
+        private bool ApplyDebugHealth(int hp)
+        {
+            if (simulation == null || !CombatMusicMath.TrySetDebugHealth(simulation.State, hp)) return false;
+            // También con un golpe pendiente, para que el HUD y la música respondan ya.
+            lockedHpUs = simulation.State.GetHp(TeamId.Us);
+            if (hpUsLabel != null) hpUsLabel.text = CombatMusicHp.ToString();
+            RefreshItemSlotUseVisuals();
+            TickCombatMusic(0f);
+            return true;
+        }
+
         private void EndCombatMusic()
         {
+            StopCombatMusic();
             if (GameMusicPlayer.Instance != null) GameMusicPlayer.Instance.ResumeMusic();
         }
     }

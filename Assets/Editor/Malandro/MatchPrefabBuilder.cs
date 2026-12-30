@@ -1226,34 +1226,38 @@ namespace Malandro.Editor
                 panelImg.color = new Color(0.05f, 0.08f, 0.1f, 0.85f);
 
             if (panelT == null)
-                panelRt.sizeDelta = new Vector2(560f, 1012f);
-            else if (panelRt.sizeDelta.y < 1012f)
-                panelRt.sizeDelta = new Vector2(Mathf.Max(560f, panelRt.sizeDelta.x), 1012f);
+                panelRt.sizeDelta = new Vector2(560f, 1118f);
+            else if (panelRt.sizeDelta.y < 1118f)
+                panelRt.sizeDelta = new Vector2(Mathf.Max(560f, panelRt.sizeDelta.x), 1118f);
 
             Font font = LoadHudFont();
             menu.Panel = panelGo;
             menu.StatusLabel = EnsureFxDebugStatusLabel(panelGo, font);
             menu.SuperCaidaPlayerButton = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Jugador Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Player),
-                new Vector2(0.06f, 0.81502f), new Vector2(0.94f, 0.922925f), font);
+                new Vector2(0.06f, 0.832558f), new Vector2(0.94f, 0.930233f), font);
             menu.SuperCaidaPartnerButton = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Companero Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Partner),
-                new Vector2(0.06f, 0.6917f), new Vector2(0.94f, 0.799605f), font);
+                new Vector2(0.06f, 0.720931f), new Vector2(0.94f, 0.818605f), font);
             menu.SuperCaidaRival1Button = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Rival1 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival1),
-                new Vector2(0.06f, 0.568379f), new Vector2(0.94f, 0.676285f), font);
+                new Vector2(0.06f, 0.609302f), new Vector2(0.94f, 0.706977f), font);
             menu.SuperCaidaRival2Button = EnsureFxDebugSeatButton(
                 panelGo, "Super Caida Rival2 Button", MatchFxDebugMath.ButtonLabel(MatchFxDebugSeatRole.Rival2),
-                new Vector2(0.06f, 0.445059f), new Vector2(0.94f, 0.552964f), font);
+                new Vector2(0.06f, 0.497674f), new Vector2(0.94f, 0.595348f), font);
             menu.RandomizeItemsButton = EnsureFxDebugSeatButton(
                 panelGo, "Randomizar Items Button", "Randomizar ítems",
-                new Vector2(0.06f, 0.337154f), new Vector2(0.94f, 0.429644f), font);
+                new Vector2(0.06f, 0.4f), new Vector2(0.94f, 0.483721f), font);
             menu.WinMatchButton = EnsureFxDebugSeatButton(
                 panelGo, "Ganar Partida Button", "Ganar partida",
-                new Vector2(0.06f, 0.120553f), new Vector2(0.94f, 0.213439f), font);
+                new Vector2(0.06f, 0.203935f), new Vector2(0.94f, 0.288015f), font);
             menu.LoseMatchButton = EnsureFxDebugSeatButton(
                 panelGo, "Perder Partida Button", "Perder partida",
-                new Vector2(0.06f, 0.01581f), new Vector2(0.94f, 0.108696f), font);
+                new Vector2(0.06f, 0.109123f), new Vector2(0.94f, 0.193202f), font);
+
+            menu.LowHealthButton = EnsureFxDebugSeatButton(
+                panelGo, "Vida 10 Button", "Vida 10",
+                new Vector2(0.06f, 0.014311f), new Vector2(0.94f, 0.09839f), font);
 
             // Legacy single button: hide if seat buttons exist (keep object for refs).
             Transform legacyBtn = panelGo.transform.Find("Super Caida Button");
@@ -1282,8 +1286,8 @@ namespace Malandro.Editor
             }
 
             RectTransform rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.06f, 0.244664f);
-            rt.anchorMax = new Vector2(0.94f, 0.321739f);
+            rt.anchorMin = new Vector2(0.06f, 0.316279f);
+            rt.anchorMax = new Vector2(0.94f, 0.386046f);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
