@@ -599,6 +599,7 @@ namespace Malandro.Presentation
             flightLayer = new CardFlightLayer(flightRoot, cardSize, HandShadowOffset, reuseParentAsRoot: ui.FlightLayerRoot != null);
             flightLayer.SetDefaultBack(activeCardBack);
             ConfigurePiles();
+            BindNewRoundBanner();
             if (pauseOverlay != null) pauseOverlay.SetActive(false);
             if (historyPanelRoot != null)
                 historyPanelRoot.SetActive(SettingsStore.Current.Gameplay.ShowMatchHistory);
@@ -626,6 +627,7 @@ namespace Malandro.Presentation
             TickTableFlip();
             if (damageFeedback != null) damageFeedback.Tick(Time.deltaTime);
             TickTurnPause();
+            TickNewRoundBanner(Time.deltaTime);
             TickResolvingWatchdog();
             TickPortraitTints();
             TickSeatSlides();
@@ -1727,7 +1729,7 @@ namespace Malandro.Presentation
 
                 // GM: durante turn_delay el turno visual aún no avanza (siguienteTurno al llegar a 0).
                 SeatId hudSeat = TurnPaceMath.HudTurnSeat(
-                    TurnPaceMath.InterTurnPauseActive(turnPauseTimer),
+                    TurnPaceMath.InterTurnPauseActive(turnPauseTimer) || newRoundPending,
                     lastPlaySeat,
                     state.CurrentSeat);
                 bool isCurrent = awaiting && hudSeat == seat.Id;
@@ -1751,6 +1753,7 @@ namespace Malandro.Presentation
                 if (widget.ThinkBubble != null)
                 {
                     bool motionBlocked = motionRunning
+                        || newRoundPending
                         || deferredCaptureMotion != null
                         || pendingFx.Count > 0
                         || turnPauseTimer > 0f;
@@ -1862,7 +1865,7 @@ namespace Malandro.Presentation
         {
             ClearTableCardVisuals();
 
-            List<Card> cards = simulation.State.Table;
+            List<Card> cards = ShownTable;
             HashSet<Guid> highlighted = new HashSet<Guid>();
             if (choosingCapture && pressOptions != null && chooseIndex >= 0 && chooseIndex < pressOptions.Count)
             {
@@ -2173,7 +2176,7 @@ namespace Malandro.Presentation
             handVisuals.Clear();
 
             int count = player.Hand.Count;
-            if (count == 0) return;
+            if (count == 0 || newRoundPending) return;
 
             // GM mostrarManoJugador: cartas normales en abanico; en_hold separada a la derecha con llama.
             float cardSize = CardSpriteGm * GmScale;
@@ -2437,6 +2440,8 @@ namespace Malandro.Presentation
             ClearLocalPlayItemOverrides();
             ResetTableFlip();
             ResetItemBlock();
+            ResetNewRound();
+            dealMotionActive = false;
             itemsWaitForTurnHandoff = false;
             WireItemSlots();
             SyncAmuletEquipment();
@@ -2463,7 +2468,9 @@ namespace Malandro.Presentation
             lockedHpThem = simulation.State.GetHp(TeamId.Them);
             BeforeTableFlipPlay(before);
             BeforeItemBlockPlay();
+            BeforeNewRoundPlay(command);
             List<MatchEvent> events = simulation.Apply(command);
+            AfterNewRoundPlay(events);
             AfterTableFlipPlay(actor, events, before);
             AfterItemBlockPlay(events);
             HoldItemsForTurnHandoff(actor);
@@ -2760,6 +2767,7 @@ namespace Malandro.Presentation
             OnTableFlipPlayResolved();
             OnItemBlockPlayResolved();
             UnlockHpDisplay();
+            if (TryFinishNewRoundDeal()) return;
 
             // Cuenta desde el fin real de la secuencia (llamado al terminar motion/FX).
             turnPauseTimer = TurnPaceMath.ResolveAfterSequencePause(
@@ -2778,6 +2786,7 @@ namespace Malandro.Presentation
             RefreshSeats();
             if (!TurnPaceMath.BlocksNextPlay(false, turnPauseTimer))
             {
+                if (TryBeginNewRoundBanner()) return;
                 SetResolving(false, "turn-pause-skipped");
                 return;
             }
@@ -2815,6 +2824,7 @@ namespace Malandro.Presentation
             turnPauseTimer -= Time.deltaTime;
             if (turnPauseTimer > 0f) return;
             turnPauseTimer = 0f;
+            if (TryBeginNewRoundBanner()) return;
             // GM siguienteTurno: el HUD pasa al CurrentSeat simulado; IA recibe delay de pensar.
             if (simulation != null)
                 lastPlaySeat = simulation.State.CurrentSeat;
@@ -2876,6 +2886,8 @@ namespace Malandro.Presentation
             OnTableFlipPlayResolved();
             FinishRivalTableFlipWait();
             OnItemBlockPlayResolved();
+            ResetNewRound();
+            dealMotionActive = false;
             RefreshUI();
             RefreshSeats();
         }
@@ -3009,7 +3021,7 @@ namespace Malandro.Presentation
 
         private Card FindPlayedToTableCard(Dictionary<Guid, CardPose> before)
         {
-            List<Card> table = simulation.State.Table;
+            List<Card> table = ShownTable;
             for (int i = table.Count - 1; i >= 0; i--)
             {
                 CardPose pose;
@@ -3573,7 +3585,7 @@ namespace Malandro.Presentation
                         }
                         break;
                     case "DealOccurred":
-                        if (sfx != null) sfx.PlayDeal();
+                        if (sfx != null && !newRoundPending) sfx.PlayDeal();
                         break;
                     case "TurnStarted":
                     case "RoundEnded":
@@ -4294,7 +4306,8 @@ namespace Malandro.Presentation
             SeatId revealedSeat = SeatId.Player;
             bool revealing = simulation != null
                 && simulation.Items != null
-                && simulation.Items.TryGetRevealedSeat(out revealedSeat);
+                && simulation.Items.TryGetRevealedSeat(out revealedSeat)
+                && !newRoundPending;
             if (!revealing)
                 revealedSeat = SeatId.Player;
 

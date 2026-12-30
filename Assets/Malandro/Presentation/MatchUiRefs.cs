@@ -120,6 +120,8 @@ namespace Malandro.Presentation
         public Text HistoryLabel;
         public Text HistoryToggleLabel;
         public GameObject PauseOverlay;
+        [Tooltip("Aviso entre rondas. Sus tiempos y oscurecido se ajustan en el objeto New Round Banner.")]
+        public NewRoundBannerView NewRoundBanner;
         public Button HistoryToggleButton;
         public Button RestartButton;
         public Button ResumeButton;

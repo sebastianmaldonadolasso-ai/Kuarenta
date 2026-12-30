@@ -378,7 +378,8 @@ namespace Malandro.Presentation
         private float FlipTargetFor(Guid id)
         {
             float t;
-            if (simulation.State.MatchOver && tableFlipT.TryGetValue(id, out t)) return t >= 0.5f ? 1f : 0f;
+            if ((simulation.State.MatchOver || endedRoundTable != null) && tableFlipT.TryGetValue(id, out t))
+                return t >= 0.5f ? 1f : 0f;
             return ShowsFaceDown(id) ? 1f : 0f;
         }
 
