@@ -104,5 +104,26 @@ namespace Malandro.Tests
             StringAssert.Contains("Spanish: Habilidad pasiva", scene);
             StringAssert.Contains("m_AnchoredPosition: {x: -40, y: -154}", scene);
         }
+
+        [Test]
+        public void MapStartOfferOption_ShowsDineroKindForSucreWithoutChangingOtherKindText()
+        {
+            string src = File.ReadAllText(Path.Combine(Application.dataPath, "Malandro/Flow/MapStartOfferOption.cs"));
+            StringAssert.Contains("public GameObject KindDinero;", src);
+            StringAssert.Contains("public Color ColorKindDinero = new Color(1f, 0.92f, 0.2f, 1f);", src);
+            StringAssert.Contains("KindDinero.SetActive(sucre);", src);
+            StringAssert.Contains("ApplyKindColor(KindDinero, ColorKindDinero);", src);
+            StringAssert.Contains("transform.Find(\"Kind Dinero\")", src);
+            StringAssert.DoesNotContain("KindDinero.GetComponent<Text>().text", src);
+            StringAssert.DoesNotContain("label.text", src);
+
+            string scene = File.ReadAllText(Path.Combine(Application.dataPath, "Scenes/Mapa.unity"));
+            StringAssert.Contains("m_Name: Kind Dinero", scene);
+            StringAssert.Contains("ColorKindDinero: {r: 1, g: 0.92, b: 0.2, a: 1}", scene);
+            StringAssert.Contains("Spanish: Dinero", scene);
+            StringAssert.Contains("Spanish: \"\\xCDtem\"", scene);
+            StringAssert.Contains("Spanish: Habilidad pasiva", scene);
+            StringAssert.Contains("m_AnchoredPosition: {x: -40, y: -154}", scene);
+        }
     }
 }

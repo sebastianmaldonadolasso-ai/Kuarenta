@@ -28,10 +28,14 @@ namespace Malandro.Flow
         public LocalizedUiText NameCopy;
         public GameObject KindItem;
         public GameObject KindPassive;
+        [Tooltip("Kind de una oferta de sucres. El texto y las traducciones se editan en el Inspector.")]
+        public GameObject KindDinero;
         [Tooltip("Color del Kind cuando la opción es un ítem. Mismos valores que Store1.")]
         public Color ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);
         [Tooltip("Color del Kind cuando la opción es un amuleto. Mismos valores que Store1.")]
         public Color ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);
+        [Tooltip("Color del Kind cuando la opción es una oferta de sucres.")]
+        public Color ColorKindDinero = new Color(1f, 0.92f, 0.2f, 1f);
         public bool CoverMask = true;
 
         private void OnEnable()
@@ -75,10 +79,13 @@ namespace Malandro.Flow
             ApplyDescription(item);
             bool sucre = SucreOffer.IsSucre(item);
             bool passive = item != null && item.PassiveAmulet;
+            EnsureKindDinero();
             if (KindItem != null)
                 KindItem.SetActive(!sucre && !passive && item != null);
             if (KindPassive != null)
                 KindPassive.SetActive(!sucre && passive);
+            if (KindDinero != null)
+                KindDinero.SetActive(sucre);
             ShowKindColor();
             gameObject.SetActive(item != null);
         }
@@ -88,8 +95,18 @@ namespace Malandro.Flow
         /// </summary>
         public void ShowKindColor()
         {
+            EnsureKindDinero();
             ApplyKindColor(KindItem, ColorKindItem);
             ApplyKindColor(KindPassive, ColorKindAmuleto);
+            ApplyKindColor(KindDinero, ColorKindDinero);
+        }
+
+        private void EnsureKindDinero()
+        {
+            if (KindDinero != null) return;
+            Transform found = transform.Find("Kind Dinero");
+            if (found != null)
+                KindDinero = found.gameObject;
         }
 
         private static void ApplyKindColor(GameObject kind, Color color)

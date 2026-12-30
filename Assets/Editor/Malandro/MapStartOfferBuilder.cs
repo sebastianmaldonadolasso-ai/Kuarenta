@@ -208,6 +208,15 @@ namespace Malandro.Editor
             kindPassiveRt.pivot = new Vector2(1f, 1f);
             kindPassive.SetActive(false);
 
+            CreateLabel(option.transform, "Kind Dinero", font, "Dinero",
+                "Money", "Argent", "Dinero", "Dinheiro",
+                new Vector2(1f, 1f), new Vector2(-40f, -28f), new Vector2(420f, 70f), 40);
+            GameObject kindDinero = option.transform.Find("Kind Dinero").gameObject;
+            RectTransform kindDineroRt = kindDinero.GetComponent<RectTransform>();
+            kindDineroRt.anchorMin = kindDineroRt.anchorMax = new Vector2(1f, 1f);
+            kindDineroRt.pivot = new Vector2(1f, 1f);
+            kindDinero.SetActive(false);
+
             MapStartOfferOption view = option.AddComponent<MapStartOfferOption>();
             view.Button = button;
             view.MaskRoot = maskRt;
@@ -223,8 +232,10 @@ namespace Malandro.Editor
             view.NameCopy = name.GetComponent<LocalizedUiText>();
             view.KindItem = kindItem;
             view.KindPassive = kindPassive;
+            view.KindDinero = kindDinero;
             view.ColorKindItem = new Color(0.55f, 0.82f, 1f, 1f);
             view.ColorKindAmuleto = new Color(1f, 0.58f, 0.78f, 1f);
+            view.ColorKindDinero = new Color(1f, 0.92f, 0.2f, 1f);
             view.ShowKindColor();
         }
 
