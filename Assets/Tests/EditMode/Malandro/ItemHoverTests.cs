@@ -26,6 +26,20 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void ActiveItem_DoesNotGrowUnlessItAcceptsAnotherClick()
+        {
+            Assert.That(ItemHoverMath.AllowsGrowth(false, false, false), Is.True);
+            Assert.That(ItemHoverMath.AllowsGrowth(true, false, false), Is.False);
+            Assert.That(ItemHoverMath.AllowsGrowth(true, true, false), Is.True);
+            Assert.That(ItemHoverMath.AllowsGrowth(true, false, true), Is.True);
+
+            float p = ItemHoverMath.Advance(1f, ItemHoverMath.AllowsGrowth(true, false, false),
+                0.06f, ItemHoverMath.DefaultDurationSec);
+            Assert.That(ItemHoverMath.Scale(p, ItemHoverMath.DefaultScale), Is.EqualTo(1.05f).Within(0.001f));
+            StringAssert.Contains("slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(", Source("MalandroMatchView.cs"));
+        }
+
+        [Test]
         public void Hover_KeepsCenterWithCornerPivot()
         {
             Assert.That(ItemHoverMath.CenterShift(100f, 1.1f), Is.EqualTo(-10f).Within(0.001f));

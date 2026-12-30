@@ -6,6 +6,15 @@ namespace Malandro.Core
         public const float DefaultScale = 1.1f;
         public const float DefaultDurationSec = 0.12f;
 
+        /// <summary>
+        /// Un ítem con su habilidad activa no crece con el hover, salvo que acepte otro click.
+        /// El tooltip se muestra igual.
+        /// </summary>
+        public static bool AllowsGrowth(bool effectActive, bool acceptsAnotherClick, bool growWhileActive)
+        {
+            return !effectActive || acceptsAnotherClick || growWhileActive;
+        }
+
         /// <summary>Avance 0..1 del hover. Duración 0 = instantáneo.</summary>
         public static float Advance(float progress, bool hovered, float dt, float durationSec)
         {

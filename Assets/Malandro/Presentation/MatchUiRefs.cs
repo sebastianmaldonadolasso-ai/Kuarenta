@@ -45,6 +45,8 @@ namespace Malandro.Presentation
         [Min(1f)] public float ItemHoverScale = Malandro.Core.ItemHoverMath.DefaultScale;
         [Tooltip("Segundos que tarda el ítem en crecer y en volver. 0 = instantáneo.")]
         [Min(0f)] public float ItemHoverDurationSec = Malandro.Core.ItemHoverMath.DefaultDurationSec;
+        [Tooltip("Desmarcado = un ítem con su habilidad activa no crece al pasar el mouse y vuelve a su tamaño al activarlo. El popup se sigue mostrando. Marcado = crece igual.")]
+        public bool ItemHoverGrowsWhileActive;
         [Tooltip("Color que oscurece un ítem apagado del jugador y su marco: turno ajeno, cooldown o mesa vacía. Blanco = sin oscurecer.")]
         [UnityEngine.Serialization.FormerlySerializedAs("ItemOffTurnTint")]
         public Color ItemInactiveTint = new Color(

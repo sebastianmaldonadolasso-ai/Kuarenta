@@ -16,6 +16,7 @@ namespace Malandro.Presentation
         private ItemDefinition hoveredItem;
         private bool pointerInside;
         private float hoverProgress;
+        private bool hoverGrowthLocked;
 
         private bool hoverApplied;
         private Vector3 hoverBaseScale;
@@ -28,6 +29,12 @@ namespace Malandro.Presentation
             hoverTooltip = refs != null ? refs.AmuletTooltip : null;
             if (hoverTooltip == null && refs != null)
                 hoverTooltip = refs.GetComponentInChildren<AmuletTooltipView>(true);
+        }
+
+        /// <summary>False = el hover muestra el tooltip sin agrandar el slot. Si estaba grande, vuelve suave.</summary>
+        public void SetHoverGrowth(bool allowed)
+        {
+            hoverGrowthLocked = !allowed;
         }
 
         public void OnPointerEnter(PointerEventData eventData)
@@ -102,7 +109,8 @@ namespace Malandro.Presentation
         {
             bool hovered = hoveredItem != null;
             if (!hovered && !hoverApplied && hoverProgress <= 0f) return;
-            hoverProgress = ItemHoverMath.Advance(hoverProgress, hovered, dt, hoverRefs.ItemHoverDurationSec);
+            hoverProgress = ItemHoverMath.Advance(
+                hoverProgress, hovered && !hoverGrowthLocked, dt, hoverRefs.ItemHoverDurationSec);
             ApplyHoverScale(ItemHoverMath.Scale(hoverProgress, hoverRefs.ItemHoverScale));
         }
 

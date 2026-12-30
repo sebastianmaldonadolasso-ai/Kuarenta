@@ -4333,6 +4333,9 @@ namespace Malandro.Presentation
                 available = simulation.Items.IsAvailable(team, slotIndex);
                 effectActive = simulation.Items.IsEffectActive(team, slotIndex)
                     || AwaitsFaceDownThrow(team, slotIndex);
+                // Mientras un ítem espera objetivo, otro click en cualquier slot cancela la elección.
+                slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(
+                    effectActive, simulation.Items.IsAwaitingTarget, ui.ItemHoverGrowsWhileActive));
                 if (team == TeamId.Us && PlayerItemAt(slotIndex) != null
                     && ItemCooldownMath.PlayerItemLooksInactive(
                         PlayerHasTurnForItems, available, BlockedTableFlipItem(team, slotIndex) != null,
