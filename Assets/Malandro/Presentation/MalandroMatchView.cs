@@ -4350,9 +4350,10 @@ namespace Malandro.Presentation
                 // Mientras un ítem espera objetivo, otro click en cualquier slot cancela la elección.
                 slot.SetHoverGrowth(ItemHoverMath.AllowsGrowth(
                     effectActive, simulation.Items.IsAwaitingTarget, ui.ItemHoverGrowsWhileActive));
-                if (blocked || (team == TeamId.Us && PlayerItemAt(slotIndex) != null
-                    && ItemCooldownMath.PlayerItemLooksInactive(
-                        PlayerHasTurnForItems, available,
+                bool playerSlot = slot == ui.ItemSlot0 || slot == ui.ItemSlot1;
+                if (blocked || (team == TeamId.Us && playerSlot
+                    && ItemCooldownMath.PlayerSlotLooksInactive(
+                        PlayerItemAt(slotIndex) != null, PlayerHasTurnForItems, available,
                         BlockedTableFlipItem(team, slotIndex) != null || PlayerHoldsItemBlock(slotIndex),
                         effectActive, ui.ItemKeepActiveLookOffTurn)))
                 {

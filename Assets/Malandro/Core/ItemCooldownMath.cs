@@ -105,6 +105,14 @@ namespace Malandro.Core
             return !(effectActive && keepActiveEffectLook);
         }
 
+        /// <summary>Un slot vacío del jugador se ve siempre apagado. Con ítem, manda PlayerItemLooksInactive.</summary>
+        public static bool PlayerSlotLooksInactive(
+            bool hasItem, bool hasTurn, bool available, bool blocked, bool effectActive, bool keepActiveEffectLook)
+        {
+            if (!hasItem) return true;
+            return PlayerItemLooksInactive(hasTurn, available, blocked, effectActive, keepActiveEffectLook);
+        }
+
         /// <summary>Un ítem del jugador se ve apagado en turno ajeno, en cooldown o si no cumple su condición.</summary>
         public static bool PlayerItemLooksInactive(
             bool hasTurn, bool available, bool blocked, bool effectActive, bool keepActiveEffectLook)

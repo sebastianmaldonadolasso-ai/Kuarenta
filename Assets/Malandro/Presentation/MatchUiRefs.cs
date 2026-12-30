@@ -47,13 +47,13 @@ namespace Malandro.Presentation
         [Min(0f)] public float ItemHoverDurationSec = Malandro.Core.ItemHoverMath.DefaultDurationSec;
         [Tooltip("Desmarcado = un ítem con su habilidad activa no crece al pasar el mouse y vuelve a su tamaño al activarlo. El popup se sigue mostrando. Marcado = crece igual.")]
         public bool ItemHoverGrowsWhileActive;
-        [Tooltip("Color que oscurece un ítem apagado del jugador y su marco: turno ajeno, cooldown o mesa vacía. Blanco = sin oscurecer.")]
+        [Tooltip("Color que oscurece un ítem apagado del jugador y su marco: turno ajeno, cooldown, mesa vacía o slot vacío. Blanco = sin oscurecer.")]
         [UnityEngine.Serialization.FormerlySerializedAs("ItemOffTurnTint")]
         public Color ItemInactiveTint = new Color(
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor,
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor,
             Malandro.Core.ItemCooldownMath.UnavailableDimFactor, 1f);
-        [Tooltip("Opacidad del marco, la imagen y el fondo de un ítem apagado. 0.4 = 40% visible. 1 = sin transparencia.")]
+        [Tooltip("Opacidad del marco, la imagen y el fondo de un ítem apagado o de un slot vacío. 0.4 = 40% visible. 1 = sin transparencia.")]
         [UnityEngine.Serialization.FormerlySerializedAs("ItemOffTurnOpacity")]
         [Range(0f, 1f)] public float ItemInactiveOpacity = 0.4f;
         [Tooltip("Marcado = un ítem con su efecto en curso conserva el azul fuera de tu turno. Desmarcado = también se apaga.")]
