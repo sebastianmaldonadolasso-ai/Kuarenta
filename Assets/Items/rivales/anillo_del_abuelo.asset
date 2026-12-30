@@ -37,7 +37,7 @@ MonoBehaviour:
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
-  AiMinTableCards: 2
+  AiMinTableCards: 3
   CooldownKind: 2
   CooldownCount: 1
   MasterArt: {fileID: 5579645193213327536, guid: 74eb01ee5e9b31c4784fa6ae854bda28, type: 3}

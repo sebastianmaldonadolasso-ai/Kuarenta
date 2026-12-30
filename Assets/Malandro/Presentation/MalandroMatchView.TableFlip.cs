@@ -159,7 +159,7 @@ namespace Malandro.Presentation
                 if (item == null || !item.HasTableFaceDownEffect) continue;
                 if (!RivalSeatMayUse(item, actor.Id)) continue;
                 if (!simulation.Items.IsAvailable(actor.Team, slot)) continue;
-                if (flippable < item.AiMinTableCards) continue;
+                if (simulation.State.Table.Count < item.AiMinTableCards) continue;
                 return slot;
             }
             return -1;

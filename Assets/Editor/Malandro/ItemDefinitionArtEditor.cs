@@ -517,7 +517,7 @@ namespace Malandro.Editor
                 SerializedProperty aiMinProp = serializedObject.FindProperty("AiMinTableCards");
                 if (aiMinProp != null)
                     aiMinProp.intValue = Mathf.Max(0, EditorGUILayout.IntField(
-                        new GUIContent("IA: mínimo en mesa", aiMinProp.tooltip), aiMinProp.intValue));
+                        new GUIContent("Rival: mínimo en mesa", aiMinProp.tooltip), aiMinProp.intValue));
                 EditorGUILayout.LabelField(
                     ItemEffectMath.TableFaceDownResumenSpanish()
                     + " La animación se ajusta en TableCard.prefab (TwoFaceCardVisual).",
