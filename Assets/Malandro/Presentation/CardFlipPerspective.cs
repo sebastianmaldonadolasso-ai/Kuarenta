@@ -8,6 +8,7 @@ namespace Malandro.Presentation
     /// Deforma la malla de una Image para que el giro de la carta tenga perspectiva
     /// en un canvas 2D. Lo maneja TwoFaceCardVisual.
     /// </summary>
+    [ExecuteAlways]
     [RequireComponent(typeof(Graphic))]
     public sealed class CardFlipPerspective : BaseMeshEffect
     {
@@ -18,6 +19,61 @@ namespace Malandro.Presentation
         private float minSquash = CardFlipMath.DefaultMinSquash;
         private float scale = 1f;
         private float shade;
+
+        // Giro con clip: la perspectiva sale de la rotación real del hijo animado.
+        private Transform clipSpace;
+        private float clipPerspective;
+        private Matrix4x4 clipMatrix;
+        private bool clipTilted;
+        private TwoFaceCardVisual clipOwner;
+        private bool clipOwnerSearched;
+
+        public void SetFromTransform(Transform space, float perspectiveAmount)
+        {
+            if (space == null && clipSpace == null) return;
+            clipSpace = space;
+            clipPerspective = perspectiveAmount;
+            RefreshFromTransform(true);
+        }
+
+        private void LateUpdate()
+        {
+            if (!Application.isPlaying)
+            {
+                // Vista previa en la ventana Animation.
+                if (!clipOwnerSearched)
+                {
+                    clipOwner = GetComponentInParent<TwoFaceCardVisual>();
+                    clipOwnerSearched = true;
+                }
+                bool on = clipOwner != null && clipOwner.UsesFlipClip
+                    && clipOwner.FlipPivot != null && clipOwner.Perspective > 0f;
+                Transform space = on ? clipOwner.transform : null;
+                if (space != clipSpace || (on && clipPerspective != clipOwner.Perspective))
+                {
+                    SetFromTransform(space, on ? clipOwner.Perspective : 0f);
+                    return;
+                }
+            }
+            if (clipSpace != null) RefreshFromTransform(false);
+        }
+
+        private void RefreshFromTransform(bool force)
+        {
+            bool wasTilted = clipTilted;
+            clipTilted = false;
+            Matrix4x4 m = Matrix4x4.identity;
+            if (clipSpace != null)
+            {
+                m = clipSpace.worldToLocalMatrix * transform.localToWorldMatrix;
+                Vector3 normal = ((Vector3)m.GetColumn(2)).normalized;
+                float facing = Mathf.Abs(normal.z);
+                clipTilted = facing < 0.9999f && facing > 0.02f;
+            }
+            if (!force && m == clipMatrix) return;
+            clipMatrix = m;
+            if ((wasTilted || clipTilted) && graphic != null) graphic.SetVerticesDirty();
+        }
 
         public void Set(float t, float perspectiveAmount, float squash, float uniformScale, float shadeAmount)
         {
@@ -38,7 +94,8 @@ namespace Malandro.Presentation
 
         public override void ModifyMesh(VertexHelper vh)
         {
-            if (!IsActive() || IsFlat(flipT)) return;
+            if (!IsActive()) return;
+            if (clipSpace != null ? !clipTilted : IsFlat(flipT)) return;
             int count = vh.currentVertCount;
             if (count == 0) return;
 
@@ -86,6 +143,21 @@ namespace Malandro.Presentation
 
         private UIVertex Warp(UIVertex v, Vector2 center, float half)
         {
+            if (clipSpace != null)
+            {
+                Vector3 p = clipMatrix.MultiplyPoint3x4(v.position);
+                float distance = Mathf.Max(1f, half) * 2f / Mathf.Clamp(clipPerspective, 0.05f, 1.5f);
+                float k = distance / Mathf.Max(distance * 0.25f, distance + p.z);
+                // Compensa X e Y en el plano de la carta para que caiga en el punto proyectado.
+                Vector3 ax = clipMatrix.GetColumn(0);
+                Vector3 ay = clipMatrix.GetColumn(1);
+                float det = ax.x * ay.y - ax.y * ay.x;
+                float dx = p.x * (k - 1f);
+                float dy = p.y * (k - 1f);
+                v.position.x += (dx * ay.y - dy * ay.x) / det;
+                v.position.y += (ax.x * dy - ax.y * dx) / det;
+                return v;
+            }
             float x, y;
             CardFlipMath.Project(v.position.x - center.x, v.position.y - center.y,
                 half, flipT, perspective, minSquash, out x, out y);

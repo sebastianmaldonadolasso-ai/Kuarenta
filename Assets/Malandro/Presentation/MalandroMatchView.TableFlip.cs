@@ -409,7 +409,7 @@ namespace Malandro.Presentation
             if (tableFlipPending.Count == 0) return;
 
             TwoFaceCardVisual settings = tableFlipViews[tableFlipPending[0]];
-            float[] delays = settings.FlipDurationSec <= 0.0001f
+            float[] delays = settings.ResolvedFlipDurationSec <= 0.0001f
                 ? new float[tableFlipPending.Count]
                 : CardFlipMath.StaggerDelays(
                     tableFlipPending.Count, settings.FlipStaggerSec, settings.FlipStaggerVariation,
@@ -443,7 +443,7 @@ namespace Malandro.Presentation
                     if (delay >= dt) continue;
                     dt -= delay;
                 }
-                t = CardFlipMath.AdvanceToward(t, target > 0.5f, view.FlipDurationSec, dt);
+                t = CardFlipMath.AdvanceToward(t, target > 0.5f, view.ResolvedFlipDurationSec, dt);
                 tableFlipT[id] = t;
                 view.SetFlipT(t);
             }

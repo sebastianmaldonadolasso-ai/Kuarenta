@@ -1,4 +1,6 @@
 using Malandro.Core;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,10 +22,20 @@ namespace Malandro.Presentation
 
         public float MinSquash = CardFlipMath.DefaultMinSquash;
 
+        [Header("Giro con Animation Clip (cartas de la mesa)")]
+        [Tooltip("Marcado = reproduce Flip Clip. Desmarcado = vuelve al giro por script.")]
+        public bool UseFlipClip;
+        [Tooltip("Clip del giro de cara a dorso. Su duración es la del giro. Se edita abriendo este prefab y la ventana Animation. El clip activa y desactiva Face y Back.")]
+        public AnimationClip FlipClip;
+        [Tooltip("Animator de este prefab. Su controller solo sirve para editar el clip en la ventana Animation.")]
+        public Animator FlipAnimator;
+        [Tooltip("Hijo que anima el clip. La raíz queda libre para el movimiento normal.")]
+        public RectTransform FlipPivot;
+
         [Header("Giro 3D (cartas de la mesa)")]
         [Tooltip("Usa perspectiva, elevación y sombra en vez del aplastado plano.")]
         public bool PerspectiveFlip;
-        [Tooltip("Segundos que tarda el giro, en los dos sentidos. 0 = instantáneo.")]
+        [Tooltip("Solo giro por script. Segundos que tarda el giro, en los dos sentidos. 0 = instantáneo.")]
         [Min(0f)] public float FlipDurationSec = CardFlipMath.DefaultTableDurationSec;
         [Tooltip("Segundos entre el arranque de una carta y la siguiente, en orden aleatorio. 0 = todas a la vez.")]
         [Min(0f)] public float FlipStaggerSec = CardFlipMath.DefaultTableStaggerSec;
@@ -31,11 +43,11 @@ namespace Malandro.Presentation
         [Range(0f, 0.8f)] public float FlipStaggerVariation = CardFlipMath.DefaultTableStaggerVariation;
         [Tooltip("Retraso máximo de la última carta cuando hay muchas en la mesa. 0 = sin tope.")]
         [Min(0f)] public float FlipStaggerMaxSec = CardFlipMath.DefaultTableStaggerMaxSec;
-        [Tooltip("Fuerza de la perspectiva. 0 = plano.")]
+        [Tooltip("Fuerza de la perspectiva, con clip o por script. 0 = plano.")]
         [Range(0f, 1.5f)] public float Perspective = 0.9f;
-        [Tooltip("Cuánto crece la carta a mitad del giro.")]
+        [Tooltip("Solo giro por script. Cuánto crece la carta a mitad del giro.")]
         [Range(0f, 0.5f)] public float LiftScale = 0.15f;
-        [Tooltip("Cuánto se oscurece la carta a mitad del giro.")]
+        [Tooltip("Solo giro por script. Cuánto se oscurece la carta a mitad del giro.")]
         [Range(0f, 0.8f)] public float FlipShade = 0.3f;
         [Tooltip("Aviso sobre la carta mientras los rivales juegan a ciegas. El color se edita en su Image.")]
         public Image BlindRivalCue;
@@ -44,11 +56,79 @@ namespace Malandro.Presentation
         public CardFlipPerspective BackPerspective;
         public CardFlipPerspective ShadowPerspective;
 
-        public bool IsFaceDown
+        private PlayableGraph flipGraph;
+        private AnimationClipPlayable flipPlayable;
+        private AnimationClip flipGraphClip;
+
+        public bool UsesFlipClip
         {
-            get { return CardFlipMath.ShowBack(FlipT); }
+            get { return UseFlipClip && FlipClip != null && FlipAnimator != null; }
         }
 
+        /// <summary>Duración real del giro: la del clip o la del script.</summary>
+        public float ResolvedFlipDurationSec
+        {
+            get { return UsesFlipClip ? FlipClip.length : FlipDurationSec; }
+        }
+
+        public bool IsFaceDown
+        {
+            get
+            {
+                if (UsesFlipClip && Back != null) return Back.gameObject.activeSelf;
+                return CardFlipMath.ShowBack(FlipT);
+            }
+        }
+
+        /// <summary>Busca una pieza de la carta, en la raíz o dentro de FlipPivot.</summary>
+        public static Transform FindPart(Transform root, string partName)
+        {
+            if (root == null) return null;
+            Transform part = root.Find(partName);
+            if (part != null) return part;
+            TwoFaceCardVisual visual = root.GetComponent<TwoFaceCardVisual>();
+            return visual != null && visual.FlipPivot != null ? visual.FlipPivot.Find(partName) : null;
+        }
+
+        private void Awake()
+        {
+            // El controller es solo para editar: en juego el clip lo avanza este script.
+            if (FlipAnimator != null) FlipAnimator.runtimeAnimatorController = null;
+        }
+
+        private void OnDestroy()
+        {
+            if (flipGraph.IsValid()) flipGraph.Destroy();
+        }
+
+        private void SampleFlipClip(float time)
+        {
+            if (!Application.isPlaying)
+            {
+                FlipClip.SampleAnimation(FlipAnimator.gameObject, time);
+                return;
+            }
+            if (!flipGraph.IsValid() || flipGraphClip != FlipClip)
+            {
+                if (flipGraph.IsValid()) flipGraph.Destroy();
+                FlipAnimator.runtimeAnimatorController = null;
+                FlipAnimator.enabled = true;
+                FlipAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                flipPlayable = AnimationPlayableUtilities.PlayClip(FlipAnimator, FlipClip, out flipGraph);
+                flipGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                flipGraphClip = FlipClip;
+            }
+            flipPlayable.SetTime(time);
+            flipGraph.Evaluate(0f);
+        }
+
+        private void UpdateClipPerspective()
+        {
+            bool on = UsesFlipClip && FlipPivot != null && Perspective > 0f;
+            if (FrontPerspective != null) FrontPerspective.SetFromTransform(on ? transform : null, Perspective);
+            if (BackPerspective != null) BackPerspective.SetFromTransform(on ? transform : null, Perspective);
+            if (ShadowPerspective != null) ShadowPerspective.SetFromTransform(on ? transform : null, Perspective);
+        }
 
         public void SetSprites(Sprite front, Sprite back)
         {
@@ -75,6 +155,15 @@ namespace Malandro.Presentation
 
         public void ApplyFlipVisual()
         {
+            if (UsesFlipClip)
+            {
+                SampleFlipClip(FlipT * FlipClip.length);
+                UpdateClipPerspective();
+                UpdateShadowSprite(IsFaceDown);
+                return;
+            }
+            if (FlipAnimator != null && Application.isPlaying) FlipAnimator.enabled = false;
+
             bool showBack = CardFlipMath.ShowBack(FlipT);
             if (Front != null) Front.gameObject.SetActive(!showBack);
             if (Back != null) Back.gameObject.SetActive(showBack);
@@ -95,6 +184,11 @@ namespace Malandro.Presentation
                     root.localScale = new Vector3(squash, 1f, 1f);
             }
 
+            UpdateShadowSprite(showBack);
+        }
+
+        private void UpdateShadowSprite(bool showBack)
+        {
             if (Shadow != null && showBack && Back != null && Back.sprite != null)
                 Shadow.sprite = Back.sprite;
             else if (Shadow != null && Front != null && Front.sprite != null)

@@ -1986,8 +1986,8 @@ namespace Malandro.Presentation
         private void ApplyTableCardFace(RectTransform root, Card card, float size, bool selected)
         {
             Sprite faceSprite = art != null ? art.GetFace(card) : null;
-            Transform shadowT = root.Find("Shadow");
-            Transform faceT = root.Find("Face");
+            Transform shadowT = TwoFaceCardVisual.FindPart(root, "Shadow");
+            Transform faceT = TwoFaceCardVisual.FindPart(root, "Face");
             Image shadowImg = shadowT != null ? shadowT.GetComponent<Image>() : null;
             Image image = faceT != null ? faceT.GetComponent<Image>() : null;
             if (shadowImg != null)
@@ -3988,7 +3988,7 @@ namespace Malandro.Presentation
         private static void SetNamedChildActive(Transform root, string childName, bool active)
         {
             if (root == null) return;
-            Transform child = root.Find(childName);
+            Transform child = TwoFaceCardVisual.FindPart(root, childName);
             if (child == null) return;
             if (child.gameObject.activeSelf != active)
                 child.gameObject.SetActive(active);
