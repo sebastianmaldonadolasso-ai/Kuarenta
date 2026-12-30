@@ -7,7 +7,7 @@ namespace Malandro.Core
     /// Pure C# match rules. No UnityEngine. Presentation sends commands; AI uses EasyAiAgent.
     /// Spec: MalandroV2/docs/unity-port/00-base-gameplay-spec.md
     /// </summary>
-    public sealed class MatchSimulation
+    public sealed partial class MatchSimulation
     {
         private readonly Random random;
         // Aparte del reparto, para que bloquear cartas no cambie las manos siguientes.
@@ -41,6 +41,7 @@ namespace Malandro.Core
         {
             random = seed.HasValue ? new Random(seed.Value) : new Random();
             cardBlockRandom = seed.HasValue ? new Random(seed.Value ^ 0x5bd1e995) : new Random();
+            RegisterBuiltInSeatEffects();
             if (startImmediately) StartNewMatch();
         }
 
@@ -539,11 +540,9 @@ namespace Malandro.Core
                     || !CanBlockItems(command.Team)))
                 return false;
 
-            SeatId cardBlockTarget = SeatId.Player;
-            if (effectKind == ItemEffectKind.CardBlock
-                && (activator != State.CurrentSeat || State.GetSeat(activator).Team != command.Team
-                    || !TryFindCardBlockTarget(command.Team, command.CardBlockCount, out cardBlockTarget)))
-                return false;
+            SeatItemEffect seatEffect;
+            if (seatEffects.TryGetValue(command.EffectKind, out seatEffect))
+                return UseSeatEffect(new SeatItemUse(command, command.EffectKind, activator), seatEffect);
 
             if (!items.TryUse(
                     command.Team,
@@ -560,12 +559,6 @@ namespace Malandro.Core
                 return false;
 
             string teamName = TeamName(command.Team);
-            if (effectKind == ItemEffectKind.CardReveal)
-            {
-                Add("ItemTargeting", teamName + " elige un asiento para revelar mano y hold.");
-                return true;
-            }
-
             if (effectKind == ItemEffectKind.CardSwap)
             {
                 Add("ItemTargeting", teamName + " elige una carta de la mesa.");
@@ -604,17 +597,6 @@ namespace Malandro.Core
                 return true;
             }
 
-            if (effectKind == ItemEffectKind.CardBlock)
-            {
-                if (items.IsAwaitingCardBlockTarget)
-                {
-                    items.SetPendingCardBlockCount(command.CardBlockCount);
-                    Add("ItemTargeting", teamName + " elige un rival para bloquear cartas de su mano.");
-                    return true;
-                }
-                return BlockCards(command.Team, command.SlotIndex, cardBlockTarget, command.CardBlockCount);
-            }
-
             if (ItemEffectMath.ClampKind(command.EffectKind) == ItemEffectKind.CaidaBonus)
             {
                 int y = ItemEffectMath.ClampExtraCaidaDamage(command.ExtraCaidaDamage);
@@ -635,16 +617,6 @@ namespace Malandro.Core
             return true;
         }
 
-        private bool BlockCards(TeamId team, int slot, SeatId targetSeat, int count)
-        {
-            BlockSeatCards(team, slot, targetSeat, count);
-            SeatId spread;
-            if (amulets.TryGetItemSpreadSeat(team, targetSeat, out spread)
-                && HandCanBeBlocked(State.GetSeat(spread), count))
-                BlockSeatCards(team, slot, spread, count);
-            return true;
-        }
-
         private void BlockSeatCards(TeamId team, int slot, SeatId targetSeat, int count)
         {
             SeatState target = State.GetSeat(targetSeat);
@@ -652,28 +624,6 @@ namespace Malandro.Core
             items.BlockCards(target.Id, picked, team, slot);
             Add("ItemUsed", TeamName(team) + " bloquea " + picked.Count + " cartas de la mano de "
                 + target.DisplayName + ".");
-        }
-
-        private bool ChooseItemTarget(SeatId seat)
-        {
-            if (State.MatchOver) return false;
-            if (items.IsAwaitingCardBlockTarget)
-            {
-                TeamId team = items.PendingTeam;
-                int count = items.PendingCardBlockCount;
-                if (State.CurrentSeat != items.PendingActivatingSeat
-                    || !CanCardBlockSeat(team, count, seat) || !items.TryCommitCardBlock())
-                    return false;
-                return BlockCards(team, items.PendingSlot, seat, count);
-            }
-            SeatId spread;
-            bool spreads = amulets.TryGetItemSpreadSeat(items.PendingTeam, seat, out spread);
-            if (!items.TryChooseTarget(seat, spreads)) return false;
-            SeatState revealed = State.GetSeat(seat);
-            string name = revealed != null ? revealed.DisplayName : seat.ToString();
-            if (spreads) name += " y " + State.GetSeat(spread).DisplayName;
-            Add("ItemUsed", "Revela la mano y el hold de " + name + ".");
-            return true;
         }
 
         private bool ChooseItemTableCard(Guid cardId)
@@ -881,6 +831,7 @@ namespace Malandro.Core
 
         private bool HandCanBeBlocked(SeatState seat, int count)
         {
+            if (State.MatchOver || State.Phase != MatchPhase.AwaitingPlay) return false;
             return seat.Hand.Count >= CardBlockMath.MinHandCards(count)
                 && items.BlockedCardCount(seat.Id) == 0
                 && CountPlayableCards(seat) > 0;
@@ -889,8 +840,7 @@ namespace Malandro.Core
         /// <summary>True si el bloqueo que espera objetivo acepta ese asiento.</summary>
         public bool CanChooseCardBlockTarget(SeatId seat)
         {
-            return items.IsAwaitingCardBlockTarget
-                && CanCardBlockSeat(items.PendingTeam, items.PendingCardBlockCount, seat);
+            return items.IsAwaitingCardBlockTarget && CanChooseSeatTarget(seat);
         }
 
         private int CountPlayableCards(SeatState seat)

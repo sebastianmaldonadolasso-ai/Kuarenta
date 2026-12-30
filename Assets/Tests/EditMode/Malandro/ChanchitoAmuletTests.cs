@@ -141,6 +141,92 @@ namespace Malandro.Tests
             Assert.That(sim.Items.BlockedCardCount(SeatId.Partner), Is.EqualTo(0));
         }
 
+        private const ItemEffectKind FutureKind = (ItemEffectKind)999;
+
+        private static List<SeatId> RegisterFuture(MatchSimulation sim, bool timed, bool? chooses = null)
+        {
+            var hits = new List<SeatId>();
+            var effect = new SeatItemEffect
+            {
+                Timed = timed,
+                CanAffect = (use, seat) => sim.State.GetSeat(seat).Hand.Count >= 4,
+                Apply = (use, seat) => hits.Add(seat)
+            };
+            if (chooses.HasValue) effect.ChoosesTarget = use => chooses.Value;
+            sim.RegisterSeatEffect(FutureKind, effect);
+            return hits;
+        }
+
+        private static bool UseFuture(MatchSimulation sim, TeamId team = TeamId.Us)
+        {
+            return Ok(sim.Apply(new UseItemCommand(team, 0, FutureKind,
+                1, 0, true, ItemCooldownKind.PorPartida, 1, 0, ItemEffectDurationUnit.Hands)));
+        }
+
+        [Test]
+        public void AnyNewChosenSeatEffect_SpreadsWithoutExtraWiring()
+        {
+            MatchSimulation sim = Started();
+            List<SeatId> hits = RegisterFuture(sim, true);
+            Assert.That(UseFuture(sim), Is.True);
+            Assert.That(sim.CanChooseSeatTarget(SeatId.Partner), Is.False);
+            Assert.That(Ok(sim.Apply(new CancelItemTargetCommand())), Is.True);
+            Assert.That(sim.PendingSeatUse, Is.Null);
+            Assert.That(UseFuture(sim), Is.True);
+            Assert.That(Ok(sim.Apply(new ChooseItemTargetCommand(SeatId.RivalB))), Is.True);
+            Assert.That(hits, Is.EqualTo(new[] { SeatId.RivalB, SeatId.RivalA }));
+            Assert.That(sim.Items.IsSeatAffected(FutureKind, SeatId.RivalA), Is.True);
+            Assert.That(sim.Items.IsSeatAffected(FutureKind, SeatId.RivalB), Is.True);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 0), Is.False);
+        }
+
+        [Test]
+        public void AnyNewAutomaticSeatEffect_SpreadsAndKeepsItsConditions()
+        {
+            MatchSimulation sim = Started();
+            List<SeatId> hits = RegisterFuture(sim, false, false);
+            Assert.That(UseFuture(sim), Is.True);
+            Assert.That(hits, Is.EqualTo(new[] { SeatId.RivalA, SeatId.RivalB }));
+
+            sim = Started();
+            hits = RegisterFuture(sim, false, false);
+            Trim(sim, SeatId.RivalB, 3);
+            Assert.That(UseFuture(sim), Is.True);
+            Assert.That(hits, Is.EqualTo(new[] { SeatId.RivalA }));
+
+            sim = Started(TeamId.Them);
+            hits = RegisterFuture(sim, false);
+            PlayAny(sim);
+            Assert.That(UseFuture(sim, TeamId.Them), Is.True);
+            Assert.That(hits, Is.EqualTo(new[] { SeatId.Player, SeatId.Partner }));
+
+            sim = new MatchSimulation(5);
+            hits = RegisterFuture(sim, false, false);
+            Assert.That(UseFuture(sim), Is.True);
+            Assert.That(hits, Is.EqualTo(new[] { SeatId.RivalA }));
+        }
+
+        [Test]
+        public void EveryEffectKind_IsClassifiedForSpread()
+        {
+            // Efectos sobre uno mismo, la mesa o todo el equipo. Si el efecto nuevo alcanza a un
+            // personaje individual, registralo en MatchSimulation.RegisterBuiltInSeatEffects.
+            var notPerSeat = new List<ItemEffectKind>
+            {
+                ItemEffectKind.None, ItemEffectKind.CaidaBonus, ItemEffectKind.CardSwap,
+                ItemEffectKind.HandRefresh, ItemEffectKind.HpRecover, ItemEffectKind.CartonStrike,
+                ItemEffectKind.PartnerCaidaDouble, ItemEffectKind.EvenCaidaRankBase,
+                ItemEffectKind.CaptureThreeHeal, ItemEffectKind.FirstHandRankBias,
+                ItemEffectKind.RankSevenKnockdownBonus, ItemEffectKind.FirstIncomingKnockdownBlock,
+                ItemEffectKind.PartnerRankEcho, ItemEffectKind.TableFaceDown, ItemEffectKind.ItemBlock,
+                ItemEffectKind.ItemSpreadToPartner
+            };
+            var sim = new MatchSimulation(5);
+            foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
+                Assert.That(sim.IsSeatEffect(kind), Is.EqualTo(!notPerSeat.Contains(kind)),
+                    kind + ": registralo como efecto por personaje o sumalo a esta lista.");
+        }
+
         [Test]
         public void Chanchito_IsWired()
         {

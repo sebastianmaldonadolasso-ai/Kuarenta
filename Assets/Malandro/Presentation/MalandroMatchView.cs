@@ -3857,6 +3857,10 @@ namespace Malandro.Presentation
                     feedback += ", luego ×" + item.ResolvedCaidaMultiplier;
                 feedback += " durante " + item.ResolvedEffectDurationTurns + " turno(s).";
             }
+            else if (simulation.PendingSeatUse != null)
+            {
+                feedback = "Elegí un personaje.";
+            }
             else
             {
                 feedback = "Ítem usado.";
@@ -4281,11 +4285,12 @@ namespace Malandro.Presentation
             // El asiento del compañero tapa los Powerup: un click ahí cancela o reusa, no elige.
             if (PointerOverItemSlot(ui.ItemSlot0, screen) || PointerOverItemSlot(ui.ItemSlot1, screen))
                 return;
-            // Bloqueo de cartas: un rival válido gana si su caja se cruza con otra.
-            if (ChoosingCardBlockTarget)
+            // Un personaje válido gana si su caja se cruza con la de otro.
+            if (simulation != null && simulation.PendingSeatUse != null)
             {
-                if (simulation.CanChooseCardBlockTarget(SeatId.RivalA) && TrySeatTarget(ui.RivalAItemTarget, screen)) return;
-                if (simulation.CanChooseCardBlockTarget(SeatId.RivalB) && TrySeatTarget(ui.RivalBItemTarget, screen)) return;
+                if (simulation.CanChooseSeatTarget(SeatId.Partner) && TrySeatTarget(ui.PartnerItemTarget, screen)) return;
+                if (simulation.CanChooseSeatTarget(SeatId.RivalA) && TrySeatTarget(ui.RivalAItemTarget, screen)) return;
+                if (simulation.CanChooseSeatTarget(SeatId.RivalB) && TrySeatTarget(ui.RivalBItemTarget, screen)) return;
             }
             if (TrySeatTarget(ui.PartnerItemTarget, screen)) return;
             if (TrySeatTarget(ui.RivalAItemTarget, screen)) return;
@@ -4327,6 +4332,7 @@ namespace Malandro.Presentation
                 return;
             }
 
+            bool reveal = simulation.Items.PendingKind == ItemEffectKind.CardReveal;
             List<MatchEvent> events = simulation.Apply(new ChooseItemTargetCommand(seat));
             bool illegal = false;
             if (events != null)
@@ -4346,7 +4352,7 @@ namespace Malandro.Presentation
             }
 
             ReadEvents(events, deferFx: false);
-            feedback = "Mano y hold revelados.";
+            feedback = reveal ? "Mano y hold revelados." : "Ítem usado.";
             RefreshUI();
         }
 
@@ -4355,12 +4361,13 @@ namespace Malandro.Presentation
             bool targeting = simulation != null
                 && simulation.Items != null
                 && simulation.Items.IsAwaitingTarget;
-            bool cardBlock = targeting && ChoosingCardBlockTarget;
-            SetSeatTargeting(ui != null ? ui.PartnerItemTarget : null, targeting && !cardBlock);
+            bool seatChoice = targeting && simulation.PendingSeatUse != null;
+            SetSeatTargeting(ui != null ? ui.PartnerItemTarget : null,
+                seatChoice ? simulation.CanChooseSeatTarget(SeatId.Partner) : targeting);
             SetSeatTargeting(ui != null ? ui.RivalAItemTarget : null,
-                cardBlock ? simulation.CanChooseCardBlockTarget(SeatId.RivalA) : targeting);
+                seatChoice ? simulation.CanChooseSeatTarget(SeatId.RivalA) : targeting);
             SetSeatTargeting(ui != null ? ui.RivalBItemTarget : null,
-                cardBlock ? simulation.CanChooseCardBlockTarget(SeatId.RivalB) : targeting);
+                seatChoice ? simulation.CanChooseSeatTarget(SeatId.RivalB) : targeting);
 
             RefreshOneHandReveal(ui != null ? ui.PartnerHandReveal : null, SeatId.Partner);
             RefreshOneHandReveal(ui != null ? ui.RivalAHandReveal : null, SeatId.RivalA);

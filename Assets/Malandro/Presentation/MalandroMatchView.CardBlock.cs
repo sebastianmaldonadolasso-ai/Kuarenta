@@ -193,7 +193,7 @@ namespace Malandro.Presentation
         private void ChooseCardBlockTarget(SeatId seat)
         {
             ItemDefinition item = PlayerItemAt(simulation.Items.PendingSlot);
-            int count = simulation.Items.PendingCardBlockCount;
+            int count = simulation.PendingSeatUse.Command.CardBlockCount;
             SeatId teammate = MatchAmuletRuntime.TeammateOf(seat);
             bool teammateWasBlocked = simulation.Items.BlockedCardCount(teammate) > 0;
             List<MatchEvent> events = simulation.Apply(new ChooseItemTargetCommand(seat));

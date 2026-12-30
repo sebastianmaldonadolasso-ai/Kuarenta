@@ -21,9 +21,9 @@ namespace Malandro.Core
             public SeatId ActivatingSeat;
             public ItemEffectKind Kind;
             public ItemEffectDurationUnit DurationUnit;
-            public SeatId RevealedSeat;
-            /// <summary>La revelación alcanza también al compañero de RevealedSeat.</summary>
-            public bool RevealsTeammate;
+            public SeatId TargetSeat;
+            /// <summary>Un bit por personaje alcanzado.</summary>
+            public int AffectedSeats;
             public bool SpendsUseOnStart;
         }
 
@@ -56,7 +56,7 @@ namespace Malandro.Core
         private bool awaitingHandCard;
         private Guid pendingTableCardId;
         private bool hasPendingTableCard;
-        private int pendingCardBlockCount = CardBlockMath.DefaultCount;
+        private bool awaitingSeat;
 
         public bool IsAwaitingTarget
         {
@@ -73,6 +73,11 @@ namespace Malandro.Core
             get { return awaitingTarget && awaitingHandCard; }
         }
 
+        public bool IsAwaitingSeat
+        {
+            get { return awaitingTarget && awaitingSeat; }
+        }
+
         public bool IsAwaitingCardBlockTarget
         {
             get { return awaitingTarget && PendingKind == ItemEffectKind.CardBlock; }
@@ -86,16 +91,6 @@ namespace Malandro.Core
         public int PendingSlot
         {
             get { return pendingSlot; }
-        }
-
-        public int PendingCardBlockCount
-        {
-            get { return pendingCardBlockCount; }
-        }
-
-        public void SetPendingCardBlockCount(int count)
-        {
-            pendingCardBlockCount = CardBlockMath.ClampCount(count);
         }
 
         public SeatId PendingActivatingSeat
@@ -151,7 +146,7 @@ namespace Malandro.Core
             {
                 EffectSlot e = effects[i];
                 if (!e.Active || e.Kind != ItemEffectKind.CardReveal) continue;
-                seat = e.RevealedSeat;
+                seat = e.TargetSeat;
                 return true;
             }
 
@@ -162,12 +157,16 @@ namespace Malandro.Core
         /// <summary>True si alguna revelación activa muestra la mano de ese asiento.</summary>
         public bool IsSeatRevealed(SeatId seat)
         {
+            return IsSeatAffected(ItemEffectKind.CardReveal, seat);
+        }
+
+        /// <summary>True si un efecto con duración de ese tipo alcanza a ese asiento.</summary>
+        public bool IsSeatAffected(ItemEffectKind kind, SeatId seat)
+        {
             for (int i = 0; i < effects.Length; i++)
             {
                 EffectSlot e = effects[i];
-                if (!e.Active || e.Kind != ItemEffectKind.CardReveal) continue;
-                if (e.RevealedSeat == seat) return true;
-                if (e.RevealsTeammate && MatchAmuletRuntime.TeammateOf(e.RevealedSeat) == seat) return true;
+                if (e.Active && e.Kind == kind && (e.AffectedSeats & (1 << (int)seat)) != 0) return true;
             }
             return false;
         }
@@ -261,11 +260,10 @@ namespace Malandro.Core
             if (!IsAvailable(team, slotIndex)) return false;
 
             ItemEffectKind kind = ItemEffectMath.ClampKind(effectKind);
-            // El jugador elige a qué rival bloquearle cartas; el rival apunta directo al jugador.
-            if (kind == ItemEffectKind.CardReveal || kind == ItemEffectKind.CardSwap
-                || (kind == ItemEffectKind.CardBlock && team == TeamId.Us))
+            if (kind == ItemEffectKind.CardSwap)
             {
                 awaitingTarget = true;
+                awaitingSeat = false;
                 awaitingHandCard = false;
                 hasPendingTableCard = false;
                 PendingKind = kind;
@@ -294,8 +292,8 @@ namespace Malandro.Core
                 e.ActivatingSeat = activatingSeat;
                 e.Kind = ItemEffectKind.CaidaBonus;
                 e.DurationUnit = ItemEffectDurationUnit.Turns;
-                e.RevealedSeat = SeatId.Player;
-                e.RevealsTeammate = false;
+                e.TargetSeat = SeatId.Player;
+                e.AffectedSeats = 0;
                 e.SpendsUseOnStart = false;
                 effects[i] = e;
                 cooldown.LockForEffect(ItemEffectMath.TeamKey(team), slotIndex);
@@ -519,62 +517,49 @@ namespace Malandro.Core
             return true;
         }
 
-        /// <summary>Gasta el uso del bloqueo de cartas al confirmar el rival. Cancelar no lo gasta.</summary>
-        public bool TryCommitCardBlock()
+        public bool BeginSeatTargeting(SeatItemUse use)
         {
-            if (!IsAwaitingCardBlockTarget) return false;
-            if (!IsAvailable(pendingTeam, pendingSlot)) return false;
-            if (!cooldown.TryBeginUse(
-                    ItemEffectMath.TeamKey(pendingTeam),
-                    pendingSlot,
-                    pendingHasCooldown,
-                    pendingCooldownKind,
-                    pendingCooldownCount))
+            if (awaitingTarget || !ItemMath.IsValidSlotIndex(use.Slot) || !IsAvailable(use.Team, use.Slot))
                 return false;
-            return CancelTargeting();
-        }
-
-        /// <summary>
-        /// Confirma el asiento. No se puede elegir al jugador local.
-        /// El uso se gasta recién acá (Por partida u otra unidad).
-        /// </summary>
-        public bool TryChooseTarget(SeatId seat, bool revealTeammate = false)
-        {
-            if (!awaitingTarget || PendingKind != ItemEffectKind.CardReveal) return false;
-            if (seat == SeatId.Player) return false;
-            if (seat != SeatId.RivalA && seat != SeatId.Partner && seat != SeatId.RivalB)
-                return false;
-            if (!IsAvailable(pendingTeam, pendingSlot)) return false;
-
-            if (!cooldown.TryBeginUse(
-                    ItemEffectMath.TeamKey(pendingTeam),
-                    pendingSlot,
-                    pendingHasCooldown,
-                    pendingCooldownKind,
-                    pendingCooldownCount))
-                return false;
-
-            int i = Index(pendingTeam, pendingSlot);
-            EffectSlot e;
-            e.Active = true;
-            e.RemainingTurns = pendingDuration;
-            e.ExtraCaidaDamage = 0;
-            e.CaidaMultiplier = 0;
-            e.HasCooldown = pendingHasCooldown;
-            e.CooldownKind = pendingCooldownKind;
-            e.CooldownCount = pendingCooldownCount;
-            e.ActivatingSeat = pendingActivatingSeat;
-            e.Kind = ItemEffectKind.CardReveal;
-            e.DurationUnit = pendingDurationUnit;
-            e.RevealedSeat = seat;
-            e.RevealsTeammate = revealTeammate;
-            e.SpendsUseOnStart = true;
-            effects[i] = e;
-            awaitingTarget = false;
+            awaitingTarget = true;
+            awaitingSeat = true;
             awaitingHandCard = false;
             hasPendingTableCard = false;
-            PendingKind = ItemEffectKind.None;
+            PendingKind = use.Kind;
+            pendingTeam = use.Team;
+            pendingSlot = use.Slot;
+            pendingActivatingSeat = use.Activator;
             return true;
+        }
+
+        /// <summary>Gasta un uso. Si hubo elección se gasta al confirmar; cancelar no lo gasta.</summary>
+        public bool TrySpendSeatUse(SeatItemUse use)
+        {
+            if (!ItemMath.IsValidSlotIndex(use.Slot) || !IsAvailable(use.Team, use.Slot)) return false;
+            return cooldown.TryBeginUse(
+                ItemEffectMath.TeamKey(use.Team),
+                use.Slot,
+                use.Command.HasCooldown,
+                use.Command.CooldownKind,
+                use.Command.CooldownCount);
+        }
+
+        /// <summary>Efecto con duración sobre todos los personajes alcanzados por ese uso.</summary>
+        public void StartSeatEffect(SeatItemUse use)
+        {
+            var e = new EffectSlot();
+            e.Active = true;
+            e.RemainingTurns = ItemEffectMath.ClampDurationTurns(use.Command.DurationTurns);
+            e.HasCooldown = use.Command.HasCooldown;
+            e.CooldownKind = use.Command.CooldownKind;
+            e.CooldownCount = use.Command.CooldownCount;
+            e.ActivatingSeat = use.Activator;
+            e.Kind = use.Kind;
+            e.DurationUnit = ItemEffectMath.ClampDurationUnit(use.Command.DurationUnit);
+            e.TargetSeat = use.Affected[0];
+            for (int i = 0; i < use.Affected.Count; i++) e.AffectedSeats |= 1 << (int)use.Affected[i];
+            e.SpendsUseOnStart = true;
+            effects[Index(use.Team, use.Slot)] = e;
         }
 
         /// <summary>

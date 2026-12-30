@@ -547,10 +547,10 @@ namespace Malandro.Editor
             else if (kind == ItemEffectKind.ItemSpreadToPartner)
             {
                 EditorGUILayout.HelpBox(
-                    "Amuleto pasivo. Si un ítem del equipo se usa sobre un rival, su efecto alcanza también al compañero de ese rival con un solo uso. "
+                    "Amuleto pasivo. Cualquier ítem del equipo que aplique un efecto a un rival individual, elegido o automático, alcanza también al compañero de ese rival con un solo uso. "
                     + "Revelar mano: se ven las dos manos durante el mismo tiempo; usado sobre el propio compañero no se extiende. "
                     + "Bloquear cartas: el segundo rival recibe su propio bloqueo al azar solo si cumple el mínimo de cartas y no está ya bloqueado. "
-                    + "No se activa con click y dura mientras esté equipado.",
+                    + "Los ítems que ya afectan a todo el equipo rival no se duplican. No se activa con click y dura mientras esté equipado.",
                     MessageType.Info);
             }
             else if (kind == ItemEffectKind.CardBlock)

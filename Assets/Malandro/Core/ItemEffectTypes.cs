@@ -4,6 +4,8 @@ namespace Malandro.Core
     /// Tipo de efecto de combate del ítem. CaidaBonus = +Y daño de caída
     /// del equipo activador (jugador+compañero o rivales) durante X turnos.
     /// </summary>
+    // Un efecto nuevo sobre un personaje individual se registra en
+    // MatchSimulation.RegisterBuiltInSeatEffects para que Chanchito lo cubra.
     public enum ItemEffectKind
     {
         None = 0,
