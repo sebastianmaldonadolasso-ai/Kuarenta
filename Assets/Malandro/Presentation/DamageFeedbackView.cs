@@ -25,6 +25,14 @@ namespace Malandro.Presentation
         public Image BadgeThemImage;
         public Text BadgeThemLabel;
 
+        [Header("Badge de veneno (editable en escena)")]
+        [Tooltip("Visible en edición. En juego se oculta y aparece con el daño de veneno, respetando su transform, sprite y colores.")]
+        public RectTransform PoisonBadgeUsRoot;
+        public Text PoisonBadgeUsLabel;
+        [Tooltip("Visible en edición. En juego se oculta y aparece con el daño de veneno, respetando su transform, sprite y colores.")]
+        public RectTransform PoisonBadgeThemRoot;
+        public Text PoisonBadgeThemLabel;
+
         [Header("Hit callout Us")]
         public RectTransform HitUsRoot;
         public Text HitUsNumber;
@@ -69,7 +77,14 @@ namespace Malandro.Presentation
             public float SpeedY;
             public float BaseY;
             public float BaseX;
-            public bool PoisonLook;
+        }
+
+        private sealed class PoisonBadgeState
+        {
+            public BadgeState Motion;
+            public int Amount;
+            public Graphic[] Graphics;
+            public float[] BaseAlpha;
         }
 
         private struct CalloutState
@@ -113,6 +128,8 @@ namespace Malandro.Presentation
 
         private BadgeState badgeUs;
         private BadgeState badgeThem;
+        private readonly PoisonBadgeState poisonBadgeUs = new PoisonBadgeState();
+        private readonly PoisonBadgeState poisonBadgeThem = new PoisonBadgeState();
         private CalloutState calloutUs;
         private CalloutState calloutThem;
         private CartonDeltaState cartonUs;
@@ -132,23 +149,6 @@ namespace Malandro.Presentation
         private Color scoreThemTintBase = Color.white;
         private bool scoreUsTintCached;
         private bool scoreThemTintCached;
-        private Color badgeUsImageBase = Color.white;
-        private Color badgeThemImageBase = Color.white;
-        private Color badgeUsTextBase = Color.white;
-        private Color badgeThemTextBase = Color.white;
-        private Vector2 badgeUsSizeBase;
-        private Vector2 badgeThemSizeBase;
-        private int badgeUsFontBase;
-        private int badgeThemFontBase;
-        private int badgeUsMaxBase;
-        private int badgeThemMaxBase;
-        private bool badgeUsLookCached;
-        private bool badgeThemLookCached;
-        private Sprite badgeUsSpriteBase;
-        private Sprite badgeThemSpriteBase;
-        private Material badgeUsMaterialBase;
-        private Material badgeThemMaterialBase;
-        private Material poisonBadgeMat;
         private float scoreUsTintTimer;
         private float scoreThemTintTimer;
         private float hitsparkUsFrame = -1f;
@@ -182,6 +182,18 @@ namespace Malandro.Presentation
         private static readonly int WobbleAmpId = Shader.PropertyToID("_WobbleAmp");
         private static readonly int WobbleSpeedId = Shader.PropertyToID("_WobbleSpeed");
 
+        private void Awake()
+        {
+            HidePoisonBadges();
+        }
+
+        /// <summary>Los badges de veneno quedan visibles en edición; en juego solo aparecen al dañar.</summary>
+        public void HidePoisonBadges()
+        {
+            HidePoisonBadge(poisonBadgeUs, PoisonBadgeUsRoot);
+            HidePoisonBadge(poisonBadgeThem, PoisonBadgeThemRoot);
+        }
+
         /// <summary>Cartas de mano actuales (Us). Se reasignan en cada daño; no serializar.</summary>
         public void SetHandShakeTargets(RectTransform[] targets)
         {
@@ -206,9 +218,13 @@ namespace Malandro.Presentation
             float pop = s != null ? s.CalloutScalePop : DamageFeedbackMath.CalloutScalePop;
 
             bool poison = sublabelKind == HitCalloutRules.KindVeneno;
-            PlayBadge(targetUs, amount, deltaDur, speedBadge, poison);
-            if (!poison)
+            if (poison)
+                PlayPoisonBadge(targetUs, amount, deltaDur, speedBadge, mergeWin);
+            else
+            {
+                PlayBadge(targetUs, amount, deltaDur, speedBadge);
                 PlayOrMergeCallout(targetUs, amount, sublabelKind, breakdown, calloutDur, mergeWin, speedCallout, pop);
+            }
             TriggerScreenShake();
             TriggerScoreShake(targetUs);
             TriggerPortraitShake(targetUs);
@@ -311,6 +327,8 @@ namespace Malandro.Presentation
 
             TickBadge(ref badgeUs, BadgeUsRoot, BadgeUsImage, BadgeUsLabel, slowBadge, fadeBadge, dt);
             TickBadge(ref badgeThem, BadgeThemRoot, BadgeThemImage, BadgeThemLabel, slowBadge, fadeBadge, dt);
+            TickPoisonBadge(poisonBadgeUs, PoisonBadgeUsRoot, slowBadge, fadeBadge, dt);
+            TickPoisonBadge(poisonBadgeThem, PoisonBadgeThemRoot, slowBadge, fadeBadge, dt);
             TickCallout(ref calloutUs, HitUsRoot, HitUsNumber, HitUsLabel, HitUsSublabel, HitUsBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCallout(ref calloutThem, HitThemRoot, HitThemNumber, HitThemLabel, HitThemSublabel, HitThemBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCartonDelta(ref cartonUs, CartonDeltaUsRoot, CartonDeltaUsLabel, slowCarton, fadeCarton, dt);
@@ -326,14 +344,15 @@ namespace Malandro.Presentation
             TickDamageParticles(dt);
         }
 
-        private void PlayBadge(bool targetUs, int amount, float duration, float speedY, bool poison)
+        private void PlayBadge(bool targetUs, int amount, float duration, float speedY)
         {
             RectTransform root = targetUs ? BadgeUsRoot : BadgeThemRoot;
             Image img = targetUs ? BadgeUsImage : BadgeThemImage;
             Text label = targetUs ? BadgeUsLabel : BadgeThemLabel;
             if (root == null || label == null) return;
 
-            CacheBadgeLook(targetUs, root, img, label);
+            ApplyBadgeSizeIfNeeded(root);
+
             BadgeState st = targetUs ? badgeUs : badgeThem;
             if (!st.Active)
             {
@@ -342,7 +361,7 @@ namespace Malandro.Presentation
             }
 
             float mergeWin = Settings != null ? Settings.CalloutMergeWindowSec : DamageFeedbackMath.CalloutMergeWindowSec;
-            if (st.Active && st.PoisonLook == poison && st.Timer >= duration - mergeWin)
+            if (st.Active && st.Timer >= duration - mergeWin)
             {
                 int prev = 0;
                 string t = label.text;
@@ -352,13 +371,11 @@ namespace Malandro.Presentation
             }
 
             st.Active = true;
-            st.PoisonLook = poison;
             st.Timer = duration;
             st.Y = st.BaseY;
             st.SpeedY = speedY;
             root.gameObject.SetActive(true);
             label.text = DamageFeedbackMath.FormatDeltaText(amount, false);
-            ApplyBadgeLook(targetUs, root, img, label, poison);
             SetGraphicAlpha(img, label, 1f);
             root.anchoredPosition = new Vector2(st.BaseX, st.Y);
 
@@ -366,103 +383,70 @@ namespace Malandro.Presentation
             else badgeThem = st;
         }
 
-        private void CacheBadgeLook(bool targetUs, RectTransform root, Image img, Text label)
+        // Solo anima posición Y y alfa sobre lo que quedó en escena; no toca tamaño, rotación, escala ni sprite.
+        private void PlayPoisonBadge(bool targetUs, int amount, float duration, float speedY, float mergeWin)
         {
-            if (targetUs)
+            RectTransform root = targetUs ? PoisonBadgeUsRoot : PoisonBadgeThemRoot;
+            if (root == null) return;
+            Text label = targetUs ? PoisonBadgeUsLabel : PoisonBadgeThemLabel;
+            if (label == null) label = root.GetComponentInChildren<Text>(true);
+            PoisonBadgeState st = targetUs ? poisonBadgeUs : poisonBadgeThem;
+
+            if (!st.Motion.Active)
             {
-                if (badgeUsLookCached) return;
-                if (img != null)
-                {
-                    badgeUsImageBase = img.color;
-                    badgeUsSpriteBase = img.sprite;
-                    badgeUsMaterialBase = img.material;
-                }
-                if (label != null)
-                {
-                    badgeUsTextBase = label.color;
-                    badgeUsFontBase = label.fontSize;
-                    badgeUsMaxBase = label.resizeTextMaxSize;
-                }
-                badgeUsSizeBase = root.sizeDelta;
-                badgeUsLookCached = true;
+                st.Motion.BaseX = root.anchoredPosition.x;
+                st.Motion.BaseY = root.anchoredPosition.y;
+                st.Graphics = root.GetComponentsInChildren<Graphic>(true);
+                st.BaseAlpha = new float[st.Graphics.Length];
+                for (int i = 0; i < st.Graphics.Length; i++)
+                    st.BaseAlpha[i] = st.Graphics[i].color.a;
             }
-            else
-            {
-                if (badgeThemLookCached) return;
-                if (img != null)
-                {
-                    badgeThemImageBase = img.color;
-                    badgeThemSpriteBase = img.sprite;
-                    badgeThemMaterialBase = img.material;
-                }
-                if (label != null)
-                {
-                    badgeThemTextBase = label.color;
-                    badgeThemFontBase = label.fontSize;
-                    badgeThemMaxBase = label.resizeTextMaxSize;
-                }
-                badgeThemSizeBase = root.sizeDelta;
-                badgeThemLookCached = true;
-            }
+            else if (st.Motion.Timer >= duration - mergeWin)
+                amount += st.Amount;
+
+            st.Amount = amount;
+            st.Motion.Active = true;
+            st.Motion.Timer = duration;
+            st.Motion.Y = st.Motion.BaseY;
+            st.Motion.SpeedY = speedY;
+            root.gameObject.SetActive(true);
+            if (label != null) label.text = DamageFeedbackMath.FormatDeltaText(amount, false);
+            SetPoisonBadgeFade(st, 1f);
+            root.anchoredPosition = new Vector2(st.Motion.BaseX, st.Motion.Y);
         }
 
-        private void ApplyBadgeLook(bool targetUs, RectTransform root, Image img, Text label, bool poison)
+        private static void TickPoisonBadge(PoisonBadgeState st, RectTransform root, float slowdown, float fadeSec, float dt)
         {
-            RestoreBadgeLook(targetUs, root, img, label);
-            ApplyBadgeSizeIfNeeded(root);
-            if (!poison) return;
-            if (img != null)
-            {
-                Color poisonColor = Settings != null ? Settings.PoisonBadgeColor : new Color(0.18f, 0.62f, 0.22f, 1f);
-                Material recolor = PoisonBadgeMaterial();
-                if (recolor != null)
-                {
-                    recolor.SetColor("_Color", poisonColor);
-                    img.material = recolor;
-                    // Blanco: el shader pinta el sprite. El alfa del Image sigue el fade.
-                    Color keep = img.color;
-                    keep.r = 1f;
-                    keep.g = 1f;
-                    keep.b = 1f;
-                    img.color = keep;
-                }
-                else
-                    img.color = poisonColor;
-            }
-            if (label != null)
-                label.color = Settings != null ? Settings.PoisonBadgeTextColor : Color.white;
+            if (!st.Motion.Active || root == null) return;
+            st.Motion.Timer -= dt;
+            DamageFeedbackMath.StepFloatMotion(ref st.Motion.Y, ref st.Motion.SpeedY, slowdown, dt);
+            root.anchoredPosition = new Vector2(st.Motion.BaseX, st.Motion.Y);
+            SetPoisonBadgeFade(st, DamageFeedbackMath.AlphaForTimer(st.Motion.Timer, fadeSec));
+            if (st.Motion.Timer <= 0f) HidePoisonBadge(st, root);
         }
 
-        private Material PoisonBadgeMaterial()
+        private static void HidePoisonBadge(PoisonBadgeState st, RectTransform root)
         {
-            if (poisonBadgeMat != null) return poisonBadgeMat;
-            Material src = Resources.Load<Material>("Malandro/UIPoisonBadgeRecolor");
-            if (src == null)
+            if (root == null) return;
+            if (st.Motion.Active)
             {
-                Shader shader = Shader.Find("Malandro/UIPoisonBadgeRecolor");
-                if (shader == null) return null;
-                src = new Material(shader);
+                st.Motion.Active = false;
+                root.anchoredPosition = new Vector2(st.Motion.BaseX, st.Motion.BaseY);
+                SetPoisonBadgeFade(st, 1f);
             }
-            poisonBadgeMat = new Material(src);
-            poisonBadgeMat.name = "UIPoisonBadgeRecolor (runtime)";
-            return poisonBadgeMat;
+            root.gameObject.SetActive(false);
         }
 
-        private void RestoreBadgeLook(bool targetUs, RectTransform root, Image img, Text label)
+        private static void SetPoisonBadgeFade(PoisonBadgeState st, float fade)
         {
-            if (targetUs ? !badgeUsLookCached : !badgeThemLookCached) return;
-            if (root != null) root.sizeDelta = targetUs ? badgeUsSizeBase : badgeThemSizeBase;
-            if (img != null)
+            if (st.Graphics == null) return;
+            for (int i = 0; i < st.Graphics.Length; i++)
             {
-                img.color = targetUs ? badgeUsImageBase : badgeThemImageBase;
-                img.sprite = targetUs ? badgeUsSpriteBase : badgeThemSpriteBase;
-                img.material = targetUs ? badgeUsMaterialBase : badgeThemMaterialBase;
-            }
-            if (label != null)
-            {
-                label.color = targetUs ? badgeUsTextBase : badgeThemTextBase;
-                label.fontSize = targetUs ? badgeUsFontBase : badgeThemFontBase;
-                label.resizeTextMaxSize = targetUs ? badgeUsMaxBase : badgeThemMaxBase;
+                Graphic g = st.Graphics[i];
+                if (g == null) continue;
+                Color c = g.color;
+                c.a = st.BaseAlpha[i] * fade;
+                g.color = c;
             }
         }
 
@@ -568,11 +552,8 @@ namespace Malandro.Presentation
             if (st.Timer <= 0f)
             {
                 st.Active = false;
-                bool poison = st.PoisonLook;
-                st.PoisonLook = false;
                 root.gameObject.SetActive(false);
                 root.anchoredPosition = new Vector2(st.BaseX, st.BaseY);
-                if (poison) RestoreBadgeLook(root == BadgeUsRoot, root, img, label);
             }
         }
 
