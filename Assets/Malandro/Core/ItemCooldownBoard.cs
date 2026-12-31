@@ -45,6 +45,17 @@ namespace Malandro.Core
             return !state.OnCooldown;
         }
 
+        /// <summary>True si el ítem ya se usó y espera su cooldown (o agotó sus usos). El efecto en curso no cuenta.</summary>
+        public bool IsOnCooldown(string teamKey, int slotIndex)
+        {
+            SlotState state;
+            if (!slots.TryGetValue(ItemCooldownMath.SlotKey(teamKey, slotIndex), out state)) return false;
+            if (state.EffectLocked || !state.Initialized) return false;
+            if (ItemCooldownMath.IsMatchUseBudget(state.Kind))
+                return state.OnCooldown || state.Remaining <= 0;
+            return state.OnCooldown;
+        }
+
         public int GetRemaining(string teamKey, int slotIndex)
         {
             string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);

@@ -58,6 +58,10 @@ namespace Malandro.Presentation
         [Tooltip("X que se muestra sobre el ítem mientras el equipo contrario lo tiene bloqueado. Conserva su propio color y opacidad. En edición podés activarla para ajustarla; en Play arranca oculta.")]
         public GameObject BlockedMark;
 
+        [Header("Cooldown")]
+        [Tooltip("Gráfico que se muestra sobre el ítem mientras cumple su cooldown. Si el ítem también está bloqueado, solo se ve la X. Conserva su propio color y opacidad. En edición podés activarlo para ajustarlo; en Play arranca oculto.")]
+        public GameObject CooldownMark;
+
         /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>
         public event Action<ItemSlotView> UseClicked;
 
@@ -94,7 +98,11 @@ namespace Malandro.Presentation
         {
             EnsureWired();
             EnablePlayClickTarget();
-            if (Application.isPlaying) SetBlockedMark(false);
+            if (Application.isPlaying)
+            {
+                SetBlockedMark(false);
+                SetCooldownMark(false);
+            }
             if (!Application.isPlaying)
                 RefreshPreview();
             else
@@ -196,11 +204,31 @@ namespace Malandro.Presentation
             get { return BlockedMark != null && BlockedMark.activeSelf; }
         }
 
+        /// <summary>Muestra u oculta la marca de cooldown. No toca su color, tamaño ni posición.</summary>
+        public void SetCooldownMark(bool visible)
+        {
+            if (CooldownMark == null) return;
+            if (visible) KeepBlockedMarkOnTop();
+            if (CooldownMark.activeSelf != visible) CooldownMark.SetActive(visible);
+        }
+
+        public bool IsCooldownMarkVisible
+        {
+            get { return CooldownMark != null && CooldownMark.activeSelf; }
+        }
+
+        /// <summary>Cooldown encima del marco y la X encima de todo.</summary>
         private void KeepBlockedMarkOnTop()
         {
-            if (BlockedMark == null) return;
-            Transform mark = BlockedMark.transform;
-            if (mark.parent != null && mark.GetSiblingIndex() != mark.parent.childCount - 1)
+            Transform mark = BlockedMark != null ? BlockedMark.transform : null;
+            Transform wait = CooldownMark != null ? CooldownMark.transform : null;
+            if (wait != null && wait.parent != null)
+            {
+                int target = wait.parent.childCount - 1;
+                if (mark != null && mark.parent == wait.parent) target--;
+                if (wait.GetSiblingIndex() != target) wait.SetAsLastSibling();
+            }
+            if (mark != null && mark.parent != null && mark.GetSiblingIndex() != mark.parent.childCount - 1)
                 mark.SetAsLastSibling();
         }
 

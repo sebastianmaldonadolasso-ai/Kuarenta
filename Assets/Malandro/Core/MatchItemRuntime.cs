@@ -182,6 +182,13 @@ namespace Malandro.Core
             return cooldown.IsAvailable(ItemEffectMath.TeamKey(team), slotIndex);
         }
 
+        /// <summary>Cooldown propio del ítem tras usarlo, sin contar el bloqueo del equipo ni el efecto en curso.</summary>
+        public bool IsOnCooldown(TeamId team, int slotIndex)
+        {
+            if (effects[Index(team, slotIndex)].Active) return false;
+            return cooldown.IsOnCooldown(ItemEffectMath.TeamKey(team), slotIndex);
+        }
+
         public bool IsEffectActive(TeamId team, int slotIndex)
         {
             return effects[Index(team, slotIndex)].Active;

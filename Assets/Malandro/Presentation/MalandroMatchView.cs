@@ -4536,6 +4536,8 @@ namespace Malandro.Presentation
                 bool playerSlot = slot == ui.ItemSlot0 || slot == ui.ItemSlot1;
                 bool rivalSlot = team == TeamId.Them;
                 ItemDefinition item = TeamItemAt(team, slotIndex);
+                slot.SetCooldownMark(ItemCooldownMath.ShowsCooldownMark(
+                    item != null, simulation.Items.IsOnCooldown(team, slotIndex), effectActive, blocked));
                 // Ambos lados comparten estados; cada uno sigue su propio turno.
                 if (blocked || ((playerSlot || rivalSlot)
                     && ItemCooldownMath.PlayerSlotLooksInactive(
@@ -4549,6 +4551,8 @@ namespace Malandro.Presentation
                     return;
                 }
             }
+            else
+                slot.SetCooldownMark(false);
 
             slot.SetHudIconState(ItemCooldownMath.ResolveHudIconState(effectActive, available));
         }
