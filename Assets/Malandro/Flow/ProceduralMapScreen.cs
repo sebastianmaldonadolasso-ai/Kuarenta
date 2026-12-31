@@ -21,7 +21,7 @@ namespace Malandro.Flow
         public int Tiendas = 3;
         public int Eventos = 4;
         public int Semilla = 17;
-        [Tooltip("Si está activa, al abrir o correr la escena se usa Semilla. Si no, cada apertura o corrida elige una semilla nueva.")]
+        [Tooltip("Si está activa, al generar se usa Semilla. Si no, cada generación elige una semilla nueva.")]
         public bool ConservarSemilla;
 
         [Header("Escena")]
@@ -56,14 +56,26 @@ namespace Malandro.Flow
 
         private void Awake()
         {
-            if (Application.isPlaying)
-                GenerateOnOpen();
+            if (!Application.isPlaying) return;
+            if (!ShouldGenerateForPlay()) return;
+            GenerateForRun();
         }
 
         /// <summary>
-        /// Genera al abrir o correr la escena. Sin ConservarSemilla elige una semilla nueva.
+        /// En Play se genera al entrar, al empezar una partida y al volver a jugar después de morir.
+        /// A mitad de una run activa se dejan los objetos de la escena.
         /// </summary>
-        public void GenerateOnOpen()
+        private static bool ShouldGenerateForPlay()
+        {
+            if (RunMapState.NewRunRequested) return true;
+            if (!RunMapState.Active) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Genera para una partida. Sin ConservarSemilla elige una semilla nueva.
+        /// </summary>
+        public void GenerateForRun()
         {
             if (!ConservarSemilla)
                 Semilla = NewSeed();

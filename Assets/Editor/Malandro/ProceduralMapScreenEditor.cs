@@ -17,7 +17,7 @@ namespace Malandro.Editor
                 Undo.RegisterFullObjectHierarchyUndo(screen.gameObject, "Generar mapa");
                 if (screen.MapRoot != null)
                     Undo.RegisterFullObjectHierarchyUndo(screen.MapRoot.gameObject, "Generar mapa");
-                screen.GenerateOnOpen();
+                screen.GenerateForRun();
                 EditorUtility.SetDirty(screen);
                 if (screen.MapRoot != null)
                     EditorUtility.SetDirty(screen.MapRoot.gameObject);
