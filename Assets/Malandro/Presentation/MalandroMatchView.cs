@@ -25,6 +25,16 @@ namespace Malandro.Presentation
         [SerializeField] private GameObject handCardPrefab;
         [SerializeField] private GameObject tableCardPrefab;
 
+        [Header("Poison Filter")]
+        [Tooltip("Verde del filtro de todos los retratos. La intensidad va aparte, en Opacity.")]
+        public Color PoisonFilterColor = new Color(0.42f, 0.72f, 0.38f, 1f);
+        [Tooltip("Qué tanto se nota el verde en compañero, Rival A y Rival B.")]
+        [Range(0f, 1f)] public float PoisonFilterOpacity = 0.875f;
+        [Tooltip("Normal, Multiply u Overlay. Vale para los tres retratos.")]
+        public PoisonPortraitBlendMode PoisonFilterBlendMode = PoisonPortraitBlendMode.Overlay;
+        [Tooltip("Solo en el editor, fuera de Play: muestra el filtro en los tres retratos. En la partida manda el Poison.")]
+        public bool PoisonFilterPreviewInEditor = true;
+
         // Copiados desde MatchLayoutSettings en Start (editables vía SO).
         private float GmScale = 1f;
         private float MesaYNorm = 0.37f;
@@ -291,6 +301,35 @@ namespace Malandro.Presentation
             public RectTransform ShadowRect;
             public RectTransform ThrowRect;
             public RectTransform HoldRect;
+        }
+
+        private void OnValidate()
+        {
+            ApplyPoisonFilterLook();
+        }
+
+        /// <summary>Pasa color, opacidad, modo y vista previa a los tres filtros de retrato.</summary>
+        public void ApplyPoisonFilterLook()
+        {
+            ApplyPoisonFilterLookTo(FindObjectsByType<PoisonPortraitFilterView>(FindObjectsInactive.Include));
+#if UNITY_EDITOR
+            UnityEditor.SceneManagement.PrefabStage stage =
+                UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null && stage.prefabContentsRoot != null)
+            {
+                ApplyPoisonFilterLookTo(
+                    stage.prefabContentsRoot.GetComponentsInChildren<PoisonPortraitFilterView>(true));
+            }
+#endif
+        }
+
+        private static void ApplyPoisonFilterLookTo(PoisonPortraitFilterView[] filters)
+        {
+            if (filters == null) return;
+            for (int i = 0; i < filters.Length; i++)
+            {
+                if (filters[i] != null) filters[i].ApplySharedLook();
+            }
         }
 
         private void Start()

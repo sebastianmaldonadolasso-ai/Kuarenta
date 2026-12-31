@@ -5,8 +5,8 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// Filtro verdoso sobre el retrato mientras el equipo tiene Poison.
-    /// Color, intensidad, posición y tamaño se editan en este objeto.
-    /// El verde solo cubre los píxeles opacos del arte.
+    /// Color, opacidad, modo y vista previa se editan en Malandro Match.
+    /// Posición y tamaño siguen en este objeto. El verde solo cubre el arte.
     /// </summary>
     public enum PoisonPortraitBlendMode
     {
@@ -22,14 +22,10 @@ namespace Malandro.Presentation
         public Image Filter;
         [Tooltip("Material que recorta el verde con el alfa del retrato.")]
         public Material ArtClipMaterial;
-        [Tooltip("Verde del filtro. La intensidad va aparte, en Opacidad.")]
-        public Color Color = new Color(0.42f, 0.72f, 0.38f, 1f);
-        [Tooltip("Qué tanto se nota el verde. 0.22 deja ver el arte. 0 = invisible.")]
-        [Range(0f, 1f)] public float Opacity = 0.22f;
-        [Tooltip("Solo en el editor, fuera de Play: muestra el filtro para acomodarlo. En la partida manda el Poison.")]
-        public bool PreviewInEditor;
-        [Tooltip("Normal deja el tinte actual. Multiply y Overlay mezclan el verde con el arte.")]
-        public PoisonPortraitBlendMode BlendMode = PoisonPortraitBlendMode.Normal;
+        [HideInInspector] public Color Color = new Color(0.42f, 0.72f, 0.38f, 1f);
+        [HideInInspector] [Range(0f, 1f)] public float Opacity = 0.22f;
+        [HideInInspector] public bool PreviewInEditor;
+        [HideInInspector] public PoisonPortraitBlendMode BlendMode = PoisonPortraitBlendMode.Normal;
 
         private Material clipInstance;
         private bool clipHooked;
@@ -37,9 +33,16 @@ namespace Malandro.Presentation
         /// <summary>Muestra u oculta el filtro. En el editor, la vista previa lo deja visible.</summary>
         public void SetShown(bool poisoned)
         {
-            bool show = poisoned || (!Application.isPlaying && PreviewInEditor);
+            bool show = poisoned || (!Application.isPlaying && SharedPreview());
             if (gameObject.activeSelf != show) gameObject.SetActive(show);
             if (show) ApplyLook();
+        }
+
+        /// <summary>Lee el control único de Malandro Match y reaplica el filtro.</summary>
+        public void ApplySharedLook()
+        {
+            ApplyLook();
+            ApplyEditorPreview();
         }
 
         private void Awake()
@@ -79,7 +82,7 @@ namespace Malandro.Presentation
         private void ApplyEditorPreview()
         {
             if (Application.isPlaying) return;
-            bool show = PreviewInEditor;
+            bool show = SharedPreview();
             if (gameObject.activeSelf == show) return;
 #if UNITY_EDITOR
             // Cambiar activeSelf dentro de OnValidate no es seguro; se hace al terminar ese aviso.
@@ -90,7 +93,7 @@ namespace Malandro.Presentation
         private void ApplyEditorPreviewNow()
         {
             if (this == null || Application.isPlaying) return;
-            bool show = PreviewInEditor;
+            bool show = SharedPreview();
             if (gameObject.activeSelf != show) gameObject.SetActive(show);
             if (show) ApplyLook();
         }
@@ -99,8 +102,8 @@ namespace Malandro.Presentation
         {
             if (Filter == null) Filter = GetComponent<Image>();
             if (Filter == null) return;
-            Color look = Color;
-            look.a = Opacity;
+            Color look = SharedColor();
+            look.a = SharedOpacity();
             Filter.color = look;
             Filter.raycastTarget = false;
             Filter.maskable = true;
@@ -195,9 +198,63 @@ namespace Malandro.Presentation
         private void PushBlend(Material material, Image art)
         {
             if (material == null) return;
-            material.SetFloat("_BlendMode", (float)BlendMode);
+            material.SetFloat("_BlendMode", (float)SharedBlendMode());
             Color tint = art != null ? art.color : Color.white;
             material.SetColor("_ArtTint", tint);
         }
+
+        private MalandroMatchView FindShared()
+        {
+            return FindAnyObjectByType<MalandroMatchView>(FindObjectsInactive.Include);
+        }
+
+        private Color SharedColor()
+        {
+            MalandroMatchView view = FindShared();
+            return view != null ? view.PoisonFilterColor : Color;
+        }
+
+        private float SharedOpacity()
+        {
+            MalandroMatchView view = FindShared();
+            return view != null ? view.PoisonFilterOpacity : Opacity;
+        }
+
+        private PoisonPortraitBlendMode SharedBlendMode()
+        {
+            MalandroMatchView view = FindShared();
+            return view != null ? view.PoisonFilterBlendMode : BlendMode;
+        }
+
+        private bool SharedPreview()
+        {
+            MalandroMatchView view = FindShared();
+            return view != null ? view.PoisonFilterPreviewInEditor : PreviewInEditor;
+        }
     }
+
+#if UNITY_EDITOR
+    /// <summary>Fuera de Play, enciende los filtros inactivos cuando la vista previa compartida está activa.</summary>
+    [UnityEditor.InitializeOnLoad]
+    static class PoisonFilterPreviewWake
+    {
+        static PoisonFilterPreviewWake()
+        {
+            UnityEditor.EditorApplication.delayCall += Wake;
+            UnityEditor.SceneManagement.PrefabStage.prefabStageOpened += OnPrefabStageOpened;
+        }
+
+        private static void OnPrefabStageOpened(UnityEditor.SceneManagement.PrefabStage stage)
+        {
+            UnityEditor.EditorApplication.delayCall += Wake;
+        }
+
+        private static void Wake()
+        {
+            if (Application.isPlaying) return;
+            MalandroMatchView view = Object.FindAnyObjectByType<MalandroMatchView>(FindObjectsInactive.Include);
+            if (view != null) view.ApplyPoisonFilterLook();
+        }
+    }
+#endif
 }
