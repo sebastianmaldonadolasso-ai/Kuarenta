@@ -24,6 +24,7 @@ namespace Malandro.Flow
         public int ShortestCombats;
         public int LongestCombats;
         public int Cuts;
+        public int StartPaths;
         public string Error;
 
         public static ProceduralMapGraph Build(
@@ -34,18 +35,22 @@ namespace Malandro.Flow
             int stores,
             int events,
             int surprises,
+            int startMin,
+            int startMax,
             int seed)
         {
             var graph = new ProceduralMapGraph();
             branches = Clamp(branches, 2, 5);
-            length = Clamp(length, 4, 10);
+            length = Clamp(length, 4, 12);
             teamFights = Math.Max(1, teamFights);
             miniBosses = Math.Max(0, miniBosses);
             stores = Math.Max(0, stores);
             events = Math.Max(0, events);
             surprises = Math.Max(0, surprises);
+            startMin = Clamp(startMin, 1, branches);
+            startMax = Clamp(startMax, startMin, branches);
 
-            int middle = branches * length;
+            int middle = startMax + (length - 1) * branches;
             int reserved = teamFights + miniBosses + stores + events + surprises;
             if (reserved > middle)
             {
@@ -54,10 +59,12 @@ namespace Malandro.Flow
             }
 
             int startSeed = seed == 0 ? 1 : seed;
+            var startRng = new Random(startSeed);
+            int chosenStart = startMin + startRng.Next(startMax - startMin + 1);
             for (int attempt = 0; attempt < 160; attempt++)
             {
                 int trySeed = startSeed + attempt * 997;
-                if (graph.TryBuild(branches, length, teamFights, miniBosses, stores, events, surprises, trySeed))
+                if (graph.TryBuild(branches, length, teamFights, miniBosses, stores, events, surprises, chosenStart, chosenStart, trySeed))
                 {
                     graph.SeedUsed = trySeed;
                     graph.Error = null;
@@ -77,6 +84,8 @@ namespace Malandro.Flow
             int stores,
             int events,
             int surprises,
+            int startMin,
+            int startMax,
             int seed)
         {
             Nodes.Clear();
@@ -84,60 +93,99 @@ namespace Malandro.Flow
             var rng = new Random(seed);
             StartId = Add(0, 0, MapNodeKind.Start);
             int[,] ids = new int[length + 1, branches];
-            for (int column = 1; column <= length; column++)
+            for (int column = 0; column <= length; column++)
             {
                 for (int lane = 0; lane < branches; lane++)
-                    ids[column, lane] = Add(column, lane, MapNodeKind.Event);
+                    ids[column, lane] = -1;
             }
 
+            int startCount = startMin + rng.Next(startMax - startMin + 1);
+            StartPaths = startCount;
+            OpenLanes(ids, 1, startCount, branches, rng);
+            for (int column = 2; column <= length; column++)
+            {
+                int width = CountLanes(ids, column - 1, branches);
+                if (width < branches && (width < 3 || rng.Next(100) < 55))
+                    width++;
+                if (width > branches) width = branches;
+                OpenLanes(ids, column, width, branches, rng, ids, column - 1);
+            }
+
+            int middle = 0;
+            for (int i = 0; i < Nodes.Count; i++)
+            {
+                if (Nodes[i].Kind != MapNodeKind.Start) middle++;
+            }
+            int reserved = teamFights + miniBosses + stores + events + surprises;
+            if (reserved > middle) return false;
+
             BossId = Add(length + 1, 0, MapNodeKind.Boss);
-            Link(StartId, ids[1, 0]);
-            for (int lane = 1; lane < branches; lane++)
-                Link(StartId, ids[1, lane]);
+            for (int lane = 0; lane < branches; lane++)
+            {
+                if (ids[1, lane] >= 0)
+                    Link(StartId, ids[1, lane]);
+            }
 
             for (int column = 1; column < length; column++)
             {
                 for (int lane = 0; lane < branches; lane++)
                 {
+                    if (ids[column, lane] < 0) continue;
+                    int straight = ids[column + 1, lane] >= 0 ? lane : NearestLane(ids, column + 1, lane, branches);
                     bool cut = branches > 1 && rng.Next(100) < 40;
-                    if (cut)
+                    int other = NeighborLane(ids, column + 1, straight, branches, rng);
+                    if (cut && other != straight && ids[column + 1, other] >= 0)
                     {
-                        int other = NeighborLane(lane, branches, rng);
                         Link(ids[column, lane], ids[column + 1, other]);
                         Cuts++;
                     }
                     else
                     {
-                        Link(ids[column, lane], ids[column + 1, lane]);
-                        if (lane + 1 < branches && rng.Next(100) < 55)
-                            Link(ids[column, lane], ids[column + 1, lane + 1]);
-                        if (lane > 0 && rng.Next(100) < 40)
-                            Link(ids[column, lane], ids[column + 1, lane - 1]);
+                        Link(ids[column, lane], ids[column + 1, straight]);
+                        if (rng.Next(100) < 55)
+                        {
+                            int side = NeighborLane(ids, column + 1, straight, branches, rng);
+                            if (side != straight && ids[column + 1, side] >= 0)
+                                Link(ids[column, lane], ids[column + 1, side]);
+                        }
                     }
                 }
 
                 for (int lane = 0; lane < branches; lane++)
                 {
-                    if (Nodes[ids[column, lane]].Next.Count == 0)
-                        Link(ids[column, lane], ids[column + 1, lane]);
+                    if (ids[column, lane] >= 0 && Nodes[ids[column, lane]].Next.Count == 0)
+                    {
+                        int next = NearestLane(ids, column + 1, lane, branches);
+                        if (next >= 0) Link(ids[column, lane], ids[column + 1, next]);
+                    }
+                    if (ids[column + 1, lane] < 0) continue;
                     if (HasParentInColumn(ids[column + 1, lane], column)) continue;
-                    Link(ids[column, lane], ids[column + 1, lane]);
+                    int parent = NearestLane(ids, column, lane, branches);
+                    if (parent >= 0) Link(ids[column, parent], ids[column + 1, lane]);
                 }
             }
 
-            if (Cuts == 0 && branches > 1 && length > 2)
+            if (Cuts == 0 && length > 2)
             {
-                int lane = rng.Next(branches);
-                int other = NeighborLane(lane, branches, rng);
-                Unlink(ids[1, lane], ids[2, lane]);
-                Link(ids[1, lane], ids[2, other]);
-                if (!HasParentInColumn(ids[2, lane], 1))
-                    Link(ids[1, lane == 0 ? 1 : lane - 1], ids[2, lane]);
-                Cuts++;
+                int fromLane = FirstLane(ids, 1, branches);
+                int toLane = FirstLane(ids, 2, branches);
+                int other = NeighborLane(ids, 2, toLane, branches, rng);
+                if (fromLane >= 0 && other >= 0 && other != toLane && ids[2, other] >= 0)
+                {
+                    if (ids[2, toLane] >= 0)
+                        Unlink(ids[1, fromLane], ids[2, toLane]);
+                    Link(ids[1, fromLane], ids[2, other]);
+                    if (ids[2, toLane] >= 0 && !HasParentInColumn(ids[2, toLane], 1))
+                        Link(ids[1, fromLane], ids[2, toLane]);
+                    Cuts++;
+                }
             }
 
             for (int lane = 0; lane < branches; lane++)
-                Link(ids[length, lane], BossId);
+            {
+                if (ids[length, lane] >= 0)
+                    Link(ids[length, lane], BossId);
+            }
 
             var free = new List<int>();
             for (int i = 0; i < Nodes.Count; i++)
@@ -164,7 +212,8 @@ namespace Malandro.Flow
             if (!AllReachBoss()) return false;
 
             MeasureRoutes();
-            return ShortestCombats <= 2 && LongestCombats >= 5;
+            int shortLimit = StartPaths <= 1 ? 4 : 2;
+            return ShortestCombats <= shortLimit && LongestCombats >= 5 && ShortestCombats < LongestCombats;
         }
 
         private bool PlaceMiniBosses(int[,] ids, int length, int branches, int miniBosses, Random rng, List<int> free)
@@ -174,7 +223,10 @@ namespace Malandro.Flow
             for (int column = length; column >= firstLate; column--)
             {
                 for (int lane = 0; lane < branches; lane++)
-                    late.Add(ids[column, lane]);
+                {
+                    if (ids[column, lane] >= 0)
+                        late.Add(ids[column, lane]);
+                }
             }
 
             Shuffle(late, rng);
@@ -197,7 +249,7 @@ namespace Malandro.Flow
             for (int lane = 0; lane < branches; lane++)
             {
                 int id = ids[1, lane];
-                if (free.Contains(id)) first.Add(id);
+                if (id >= 0 && free.Contains(id)) first.Add(id);
             }
 
             if (first.Count == 0) return false;
@@ -297,12 +349,17 @@ namespace Malandro.Flow
         private bool FirstColumnValid(int[,] ids, int branches)
         {
             bool anyFight = false;
+            bool anyNode = false;
             for (int lane = 0; lane < branches; lane++)
             {
+                if (ids[1, lane] < 0) continue;
+                anyNode = true;
                 MapNodeKind kind = Nodes[ids[1, lane]].Kind;
                 if (kind == MapNodeKind.Store) return false;
                 if (kind == MapNodeKind.Fight || kind == MapNodeKind.MiniBoss) anyFight = true;
             }
+
+            if (!anyNode) return false;
 
             return anyFight;
         }
@@ -386,11 +443,109 @@ namespace Malandro.Flow
             Nodes[from].Next.Remove(to);
         }
 
-        private static int NeighborLane(int lane, int branches, Random rng)
+        private void OpenLanes(int[,] ids, int column, int width, int branches, Random rng)
         {
-            if (lane <= 0) return 1;
-            if (lane >= branches - 1) return branches - 2;
-            return rng.Next(2) == 0 ? lane - 1 : lane + 1;
+            OpenLanes(ids, column, width, branches, rng, null, 0);
+        }
+
+        private void OpenLanes(int[,] ids, int column, int width, int branches, Random rng, int[,] previous, int previousColumn)
+        {
+            if (width < 1) width = 1;
+            if (width > branches) width = branches;
+            int open = 0;
+            if (previous != null)
+            {
+                for (int lane = 0; lane < branches && open < width; lane++)
+                {
+                    if (previous[previousColumn, lane] < 0) continue;
+                    ids[column, lane] = Add(column, lane, MapNodeKind.Event);
+                    open++;
+                }
+            }
+
+            while (open < width)
+            {
+                int lane = BestClosedLane(ids, column, branches, rng);
+                if (lane < 0) break;
+                ids[column, lane] = Add(column, lane, MapNodeKind.Event);
+                open++;
+            }
+        }
+
+        private static int BestClosedLane(int[,] ids, int column, int branches, Random rng)
+        {
+            int best = -1;
+            int bestScore = int.MaxValue;
+            int center = (branches - 1) / 2;
+            for (int lane = 0; lane < branches; lane++)
+            {
+                if (ids[column, lane] >= 0) continue;
+                int score = Math.Abs(lane - center) * 10 + rng.Next(3);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = lane;
+                }
+            }
+
+            return best;
+        }
+
+        private static int CountLanes(int[,] ids, int column, int branches)
+        {
+            int count = 0;
+            for (int lane = 0; lane < branches; lane++)
+            {
+                if (ids[column, lane] >= 0) count++;
+            }
+
+            return count;
+        }
+
+        private static int FirstLane(int[,] ids, int column, int branches)
+        {
+            for (int lane = 0; lane < branches; lane++)
+            {
+                if (ids[column, lane] >= 0) return lane;
+            }
+
+            return -1;
+        }
+
+        private static int NearestLane(int[,] ids, int column, int lane, int branches)
+        {
+            if (lane >= 0 && lane < branches && ids[column, lane] >= 0) return lane;
+            for (int distance = 1; distance < branches; distance++)
+            {
+                int left = lane - distance;
+                int right = lane + distance;
+                if (left >= 0 && ids[column, left] >= 0) return left;
+                if (right < branches && ids[column, right] >= 0) return right;
+            }
+
+            return FirstLane(ids, column, branches);
+        }
+
+        private static int NeighborLane(int[,] ids, int column, int lane, int branches, Random rng)
+        {
+            var options = new List<int>();
+            for (int other = 0; other < branches; other++)
+            {
+                if (other == lane || ids[column, other] < 0) continue;
+                if (Math.Abs(other - lane) == 1) options.Add(other);
+            }
+
+            if (options.Count == 0)
+            {
+                for (int other = 0; other < branches; other++)
+                {
+                    if (other != lane && ids[column, other] >= 0)
+                        options.Add(other);
+                }
+            }
+
+            if (options.Count == 0) return lane;
+            return options[rng.Next(options.Count)];
         }
 
         private bool AllReachBoss()

@@ -13,10 +13,14 @@ namespace Malandro.Flow
     public sealed class ProceduralMapScreen : MonoBehaviour
     {
         [Header("Generación")]
-        [Tooltip("Cuántos caminos puede abrir el inicio.")]
+        [Tooltip("Máximo de caminos cuando el mapa ya se abrió.")]
         [Range(2, 5)] public int Ramas = 3;
+        [Tooltip("Mínimo de caminos que puede abrir el inicio.")]
+        [Range(1, 5)] public int CaminosInicioMin = 1;
+        [Tooltip("Máximo de caminos que puede abrir el inicio.")]
+        [Range(1, 5)] public int CaminosInicioMax = 2;
         [Tooltip("Columnas entre el inicio y el jefe.")]
-        [Range(4, 10)] public int Largo = 8;
+        [Range(4, 12)] public int Largo = 9;
         [Tooltip("Peleas contra equipos. No incluye subjefes ni el jefe final.")]
         public int Equipos = 10;
         public int Subjefes = 4;
@@ -123,7 +127,7 @@ namespace Malandro.Flow
             ClearGenerated();
 
             ProceduralMapGraph graph = ProceduralMapGraph.Build(
-                Ramas, Largo, Equipos, Subjefes, Tiendas, Eventos, Sorpresas, Semilla);
+                Ramas, Largo, Equipos, Subjefes, Tiendas, Eventos, Sorpresas, CaminosInicioMin, CaminosInicioMax, Semilla);
             if (!string.IsNullOrEmpty(graph.Error))
             {
                 WriteSummary(graph.Error);
@@ -132,7 +136,7 @@ namespace Malandro.Flow
 
             Semilla = graph.SeedUsed;
             int branches = Mathf.Clamp(Ramas, 2, 5);
-            int length = Mathf.Clamp(Largo, 4, 10);
+            int length = Mathf.Clamp(Largo, 4, 12);
             var positions = new Vector2[graph.Nodes.Count];
             for (int i = 0; i < graph.Nodes.Count; i++)
                 positions[i] = PositionOf(graph.Nodes[i], branches, length);
@@ -154,6 +158,8 @@ namespace Malandro.Flow
             if (Token != null) Token.SetAsLastSibling();
             WriteSummary(
                 "Semilla " + graph.SeedUsed
+                + "  ·  Inicio " + graph.StartPaths
+                + (graph.StartPaths == 1 ? " camino" : " caminos")
                 + "  ·  Equipos " + Count(graph, MapNodeKind.Fight)
                 + "  ·  Subjefes " + Count(graph, MapNodeKind.MiniBoss)
                 + "  ·  Tiendas " + Count(graph, MapNodeKind.Store)
