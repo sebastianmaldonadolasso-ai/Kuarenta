@@ -294,6 +294,7 @@ namespace Malandro.Flow
             ProceduralMapNodeView view = go.AddComponent<ProceduralMapNodeView>();
             view.Screen = this;
             view.NodeId = node.Id;
+            view.Column = node.Column;
             view.Kind = node.Kind;
             view.Connected = node.Next.ToArray();
             view.Icon = icon;
@@ -310,6 +311,8 @@ namespace Malandro.Flow
             int current = CurrentNodeId();
             if (nodeId == current)
                 return Application.isPlaying && IsCombat(node) && !RunMapState.IsCleared(nodeId);
+            ProceduralMapNodeView here = FindNode(current);
+            if (here == null || node.Column <= here.Column) return false;
             return IsConnected(current, nodeId) && !RunMapState.IsCleared(nodeId);
         }
 
@@ -499,14 +502,22 @@ namespace Malandro.Flow
                 if (node.Connected != null)
                 {
                     for (int c = 0; c < node.Connected.Length; c++)
-                        AddUnique(linked, node.Connected[c]);
+                    {
+                        ProceduralMapNodeView next = FindNode(node.Connected[c]);
+                        if (next != null && next.Column > node.Column)
+                            AddUnique(linked, node.Connected[c]);
+                    }
                 }
                 for (int p = 0; p < paths.Length; p++)
                 {
                     MapPathView path = paths[p];
                     if (path == null) continue;
-                    if (path.FromNode == node.NodeId) AddUnique(linked, path.ToNode);
-                    if (path.ToNode == node.NodeId) AddUnique(linked, path.FromNode);
+                    if (path.FromNode == node.NodeId)
+                    {
+                        ProceduralMapNodeView next = FindNode(path.ToNode);
+                        if (next != null && next.Column > node.Column)
+                            AddUnique(linked, path.ToNode);
+                    }
                 }
                 node.Connected = linked.ToArray();
             }

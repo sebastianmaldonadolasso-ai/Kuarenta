@@ -5,13 +5,14 @@ using UnityEngine.UI;
 namespace Malandro.Flow
 {
     /// <summary>
-    /// Nodo del mapa de prueba. El clic usa la misma regla que el mapa actual.
+    /// Nodo del mapa de prueba. El token solo avanza a un nodo conectado de una columna posterior.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ProceduralMapNodeView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         public ProceduralMapScreen Screen;
         public int NodeId;
+        public int Column;
         public MapNodeKind Kind;
         public int[] Connected;
         public Image Icon;
