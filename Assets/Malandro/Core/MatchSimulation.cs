@@ -36,6 +36,12 @@ namespace Malandro.Core
             get { return statuses; }
         }
 
+        /// <summary>
+        /// True: la limpia del rival le quita el Poison antes de que esa carta lo cobre.
+        /// False: esa limpia rival sí recibe el daño. La limpia del jugador no cambia.
+        /// </summary>
+        public bool RivalLimpiaClearsPoison = true;
+
         public MatchSimulation(int? seed = null)
             : this(seed, true)
         {
@@ -300,7 +306,7 @@ namespace Malandro.Core
                     CaptureOption picked;
                     if (visible.Count == 0)
                         picked = options[CaptureRules.PreferredCaptureIndex(options)];
-                    else if (player.Controller == ControllerKind.Human && captureOptionIndex.HasValue
+                    else if (captureOptionIndex.HasValue
                         && captureOptionIndex.Value >= 0 && captureOptionIndex.Value < visible.Count)
                         picked = visible[captureOptionIndex.Value];
                     else
@@ -311,17 +317,17 @@ namespace Malandro.Core
                 }
             }
 
+            if (options.Count > 1 && captureOptionIndex.HasValue
+                && captureOptionIndex.Value >= 0
+                && captureOptionIndex.Value < options.Count)
+            {
+                ExecuteCapture(played, options[captureOptionIndex.Value], player.Team);
+                FinishResolvedPlay();
+                return true;
+            }
+
             if (player.Controller == ControllerKind.Human && options.Count > 1)
             {
-                if (captureOptionIndex.HasValue
-                    && captureOptionIndex.Value >= 0
-                    && captureOptionIndex.Value < options.Count)
-                {
-                    ExecuteCapture(played, options[captureOptionIndex.Value], player.Team);
-                    FinishResolvedPlay();
-                    return true;
-                }
-
                 State.PendingPlayedCard = played;
                 State.PendingOptions = options;
                 State.Phase = MatchPhase.AwaitingCaptureChoice;
@@ -433,7 +439,9 @@ namespace Malandro.Core
             Add("CaptureStarted", kind + ": " + TeamName(team) + " recoge " + cardsCollected + " cartas." + details);
 
             // La limpia quita todo el Poison del equipo que la hace, antes de que esta carta lo cobre.
-            if (sweep && statuses.Has(team, TeamStatusKind.Poison))
+            // RivalLimpiaClearsPoison en false deja el Poison del rival para que esa carta lo cobre.
+            bool limpiaClears = team != TeamId.Them || RivalLimpiaClearsPoison;
+            if (sweep && limpiaClears && statuses.Has(team, TeamStatusKind.Poison))
             {
                 statuses.Clear(team, TeamStatusKind.Poison);
                 Add("StatusCleared", TeamName(team) + " ya no tiene Poison.");

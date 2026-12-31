@@ -307,6 +307,7 @@ namespace Malandro.Presentation
             if (uiFont == null)
                 Debug.LogError("MalandroMatchView: falta Bangers-Custom (HudFont / Resources/Malandro).");
             simulation = new MatchSimulation(null, false);
+            SyncRivalPoisonRules();
             SyncAmuletEquipment();
             simulation.StartNewMatch();
             ApplyChosenDeck();
@@ -926,7 +927,10 @@ namespace Malandro.Presentation
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
             if (TableFlipRunning()) return;
-            if (PlayAiPlannedCaida(current)) return;
+            if (PlayPendingRivalPoisonLimpia()) return;
+            // Con Poison y limpia posible, esa limpia manda sobre la caída que el trompo dejó comprometida.
+            if (RivalPoisonPrefersLimpia(current)) aiCaidaPlan.Clear();
+            else if (PlayAiPlannedCaida(current)) return;
 
             if (TryAiStatusCleanse(current))
             {
@@ -984,15 +988,29 @@ namespace Malandro.Presentation
                 }
                 else
                 {
+                    PlayCardCommand poisonLimpia = RivalPoisonLimpiaCommand(current);
+                    if (poisonLimpia != null) command = poisonLimpia;
                     // Va al final: ningún otro ítem cambia la mano o la mesa antes de la caída.
                     if (TryAiStatusOnCaida(current)) return;
+                    if (poisonLimpia != null && HoldRivalPoisonLimpia(poisonLimpia)) return;
                     ApplyCommandWithMotion(command);
                     // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
                     aiTimer = 0f;
                 }
             }
             else
+            {
+                PlayCardCommand poisonLimpia = RivalPoisonLimpiaCommand(current);
+                if (poisonLimpia != null)
+                {
+                    if (TryAiStatusOnCaida(current)) return;
+                    if (HoldRivalPoisonLimpia(poisonLimpia)) return;
+                    ApplyCommandWithMotion(poisonLimpia);
+                    aiTimer = 0f;
+                    return;
+                }
                 aiTimer = Mathf.Max(0.35f, SettingsStore.CpuTurnDelaySeconds);
+            }
         }
 
         /// <summary>Poder de cartón: daño inmediato (badge −N), sin pausa de turno ni motion.</summary>
@@ -4191,6 +4209,7 @@ namespace Malandro.Presentation
                     : !simulation.Statuses.Has(current.Team, item.ResolvedEstado)) continue;
                 if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
                 if (heals && item.AiHoldCleanse && AiHoldsCleanse(item, current.Team, slot)) continue;
+                if (RivalPoisonBlocksCleanse(current, item)) continue;
 
                 List<MatchEvent> used = simulation.Apply(
                     new UseItemCommand(

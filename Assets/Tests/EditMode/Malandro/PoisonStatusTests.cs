@@ -682,6 +682,158 @@ namespace Malandro.Tests
             return sim;
         }
 
+        [Test]
+        public void Ai_FindsTheLimpia_InsteadOfACaidaThatLeavesTheTable()
+        {
+            Card limpiaCard;
+            MatchSimulation sim = RivalCanLimpiaOrCaida(out limpiaCard);
+            MatchCommand normal = EasyAiAgent.Decide(sim, SeatId.RivalA, new System.Random(1), false, 1.0);
+            PlayCardCommand normalPlay = normal as PlayCardCommand;
+            Assert.That(normalPlay, Is.Not.Null);
+            Assert.That(normalPlay.CardId, Is.Not.EqualTo(limpiaCard.Id));
+
+            AiLimpiaPlay limpia = AiPoisonMath.FindLimpia(sim, SeatId.RivalA);
+            Assert.That(limpia, Is.Not.Null);
+            Assert.That(limpia.CardId, Is.EqualTo(limpiaCard.Id));
+
+            sim.Statuses.ApplyPoison(TeamId.Them, 1, 1);
+            int hp = sim.State.GetHp(TeamId.Them);
+            Assert.That(HasIllegal(sim.Apply(limpia.ToCommand(SeatId.RivalA))), Is.False);
+            Assert.That(sim.State.Table.Count, Is.EqualTo(0));
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.False);
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(hp));
+        }
+
+        [Test]
+        public void Ai_FindsACaidaThatAlsoLimpiasByChain()
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.CurrentSeat = SeatId.RivalA;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            SeatState rival = sim.State.GetSeat(SeatId.RivalA);
+            rival.Hand.Clear();
+            Card five = new Card(Suit.C, 5);
+            rival.Hand.Add(five);
+            rival.Hand.Add(new Card(Suit.S, 11));
+            Card last = new Card(Suit.H, 5);
+            sim.State.Table.Clear();
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.D, 6));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Us;
+
+            AiLimpiaPlay limpia = AiPoisonMath.FindLimpia(sim, SeatId.RivalA);
+            Assert.That(limpia, Is.Not.Null);
+            Assert.That(limpia.CardId, Is.EqualTo(five.Id));
+            Assert.That(sim.GetVisibleCaptureOptions(five, TeamId.Them)[limpia.OptionIndex].IsKnockdown, Is.True);
+
+            sim.Statuses.ApplyPoison(TeamId.Them, 2, 1);
+            int hp = sim.State.GetHp(TeamId.Them);
+            Assert.That(HasIllegal(sim.Apply(limpia.ToCommand(SeatId.RivalA))), Is.False);
+            Assert.That(sim.State.Table.Count, Is.EqualTo(0));
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.False);
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(hp));
+        }
+
+        [Test]
+        public void Ai_DoesNotCallItLimpia_WhenAHiddenCardWouldStay()
+        {
+            Card limpiaCard;
+            MatchSimulation sim = RivalCanLimpiaOrCaida(out limpiaCard);
+            Assert.That(AiPoisonMath.FindLimpia(sim, SeatId.RivalA), Is.Not.Null);
+            sim.State.Table.Add(new Card(Suit.C, 13));
+            sim.Items.SetFaceDown(sim.State.Table[sim.State.Table.Count - 1].Id, TeamId.Them);
+            Assert.That(AiPoisonMath.FindLimpia(sim, SeatId.RivalA), Is.Null);
+        }
+
+        [Test]
+        public void Ai_WithoutAnExplicitOption_StillPrefersTheCaida()
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.CurrentSeat = SeatId.RivalA;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            SeatState rival = sim.State.GetSeat(SeatId.RivalA);
+            rival.Hand.Clear();
+            Card four = new Card(Suit.C, 4);
+            rival.Hand.Add(four);
+            Card last = new Card(Suit.H, 4);
+            sim.State.Table.Clear();
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.D, 1));
+            sim.State.Table.Add(new Card(Suit.S, 3));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Us;
+
+            Assert.That(HasIllegal(sim.Apply(new PlayCardCommand(SeatId.RivalA, four.Id))), Is.False);
+            Assert.That(sim.State.Table.Count, Is.EqualTo(2));
+            Assert.That(sim.State.Caidas[(int)TeamId.Them], Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RivalLimpia_CanKeepPoisonDamage_WhenTheRuleIsOff()
+        {
+            MatchSimulation sim = Fresh();
+            sim.RivalLimpiaClearsPoison = false;
+            sim.Statuses.ApplyPoison(TeamId.Them, 2, 1);
+            PlayLimpia(sim, SeatId.RivalA, false);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.True);
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(38));
+
+            sim = Fresh();
+            sim.RivalLimpiaClearsPoison = false;
+            sim.Statuses.ApplyPoison(TeamId.Us, 2, 1);
+            PlayLimpia(sim, SeatId.Player, false);
+            Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.False);
+            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(40));
+        }
+
+        [Test]
+        public void RivalPoisonRules_StayOffWithoutPoison_AndSkipThePartner()
+        {
+            Assert.That(AiPoisonMath.PrefersLimpia(false, false, true, true, true), Is.False);
+            Assert.That(AiPoisonMath.PrefersLimpia(true, false, true, true, true), Is.True);
+            Assert.That(AiPoisonMath.PrefersLimpia(true, true, true, true, true), Is.True);
+            Assert.That(AiPoisonMath.PrefersLimpia(true, true, true, false, true), Is.False);
+            Assert.That(AiPoisonMath.PrefersLimpia(true, false, false, true, true), Is.False);
+            Assert.That(AiPoisonMath.SavesCleanseForLimpia(true, true, true), Is.True);
+            Assert.That(AiPoisonMath.SavesCleanseForLimpia(true, false, true), Is.False);
+            Assert.That(AiPoisonMath.UsesCleanseWithoutLimpia(true, false, true), Is.True);
+            Assert.That(AiPoisonMath.UsesCleanseWithoutLimpia(true, false, false), Is.False);
+            Assert.That(AiPoisonMath.UsesCleanseWithoutLimpia(false, false, false), Is.True);
+
+            string root = Application.dataPath;
+            string view = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MalandroMatchView.RivalPoison.cs"));
+            StringAssert.Contains("[Header(\"Rival_poison\")]", view);
+            StringAssert.Contains("RivalPoisonLimpiaSinColada", view);
+            StringAssert.Contains("RivalPoisonGuardarColadaSiLimpia", view);
+            StringAssert.Contains("RivalPoisonUsarColadaSinLimpia", view);
+            StringAssert.Contains("RivalPoisonLimpiaSinDano", view);
+            StringAssert.Contains("RivalPoisonDelaySec", view);
+            StringAssert.Contains("current.Team != TeamId.Them", view);
+            string tick = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MalandroMatchView.cs"));
+            StringAssert.Contains("RivalPoisonLimpiaCommand", tick);
+            StringAssert.Contains("RivalPoisonBlocksCleanse", tick);
+        }
+
+        private static MatchSimulation RivalCanLimpiaOrCaida(out Card limpiaCard)
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.CurrentSeat = SeatId.RivalA;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            SeatState rival = sim.State.GetSeat(SeatId.RivalA);
+            rival.Hand.Clear();
+            rival.Hand.Add(new Card(Suit.D, 2));
+            limpiaCard = new Card(Suit.C, 7);
+            rival.Hand.Add(limpiaCard);
+            Card last = new Card(Suit.H, 2);
+            sim.State.Table.Clear();
+            sim.State.Table.Add(last);
+            sim.State.Table.Add(new Card(Suit.S, 5));
+            sim.State.LastUncapturedCard = last;
+            sim.State.LastUncapturedTeam = TeamId.Us;
+            return sim;
+        }
+
         private static bool HasIllegal(System.Collections.Generic.List<MatchEvent> events)
         {
             if (events == null) return false;
