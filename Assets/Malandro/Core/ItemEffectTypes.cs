@@ -219,7 +219,7 @@ namespace Malandro.Core
             if (IsCaidaMultiplierActive(m))
                 text += ", luego ×" + m;
             text += ". Bonos planos primero; multiplicadores activos después, en secuencia. "
-                + "Cooldown empieza al terminar el efecto.";
+                + "Cooldown corre desde que se usa.";
             return text;
         }
 
@@ -298,7 +298,7 @@ namespace Malandro.Core
                     + "Sin tope.";
             }
 
-            text += " Mientras dura el efecto el ítem no se puede volver a usar. El cooldown empieza al terminar la duración.";
+            text += " Mientras dura el efecto el ítem no se puede volver a usar. El cooldown corre desde que se usa, en paralelo con el efecto.";
             return text;
         }
 

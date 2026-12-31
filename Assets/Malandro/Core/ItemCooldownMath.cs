@@ -189,9 +189,9 @@ namespace Malandro.Core
             if (k == ItemCooldownKind.PorTurno)
             {
                 if (n == 1)
-                    return "Resumen: tras usar, espera 1 turno tuyo antes de poder activarlo otra vez.";
-                return "Resumen: tras usar, espera " + n
-                    + " turnos tuyos antes de poder activarlo otra vez.";
+                    return "Resumen: tras usar, vuelve a estar disponible en tu próximo turno.";
+                return "Resumen: tras usar, vuelve a estar disponible " + n
+                    + " turnos tuyos después.";
             }
 
             return "Resumen: tras usar, espera "

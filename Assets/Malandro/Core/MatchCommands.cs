@@ -59,7 +59,7 @@ namespace Malandro.Core
 
     /// <summary>
     /// Activa un ítem equipado. Valores X/Y vienen de la ficha (no del id del asset).
-    /// No termina el turno. Cooldown empieza cuando acaba la duración del efecto.
+    /// No termina el turno. El cooldown corre desde el uso, en paralelo con el efecto.
     /// </summary>
     public sealed class UseItemCommand : MatchCommand
     {

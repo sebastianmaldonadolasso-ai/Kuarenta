@@ -372,7 +372,7 @@ namespace Malandro.Editor
                 + "Al activar: durante X turnos, caída tuya o de tu compañero hace +Y. "
                 + "Multiplicador 0, 1 o vacío no aplica. 2 duplica el daño de caída "
                 + "después de sumar los bonos planos. Varios multiplicadores activos se multiplican en secuencia. "
-                + "Cooldown empieza cuando termina el turno X (no al activar). "
+                + "El cooldown corre desde que se usa el ítem, en paralelo con el efecto. "
                 + "Mientras dura el efecto el ítem no se puede volver a usar.",
                 MessageType.Info);
 
@@ -720,7 +720,7 @@ namespace Malandro.Editor
             EditorGUILayout.HelpBox(
                 "Jugador y rivales (mismo asset al equipar).\n"
                 + "• Cantidad pertenece a la Unidad.\n"
-                + "• Por turno = tras usar, espera Cantidad turnos tuyos (el compañero no cuenta).\n"
+                + "• Por turno = vuelve a estar disponible Cantidad turnos tuyos después de usarlo (1 = en tu próximo turno; el compañero no cuenta).\n"
                 + "• Por partida = Cantidad usos en toda la pelea.\n"
                 + "• Por mano / ronda / run = tras usar, espera esa unidad × Cantidad.",
                 MessageType.Info);

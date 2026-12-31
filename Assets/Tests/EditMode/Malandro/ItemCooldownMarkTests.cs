@@ -37,10 +37,57 @@ namespace Malandro.Tests
                 Assert.That(Use(items, TeamId.Us, kind, ItemCooldownKind.PorTurno), Is.True);
                 Assert.That(items.IsEffectActive(TeamId.Us, 0), Is.True);
                 Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
-                items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.Player);
+                items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.RivalA);
                 Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
                 items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.Player);
                 Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.False);
+                Assert.That(items.IsAvailable(TeamId.Us, 0), Is.True);
+            }
+        }
+
+        [Test]
+        public void EveryEffectKind_CountsItsCooldownFromUse_ForBothTeams()
+        {
+            foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
+            foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
+            {
+                if (kind == ItemEffectKind.CardSwap) continue;
+                SeatId owner = team == TeamId.Us ? SeatId.Player : SeatId.RivalA;
+                foreach (var pair in new[]
+                {
+                    new { Kind = ItemCooldownKind.PorTurno, Event = ItemCooldownMath.EventTurnStarted },
+                    new { Kind = ItemCooldownKind.PorMano, Event = ItemCooldownMath.EventDealOccurred },
+                    new { Kind = ItemCooldownKind.PorRonda, Event = ItemCooldownMath.EventRoundEnded }
+                })
+                {
+                    string label = team + " " + kind + " " + pair.Kind;
+                    var items = new MatchItemRuntime();
+                    Assert.That(items.TryUse(team, 0, kind, 3, 2, true, pair.Kind, 2, owner), Is.True, label);
+                    Assert.That(items.GetCooldownRemaining(team, 0), Is.EqualTo(2), label);
+                    items.OnMatchEvent(pair.Event, owner);
+                    Assert.That(items.GetCooldownRemaining(team, 0), Is.EqualTo(1), label);
+                    items.OnMatchEvent(pair.Event, owner);
+                    Assert.That(items.GetCooldownRemaining(team, 0), Is.EqualTo(0), label);
+                }
+            }
+        }
+
+        [Test]
+        public void EffectLongerThanItsCooldown_StaysMarkedUntilItCanBeUsed()
+        {
+            foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
+            {
+                SeatId owner = team == TeamId.Us ? SeatId.Player : SeatId.RivalA;
+                var items = new MatchItemRuntime();
+                Assert.That(items.TryUse(team, 0, ItemEffectKind.CaidaBonus, 1, 2, true,
+                    ItemCooldownKind.PorMano, 1, owner), Is.True);
+                items.OnMatchEvent(ItemCooldownMath.EventDealOccurred, SeatId.Partner);
+                Assert.That(items.GetCooldownRemaining(team, 0), Is.EqualTo(0));
+                Assert.That(items.IsAvailable(team, 0), Is.False);
+                Assert.That(items.IsOnCooldown(team, 0), Is.True);
+                items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, owner);
+                Assert.That(items.IsAvailable(team, 0), Is.True);
+                Assert.That(items.IsOnCooldown(team, 0), Is.False);
             }
         }
 

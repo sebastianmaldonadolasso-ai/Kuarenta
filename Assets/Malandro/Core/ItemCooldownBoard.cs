@@ -15,7 +15,6 @@ namespace Malandro.Core
             public int Remaining;
             public ItemCooldownKind Kind;
             public bool Initialized;
-            public bool EffectLocked;
         }
 
         private readonly Dictionary<string, SlotState> slots =
@@ -37,7 +36,6 @@ namespace Malandro.Core
             SlotState state;
             if (!slots.TryGetValue(key, out state))
                 return true;
-            if (state.EffectLocked) return false;
             if (!state.Initialized)
                 return true;
             if (ItemCooldownMath.IsMatchUseBudget(state.Kind))
@@ -56,15 +54,12 @@ namespace Malandro.Core
             return state.OnCooldown;
         }
 
-        /// <summary>True si el uso que se cobrará al terminar el efecto deja al ítem en cooldown o sin usos.</summary>
-        public bool WillBeOnCooldownAfterUse(string teamKey, int slotIndex, bool hasCooldown, ItemCooldownKind kind, int cooldownCount)
+        /// <summary>True si el último uso de ese slot arrancó una espera (no un presupuesto de usos).</summary>
+        public bool HasTimedCooldown(string teamKey, int slotIndex)
         {
-            if (!ItemCooldownMath.IsMatchUseBudget(ItemCooldownMath.KindOnUse(hasCooldown, kind))) return true;
             SlotState state;
-            if (slots.TryGetValue(ItemCooldownMath.SlotKey(teamKey, slotIndex), out state)
-                && state.Initialized && ItemCooldownMath.IsMatchUseBudget(state.Kind))
-                return state.Remaining <= 1;
-            return ItemCooldownMath.UnitsOnUse(hasCooldown, cooldownCount) <= 1;
+            return slots.TryGetValue(ItemCooldownMath.SlotKey(teamKey, slotIndex), out state)
+                && state.Initialized && !ItemCooldownMath.IsMatchUseBudget(state.Kind);
         }
 
         public int GetRemaining(string teamKey, int slotIndex)
@@ -74,36 +69,6 @@ namespace Malandro.Core
             if (!slots.TryGetValue(key, out state) || !state.Initialized)
                 return 0;
             return state.Remaining < 0 ? 0 : state.Remaining;
-        }
-
-        /// <summary>Efecto activo: ítem no usable; cooldown aún no empieza.</summary>
-        public void LockForEffect(string teamKey, int slotIndex)
-        {
-            string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);
-            SlotState state;
-            if (!slots.TryGetValue(key, out state))
-                state = default(SlotState);
-            state.EffectLocked = true;
-            slots[key] = state;
-        }
-
-        /// <summary>Termina el efecto y arranca cooldown / presupuesto de usos.</summary>
-        public bool UnlockEffectAndBeginCooldown(
-            string teamKey,
-            int slotIndex,
-            bool hasCooldown,
-            ItemCooldownKind kind,
-            int cooldownCount)
-        {
-            string key = ItemCooldownMath.SlotKey(teamKey, slotIndex);
-            SlotState state;
-            if (slots.TryGetValue(key, out state))
-            {
-                state.EffectLocked = false;
-                slots[key] = state;
-            }
-
-            return TryBeginUse(teamKey, slotIndex, hasCooldown, kind, cooldownCount);
         }
 
         public bool TryBeginUse(
@@ -127,7 +92,6 @@ namespace Malandro.Core
             state.OnCooldown = true;
             state.Remaining = units;
             state.Kind = resolvedKind;
-            state.EffectLocked = false;
             slots[key] = state;
             return true;
         }
@@ -142,14 +106,12 @@ namespace Malandro.Core
                 state.Kind = kind;
                 state.Remaining = totalUses;
                 state.OnCooldown = false;
-                state.EffectLocked = false;
             }
 
             if (state.OnCooldown || state.Remaining <= 0) return false;
 
             state.Remaining--;
             state.OnCooldown = state.Remaining <= 0;
-            state.EffectLocked = false;
             slots[key] = state;
             return true;
         }
