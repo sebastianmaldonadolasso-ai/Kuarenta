@@ -8,6 +8,7 @@ namespace Malandro.Flow
         Store = 3,
         Boss = 4,
         MiniBoss = 5,
-        Surprise = 6
+        Surprise = 6,
+        Rare = 7
     }
 }

@@ -28,6 +28,10 @@ namespace Malandro.Flow
         public int Eventos = 4;
         [Tooltip("Nodos sorpresa en cada generación.")]
         public int Sorpresas = 3;
+        [Tooltip("Eventos raros en cada generación.")]
+        public int Raros = 1;
+        [Tooltip("Primer segmento donde puede salir el evento raro. No baja del cuarto ni de la mitad del mapa.")]
+        [Range(4, 12)] public int SegmentoRaroMin = 4;
         public int Semilla = 17;
         [Tooltip("Si está activa, al generar se usa Semilla. Si no, cada generación elige una semilla nueva.")]
         public bool ConservarSemilla;
@@ -51,6 +55,7 @@ namespace Malandro.Flow
         public Sprite BossSprite;
         public Sprite BossHover;
         public Sprite SurpriseSprite;
+        public Sprite[] RareSprites;
         public Sprite TokenSprite;
 
         [Header("Textos")]
@@ -61,6 +66,7 @@ namespace Malandro.Flow
         public string TextoSubjefe = "Subjefe";
         public string TextoJefe = "Jefe";
         public string TextoSorpresa = "Sorpresa";
+        public string TextoRaro = "Raro";
 
         [Tooltip("Desplazamiento del token respecto al centro del nodo.")]
         public Vector2 TokenOffset = new Vector2(0f, 70f);
@@ -74,6 +80,8 @@ namespace Malandro.Flow
         private Coroutine travel;
         private ProceduralMapNodeView[] nodes;
         private MapPathView[] paths;
+        private Sprite[] loadedRareSprites;
+        private int rareSpriteIndex;
 
         private void Awake()
         {
@@ -127,7 +135,7 @@ namespace Malandro.Flow
             ClearGenerated();
 
             ProceduralMapGraph graph = ProceduralMapGraph.Build(
-                Ramas, Largo, Equipos, Subjefes, Tiendas, Eventos, Sorpresas, CaminosInicioMin, CaminosInicioMax, Semilla);
+                Ramas, Largo, Equipos, Subjefes, Tiendas, Eventos, Sorpresas, Raros, SegmentoRaroMin, CaminosInicioMin, CaminosInicioMax, Semilla);
             if (!string.IsNullOrEmpty(graph.Error))
             {
                 WriteSummary(graph.Error);
@@ -135,6 +143,7 @@ namespace Malandro.Flow
             }
 
             Semilla = graph.SeedUsed;
+            PickRareSprite(graph.SeedUsed);
             int branches = Mathf.Clamp(Ramas, 2, 5);
             int length = Mathf.Clamp(Largo, 4, 12);
             var positions = new Vector2[graph.Nodes.Count];
@@ -164,6 +173,7 @@ namespace Malandro.Flow
                 + "  ·  Subjefes " + Count(graph, MapNodeKind.MiniBoss)
                 + "  ·  Tiendas " + Count(graph, MapNodeKind.Store)
                 + "  ·  Sorpresas " + Count(graph, MapNodeKind.Surprise)
+                + "  ·  Raros " + Count(graph, MapNodeKind.Rare)
                 + "  ·  Eventos " + Count(graph, MapNodeKind.Event)
                 + "  ·  Cortes " + graph.Cuts
                 + "  ·  Ruta corta " + graph.ShortestCombats
@@ -623,6 +633,7 @@ namespace Malandro.Flow
                 case MapNodeKind.MiniBoss: return MiniBossSprite;
                 case MapNodeKind.Boss: return BossSprite;
                 case MapNodeKind.Surprise: return SurpriseSprite;
+                case MapNodeKind.Rare: return RareSprite();
                 default: return FightSprite;
             }
         }
@@ -651,9 +662,71 @@ namespace Malandro.Flow
                 case MapNodeKind.MiniBoss: return TextoSubjefe;
                 case MapNodeKind.Boss: return TextoJefe;
                 case MapNodeKind.Surprise: return TextoSorpresa;
+                case MapNodeKind.Rare: return TextoRaro;
                 default: return TextoPelea;
             }
         }
+
+        private void PickRareSprite(int seed)
+        {
+            Sprite[] choices = RareChoices();
+            rareSpriteIndex = 0;
+            if (choices == null || choices.Length == 0) return;
+            var rng = new System.Random(seed == 0 ? 1 : seed);
+            rareSpriteIndex = rng.Next(choices.Length);
+        }
+
+        private Sprite RareSprite()
+        {
+            Sprite[] choices = RareChoices();
+            if (choices == null || choices.Length == 0) return EventSprite;
+            int index = rareSpriteIndex;
+            if (index < 0 || index >= choices.Length) index = 0;
+            return choices[index] != null ? choices[index] : EventSprite;
+        }
+
+        private Sprite[] RareChoices()
+        {
+            if (RareSprites != null)
+            {
+                int assigned = 0;
+                for (int i = 0; i < RareSprites.Length; i++)
+                {
+                    if (RareSprites[i] != null) assigned++;
+                }
+
+                if (assigned > 0) return RareSprites;
+            }
+
+#if UNITY_EDITOR
+            if (loadedRareSprites == null)
+            {
+                loadedRareSprites = new Sprite[4];
+                loadedRareSprites[0] = LoadEditorSprite("Assets/Art/UI/map/rare1.png");
+                loadedRareSprites[1] = LoadEditorSprite("Assets/Art/UI/map/rare2.png");
+                loadedRareSprites[2] = LoadEditorSprite("Assets/Art/UI/map/rare3.png");
+                loadedRareSprites[3] = LoadEditorSprite("Assets/Art/UI/map/rare4.png");
+            }
+
+            return loadedRareSprites;
+#else
+            return RareSprites;
+#endif
+        }
+
+#if UNITY_EDITOR
+        private static Sprite LoadEditorSprite(string path)
+        {
+            UnityEngine.Object[] assets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(path);
+            for (int i = 0; i < assets.Length; i++)
+            {
+                Sprite sprite = assets[i] as Sprite;
+                if (sprite != null) return sprite;
+            }
+
+            return null;
+        }
+#endif
 
         private static int NewSeed()
         {

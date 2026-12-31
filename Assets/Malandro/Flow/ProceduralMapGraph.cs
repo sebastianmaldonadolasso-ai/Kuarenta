@@ -25,6 +25,7 @@ namespace Malandro.Flow
         public int LongestCombats;
         public int Cuts;
         public int StartPaths;
+        public int RareMinColumn;
         public string Error;
 
         public static ProceduralMapGraph Build(
@@ -35,6 +36,8 @@ namespace Malandro.Flow
             int stores,
             int events,
             int surprises,
+            int rares,
+            int rareMinColumn,
             int startMin,
             int startMax,
             int seed)
@@ -47,11 +50,13 @@ namespace Malandro.Flow
             stores = Math.Max(0, stores);
             events = Math.Max(0, events);
             surprises = Math.Max(0, surprises);
+            rares = Math.Max(0, rares);
+            rareMinColumn = RareFloor(length, rareMinColumn);
             startMin = Clamp(startMin, 1, branches);
             startMax = Clamp(startMax, startMin, branches);
 
             int middle = startMax + (length - 1) * branches;
-            int reserved = teamFights + miniBosses + stores + events + surprises;
+            int reserved = teamFights + miniBosses + stores + events + surprises + rares;
             if (reserved > middle)
             {
                 graph.Error = "No caben " + reserved + " nodos pedidos en " + middle + " huecos. Sube Ramas o Largo.";
@@ -64,9 +69,10 @@ namespace Malandro.Flow
             for (int attempt = 0; attempt < 160; attempt++)
             {
                 int trySeed = startSeed + attempt * 997;
-                if (graph.TryBuild(branches, length, teamFights, miniBosses, stores, events, surprises, chosenStart, chosenStart, trySeed))
+                if (graph.TryBuild(branches, length, teamFights, miniBosses, stores, events, surprises, rares, rareMinColumn, chosenStart, chosenStart, trySeed))
                 {
                     graph.SeedUsed = trySeed;
+                    graph.RareMinColumn = rareMinColumn;
                     graph.Error = null;
                     return graph;
                 }
@@ -84,12 +90,15 @@ namespace Malandro.Flow
             int stores,
             int events,
             int surprises,
+            int rares,
+            int rareMinColumn,
             int startMin,
             int startMax,
             int seed)
         {
             Nodes.Clear();
             Cuts = 0;
+            RareMinColumn = rareMinColumn;
             var rng = new Random(seed);
             StartId = Add(0, 0, MapNodeKind.Start);
             int[,] ids = new int[length + 1, branches];
@@ -111,12 +120,14 @@ namespace Malandro.Flow
                 OpenLanes(ids, column, width, branches, rng, ids, column - 1);
             }
 
+            int reserved = teamFights + miniBosses + stores + events + surprises + rares;
+            EnsureRoom(ids, length, branches, reserved, rng);
+
             int middle = 0;
             for (int i = 0; i < Nodes.Count; i++)
             {
                 if (Nodes[i].Kind != MapNodeKind.Start) middle++;
             }
-            int reserved = teamFights + miniBosses + stores + events + surprises;
             if (reserved > middle) return false;
 
             BossId = Add(length + 1, 0, MapNodeKind.Boss);
@@ -196,6 +207,7 @@ namespace Malandro.Flow
 
             if (!PlaceMiniBosses(ids, length, branches, miniBosses, rng, free)) return false;
             if (!PlaceFirstColumn(ids, branches, rng, free)) return false;
+            if (!PlaceRares(rares, rareMinColumn, rng, free)) return false;
             if (!PlaceFights(teamFights, rng, free)) return false;
             if (!PlaceStores(stores, rng, free)) return false;
             if (!PlaceSurprises(surprises, rng, free)) return false;
@@ -209,6 +221,8 @@ namespace Malandro.Flow
             if (Count(MapNodeKind.Fight) != teamFights) return false;
             if (Count(MapNodeKind.MiniBoss) != miniBosses) return false;
             if (Count(MapNodeKind.Surprise) != surprises) return false;
+            if (Count(MapNodeKind.Rare) != rares) return false;
+            if (!RaresPastFloor(rareMinColumn)) return false;
             if (!AllReachBoss()) return false;
 
             MeasureRoutes();
@@ -301,6 +315,82 @@ namespace Malandro.Flow
             }
 
             return true;
+        }
+
+        private void EnsureRoom(int[,] ids, int length, int branches, int reserved, Random rng)
+        {
+            int middle = 0;
+            for (int i = 0; i < Nodes.Count; i++)
+            {
+                if (Nodes[i].Kind != MapNodeKind.Start) middle++;
+            }
+
+            int guard = 0;
+            while (middle < reserved && guard < length * branches)
+            {
+                guard++;
+                bool opened = false;
+                for (int column = length; column >= 2 && !opened; column--)
+                {
+                    int lane = BestClosedLane(ids, column, branches, rng);
+                    if (lane < 0) continue;
+                    ids[column, lane] = Add(column, lane, MapNodeKind.Event);
+                    middle++;
+                    opened = true;
+                }
+
+                if (!opened) break;
+            }
+        }
+
+        private bool PlaceRares(int rares, int rareMinColumn, Random rng, List<int> free)
+        {
+            if (rares <= 0) return true;
+            var late = new List<int>();
+            for (int i = 0; i < free.Count; i++)
+            {
+                int id = free[i];
+                if (Nodes[id].Column >= rareMinColumn)
+                    late.Add(id);
+            }
+
+            if (late.Count < rares) return false;
+            Shuffle(late, rng);
+            for (int i = 0; i < rares; i++)
+            {
+                int id = late[i];
+                Nodes[id].Kind = MapNodeKind.Rare;
+                free.Remove(id);
+            }
+
+            return true;
+        }
+
+        private bool RaresPastFloor(int rareMinColumn)
+        {
+            for (int i = 0; i < Nodes.Count; i++)
+            {
+                if (Nodes[i].Kind != MapNodeKind.Rare) continue;
+                if (Nodes[i].Column < rareMinColumn) return false;
+                if (Nodes[i].Column <= 0) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// El evento raro no entra al inicio ni a los primeros tramos.
+        /// El piso es el segmento pedido, nunca antes del cuarto, y siempre pasado la mitad.
+        /// </summary>
+        public static int RareFloor(int length, int rareMinColumn)
+        {
+            length = Clamp(length, 4, 12);
+            int floor = rareMinColumn;
+            if (floor < 4) floor = 4;
+            int pastHalf = length / 2 + 1;
+            if (floor < pastHalf) floor = pastHalf;
+            if (floor > length) floor = length;
+            return floor;
         }
 
         private bool PlaceStores(int stores, Random rng, List<int> free)
