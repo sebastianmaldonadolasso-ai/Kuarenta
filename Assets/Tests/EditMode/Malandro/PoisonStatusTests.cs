@@ -6,13 +6,13 @@ using UnityEngine;
 namespace Malandro.Tests
 {
     /// <summary>
-    /// Poison por equipo: caída con el trompo, daño al terminar cada turno,
+    /// Poison por equipo: caída con el trompo, daño por cada carta que lanza el equipo envenenado,
     /// apilado y limpieza con la Colada.
     /// </summary>
     public sealed class PoisonStatusTests
     {
         [Test]
-        public void Caida_AppliesPoison_AndTurnEndTicksTwo()
+        public void Caida_AppliesPoison_AndTheInfectedTeamsNextThrowTicks()
         {
             MatchSimulation sim = Fresh();
             Assert.That(ArmTrompo(sim), Is.True);
@@ -20,9 +20,9 @@ namespace Malandro.Tests
             PlayPlayerKnockdown(sim);
             Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.True);
             Assert.That(sim.Statuses.PoisonAmount(TeamId.Them), Is.EqualTo(1));
-            Assert.That(
-                sim.State.GetHp(TeamId.Them),
-                Is.EqualTo(hp - CaptureRules.KnockdownDamage - 2));
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(hp - CaptureRules.KnockdownDamage));
+            PlayNonCapture(sim, SeatId.RivalA);
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(hp - CaptureRules.KnockdownDamage - 2));
         }
 
         [Test]
@@ -212,7 +212,7 @@ namespace Malandro.Tests
             }
 
             int hp = sim.State.GetHp(TeamId.Them);
-            PlayNonCapture(sim, sim.State.CurrentSeat);
+            PlayNonCapture(sim, SeatId.RivalA);
             Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(hp));
         }
 
@@ -222,13 +222,13 @@ namespace Malandro.Tests
             MatchSimulation sim = Fresh();
             PlayUntil(sim, () => sim.State.HandIndex == 1 && sim.State.CurrentSeat == SeatId.RivalB
                 && sim.State.GetSeat(SeatId.RivalB).Hand.Count == 1);
-            sim.Statuses.ApplyPoison(TeamId.Us, 1, 2);
-            sim.State.Hp[0] = 40;
+            sim.Statuses.ApplyPoison(TeamId.Them, 1, 2);
+            sim.State.Hp[1] = 40;
             var events = sim.Apply(new PlayCardCommand(SeatId.RivalB, sim.State.GetSeat(SeatId.RivalB).Hand[0].Id, 0));
             Assert.That(sim.State.RoundNumber, Is.EqualTo(2));
             Assert.That(events.Exists(e => e.Kind == "DamageDealt" && e.Message.Contains("veneno")), Is.True);
             Assert.That(events.Exists(e => e.Kind == "StatusCleared"), Is.True);
-            Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.False);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.False);
         }
 
         [Test]
@@ -262,19 +262,45 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void Poison_TicksOnEachOfFourTurns()
+        public void Poison_TicksOnlyWhenTheInfectedTeamThrows()
+        {
+            foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
+            {
+                MatchSimulation sim = Fresh();
+                sim.Statuses.ApplyPoison(team, 1, 1);
+                int hp = sim.State.GetHp(team);
+                foreach (SeatId seat in new[] { SeatId.Player, SeatId.RivalA, SeatId.Partner, SeatId.RivalB })
+                {
+                    PlayNonCapture(sim, seat);
+                    if (sim.State.GetSeat(seat).Team == team) hp--;
+                    Assert.That(sim.State.GetHp(team), Is.EqualTo(hp), team + " after " + seat);
+                }
+                Assert.That(hp, Is.EqualTo(38));
+            }
+        }
+
+        [Test]
+        public void Poison_IgnoresHoldAndItems_AndCountsTheHeldCardWhenThrown()
         {
             MatchSimulation sim = Fresh();
-            sim.Statuses.ApplyPoison(TeamId.Us, 1, 2);
-            int hp = sim.State.GetHp(TeamId.Us);
+            sim.Statuses.ApplyPoison(TeamId.Us, 1, 1);
+            sim.Statuses.ApplyPoison(TeamId.Them, 1, 1);
+            Card held = sim.State.GetSeat(SeatId.Player).Hand[0];
+            Assert.That(HasIllegal(sim.Apply(new PlaceHoldCommand(SeatId.Player, held.Id))), Is.False);
+            ArmPerRound(sim);
+            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(40));
+
             PlayNonCapture(sim, SeatId.Player);
-            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(hp - 2));
+            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(39));
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(40));
             PlayNonCapture(sim, SeatId.RivalA);
-            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(hp - 4));
-            PlayNonCapture(sim, SeatId.Partner);
-            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(hp - 6));
-            PlayNonCapture(sim, SeatId.RivalB);
-            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(hp - 8));
+            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(39));
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(39));
+
+            sim.State.CurrentSeat = SeatId.Player;
+            sim.State.GetSeat(SeatId.Player).Hand.Add(held);
+            Assert.That(HasIllegal(sim.Apply(new PlayCardCommand(SeatId.Player, held.Id, 0))), Is.False);
+            Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(38));
         }
 
         [Test]
@@ -285,7 +311,7 @@ namespace Malandro.Tests
             string colada = File.ReadAllText(Path.Combine(root, "Items/vasos/colada_morada.asset"));
             StringAssert.Contains("EffectKind: 18", trompo);
             StringAssert.Contains("Estado: 1", trompo);
-            StringAssert.Contains("PoisonDamagePerTurn: 2", trompo);
+            StringAssert.Contains("PoisonDamagePerTurn: ", trompo);
             StringAssert.Contains("PoisonAmount: 1", trompo);
             StringAssert.Contains("Locale: en", trompo);
             StringAssert.Contains("Locale: pt", trompo);

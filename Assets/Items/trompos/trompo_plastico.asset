@@ -38,7 +38,7 @@ MonoBehaviour:
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
   Estado: 1
-  PoisonDamagePerTurn: 2
+  PoisonDamagePerTurn: 1
   PoisonAmount: 1
   CooldownKind: 2
   CooldownCount: 1

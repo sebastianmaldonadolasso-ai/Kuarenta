@@ -612,8 +612,8 @@ namespace Malandro.Editor
                     poisonDmgProp.intValue = TeamStatusMath.ClampPoisonDamagePerTurn(
                         EditorGUILayout.IntField(
                             new GUIContent(
-                                "Daño por turno",
-                                "Vida que pierde el equipo envenenado al terminar el turno de cualquiera de los cuatro jugadores, por cada unidad."),
+                                "Daño por carta lanzada",
+                                "Vida que pierde el equipo envenenado cada vez que uno de sus dos jugadores lanza una carta, por cada unidad."),
                             poisonDmgProp.intValue));
                     poisonAmtProp.intValue = TeamStatusMath.ClampPoisonAmount(
                         EditorGUILayout.IntField(

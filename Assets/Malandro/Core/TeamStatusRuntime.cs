@@ -93,7 +93,7 @@ namespace Malandro.Core
             return sum;
         }
 
-        /// <summary>Vida que pierde el equipo al terminar el turno de cualquier asiento.</summary>
+        /// <summary>Vida que pierde el equipo cada vez que uno de sus dos jugadores lanza una carta.</summary>
         public int PoisonDamagePerTurn(TeamId team)
         {
             int sum = 0;

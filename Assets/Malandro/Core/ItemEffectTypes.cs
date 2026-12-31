@@ -297,7 +297,7 @@ namespace Malandro.Core
                 int qty = TeamStatusMath.ClampPoisonAmount(amount);
                 int dmg = TeamStatusMath.ClampPoisonDamagePerTurn(damagePerTurn);
                 text += " Cada aplicación suma " + qty + " y cada unidad quita " + dmg
-                    + " de vida al terminar el turno de cualquiera de los cuatro jugadores. "
+                    + " de vida cada vez que uno de los dos jugadores del equipo envenenado lanza una carta. "
                     + "Si el rival ya tiene Poison, esta caída suma otra aplicación. "
                     + "Sin tope.";
                 int rounds = TeamStatusMath.ClampPoisonDurationRounds(poisonRounds);

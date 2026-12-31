@@ -794,15 +794,15 @@ namespace Malandro.Core
             int stacks = statuses.PoisonAmount(target);
             int tick = statuses.PoisonDamagePerTurn(target);
             if (!before)
-                Add("StatusApplied", TeamName(target) + " queda con Poison (" + stacks + ", −" + tick + " por turno).");
+                Add("StatusApplied", TeamName(target) + " queda con Poison (" + stacks + ", −" + tick + " por carta lanzada).");
             else if (stacks > stacksBefore)
-                Add("StatusApplied", TeamName(target) + " suma Poison (" + stacks + ", −" + tick + " por turno).");
+                Add("StatusApplied", TeamName(target) + " suma Poison (" + stacks + ", −" + tick + " por carta lanzada).");
         }
 
-        private void TickTeamStatuses()
+        /// <summary>Poison daña solo al equipo de quien acaba de lanzar una carta.</summary>
+        private void TickTeamStatuses(TeamId throwingTeam)
         {
-            TickPoison(TeamId.Us);
-            TickPoison(TeamId.Them);
+            TickPoison(throwingTeam);
             if (State.MatchOver) return;
             bool usDead = State.GetHp(TeamId.Us) <= 0;
             bool themDead = State.GetHp(TeamId.Them) <= 0;
@@ -825,7 +825,7 @@ namespace Malandro.Core
             items.TakeFaceDownThrow();
             items.EndUseTurn();
             if (State.MatchOver) return;
-            TickTeamStatuses();
+            TickTeamStatuses(State.GetSeat(State.CurrentSeat).Team);
             if (State.MatchOver) return;
             items.OnSeatTurnEnded(State.CurrentSeat, State.GetSeat(State.CurrentSeat).Team);
             amulets.OnSeatTurnEnded(State.CurrentSeat);

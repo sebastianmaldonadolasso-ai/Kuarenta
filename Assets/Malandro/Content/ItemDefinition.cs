@@ -63,7 +63,7 @@ namespace Malandro.Content
         [InspectorName("Estado")]
         [Tooltip("Estado que este ítem aplica o limpia. Ninguno = no toca estados. La lista se amplía en TeamStatusKind.")]
         public TeamStatusKind Estado = TeamStatusKind.None;
-        [Tooltip("Poison: vida que pierde el equipo al terminar el turno de cualquiera de los cuatro jugadores, por cada unidad.")]
+        [Tooltip("Poison: vida que pierde el equipo cada vez que uno de sus dos jugadores lanza una carta, por cada unidad.")]
         public int PoisonDamagePerTurn = TeamStatusMath.DefaultPoisonDamagePerTurn;
         [Tooltip("Poison: unidades que suma esta fuente. Se apilan con otras fuentes.")]
         public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;

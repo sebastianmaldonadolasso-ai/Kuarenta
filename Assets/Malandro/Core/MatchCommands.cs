@@ -84,7 +84,7 @@ namespace Malandro.Core
         public int CardBlockCount = CardBlockMath.DefaultCount;
         /// <summary>Estado que aplica o limpia el ítem.</summary>
         public TeamStatusKind Status = TeamStatusKind.None;
-        /// <summary>Poison: vida por turno de cada unidad aplicada.</summary>
+        /// <summary>Poison: vida que quita cada unidad aplicada por carta lanzada.</summary>
         public int PoisonDamagePerTurn = TeamStatusMath.DefaultPoisonDamagePerTurn;
         /// <summary>Poison: unidades que suma esta fuente.</summary>
         public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
