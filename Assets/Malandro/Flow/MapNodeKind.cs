@@ -6,6 +6,7 @@ namespace Malandro.Flow
         Fight = 1,
         Event = 2,
         Store = 3,
-        Boss = 4
+        Boss = 4,
+        MiniBoss = 5
     }
 }
