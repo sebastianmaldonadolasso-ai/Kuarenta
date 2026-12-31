@@ -7,6 +7,18 @@ namespace Malandro.Tests
     public sealed class CartonPowerMathTests
     {
         [Test]
+        public void CartonPower_ReleasesInputBeforeRedrawingTheHand()
+        {
+            string view = System.IO.File.ReadAllText(System.IO.Path.Combine(
+                UnityEngine.Application.dataPath, "Malandro/Presentation/MalandroMatchView.cs"));
+            int start = view.IndexOf("private void CompleteCartonPowerDamage()", System.StringComparison.Ordinal);
+            Assert.That(start, Is.GreaterThanOrEqualTo(0));
+            int release = view.IndexOf("SetResolving(false", start, System.StringComparison.Ordinal);
+            int redraw = view.IndexOf("RefreshUI();", start, System.StringComparison.Ordinal);
+            Assert.That(release, Is.GreaterThan(start).And.LessThan(redraw));
+        }
+
+        [Test]
         public void Damage_IsCardsMinusFourteen_FromTwentyToForty()
         {
             Assert.That(CartonPowerMath.DamageFromCards(19), Is.EqualTo(0));

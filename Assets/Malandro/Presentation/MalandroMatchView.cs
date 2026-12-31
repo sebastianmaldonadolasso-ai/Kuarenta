@@ -1018,9 +1018,10 @@ namespace Malandro.Presentation
         private void CompleteCartonPowerDamage()
         {
             UnlockHpDisplay();
+            // Antes de RefreshUI: la mano solo queda jugable si se redibuja sin resolving.
+            SetResolving(false, "carton-power-damage-complete");
             RefreshUI();
             RefreshSeats();
-            SetResolving(false, "carton-power-damage-complete");
         }
 
         private void UpdateCursor()
