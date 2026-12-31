@@ -28,7 +28,7 @@ namespace Malandro.Flow
         public int Eventos = 4;
         [Tooltip("Nodos sorpresa en cada generación.")]
         public int Sorpresas = 3;
-        [Tooltip("Eventos raros en cada generación.")]
+        [Tooltip("Eventos raros en cada generación. Cada uno reemplaza un nodo de evento.")]
         public int Raros = 1;
         [Tooltip("Primer segmento donde puede salir el evento raro. No baja del cuarto ni de la mitad del mapa.")]
         [Range(4, 12)] public int SegmentoRaroMin = 4;

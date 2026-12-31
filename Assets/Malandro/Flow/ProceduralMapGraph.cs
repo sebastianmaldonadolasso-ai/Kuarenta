@@ -56,7 +56,7 @@ namespace Malandro.Flow
             startMax = Clamp(startMax, startMin, branches);
 
             int middle = startMax + (length - 1) * branches;
-            int reserved = teamFights + miniBosses + stores + events + surprises + rares;
+            int reserved = teamFights + miniBosses + stores + events + surprises;
             if (reserved > middle)
             {
                 graph.Error = "No caben " + reserved + " nodos pedidos en " + middle + " huecos. Sube Ramas o Largo.";
@@ -120,14 +120,12 @@ namespace Malandro.Flow
                 OpenLanes(ids, column, width, branches, rng, ids, column - 1);
             }
 
-            int reserved = teamFights + miniBosses + stores + events + surprises + rares;
-            EnsureRoom(ids, length, branches, reserved, rng);
-
             int middle = 0;
             for (int i = 0; i < Nodes.Count; i++)
             {
                 if (Nodes[i].Kind != MapNodeKind.Start) middle++;
             }
+            int reserved = teamFights + miniBosses + stores + events + surprises;
             if (reserved > middle) return false;
 
             BossId = Add(length + 1, 0, MapNodeKind.Boss);
@@ -207,7 +205,6 @@ namespace Malandro.Flow
 
             if (!PlaceMiniBosses(ids, length, branches, miniBosses, rng, free)) return false;
             if (!PlaceFirstColumn(ids, branches, rng, free)) return false;
-            if (!PlaceRares(rares, rareMinColumn, rng, free)) return false;
             if (!PlaceFights(teamFights, rng, free)) return false;
             if (!PlaceStores(stores, rng, free)) return false;
             if (!PlaceSurprises(surprises, rng, free)) return false;
@@ -215,6 +212,7 @@ namespace Malandro.Flow
             if (eventsLeft < 0) eventsLeft = 0;
             if (!PlaceEvents(eventsLeft, free)) return false;
             FillRest(free);
+            if (!ReplaceEventsWithRares(rares, rareMinColumn, rng)) return false;
 
             if (!FirstColumnValid(ids, branches)) return false;
             if (HasAdjacentStores()) return false;
@@ -317,51 +315,21 @@ namespace Malandro.Flow
             return true;
         }
 
-        private void EnsureRoom(int[,] ids, int length, int branches, int reserved, Random rng)
-        {
-            int middle = 0;
-            for (int i = 0; i < Nodes.Count; i++)
-            {
-                if (Nodes[i].Kind != MapNodeKind.Start) middle++;
-            }
-
-            int guard = 0;
-            while (middle < reserved && guard < length * branches)
-            {
-                guard++;
-                bool opened = false;
-                for (int column = length; column >= 2 && !opened; column--)
-                {
-                    int lane = BestClosedLane(ids, column, branches, rng);
-                    if (lane < 0) continue;
-                    ids[column, lane] = Add(column, lane, MapNodeKind.Event);
-                    middle++;
-                    opened = true;
-                }
-
-                if (!opened) break;
-            }
-        }
-
-        private bool PlaceRares(int rares, int rareMinColumn, Random rng, List<int> free)
+        private bool ReplaceEventsWithRares(int rares, int rareMinColumn, Random rng)
         {
             if (rares <= 0) return true;
-            var late = new List<int>();
-            for (int i = 0; i < free.Count; i++)
+            var lateEvents = new List<int>();
+            for (int i = 0; i < Nodes.Count; i++)
             {
-                int id = free[i];
-                if (Nodes[id].Column >= rareMinColumn)
-                    late.Add(id);
+                if (Nodes[i].Kind != MapNodeKind.Event) continue;
+                if (Nodes[i].Column < rareMinColumn) continue;
+                lateEvents.Add(Nodes[i].Id);
             }
 
-            if (late.Count < rares) return false;
-            Shuffle(late, rng);
+            if (lateEvents.Count < rares) return false;
+            Shuffle(lateEvents, rng);
             for (int i = 0; i < rares; i++)
-            {
-                int id = late[i];
-                Nodes[id].Kind = MapNodeKind.Rare;
-                free.Remove(id);
-            }
+                Nodes[lateEvents[i]].Kind = MapNodeKind.Rare;
 
             return true;
         }
