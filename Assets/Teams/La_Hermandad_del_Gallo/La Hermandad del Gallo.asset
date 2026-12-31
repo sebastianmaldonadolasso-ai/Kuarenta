@@ -19,8 +19,8 @@ MonoBehaviour:
     Portuguese: A Irmandade do Galo
   SeatA: {fileID: 11400000, guid: b2c2a058613922f44a24fc2d7431c8ec, type: 2}
   SeatB: {fileID: 11400000, guid: 9c8e8d89663538a45b7f33a9d50dc739, type: 2}
-  ItemSlot0: {fileID: 0}
-  ItemSlot1: {fileID: 0}
+  ItemSlot0: {fileID: 11400000, guid: b70205b0f50a1154f84e5a04a512f017, type: 2}
+  ItemSlot1: {fileID: 11400000, guid: 726663754a3965644a269fcf5627dc02, type: 2}
   AmuletSlotCount: 5
   AmuletSlot0: {fileID: 0}
   AmuletSlot1: {fileID: 0}
@@ -58,6 +58,7 @@ MonoBehaviour:
     RotationDegrees: 0
     FlipHorizontal: 1
     FlipVertical: 0
+  VersusFrontMember: 0
   ThumbnailMask: {fileID: 0}
   ThumbnailPortrait:
     Sprite: {fileID: 0}

@@ -10,21 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50603, type: 3}
-  m_Name: trompo_plastico
+  m_Name: trompo_poison
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Content.ItemDefinition
-  Id: trompo_plastico
+  Id: trompo_poison
   DisplayName: Trompo radioactivo
   CodexStory: 
   CodexDescription:
     Entries:
     - Locale: en
-      Text: "When activated, a caida or super caida by you or your partner applies Poison to the rival team. While a team has Poison, it loses 2 life at the end of any of the four players' turns. Each caida with this top adds another application, even if the rival is already poisoned. No cap. Duration: 1 turn. Cooldown: 1 turn."
+      Text: 'When activated, a caida or super caida by you or your partner applies Poison to the rival team. While a team has Poison, it loses 2 life at the end of any of the four players'' turns. Each caida with this top adds another application, even if the rival is already poisoned. No cap. Duration: 1 turn. Cooldown: 1 turn.'
     - Locale: pt
       Text: "Ao ativar, uma queda ou superqueda sua ou do seu parceiro aplica Poison \xE0 equipe rival. Enquanto uma equipe tem Poison, perde 2 de vida ao terminar o turno de qualquer um dos quatro jogadores. Cada queda com este pi\xE3o soma outra aplica\xE7\xE3o, mesmo se o rival j\xE1 estiver envenenado. Sem limite. Dura\xE7\xE3o: 1 turno. Recarga: 1 turno."
     - Locale: fr
       Text: "Une fois activ\xE9, une chute ou super chute de toi ou de ton partenaire applique Poison \xE0 l'\xE9quipe rivale. Tant qu'une \xE9quipe a Poison, elle perd 2 points de vie \xE0 la fin du tour de n'importe lequel des quatre joueurs. Chaque chute avec cette toupie ajoute une autre application, m\xEAme si le rival est d\xE9j\xE0 empoisonn\xE9. Sans plafond. Dur\xE9e : 1 tour. Recharge : 1 tour."
     - Locale: es
-      Text: "Al activarse, una ca\xEDda o superca\xEDda tuya o de tu compa\xF1ero aplica Poison al equipo rival. Mientras un equipo tiene Poison, pierde 2 de vida al terminar el turno de cualquiera de los cuatro jugadores. Cada ca\xEDda con este trompo suma otra aplicaci\xF3n, tambi\xE9n si el rival ya est\xE1 envenenado. Sin tope. Duraci\xF3n: 1 turno. Cooldown: 1 turno."
+      Text: "Al activarse, una ca\xEDda o superca\xEDda tuya o de tu compa\xF1ero aplica Poison al equipo rival.  "
   Tier: 2
   Precio: 85
   TypeFlags: 2
@@ -37,9 +37,17 @@ MonoBehaviour:
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  PlayerMinTableCards: 1
+  AiBlockOnlyUsableItems: 1
+  CardBlockCount: 2
   Estado: 1
   PoisonDamagePerTurn: 1
   PoisonAmount: 1
+  PoisonDurationRounds: 1
+  CleanseFallbackHealHp: 2
+  AiHoldCleanse: 1
+  AiStatusOnlyOnCaida: 1
   CooldownKind: 2
   CooldownCount: 1
   MasterArt: {fileID: 2845465807821522619, guid: b5029fb8e9067814a92c5b753cfbcb10, type: 3}
@@ -66,5 +74,10 @@ MonoBehaviour:
     FlipVertical: 0
   ExclusiveCharacter: {fileID: 0}
   ExclusiveTeam: {fileID: 0}
+  RivalItem: 0
+  FueraDelPool: 0
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
   ExtraAttributeKeys: []
   ExtraAttributeValues: []

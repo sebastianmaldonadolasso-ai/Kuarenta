@@ -18,13 +18,13 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: "When activated, removes Poison from your team. If your team does not have Poison, the item is not spent. Once per hand."
+      Text: When activated, removes Poison from your team. If your team does not have Poison, the item is not spent. Once per hand.
     - Locale: pt
       Text: "Ao ativar, remove Poison da sua equipe. Se a equipe n\xE3o tiver Poison, o item n\xE3o \xE9 gasto. Uma vez por m\xE3o."
     - Locale: fr
       Text: "Une fois activ\xE9e, retire Poison de ton \xE9quipe. Si ton \xE9quipe n'a pas Poison, l'objet n'est pas d\xE9pens\xE9. Une fois par main."
     - Locale: es
-      Text: "Al activarse, quita Poison de tu equipo. Si tu equipo no tiene Poison, el \xEDtem no se gasta. Una vez por mano."
+      Text: "Al activarse, limpia el veneno del equipo. Si tu equipo no est\xE1 envenenado recuperas dos de vida."
   Tier: 2
   Precio: 
   TypeFlags: 1
@@ -37,9 +37,17 @@ MonoBehaviour:
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
+  AiMinTableCards: 2
+  PlayerMinTableCards: 1
+  AiBlockOnlyUsableItems: 1
+  CardBlockCount: 2
   Estado: 1
   PoisonDamagePerTurn: 2
   PoisonAmount: 1
+  PoisonDurationRounds: 1
+  CleanseFallbackHealHp: 2
+  AiHoldCleanse: 1
+  AiStatusOnlyOnCaida: 1
   CooldownKind: 0
   CooldownCount: 1
   MasterArt: {fileID: -377124940904059092, guid: d72d63e2bf21c0043879957cd25e64b7, type: 3}
@@ -51,7 +59,7 @@ MonoBehaviour:
     MaskSize: 228.736
     Offset: {x: -3.3333435, y: -10.666626}
     Zoom: 0.5500001
-    RotationDegrees: -24.9
+    RotationDegrees: 335.1
     FlipHorizontal: 0
     FlipVertical: 0
   - Mask: {fileID: 11400000, guid: b7c8d9e0f1a2435566778899aabbcc01, type: 2}
@@ -66,5 +74,10 @@ MonoBehaviour:
     FlipVertical: 0
   ExclusiveCharacter: {fileID: 0}
   ExclusiveTeam: {fileID: 0}
+  RivalItem: 0
+  FueraDelPool: 0
+  RecompensaSucres: 0
+  SucreMinimo: 30
+  SucreMaximo: 100
   ExtraAttributeKeys: []
   ExtraAttributeValues: []

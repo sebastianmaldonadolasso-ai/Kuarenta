@@ -6217,6 +6217,7 @@ MonoBehaviour:
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
   Opacity: 0.22
   PreviewInEditor: 0
+  BlendMode: 0
 --- !u!1 &1810361483500085842
 GameObject:
   m_ObjectHideFlags: 0
@@ -10269,7 +10270,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.42, g: 0.72, b: 0.38, a: 0.369}
+  m_Color: {r: 0.42, g: 0.72, b: 0.38, a: 0.875}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10301,8 +10302,9 @@ MonoBehaviour:
   Filter: {fileID: 183215838301781617}
   ArtClipMaterial: {fileID: 2100000, guid: b2d5f8c30e4a4b7196c7d8e9f0a12345, type: 2}
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
-  Opacity: 0.369
+  Opacity: 0.875
   PreviewInEditor: 1
+  BlendMode: 2
 --- !u!1 &5838462401284993479
 GameObject:
   m_ObjectHideFlags: 0
@@ -15910,6 +15912,7 @@ MonoBehaviour:
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
   Opacity: 0.22
   PreviewInEditor: 0
+  BlendMode: 0
 --- !u!1 &8425464180422792194
 GameObject:
   m_ObjectHideFlags: 0

@@ -18,13 +18,17 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: "When activated, blocks every item equipped by the opposing team for one turn.\nCooldown: 1 round"
+      Text: 'When activated, blocks every item equipped by the opposing team for one turn.
+
+        Cooldown: 1 round'
     - Locale: pt
-      Text: "Quando ativado, bloqueia todos os itens equipados da equipe rival durante um turno.\nCooldown: 1 rodada"
+      Text: 'Quando ativado, bloqueia todos os itens equipados da equipe rival durante um turno.
+
+        Cooldown: 1 rodada'
     - Locale: fr
-      Text: "Quand il est activé, bloque tous les objets équipés par l'équipe adverse pendant un tour.\nCooldown : 1 manche"
+      Text: "Quand il est activ\xE9, bloque tous les objets \xE9quip\xE9s par l'\xE9quipe adverse pendant un tour.\nCooldown : 1 manche"
     - Locale: es
-      Text: "Cuando se activa, bloquea todos los ítems equipados del equipo rival durante un turno.\nCooldown: 1 ronda"
+      Text: "Cuando se activa, bloquea todos los \xEDtems equipados del equipo rival durante un turno.\nCooldown: 1 ronda"
   Tier: 3
   Precio: 
   TypeFlags: 1
@@ -40,6 +44,7 @@ MonoBehaviour:
   AiMinTableCards: 2
   PlayerMinTableCards: 1
   AiBlockOnlyUsableItems: 1
+  CardBlockCount: 2
   CooldownKind: 2
   CooldownCount: 1
   MasterArt: {fileID: -501958936116054339, guid: 9df37d4c1e59c8c49a7cf14dd953b37e, type: 3}

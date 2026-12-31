@@ -40,6 +40,7 @@ MonoBehaviour:
   AiMinTableCards: 2
   PlayerMinTableCards: 1
   AiBlockOnlyUsableItems: 1
+  CardBlockCount: 2
   CooldownKind: 3
   CooldownCount: 1
   MasterArt: {fileID: 2131152429539221094, guid: c1d5ebd895925054c968265098297f86, type: 3}
