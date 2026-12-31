@@ -8,6 +8,13 @@ namespace Malandro.Presentation
     /// Color, intensidad, posición y tamaño se editan en este objeto.
     /// El verde solo cubre los píxeles opacos del arte.
     /// </summary>
+    public enum PoisonPortraitBlendMode
+    {
+        Normal = 0,
+        Multiply = 1,
+        Overlay = 2
+    }
+
     [ExecuteAlways]
     public sealed class PoisonPortraitFilterView : MonoBehaviour
     {
@@ -21,6 +28,8 @@ namespace Malandro.Presentation
         [Range(0f, 1f)] public float Opacity = 0.22f;
         [Tooltip("Solo en el editor, fuera de Play: muestra el filtro para acomodarlo. En la partida manda el Poison.")]
         public bool PreviewInEditor;
+        [Tooltip("Normal deja el tinte actual. Multiply y Overlay mezclan el verde con el arte.")]
+        public PoisonPortraitBlendMode BlendMode = PoisonPortraitBlendMode.Normal;
 
         private Material clipInstance;
         private bool clipHooked;
@@ -125,6 +134,8 @@ namespace Malandro.Presentation
             Image art = FindArt();
             PushArtClip(Filter.material, art);
             PushArtClip(Filter.materialForRendering, art);
+            PushBlend(Filter.material, art);
+            PushBlend(Filter.materialForRendering, art);
         }
 
         private void EnsureClipInstance()
@@ -179,6 +190,14 @@ namespace Malandro.Presentation
                 textureRect.width / texture.width,
                 textureRect.height / texture.height));
             material.SetFloat("_ClipEnabled", 1f);
+        }
+
+        private void PushBlend(Material material, Image art)
+        {
+            if (material == null) return;
+            material.SetFloat("_BlendMode", (float)BlendMode);
+            Color tint = art != null ? art.color : Color.white;
+            material.SetColor("_ArtTint", tint);
         }
     }
 }

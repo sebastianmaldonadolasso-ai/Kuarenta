@@ -7,6 +7,8 @@ Shader "Malandro/UIPoisonPortraitFilter"
         _ArtTex ("Portrait Art", 2D) = "black" {}
         _ArtRectLocal ("Art Rect Local", Vector) = (-100000,-100000,100000,100000)
         _ArtUV ("Art UV", Vector) = (0,0,1,1)
+        _ArtTint ("Art Tint", Color) = (1,1,1,1)
+        _BlendMode ("Blend Mode", Float) = 0
         _ClipRect ("Clip Rect", Vector) = (-32767,-32767,32767,32767)
         _ClipEnabled ("Clip Enabled", Float) = 1
         _StencilComp ("Stencil Comparison", Float) = 8
@@ -76,8 +78,17 @@ Shader "Malandro/UIPoisonPortraitFilter"
             float4 _ClipRect;
             float4 _ArtRectLocal;
             float4 _ArtUV;
+            float4 _ArtTint;
             float4x4 _ArtWorldToLocal;
+            float _BlendMode;
             float _ClipEnabled;
+
+            fixed3 OverlayChannel(fixed3 baseCol, fixed3 tint)
+            {
+                fixed3 low = 2 * baseCol * tint;
+                fixed3 high = 1 - 2 * (1 - baseCol) * (1 - tint);
+                return lerp(low, high, step(0.5, baseCol));
+            }
 
             v2f vert(appdata_t v)
             {
@@ -103,7 +114,20 @@ Shader "Malandro/UIPoisonPortraitFilter"
                         step(0.0, uv.x) * step(uv.x, 1.0) *
                         step(0.0, uv.y) * step(uv.y, 1.0);
                     float2 artUv = _ArtUV.xy + uv * _ArtUV.zw;
-                    col.a *= inside * tex2D(_ArtTex, artUv).a;
+                    fixed4 art = tex2D(_ArtTex, artUv) * _ArtTint;
+                    float artA = inside * art.a;
+                    if (_BlendMode < 0.5)
+                    {
+                        col.a *= artA;
+                    }
+                    else
+                    {
+                        fixed3 blended = _BlendMode < 1.5
+                            ? art.rgb * col.rgb
+                            : OverlayChannel(art.rgb, col.rgb);
+                        col.rgb = lerp(art.rgb, blended, col.a);
+                        col.a = artA;
+                    }
                 }
                 clip(col.a - 0.001);
 
