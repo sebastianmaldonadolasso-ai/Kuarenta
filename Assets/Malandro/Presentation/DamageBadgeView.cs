@@ -30,8 +30,12 @@ namespace Malandro.Presentation
         public bool FlipArtHorizontal;
 
         [Min(0f)]
-        [Tooltip("Segundos mínimos que se ve un daño antes de dar paso al siguiente cuando llegan varios juntos.")]
+        [Tooltip("Segundos mínimos que se ve un daño antes de dar paso al siguiente cuando llegan varios juntos. El veneno no lo usa: siempre espera a que el anterior termine.")]
         public float MinVisibleSec = DamageBadgeMath.DefaultMinVisibleSec;
+
+        [Min(0f)]
+        [Tooltip("Segundos de pausa entre que termina el badge de daño anterior y aparece el de veneno. También espera al badge de golpe del otro equipo.")]
+        public float PoisonPauseSec = DamageBadgeMath.DefaultPoisonPauseSec;
 
         [Tooltip("Gráfico que toma el color del tipo de daño. Usá un sprite blanco para que el color se vea fiel.")]
         public Image Background;
@@ -48,7 +52,9 @@ namespace Malandro.Presentation
         private float startSpeedY;
         private bool shown;
 
-        public bool IsShowing { get { return shown; } }
+        public bool IsShowing { get { return shown && queue.Active; } }
+        /// <summary>Daño de veneno que espera su turno para mostrarse.</summary>
+        public int WaitingPoison { get { return queue.WaitingPoison; } }
         public DamageBadgeKind ShownKind { get { return queue.Kind; } }
 
         public Color ColorFor(DamageBadgeKind kind)
@@ -87,41 +93,71 @@ namespace Malandro.Presentation
             }
         }
 
-        public void Play(DamageBadgeKind kind, int amount, float duration, float speed, float mergeWindow)
+        /// <summary>True si el daño se muestra ahora mismo; false si queda esperando su turno.</summary>
+        public bool Play(DamageBadgeKind kind, int amount, float duration, float speed, float mergeWindow)
         {
-            if (amount <= 0) return;
+            if (amount <= 0) return false;
             if (!shown) Capture();
             startSpeedY = speed;
-            if (queue.Push(kind, amount, duration, mergeWindow, MinVisibleSec)) ShowCurrent();
+            queue.PoisonPauseSec = PoisonPauseSec;
+            if (queue.Push(kind, amount, duration, mergeWindow, MinVisibleSec))
+            {
+                ShowCurrent();
+                return true;
+            }
+            if (!queue.Active) Rest();
+            return false;
         }
 
-        public void Tick(float dt, float slowdown, float fadeSec)
+        /// <summary>El veneno espera a los golpes del otro equipo y a los que vienen en camino.</summary>
+        public void SetPoisonWait(DamageBadgeView other, bool hold)
         {
-            if (!shown) return;
+            queue.Other = other != null && other != this ? other.queue : null;
+            queue.HoldPoison = hold;
+        }
+
+        /// <summary>True si en este paso aparece un veneno que estaba esperando.</summary>
+        public bool Tick(float dt, float slowdown, float fadeSec)
+        {
+            queue.PoisonPauseSec = PoisonPauseSec;
             if (queue.Tick(dt, MinVisibleSec))
             {
                 ShowCurrent();
-                return;
+                return queue.Kind == DamageBadgeKind.Veneno;
             }
+            if (!shown) return false;
             if (!queue.Active)
             {
-                Hide();
-                return;
+                if (queue.WaitingCount > 0) Rest();
+                else Release();
+                return false;
             }
             DamageFeedbackMath.StepFloatMotion(ref y, ref speedY, slowdown, dt);
             rect.anchoredPosition = new Vector2(basePosition.x, y);
             ApplyFade(DamageFeedbackMath.AlphaForTimer(queue.Remaining, fadeSec));
+            return false;
         }
 
         public void Hide()
         {
             queue.Clear();
+            Release();
+        }
+
+        private void Release()
+        {
             if (shown)
             {
-                rect.anchoredPosition = basePosition;
-                ApplyFade(1f);
+                Rest();
                 shown = false;
             }
+            gameObject.SetActive(false);
+        }
+
+        private void Rest()
+        {
+            rect.anchoredPosition = basePosition;
+            ApplyFade(1f);
             gameObject.SetActive(false);
         }
 

@@ -12,7 +12,7 @@ namespace Malandro.Presentation
         /// <summary>La misma vida que muestra el HUD, para que el cambio llegue con el golpe.</summary>
         private int CombatMusicHp
         {
-            get { return HpVisualCommitMath.ResolveDisplay(hpDisplayLocked, lockedHpUs, simulation.State.GetHp(TeamId.Us)); }
+            get { return HpVisualCommitMath.ResolveDisplay(hpDisplayLocked, lockedHpUs, simulation.State.GetHp(TeamId.Us)) + HeldPoisonHp(TeamId.Us); }
         }
 
         private void StartCombatMusic()

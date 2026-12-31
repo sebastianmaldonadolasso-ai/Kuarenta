@@ -19,7 +19,7 @@ namespace Malandro.Editor
             serializedObject.Update();
             EditorGUILayout.HelpBox(
                 "Único badge de daño de este equipo. En edición queda visible para ajustarlo; en juego solo aparece al recibir daño. "
-                + "Si llegan varios daños juntos, se muestran uno tras otro.",
+                + "Si llegan varios daños juntos, se muestran uno tras otro. El veneno sale cuando termina el anterior.",
                 MessageType.Info);
 
             EditorGUI.BeginChangeCheck();
@@ -43,6 +43,9 @@ namespace Malandro.Editor
 
             SerializedProperty minVisible = serializedObject.FindProperty("MinVisibleSec");
             EditorGUILayout.PropertyField(minVisible, new GUIContent("Tiempo mínimo visible", minVisible.tooltip));
+
+            SerializedProperty poisonPause = serializedObject.FindProperty("PoisonPauseSec");
+            EditorGUILayout.PropertyField(poisonPause, new GUIContent("Pausa antes del veneno", poisonPause.tooltip));
 
             EditorGUILayout.Space();
             SerializedProperty background = serializedObject.FindProperty("Background");

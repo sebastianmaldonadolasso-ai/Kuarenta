@@ -185,16 +185,38 @@ namespace Malandro.Presentation
 
             bool poison = sublabelKind == HitCalloutRules.KindVeneno;
             DamageBadgeView badge = targetUs ? BadgeUs : BadgeThem;
-            if (badge != null)
-                badge.Play(DamageBadgeMath.KindFrom(sublabelKind), amount, deltaDur, speedBadge, mergeWin);
+            SyncPoisonWait();
+            if (badge != null
+                && !badge.Play(DamageBadgeMath.KindFrom(sublabelKind), amount, deltaDur, speedBadge, mergeWin)
+                && poison)
+                return; // El sacudón llega junto con el badge de veneno.
             if (!poison)
                 PlayOrMergeCallout(targetUs, amount, sublabelKind, breakdown, calloutDur, mergeWin, speedCallout, pop);
+            TriggerDamageShake(targetUs);
+            if (!poison) TriggerScoreTint(targetUs);
+            if (playHitspark && !poison) PlayHitspark(targetUs, healthTarget, null);
+        }
+
+        /// <summary>Daño de veneno que ya ocurrió pero cuyo badge todavía espera.</summary>
+        public int WaitingPoison(bool targetUs)
+        {
+            DamageBadgeView badge = targetUs ? BadgeUs : BadgeThem;
+            return badge != null ? badge.WaitingPoison : 0;
+        }
+
+        private void SyncPoisonWait()
+        {
+            bool hitIncoming = activeDamageParticle != null || damageParticleQueue.Count > 0;
+            if (BadgeUs != null) BadgeUs.SetPoisonWait(BadgeThem, hitIncoming);
+            if (BadgeThem != null) BadgeThem.SetPoisonWait(BadgeUs, hitIncoming);
+        }
+
+        private void TriggerDamageShake(bool targetUs)
+        {
             TriggerScreenShake();
             TriggerScoreShake(targetUs);
             TriggerPortraitShake(targetUs);
             if (targetUs) TriggerHandShake();
-            if (!poison) TriggerScoreTint(targetUs);
-            if (playHitspark && !poison) PlayHitspark(targetUs, healthTarget, null);
         }
 
         public void SetDamageParticleFrames(
@@ -289,8 +311,9 @@ namespace Malandro.Presentation
             float slowCarton = s != null ? s.CartonDeltaSlowdown : DamageFeedbackMath.CartonDeltaSlowdown;
             float fadeCarton = s != null ? s.CartonDeltaFadeSec : DamageFeedbackMath.CartonDeltaFadeSec;
 
-            if (BadgeUs != null) BadgeUs.Tick(dt, slowBadge, fadeBadge);
-            if (BadgeThem != null) BadgeThem.Tick(dt, slowBadge, fadeBadge);
+            SyncPoisonWait();
+            if (BadgeUs != null && BadgeUs.Tick(dt, slowBadge, fadeBadge)) TriggerDamageShake(true);
+            if (BadgeThem != null && BadgeThem.Tick(dt, slowBadge, fadeBadge)) TriggerDamageShake(false);
             TickCallout(ref calloutUs, HitUsRoot, HitUsNumber, HitUsLabel, HitUsSublabel, HitUsBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCallout(ref calloutThem, HitThemRoot, HitThemNumber, HitThemLabel, HitThemSublabel, HitThemBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCartonDelta(ref cartonUs, CartonDeltaUsRoot, CartonDeltaUsLabel, slowCarton, fadeCarton, dt);

@@ -630,7 +630,12 @@ namespace Malandro.Presentation
             if (flightLayer != null) flightLayer.Tick(Time.deltaTime);
             TickTableShake();
             TickTableFlip();
-            if (damageFeedback != null) damageFeedback.Tick(Time.deltaTime);
+            if (damageFeedback != null)
+            {
+                int heldPoison = HeldPoisonHp(TeamId.Us) + HeldPoisonHp(TeamId.Them);
+                damageFeedback.Tick(Time.deltaTime);
+                if (heldPoison != HeldPoisonHp(TeamId.Us) + HeldPoisonHp(TeamId.Them)) RefreshHpLabels();
+            }
             TickTurnPause();
             TickNewRoundBanner(Time.deltaTime);
             TickCombatMusic(Time.unscaledDeltaTime);
@@ -1477,10 +1482,7 @@ namespace Malandro.Presentation
             if (simulation == null || hpUsLabel == null) return;
             MatchState state = simulation.State;
 
-            hpUsLabel.text = HpVisualCommitMath.ResolveDisplay(
-                hpDisplayLocked, lockedHpUs, state.GetHp(TeamId.Us)).ToString();
-            hpThemLabel.text = HpVisualCommitMath.ResolveDisplay(
-                hpDisplayLocked, lockedHpThem, state.GetHp(TeamId.Them)).ToString();
+            RefreshHpLabels();
             if (feedbackLabel != null) feedbackLabel.text = FeedbackWithTableCue();
             if (pauseOverlay != null) pauseOverlay.SetActive(paused);
             if (historyPanelRoot != null)
@@ -4877,6 +4879,23 @@ namespace Malandro.Presentation
             if (damageFeedback == null) return;
             WireDamageShakeTargets();
             damageFeedback.PlayDamage(item.TargetUs, item.Amount, item.Kind, item.Breakdown, healthTarget);
+            if (refreshHp && damageFeedback.WaitingPoison(item.TargetUs) > 0) RefreshHpLabels();
+        }
+
+        /// <summary>Veneno cuyo badge espera: la vida mostrada baja recién cuando aparece.</summary>
+        private int HeldPoisonHp(TeamId team)
+        {
+            return damageFeedback != null ? damageFeedback.WaitingPoison(team == TeamId.Us) : 0;
+        }
+
+        private void RefreshHpLabels()
+        {
+            if (simulation == null || hpUsLabel == null) return;
+            MatchState state = simulation.State;
+            hpUsLabel.text = (HpVisualCommitMath.ResolveDisplay(
+                hpDisplayLocked, lockedHpUs, state.GetHp(TeamId.Us)) + HeldPoisonHp(TeamId.Us)).ToString();
+            hpThemLabel.text = (HpVisualCommitMath.ResolveDisplay(
+                hpDisplayLocked, lockedHpThem, state.GetHp(TeamId.Them)) + HeldPoisonHp(TeamId.Them)).ToString();
         }
 
         private float ResolveDamageParticleHoldAtSource(string kind)
