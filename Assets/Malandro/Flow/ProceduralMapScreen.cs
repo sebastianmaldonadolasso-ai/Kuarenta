@@ -21,6 +21,8 @@ namespace Malandro.Flow
         public int Tiendas = 3;
         public int Eventos = 4;
         public int Semilla = 17;
+        [Tooltip("Si está activa, al abrir o correr la escena se usa Semilla. Si no, cada apertura o corrida elige una semilla nueva.")]
+        public bool ConservarSemilla;
 
         [Header("Escena")]
         public RectTransform MapRoot;
@@ -51,6 +53,22 @@ namespace Malandro.Flow
         public string TextoJefe = "Jefe";
 
         public string LastSummary;
+
+        private void Awake()
+        {
+            if (Application.isPlaying)
+                GenerateOnOpen();
+        }
+
+        /// <summary>
+        /// Genera al abrir o correr la escena. Sin ConservarSemilla elige una semilla nueva.
+        /// </summary>
+        public void GenerateOnOpen()
+        {
+            if (!ConservarSemilla)
+                Semilla = NewSeed();
+            Generate();
+        }
 
         public void Generate()
         {
@@ -239,6 +257,16 @@ namespace Malandro.Flow
                 case MapNodeKind.Boss: return TextoJefe;
                 default: return TextoPelea;
             }
+        }
+
+        private static int NewSeed()
+        {
+            long ticks = System.DateTime.UtcNow.Ticks;
+            int seed = (int)(ticks ^ (ticks >> 32));
+            if (seed == int.MinValue) return 1;
+            if (seed < 0) seed = -seed;
+            if (seed == 0) return 1;
+            return seed;
         }
 
         private static string NodeName(ProceduralMapGraph.Node node)
