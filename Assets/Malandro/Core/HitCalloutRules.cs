@@ -14,6 +14,7 @@ namespace Malandro.Core
         public const string KindCartonPower = "poderCarton";
         public const string KindCaidaYLimpia = "caidaYlimpia";
         public const string KindCaidaHoldYLimpia = "caidaHoldYlimpia";
+        public const string KindVeneno = "veneno";
 
         public const string LabelKey = "hit.label";
         public const string SublabelPrefix = "hit.sublabel.";
@@ -59,6 +60,8 @@ namespace Malandro.Core
             if (reason.IndexOf("caída", StringComparison.OrdinalIgnoreCase) >= 0
                 || reason.IndexOf("caida", StringComparison.OrdinalIgnoreCase) >= 0)
                 return KindCaida;
+            if (reason.IndexOf("veneno", StringComparison.OrdinalIgnoreCase) >= 0)
+                return KindVeneno;
             return KindCaida;
         }
 

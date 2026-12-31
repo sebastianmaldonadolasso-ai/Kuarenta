@@ -27,6 +27,7 @@ namespace Malandro.Tests
             Assert.That(HitCalloutRules.KindFromDamageReason("caída"), Is.EqualTo(HitCalloutRules.KindCaida));
             Assert.That(HitCalloutRules.KindFromDamageReason("supercaída (+1 cadena)"), Is.EqualTo(HitCalloutRules.KindCaidaHold));
             Assert.That(HitCalloutRules.KindFromDamageReason("limpia"), Is.EqualTo(HitCalloutRules.KindLimpia));
+            Assert.That(HitCalloutRules.KindFromDamageReason("veneno"), Is.EqualTo(HitCalloutRules.KindVeneno));
         }
 
         [Test]

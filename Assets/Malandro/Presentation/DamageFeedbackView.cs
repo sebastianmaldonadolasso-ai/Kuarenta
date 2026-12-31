@@ -69,6 +69,7 @@ namespace Malandro.Presentation
             public float SpeedY;
             public float BaseY;
             public float BaseX;
+            public bool PoisonLook;
         }
 
         private struct CalloutState
@@ -131,6 +132,20 @@ namespace Malandro.Presentation
         private Color scoreThemTintBase = Color.white;
         private bool scoreUsTintCached;
         private bool scoreThemTintCached;
+        private Color badgeUsImageBase = Color.white;
+        private Color badgeThemImageBase = Color.white;
+        private Color badgeUsTextBase = Color.white;
+        private Color badgeThemTextBase = Color.white;
+        private Vector2 badgeUsSizeBase;
+        private Vector2 badgeThemSizeBase;
+        private int badgeUsFontBase;
+        private int badgeThemFontBase;
+        private int badgeUsMaxBase;
+        private int badgeThemMaxBase;
+        private bool badgeUsLookCached;
+        private bool badgeThemLookCached;
+        private Sprite badgeUsSpriteBase;
+        private Sprite badgeThemSpriteBase;
         private float scoreUsTintTimer;
         private float scoreThemTintTimer;
         private float hitsparkUsFrame = -1f;
@@ -187,14 +202,16 @@ namespace Malandro.Presentation
             float speedCallout = s != null ? s.CalloutSpeedYCanvas : DamageFeedbackMath.CalloutSpeedYGm;
             float pop = s != null ? s.CalloutScalePop : DamageFeedbackMath.CalloutScalePop;
 
-            PlayBadge(targetUs, amount, deltaDur, speedBadge);
-            PlayOrMergeCallout(targetUs, amount, sublabelKind, breakdown, calloutDur, mergeWin, speedCallout, pop);
+            bool poison = sublabelKind == HitCalloutRules.KindVeneno;
+            PlayBadge(targetUs, amount, deltaDur, speedBadge, poison);
+            if (!poison)
+                PlayOrMergeCallout(targetUs, amount, sublabelKind, breakdown, calloutDur, mergeWin, speedCallout, pop);
             TriggerScreenShake();
             TriggerScoreShake(targetUs);
             TriggerPortraitShake(targetUs);
             if (targetUs) TriggerHandShake();
-            TriggerScoreTint(targetUs);
-            if (playHitspark) PlayHitspark(targetUs, healthTarget, null);
+            if (!poison) TriggerScoreTint(targetUs);
+            if (playHitspark && !poison) PlayHitspark(targetUs, healthTarget, null);
         }
 
         public void SetDamageParticleFrames(
@@ -306,15 +323,14 @@ namespace Malandro.Presentation
             TickDamageParticles(dt);
         }
 
-        private void PlayBadge(bool targetUs, int amount, float duration, float speedY)
+        private void PlayBadge(bool targetUs, int amount, float duration, float speedY, bool poison)
         {
             RectTransform root = targetUs ? BadgeUsRoot : BadgeThemRoot;
             Image img = targetUs ? BadgeUsImage : BadgeThemImage;
             Text label = targetUs ? BadgeUsLabel : BadgeThemLabel;
             if (root == null || label == null) return;
 
-            ApplyBadgeSizeIfNeeded(root);
-
+            CacheBadgeLook(targetUs, root, img, label);
             BadgeState st = targetUs ? badgeUs : badgeThem;
             if (!st.Active)
             {
@@ -323,7 +339,7 @@ namespace Malandro.Presentation
             }
 
             float mergeWin = Settings != null ? Settings.CalloutMergeWindowSec : DamageFeedbackMath.CalloutMergeWindowSec;
-            if (st.Active && st.Timer >= duration - mergeWin)
+            if (st.Active && st.PoisonLook == poison && st.Timer >= duration - mergeWin)
             {
                 int prev = 0;
                 string t = label.text;
@@ -333,16 +349,98 @@ namespace Malandro.Presentation
             }
 
             st.Active = true;
+            st.PoisonLook = poison;
             st.Timer = duration;
             st.Y = st.BaseY;
             st.SpeedY = speedY;
             root.gameObject.SetActive(true);
             label.text = DamageFeedbackMath.FormatDeltaText(amount, false);
+            ApplyBadgeLook(targetUs, root, img, label, poison);
             SetGraphicAlpha(img, label, 1f);
             root.anchoredPosition = new Vector2(st.BaseX, st.Y);
 
             if (targetUs) badgeUs = st;
             else badgeThem = st;
+        }
+
+        private void CacheBadgeLook(bool targetUs, RectTransform root, Image img, Text label)
+        {
+            if (targetUs)
+            {
+                if (badgeUsLookCached) return;
+                if (img != null)
+                {
+                    badgeUsImageBase = img.color;
+                    badgeUsSpriteBase = img.sprite;
+                }
+                if (label != null)
+                {
+                    badgeUsTextBase = label.color;
+                    badgeUsFontBase = label.fontSize;
+                    badgeUsMaxBase = label.resizeTextMaxSize;
+                }
+                badgeUsSizeBase = root.sizeDelta;
+                badgeUsLookCached = true;
+            }
+            else
+            {
+                if (badgeThemLookCached) return;
+                if (img != null)
+                {
+                    badgeThemImageBase = img.color;
+                    badgeThemSpriteBase = img.sprite;
+                }
+                if (label != null)
+                {
+                    badgeThemTextBase = label.color;
+                    badgeThemFontBase = label.fontSize;
+                    badgeThemMaxBase = label.resizeTextMaxSize;
+                }
+                badgeThemSizeBase = root.sizeDelta;
+                badgeThemLookCached = true;
+            }
+        }
+
+        private void ApplyBadgeLook(bool targetUs, RectTransform root, Image img, Text label, bool poison)
+        {
+            if (poison)
+            {
+                Vector2 size = Settings != null ? Settings.PoisonBadgeSize : new Vector2(280f, 260f);
+                if (size.x > 0f && size.y > 0f) root.sizeDelta = size;
+                if (img != null)
+                {
+                    img.sprite = null;
+                    img.color = Settings != null ? Settings.PoisonBadgeColor : new Color(0.18f, 0.62f, 0.22f, 1f);
+                }
+                if (label != null)
+                {
+                    label.color = Settings != null ? Settings.PoisonBadgeTextColor : Color.white;
+                    float font = Settings != null ? Settings.PoisonBadgeFontSize : 96f;
+                    label.fontSize = Mathf.RoundToInt(font);
+                    label.resizeTextMaxSize = Mathf.Max(label.resizeTextMaxSize, Mathf.RoundToInt(font));
+                }
+                return;
+            }
+
+            RestoreBadgeLook(targetUs, root, img, label);
+            ApplyBadgeSizeIfNeeded(root);
+        }
+
+        private void RestoreBadgeLook(bool targetUs, RectTransform root, Image img, Text label)
+        {
+            if (targetUs ? !badgeUsLookCached : !badgeThemLookCached) return;
+            if (root != null) root.sizeDelta = targetUs ? badgeUsSizeBase : badgeThemSizeBase;
+            if (img != null)
+            {
+                img.color = targetUs ? badgeUsImageBase : badgeThemImageBase;
+                img.sprite = targetUs ? badgeUsSpriteBase : badgeThemSpriteBase;
+            }
+            if (label != null)
+            {
+                label.color = targetUs ? badgeUsTextBase : badgeThemTextBase;
+                label.fontSize = targetUs ? badgeUsFontBase : badgeThemFontBase;
+                label.resizeTextMaxSize = targetUs ? badgeUsMaxBase : badgeThemMaxBase;
+            }
         }
 
         private void ApplyBadgeSizeIfNeeded(RectTransform root)
@@ -447,8 +545,11 @@ namespace Malandro.Presentation
             if (st.Timer <= 0f)
             {
                 st.Active = false;
+                bool poison = st.PoisonLook;
+                st.PoisonLook = false;
                 root.gameObject.SetActive(false);
                 root.anchoredPosition = new Vector2(st.BaseX, st.BaseY);
+                if (poison) RestoreBadgeLook(root == BadgeUsRoot, root, img, label);
             }
         }
 

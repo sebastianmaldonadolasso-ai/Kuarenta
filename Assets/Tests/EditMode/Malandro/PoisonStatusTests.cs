@@ -98,6 +98,12 @@ namespace Malandro.Tests
             StringAssert.Contains("m_Name: Poison Them", prefab);
             StringAssert.Contains("PoisonStatusUs:", prefab);
             StringAssert.Contains("PoisonStatusThem:", prefab);
+            string view = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MalandroMatchView.cs"));
+            StringAssert.Contains("KindVeneno", view);
+            string feedback = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/DamageFeedbackView.cs"));
+            StringAssert.Contains("KindVeneno", feedback);
+            StringAssert.Contains("PoisonBadgeColor", File.ReadAllText(
+                Path.Combine(root, "Malandro/Presentation/DamageFeedbackSettings.cs")));
         }
 
         private static bool ArmTrompo(MatchSimulation sim)

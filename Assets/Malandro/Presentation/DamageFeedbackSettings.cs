@@ -20,6 +20,16 @@ namespace Malandro.Presentation
         [Tooltip("Si true, al reproducir se aplica BadgeSize al Rect (sin mover ancla).")]
         public bool ApplyBadgeSizeOnPlay = true;
 
+        [Header("Badge de veneno (junto a la vida)")]
+        [Tooltip("Tamaño del contador −N cuando el daño es de veneno. No mueve el ancla.")]
+        public Vector2 PoisonBadgeSize = new Vector2(280f, 260f);
+        [Tooltip("Tamaño de letra del −N de veneno.")]
+        public float PoisonBadgeFontSize = 96f;
+        [Tooltip("Color del badge de veneno. El sprite se tiñe con este color.")]
+        public Color PoisonBadgeColor = new Color(0.18f, 0.62f, 0.22f, 1f);
+        [Tooltip("Color de las letras del −N de veneno.")]
+        public Color PoisonBadgeTextColor = Color.white;
+
         [Header("Hit callout")]
         public float CalloutDurationSec = 34f / 60f;
         public float CalloutFadeSec = 10f / 60f;

@@ -19,6 +19,10 @@ MonoBehaviour:
   DeltaOffsetXCanvas: 195
   BadgeSize: {x: 211, y: 208}
   ApplyBadgeSizeOnPlay: 1
+  PoisonBadgeSize: {x: 280, y: 260}
+  PoisonBadgeFontSize: 96
+  PoisonBadgeColor: {r: 0.18, g: 0.62, b: 0.22, a: 1}
+  PoisonBadgeTextColor: {r: 1, g: 1, b: 1, a: 1}
   CalloutDurationSec: 0.56666666
   CalloutFadeSec: 0.16666667
   CalloutMergeWindowSec: 0.1

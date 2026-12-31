@@ -4849,7 +4849,8 @@ namespace Malandro.Presentation
                 ? (hpUsLabel != null ? hpUsLabel.rectTransform : null)
                 : (hpThemLabel != null ? hpThemLabel.rectTransform : null);
 
-            if (damageFeedback != null && ShouldUseDamageParticle(item.Kind) && healthTarget != null)
+            if (item.Kind != HitCalloutRules.KindVeneno
+                && damageFeedback != null && ShouldUseDamageParticle(item.Kind) && healthTarget != null)
             {
                 WireDamageShakeTargets();
                 damageParticleSequencesPending++;
