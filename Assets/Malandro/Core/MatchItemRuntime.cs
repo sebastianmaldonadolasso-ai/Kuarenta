@@ -32,6 +32,8 @@ namespace Malandro.Core
 
         private readonly ItemCooldownBoard cooldown = new ItemCooldownBoard();
         private readonly EffectSlot[] effects = new EffectSlot[ItemMath.SlotsPerTeam * 2];
+        // Ítems usados en el turno en curso. Solo informa al HUD; no cambia el cooldown.
+        private readonly bool[] usedThisTurn = new bool[ItemMath.SlotsPerTeam * 2];
         // Cartas de la mesa boca abajo para cada equipo. Viven aparte del slot:
         // el ítem solo tiene cooldown y la carta sigue volteada hasta que la capturan.
         private readonly HashSet<Guid>[] faceDown =
@@ -124,6 +126,7 @@ namespace Malandro.Core
             {
                 int i = Index(team, slot);
                 effects[i] = default(EffectSlot);
+                usedThisTurn[i] = false;
                 cooldown.ClearSlot(ItemEffectMath.TeamKey(team), slot);
             }
             blockSource[(int)(team == TeamId.Us ? TeamId.Them : TeamId.Us)] = -1;
@@ -133,6 +136,7 @@ namespace Malandro.Core
         public void ResetAll()
         {
             cooldown.ResetAll();
+            EndUseTurn();
             ClearFaceDown();
             ClearBlocks();
             awaitingTarget = false;
@@ -182,11 +186,35 @@ namespace Malandro.Core
             return cooldown.IsAvailable(ItemEffectMath.TeamKey(team), slotIndex);
         }
 
-        /// <summary>Cooldown propio del ítem tras usarlo, sin contar el bloqueo del equipo ni el efecto en curso.</summary>
+        /// <summary>
+        /// True desde que el ítem se usa hasta que vuelve a estar disponible, también mientras dura su efecto.
+        /// No cuenta el bloqueo del equipo ni un uso que todavía deja usos libres.
+        /// </summary>
         public bool IsOnCooldown(TeamId team, int slotIndex)
         {
-            if (effects[Index(team, slotIndex)].Active) return false;
-            return cooldown.IsOnCooldown(ItemEffectMath.TeamKey(team), slotIndex);
+            string key = ItemEffectMath.TeamKey(team);
+            EffectSlot e = effects[Index(team, slotIndex)];
+            if (e.Active && !e.SpendsUseOnStart)
+                return cooldown.WillBeOnCooldownAfterUse(key, slotIndex, e.HasCooldown, e.CooldownKind, e.CooldownCount);
+            return cooldown.IsOnCooldown(key, slotIndex);
+        }
+
+        /// <summary>True desde que el ítem se usa hasta que termina ese turno.</summary>
+        public bool WasUsedThisTurn(TeamId team, int slotIndex)
+        {
+            return usedThisTurn[Index(team, slotIndex)];
+        }
+
+        /// <summary>Cierra el turno en que se usaron los ítems.</summary>
+        public void EndUseTurn()
+        {
+            Array.Clear(usedThisTurn, 0, usedThisTurn.Length);
+        }
+
+        /// <summary>Un uso hecho después de lanzar pertenece al turno que ya terminó.</summary>
+        public void EndUseTurn(TeamId team, int slotIndex)
+        {
+            usedThisTurn[Index(team, slotIndex)] = false;
         }
 
         public bool IsEffectActive(TeamId team, int slotIndex)
@@ -301,6 +329,27 @@ namespace Malandro.Core
             SeatId activatingSeat,
             int caidaMultiplier = 0,
             ItemEffectDurationUnit durationUnit = ItemEffectDurationUnit.Turns)
+        {
+            if (!BeginUse(team, slotIndex, effectKind, durationTurns, extraCaidaDamage, hasCooldown,
+                    cooldownKind, cooldownCount, activatingSeat, caidaMultiplier, durationUnit))
+                return false;
+            // El intercambio se gasta al confirmarlo.
+            if (!awaitingTarget) usedThisTurn[Index(team, slotIndex)] = true;
+            return true;
+        }
+
+        private bool BeginUse(
+            TeamId team,
+            int slotIndex,
+            ItemEffectKind effectKind,
+            int durationTurns,
+            int extraCaidaDamage,
+            bool hasCooldown,
+            ItemCooldownKind cooldownKind,
+            int cooldownCount,
+            SeatId activatingSeat,
+            int caidaMultiplier,
+            ItemEffectDurationUnit durationUnit)
         {
             if (!ItemMath.IsValidSlotIndex(slotIndex)) return false;
             if (awaitingTarget) return false;
@@ -564,6 +613,7 @@ namespace Malandro.Core
                     pendingCooldownKind,
                     pendingCooldownCount))
                 return false;
+            usedThisTurn[Index(pendingTeam, pendingSlot)] = true;
 
             awaitingTarget = false;
             awaitingHandCard = false;
@@ -591,12 +641,15 @@ namespace Malandro.Core
         public bool TrySpendSeatUse(SeatItemUse use)
         {
             if (!ItemMath.IsValidSlotIndex(use.Slot) || !IsAvailable(use.Team, use.Slot)) return false;
-            return cooldown.TryBeginUse(
-                ItemEffectMath.TeamKey(use.Team),
-                use.Slot,
-                use.Command.HasCooldown,
-                use.Command.CooldownKind,
-                use.Command.CooldownCount);
+            if (!cooldown.TryBeginUse(
+                    ItemEffectMath.TeamKey(use.Team),
+                    use.Slot,
+                    use.Command.HasCooldown,
+                    use.Command.CooldownKind,
+                    use.Command.CooldownCount))
+                return false;
+            usedThisTurn[Index(use.Team, use.Slot)] = true;
+            return true;
         }
 
         /// <summary>Efecto con duración sobre todos los personajes alcanzados por ese uso.</summary>

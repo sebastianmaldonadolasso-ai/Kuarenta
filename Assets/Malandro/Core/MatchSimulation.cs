@@ -822,6 +822,7 @@ namespace Malandro.Core
         {
             // El lanzamiento boca abajo vale solo para el turno en que se activó.
             items.TakeFaceDownThrow();
+            items.EndUseTurn();
             if (State.MatchOver) return;
             TickTeamStatuses();
             if (State.MatchOver) return;

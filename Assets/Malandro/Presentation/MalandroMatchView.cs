@@ -2536,6 +2536,7 @@ namespace Malandro.Presentation
             lockedHpThem = simulation.State.GetHp(TeamId.Them);
             BeforeTableFlipPlay(before);
             BeforeItemBlockPlay();
+            HoldItemUsesBeforePlay();
             BeforeNewRoundPlay(command);
             List<MatchEvent> events = simulation.Apply(command);
             AfterNewRoundPlay(events);
@@ -4537,7 +4538,8 @@ namespace Malandro.Presentation
                 bool rivalSlot = team == TeamId.Them;
                 ItemDefinition item = TeamItemAt(team, slotIndex);
                 slot.SetCooldownMark(ItemCooldownMath.ShowsCooldownMark(
-                    item != null, simulation.Items.IsOnCooldown(team, slotIndex), effectActive, blocked));
+                    item != null, simulation.Items.IsOnCooldown(team, slotIndex),
+                    ItemUsedInShownTurn(team, slotIndex), blocked));
                 // Ambos lados comparten estados; cada uno sigue su propio turno.
                 if (blocked || ((playerSlot || rivalSlot)
                     && ItemCooldownMath.PlayerSlotLooksInactive(

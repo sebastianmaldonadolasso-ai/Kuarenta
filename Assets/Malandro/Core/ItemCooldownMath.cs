@@ -130,10 +130,13 @@ namespace Malandro.Core
             return !effectActive && (!available || blocked);
         }
 
-        /// <summary>Marca de cooldown sobre el ítem. La X de bloqueo y el efecto en curso la ocultan.</summary>
-        public static bool ShowsCooldownMark(bool hasItem, bool onCooldown, bool effectActive, bool blocked)
+        /// <summary>
+        /// Marca de cooldown sobre el ítem usado: aparece al terminar el turno en que se usó,
+        /// aunque su efecto siga en curso. La X de bloqueo la oculta.
+        /// </summary>
+        public static bool ShowsCooldownMark(bool hasItem, bool onCooldown, bool usedThisTurn, bool blocked)
         {
-            return hasItem && onCooldown && !effectActive && !blocked;
+            return hasItem && onCooldown && !usedThisTurn && !blocked;
         }
 
         public static ItemHudIconState ResolveHudIconState(bool effectActive, bool available)

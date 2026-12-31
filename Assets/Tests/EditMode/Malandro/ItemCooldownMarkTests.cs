@@ -29,15 +29,60 @@ namespace Malandro.Tests
         }
 
         [Test]
-        public void TimedItem_EntersCooldownAfterItsEffect()
+        public void TimedItem_IsOnCooldownFromTheMomentItIsUsed()
+        {
+            foreach (ItemEffectKind kind in new[] { ItemEffectKind.CaidaBonus, ItemEffectKind.StatusOnCaida })
+            {
+                var items = new MatchItemRuntime();
+                Assert.That(Use(items, TeamId.Us, kind, ItemCooldownKind.PorTurno), Is.True);
+                Assert.That(items.IsEffectActive(TeamId.Us, 0), Is.True);
+                Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
+                items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.Player);
+                Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
+                items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.Player);
+                Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.False);
+            }
+        }
+
+        [Test]
+        public void TimedItem_WithUsesLeft_IsNotOnCooldown()
         {
             var items = new MatchItemRuntime();
-            Assert.That(Use(items, TeamId.Us, ItemEffectKind.CaidaBonus, ItemCooldownKind.PorTurno), Is.True);
+            Assert.That(Use(items, TeamId.Us, ItemEffectKind.CaidaBonus, ItemCooldownKind.PorPartida, 2), Is.True);
             Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.False);
             items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.Player);
+            Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.False);
+            Assert.That(Use(items, TeamId.Us, ItemEffectKind.CaidaBonus, ItemCooldownKind.PorPartida, 2), Is.True);
             Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
             items.OnMatchEvent(ItemCooldownMath.EventTurnStarted, SeatId.Player);
-            Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.False);
+            Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
+        }
+
+        [Test]
+        public void LicorDeSerpiente_IsOnCooldownWhileRevealing()
+        {
+            var sim = new MatchSimulation(11);
+            sim.Apply(new UseItemCommand(TeamId.Us, 0, ItemEffectKind.CardReveal, 1, 0, true,
+                ItemCooldownKind.PorPartida, 1, 0, ItemEffectDurationUnit.Hands));
+            Assert.That(sim.Items.IsOnCooldown(TeamId.Us, 0), Is.False);
+            sim.Apply(new ChooseItemTargetCommand(SeatId.RivalA));
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.IsOnCooldown(TeamId.Us, 0), Is.True);
+            sim.Items.OnMatchEvent(ItemCooldownMath.EventDealOccurred, SeatId.Player);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.False);
+            Assert.That(sim.Items.IsOnCooldown(TeamId.Us, 0), Is.True);
+        }
+
+        [Test]
+        public void EveryEffectKind_IsOnCooldownOnceUsed()
+        {
+            foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
+            {
+                if (kind == ItemEffectKind.CardSwap) continue;
+                var items = new MatchItemRuntime();
+                Assert.That(Use(items, TeamId.Them, kind, ItemCooldownKind.PorRonda), Is.True, kind.ToString());
+                Assert.That(items.IsOnCooldown(TeamId.Them, 0), Is.True, kind.ToString());
+            }
         }
 
         [Test]
@@ -60,10 +105,63 @@ namespace Malandro.Tests
             Assert.That(items.IsOnCooldown(TeamId.Us, 0), Is.True);
 
             Assert.That(ItemCooldownMath.ShowsCooldownMark(true, true, false, false), Is.True);
-            Assert.That(ItemCooldownMath.ShowsCooldownMark(true, true, false, true), Is.False);
             Assert.That(ItemCooldownMath.ShowsCooldownMark(true, true, true, false), Is.False);
+            Assert.That(ItemCooldownMath.ShowsCooldownMark(true, true, false, true), Is.False);
             Assert.That(ItemCooldownMath.ShowsCooldownMark(true, false, false, false), Is.False);
             Assert.That(ItemCooldownMath.ShowsCooldownMark(false, true, false, false), Is.False);
+        }
+
+        private static bool ShowsMark(MatchSimulation sim, TeamId team, int slot)
+        {
+            return ItemCooldownMath.ShowsCooldownMark(true, sim.Items.IsOnCooldown(team, slot),
+                sim.Items.WasUsedThisTurn(team, slot), sim.Items.IsTeamBlocked(team));
+        }
+
+        private static void PlayAny(MatchSimulation sim)
+        {
+            SeatState seat = sim.State.GetSeat(sim.State.CurrentSeat);
+            sim.Apply(new PlayCardCommand(seat.Id, seat.Hand[0].Id, 0));
+        }
+
+        [Test]
+        public void Mark_AppearsWhenTheUseTurnEnds_EvenWithTheEffectRunning()
+        {
+            var sim = new MatchSimulation(5);
+            sim.Apply(new UseItemCommand(TeamId.Us, 0, ItemEffectKind.CardReveal, 1, 0, true,
+                ItemCooldownKind.PorPartida, 1, 0, ItemEffectDurationUnit.Hands));
+            Assert.That(sim.Items.WasUsedThisTurn(TeamId.Us, 0), Is.False);
+            sim.Apply(new ChooseItemTargetCommand(SeatId.RivalA));
+            sim.Apply(new UseItemCommand(TeamId.Us, 1, ItemEffectKind.CaidaBonus, 1, 2, true,
+                ItemCooldownKind.PorTurno, 1).WithActivatingSeat(SeatId.Player));
+            Assert.That(ShowsMark(sim, TeamId.Us, 0), Is.False);
+            Assert.That(ShowsMark(sim, TeamId.Us, 1), Is.False);
+
+            PlayAny(sim);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 0), Is.True);
+            Assert.That(sim.Items.IsEffectActive(TeamId.Us, 1), Is.True);
+            Assert.That(ShowsMark(sim, TeamId.Us, 0), Is.True);
+            Assert.That(ShowsMark(sim, TeamId.Us, 1), Is.True);
+
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            sim.Apply(new UseItemCommand(TeamId.Them, 0, ItemEffectKind.HandRefresh, 1, 0, true,
+                ItemCooldownKind.PorRonda, 1).WithActivatingSeat(SeatId.RivalA));
+            Assert.That(sim.Items.IsOnCooldown(TeamId.Them, 0), Is.True);
+            Assert.That(ShowsMark(sim, TeamId.Them, 0), Is.False);
+            PlayAny(sim);
+            Assert.That(ShowsMark(sim, TeamId.Them, 0), Is.True);
+        }
+
+        [Test]
+        public void CardSwap_CountsAsUsedOnlyWhenCommitted()
+        {
+            var items = new MatchItemRuntime();
+            Assert.That(Use(items, TeamId.Us, ItemEffectKind.CardSwap, ItemCooldownKind.PorPartida), Is.True);
+            Assert.That(items.WasUsedThisTurn(TeamId.Us, 0), Is.False);
+            Assert.That(items.TryChooseTableCard(System.Guid.NewGuid()), Is.True);
+            Assert.That(items.TryCommitCardSwap(), Is.True);
+            Assert.That(items.WasUsedThisTurn(TeamId.Us, 0), Is.True);
+            items.EndUseTurn(TeamId.Us, 0);
+            Assert.That(items.WasUsedThisTurn(TeamId.Us, 0), Is.False);
         }
 
         [Test]

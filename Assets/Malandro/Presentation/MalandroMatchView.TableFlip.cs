@@ -182,6 +182,8 @@ namespace Malandro.Presentation
             if (slot < 0) return;
             ItemDefinition item = RivalItemAt(slot);
             if (!UseTableFlip(item, actor.Team, slot, actor.Id)) return;
+            // La simulación ya pasó el turno: el uso pertenece al que sigue en pantalla.
+            HoldItemUseAfterPlay(actor.Team, slot);
             feedback = actor.DisplayName + " usa " + item.ResolvedDisplayName + ".";
             MarkRivalItemUsed(slot);
             RefreshItemSlotUseVisuals();

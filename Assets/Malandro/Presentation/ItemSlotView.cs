@@ -59,7 +59,7 @@ namespace Malandro.Presentation
         public GameObject BlockedMark;
 
         [Header("Cooldown")]
-        [Tooltip("Gráfico que se muestra sobre el ítem mientras cumple su cooldown. Si el ítem también está bloqueado, solo se ve la X. Conserva su propio color y opacidad. En edición podés activarlo para ajustarlo; en Play arranca oculto.")]
+        [Tooltip("Gráfico que se muestra sobre el ítem usado desde que termina ese turno hasta que vuelve a estar disponible. Si el ítem también está bloqueado, solo se ve la X. Conserva su propio color y opacidad. En edición podés activarlo para ajustarlo; en Play arranca oculto.")]
         public GameObject CooldownMark;
 
         /// <summary>Click de uso en Play (MalandroMatchView suscribe).</summary>
