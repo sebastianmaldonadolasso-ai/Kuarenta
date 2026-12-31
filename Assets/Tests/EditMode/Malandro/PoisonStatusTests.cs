@@ -306,6 +306,103 @@ namespace Malandro.Tests
             Assert.That(sim.Items.IsAvailable(TeamId.Us, 1), Is.True);
         }
 
+        private static bool RivalHolds(MatchSimulation sim, ItemCooldownKind cleanseKind = ItemCooldownKind.PorMano,
+            ItemCooldownKind sourceKind = ItemCooldownKind.PorRonda, TeamStatusKind sourceStatus = TeamStatusKind.Poison)
+        {
+            var cleanse = new AiStatusItem(ItemEffectKind.StatusCleanse, TeamStatusKind.Poison, true, cleanseKind, 1);
+            var opposing = new[]
+            {
+                new AiStatusItem(),
+                new AiStatusItem(ItemEffectKind.StatusOnCaida, sourceStatus, true, sourceKind, 1)
+            };
+            int seats = (1 << (int)SeatId.RivalA) | (1 << (int)SeatId.RivalB);
+            return AiCleanseMath.ShouldHold(sim, TeamId.Them, 0, cleanse, seats, opposing);
+        }
+
+        private static MatchSimulation Table(SeatId current, int player, int rivalA, int partner, int rivalB)
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.RoundFirstSeat = SeatId.Player;
+            sim.State.CurrentSeat = current;
+            int[] counts = { player, rivalA, partner, rivalB };
+            for (int i = 0; i < 4; i++)
+            {
+                sim.State.Seats[i].Hand.Clear();
+                for (int c = 0; c < counts[i]; c++) sim.State.Seats[i].Hand.Add(new Card(Suit.C, c + 1));
+            }
+            return sim;
+        }
+
+        private static void ArmSource(MatchSimulation sim, ItemCooldownKind kind, int count = 1, int turns = 1)
+        {
+            Assert.That(sim.Items.TryUse(TeamId.Us, 1, ItemEffectKind.StatusOnCaida, turns, 0, true, kind, count,
+                SeatId.Player), Is.True);
+            sim.Items.ArmStatusOnCaida(TeamId.Us, 1, TeamStatusKind.Poison, 1, 1);
+        }
+
+        [Test]
+        public void Ai_HoldsCleanse_WhileThePlayerCanStillPoison()
+        {
+            MatchSimulation sim = Table(SeatId.RivalA, 3, 4, 4, 4);
+            Assert.That(RivalHolds(sim), Is.True);
+            Assert.That(RivalHolds(sim, sourceStatus: TeamStatusKind.None), Is.False);
+        }
+
+        [Test]
+        public void Ai_HoldsCleanse_WhileThePartnersCaidaIsStillInWindow()
+        {
+            MatchSimulation sim = Table(SeatId.RivalA, 3, 4, 4, 4);
+            ArmSource(sim, ItemCooldownKind.PorRonda);
+            Assert.That(RivalHolds(sim), Is.True);
+
+            sim.State.CurrentSeat = SeatId.RivalB;
+            sim.State.GetSeat(SeatId.Partner).Hand.RemoveAt(0);
+            Assert.That(RivalHolds(sim), Is.False, "Por ronda: no vuelve en esta mano.");
+            Assert.That(RivalHolds(sim, ItemCooldownKind.PorPartida), Is.True, "Un solo uso se guarda para otra ronda.");
+        }
+
+        [Test]
+        public void Ai_StopsHolding_WhenPoisonCannotComeThisHand()
+        {
+            MatchSimulation sim = Table(SeatId.RivalA, 3, 4, 4, 4);
+            ArmSource(sim, ItemCooldownKind.PorRonda);
+            sim.Items.OnActivatorTurnStarted(SeatId.Player);
+            Assert.That(RivalHolds(sim), Is.False);
+            Assert.That(RivalHolds(sim, ItemCooldownKind.PorRonda), Is.False);
+
+            Assert.That(RivalHolds(Table(SeatId.RivalA, 0, 3, 3, 3)), Is.False, "El jugador ya no tiene cartas.");
+            Assert.That(RivalHolds(Table(SeatId.RivalB, 1, 0, 1, 1)), Is.False, "Último turno rival de la mano.");
+            Assert.That(RivalHolds(Table(SeatId.RivalB, 1, 0, 1, 1), ItemCooldownKind.PorRonda), Is.True);
+        }
+
+        [Test]
+        public void Ai_CountsTurnCooldownsAndItemBlocks()
+        {
+            MatchSimulation sim = Table(SeatId.RivalA, 3, 4, 4, 4);
+            ArmSource(sim, ItemCooldownKind.PorTurno, 2);
+            sim.Items.OnActivatorTurnStarted(SeatId.Player);
+            Assert.That(RivalHolds(sim, sourceKind: ItemCooldownKind.PorTurno), Is.True);
+
+            sim = Table(SeatId.RivalA, 1, 2, 2, 2);
+            ArmSource(sim, ItemCooldownKind.PorTurno, 2);
+            sim.Items.OnActivatorTurnStarted(SeatId.Player);
+            Assert.That(RivalHolds(sim, sourceKind: ItemCooldownKind.PorTurno), Is.False);
+
+            sim = Table(SeatId.RivalA, 1, 2, 2, 2);
+            Assert.That(RivalHolds(sim), Is.True);
+            sim.Items.BlockTeam(TeamId.Us);
+            Assert.That(RivalHolds(sim), Is.False);
+        }
+
+        [Test]
+        public void Ai_IgnoresAPoisonItemWithNoUsesLeft()
+        {
+            MatchSimulation sim = Table(SeatId.RivalA, 3, 4, 4, 4);
+            ArmSource(sim, ItemCooldownKind.PorPartida);
+            sim.Items.OnActivatorTurnStarted(SeatId.Player);
+            Assert.That(RivalHolds(sim, ItemCooldownKind.PorPartida, ItemCooldownKind.PorPartida), Is.False);
+        }
+
         [Test]
         public void Poison_TicksOnlyWhenTheInfectedTeamThrows()
         {

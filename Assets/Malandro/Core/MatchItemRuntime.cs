@@ -243,6 +243,11 @@ namespace Malandro.Core
             return e.Active && e.Kind == ItemEffectKind.StatusOnCaida;
         }
 
+        public SeatId GetEffectActivator(TeamId team, int slotIndex)
+        {
+            return effects[Index(team, slotIndex)].ActivatingSeat;
+        }
+
         /// <summary>Guarda el Estado que la próxima caída de ese slot aplica.</summary>
         public void ArmStatusOnCaida(TeamId team, int slotIndex, TeamStatusKind status, int amount, int damagePerTurn,
             int durationRounds = TeamStatusMath.DefaultPoisonDurationRounds)

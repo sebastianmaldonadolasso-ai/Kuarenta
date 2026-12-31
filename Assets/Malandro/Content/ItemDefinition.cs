@@ -71,6 +71,8 @@ namespace Malandro.Content
         public int PoisonDurationRounds = TeamStatusMath.DefaultPoisonDurationRounds;
         [Tooltip("Limpiar estado: vida que recupera el equipo si no tiene ese estado. No pasa del máximo. 0 = no cura y el ítem no se gasta.")]
         public int CleanseFallbackHealHp = ItemEffectMath.DefaultCleanseFallbackHealHp;
+        [Tooltip("Limpiar estado, solo rival: marcado = si el jugador todavía puede aplicarle ese estado, guarda el ítem para limpiarlo. Desmarcado = lo gasta en curarse apenas le falta vida.")]
+        public bool AiHoldCleanse = true;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]

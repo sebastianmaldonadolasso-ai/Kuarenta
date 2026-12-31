@@ -4145,6 +4145,31 @@ namespace Malandro.Presentation
                 && !simulation.Statuses.Has(team, item.ResolvedEstado);
         }
 
+        /// <summary>True si conviene guardar la limpieza porque el contrario aún puede aplicar ese Estado.</summary>
+        private bool AiHoldsCleanse(ItemDefinition item, TeamId team, int slot)
+        {
+            int userSeats = 0;
+            foreach (SeatState seat in simulation.State.Seats)
+                if (seat.Team == team && RivalSeatMayUse(item, seat.Id)) userSeats |= 1 << (int)seat.Id;
+
+            TeamId other = team == TeamId.Us ? TeamId.Them : TeamId.Us;
+            var opposing = new AiStatusItem[ItemMath.SlotsPerTeam];
+            for (int i = 0; i < opposing.Length; i++)
+            {
+                ItemDefinition source = TeamItemAt(other, i);
+                if (source == null || source.PassiveAmulet || !source.HasStatusOnCaidaEffect) continue;
+                if (source.ResolvedEstado == TeamStatusKind.Poison && source.ResolvedPoisonDamagePerTurn <= 0) continue;
+                opposing[i] = AiStatusItemOf(source);
+            }
+            return AiCleanseMath.ShouldHold(simulation, team, slot, AiStatusItemOf(item), userSeats, opposing);
+        }
+
+        private static AiStatusItem AiStatusItemOf(ItemDefinition item)
+        {
+            return new AiStatusItem(item.ResolvedEffectKind, item.ResolvedEstado, item.HasCooldown,
+                item.ResolvedCooldownKind, item.ResolvedCooldownCount);
+        }
+
         private bool TryAiStatusCleanse(SeatState current)
         {
             if (current == null || simulation == null || simulation.Items == null || simulation.Statuses == null)
@@ -4161,6 +4186,7 @@ namespace Malandro.Presentation
                 if (heals ? simulation.State.GetHp(current.Team) >= simulation.State.MaxHp
                     : !simulation.Statuses.Has(current.Team, item.ResolvedEstado)) continue;
                 if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
+                if (heals && item.AiHoldCleanse && AiHoldsCleanse(item, current.Team, slot)) continue;
 
                 List<MatchEvent> used = simulation.Apply(
                     new UseItemCommand(
