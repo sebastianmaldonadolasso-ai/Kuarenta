@@ -305,12 +305,34 @@ namespace Malandro.Presentation
 
         private void OnValidate()
         {
+            // Buscar y tocar los filtros durante OnValidate deja el Inspector sin objeto.
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.delayCall -= ApplyPoisonFilterLookIfAlive;
+            UnityEditor.EditorApplication.delayCall += ApplyPoisonFilterLookIfAlive;
+#else
+            ApplyPoisonFilterLook();
+#endif
+        }
+
+        private void ApplyPoisonFilterLookIfAlive()
+        {
+            if (this == null) return;
+#if UNITY_EDITOR
+            if (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating)
+            {
+                UnityEditor.EditorApplication.delayCall += ApplyPoisonFilterLookIfAlive;
+                return;
+            }
+#endif
             ApplyPoisonFilterLook();
         }
 
         /// <summary>Pasa color, opacidad, modo y vista previa a los tres filtros de retrato.</summary>
         public void ApplyPoisonFilterLook()
         {
+#if UNITY_EDITOR
+            if (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating) return;
+#endif
             ApplyPoisonFilterLookTo(FindObjectsByType<PoisonPortraitFilterView>(FindObjectsInactive.Include));
 #if UNITY_EDITOR
             UnityEditor.SceneManagement.PrefabStage stage =

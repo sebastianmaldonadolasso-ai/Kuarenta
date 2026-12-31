@@ -41,6 +41,14 @@ namespace Malandro.Presentation
         /// <summary>Lee el control único de Malandro Match y reaplica el filtro.</summary>
         public void ApplySharedLook()
         {
+#if UNITY_EDITOR
+            if (!Application.isPlaying && (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating))
+            {
+                UnityEditor.EditorApplication.delayCall -= ApplyLookIfAlive;
+                UnityEditor.EditorApplication.delayCall += ApplyLookIfAlive;
+                return;
+            }
+#endif
             ApplyLook();
             ApplyEditorPreview();
         }
@@ -53,9 +61,20 @@ namespace Malandro.Presentation
 
         private void OnEnable()
         {
+            HookClip();
+            if (Application.isPlaying)
+            {
+                ApplyLook();
+                return;
+            }
+#if UNITY_EDITOR
+            // En la recarga del editor, tocar material o activeSelf deja el Inspector sin objeto.
+            UnityEditor.EditorApplication.delayCall -= ApplyLookIfAlive;
+            UnityEditor.EditorApplication.delayCall += ApplyLookIfAlive;
+#else
             ApplyLook();
             ApplyEditorPreview();
-            HookClip();
+#endif
         }
 
         private void OnDisable()
@@ -71,6 +90,26 @@ namespace Malandro.Presentation
 
         private void OnValidate()
         {
+            // El Inspector no puede reconstruir el objeto si el filtro cambia material aquí.
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.delayCall -= ApplyLookIfAlive;
+            UnityEditor.EditorApplication.delayCall += ApplyLookIfAlive;
+#else
+            ApplyLook();
+            ApplyEditorPreview();
+#endif
+        }
+
+        private void ApplyLookIfAlive()
+        {
+            if (this == null || Application.isPlaying) return;
+#if UNITY_EDITOR
+            if (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating)
+            {
+                UnityEditor.EditorApplication.delayCall += ApplyLookIfAlive;
+                return;
+            }
+#endif
             ApplyLook();
             ApplyEditorPreview();
         }
@@ -93,6 +132,13 @@ namespace Malandro.Presentation
         private void ApplyEditorPreviewNow()
         {
             if (this == null || Application.isPlaying) return;
+#if UNITY_EDITOR
+            if (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating)
+            {
+                UnityEditor.EditorApplication.delayCall += ApplyEditorPreviewNow;
+                return;
+            }
+#endif
             bool show = SharedPreview();
             if (gameObject.activeSelf != show) gameObject.SetActive(show);
             if (show) ApplyLook();
@@ -154,6 +200,14 @@ namespace Malandro.Presentation
             if (Filter != null && clipInstance != null && Filter.material == clipInstance)
                 Filter.material = null;
             if (clipInstance == null) return;
+#if UNITY_EDITOR
+            // DestroyImmediate durante la recarga deja el Inspector con el objeto en null.
+            if (!Application.isPlaying && (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating))
+            {
+                clipInstance = null;
+                return;
+            }
+#endif
             if (Application.isPlaying) Destroy(clipInstance);
             else DestroyImmediate(clipInstance);
             clipInstance = null;
@@ -205,6 +259,9 @@ namespace Malandro.Presentation
 
         private MalandroMatchView FindShared()
         {
+#if UNITY_EDITOR
+            if (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating) return null;
+#endif
             return FindAnyObjectByType<MalandroMatchView>(FindObjectsInactive.Include);
         }
 
@@ -240,18 +297,29 @@ namespace Malandro.Presentation
     {
         static PoisonFilterPreviewWake()
         {
-            UnityEditor.EditorApplication.delayCall += Wake;
+            ScheduleWake();
             UnityEditor.SceneManagement.PrefabStage.prefabStageOpened += OnPrefabStageOpened;
         }
 
         private static void OnPrefabStageOpened(UnityEditor.SceneManagement.PrefabStage stage)
         {
+            ScheduleWake();
+        }
+
+        private static void ScheduleWake()
+        {
+            UnityEditor.EditorApplication.delayCall -= Wake;
             UnityEditor.EditorApplication.delayCall += Wake;
         }
 
         private static void Wake()
         {
             if (Application.isPlaying) return;
+            if (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating)
+            {
+                ScheduleWake();
+                return;
+            }
             MalandroMatchView view = Object.FindAnyObjectByType<MalandroMatchView>(FindObjectsInactive.Include);
             if (view != null) view.ApplyPoisonFilterLook();
         }
