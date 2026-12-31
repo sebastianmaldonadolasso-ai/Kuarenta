@@ -35,6 +35,8 @@ namespace Malandro.Presentation
         {
             bool show = poisoned || (!Application.isPlaying && SharedPreview());
             if (gameObject.activeSelf != show) gameObject.SetActive(show);
+            // Si el filtro empezó Play oculto, el primer SetActive llama Awake y ese Awake lo vuelve a apagar.
+            if (show && Application.isPlaying && !gameObject.activeSelf) gameObject.SetActive(true);
             if (show) ApplyLook();
         }
 
