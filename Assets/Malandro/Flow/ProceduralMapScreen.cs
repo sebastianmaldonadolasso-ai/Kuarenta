@@ -20,6 +20,8 @@ namespace Malandro.Flow
         public int Subjefes = 4;
         public int Tiendas = 3;
         public int Eventos = 4;
+        [Tooltip("Nodos sorpresa en cada generación.")]
+        public int Sorpresas = 3;
         public int Semilla = 17;
         [Tooltip("Si está activa, al generar se usa Semilla. Si no, cada generación elige una semilla nueva.")]
         public bool ConservarSemilla;
@@ -42,6 +44,7 @@ namespace Malandro.Flow
         public Sprite MiniBossHover;
         public Sprite BossSprite;
         public Sprite BossHover;
+        public Sprite SurpriseSprite;
         public Sprite TokenSprite;
 
         [Header("Textos")]
@@ -51,6 +54,7 @@ namespace Malandro.Flow
         public string TextoTienda = "Tienda";
         public string TextoSubjefe = "Subjefe";
         public string TextoJefe = "Jefe";
+        public string TextoSorpresa = "Sorpresa";
 
         public string LastSummary;
 
@@ -88,7 +92,7 @@ namespace Malandro.Flow
             ClearGenerated();
 
             ProceduralMapGraph graph = ProceduralMapGraph.Build(
-                Ramas, Largo, Equipos, Subjefes, Tiendas, Eventos, Semilla);
+                Ramas, Largo, Equipos, Subjefes, Tiendas, Eventos, Sorpresas, Semilla);
             if (!string.IsNullOrEmpty(graph.Error))
             {
                 WriteSummary(graph.Error);
@@ -119,7 +123,9 @@ namespace Malandro.Flow
                 + "  ·  Equipos " + Count(graph, MapNodeKind.Fight)
                 + "  ·  Subjefes " + Count(graph, MapNodeKind.MiniBoss)
                 + "  ·  Tiendas " + Count(graph, MapNodeKind.Store)
+                + "  ·  Sorpresas " + Count(graph, MapNodeKind.Surprise)
                 + "  ·  Eventos " + Count(graph, MapNodeKind.Event)
+                + "  ·  Cortes " + graph.Cuts
                 + "  ·  Ruta corta " + graph.ShortestCombats
                 + " combates  ·  Ruta larga " + graph.LongestCombats
                 + " combates");
@@ -240,6 +246,7 @@ namespace Malandro.Flow
                 case MapNodeKind.Store: return StoreSprite;
                 case MapNodeKind.MiniBoss: return MiniBossSprite;
                 case MapNodeKind.Boss: return BossSprite;
+                case MapNodeKind.Surprise: return SurpriseSprite;
                 default: return FightSprite;
             }
         }
@@ -267,6 +274,7 @@ namespace Malandro.Flow
                 case MapNodeKind.Store: return TextoTienda;
                 case MapNodeKind.MiniBoss: return TextoSubjefe;
                 case MapNodeKind.Boss: return TextoJefe;
+                case MapNodeKind.Surprise: return TextoSorpresa;
                 default: return TextoPelea;
             }
         }

@@ -23,6 +23,7 @@ namespace Malandro.Flow
         public int SeedUsed;
         public int ShortestCombats;
         public int LongestCombats;
+        public int Cuts;
         public string Error;
 
         public static ProceduralMapGraph Build(
@@ -32,6 +33,7 @@ namespace Malandro.Flow
             int miniBosses,
             int stores,
             int events,
+            int surprises,
             int seed)
         {
             var graph = new ProceduralMapGraph();
@@ -41,20 +43,21 @@ namespace Malandro.Flow
             miniBosses = Math.Max(0, miniBosses);
             stores = Math.Max(0, stores);
             events = Math.Max(0, events);
+            surprises = Math.Max(0, surprises);
 
             int middle = branches * length;
-            int combats = teamFights + miniBosses;
-            if (combats > middle)
+            int reserved = teamFights + miniBosses + stores + events + surprises;
+            if (reserved > middle)
             {
-                graph.Error = "No caben " + combats + " combates en " + middle + " nodos. Sube Ramas o Largo.";
+                graph.Error = "No caben " + reserved + " nodos pedidos en " + middle + " huecos. Sube Ramas o Largo.";
                 return graph;
             }
 
             int startSeed = seed == 0 ? 1 : seed;
-            for (int attempt = 0; attempt < 80; attempt++)
+            for (int attempt = 0; attempt < 160; attempt++)
             {
                 int trySeed = startSeed + attempt * 997;
-                if (graph.TryBuild(branches, length, teamFights, miniBosses, stores, events, trySeed))
+                if (graph.TryBuild(branches, length, teamFights, miniBosses, stores, events, surprises, trySeed))
                 {
                     graph.SeedUsed = trySeed;
                     graph.Error = null;
@@ -73,9 +76,11 @@ namespace Malandro.Flow
             int miniBosses,
             int stores,
             int events,
+            int surprises,
             int seed)
         {
             Nodes.Clear();
+            Cuts = 0;
             var rng = new Random(seed);
             StartId = Add(0, 0, MapNodeKind.Start);
             int[,] ids = new int[length + 1, branches];
@@ -94,18 +99,41 @@ namespace Malandro.Flow
             {
                 for (int lane = 0; lane < branches; lane++)
                 {
-                    Link(ids[column, lane], ids[column + 1, lane]);
-                    if (lane + 1 < branches && rng.Next(100) < 55)
-                        Link(ids[column, lane], ids[column + 1, lane + 1]);
-                    if (lane > 0 && rng.Next(100) < 40)
-                        Link(ids[column, lane], ids[column + 1, lane - 1]);
+                    bool cut = branches > 1 && rng.Next(100) < 40;
+                    if (cut)
+                    {
+                        int other = NeighborLane(lane, branches, rng);
+                        Link(ids[column, lane], ids[column + 1, other]);
+                        Cuts++;
+                    }
+                    else
+                    {
+                        Link(ids[column, lane], ids[column + 1, lane]);
+                        if (lane + 1 < branches && rng.Next(100) < 55)
+                            Link(ids[column, lane], ids[column + 1, lane + 1]);
+                        if (lane > 0 && rng.Next(100) < 40)
+                            Link(ids[column, lane], ids[column + 1, lane - 1]);
+                    }
                 }
 
                 for (int lane = 0; lane < branches; lane++)
                 {
+                    if (Nodes[ids[column, lane]].Next.Count == 0)
+                        Link(ids[column, lane], ids[column + 1, lane]);
                     if (HasParentInColumn(ids[column + 1, lane], column)) continue;
                     Link(ids[column, lane], ids[column + 1, lane]);
                 }
+            }
+
+            if (Cuts == 0 && branches > 1 && length > 2)
+            {
+                int lane = rng.Next(branches);
+                int other = NeighborLane(lane, branches, rng);
+                Unlink(ids[1, lane], ids[2, lane]);
+                Link(ids[1, lane], ids[2, other]);
+                if (!HasParentInColumn(ids[2, lane], 1))
+                    Link(ids[1, lane == 0 ? 1 : lane - 1], ids[2, lane]);
+                Cuts++;
             }
 
             for (int lane = 0; lane < branches; lane++)
@@ -122,13 +150,18 @@ namespace Malandro.Flow
             if (!PlaceFirstColumn(ids, branches, rng, free)) return false;
             if (!PlaceFights(teamFights, rng, free)) return false;
             if (!PlaceStores(stores, rng, free)) return false;
-            if (!PlaceEvents(events, free)) return false;
+            if (!PlaceSurprises(surprises, rng, free)) return false;
+            int eventsLeft = events - Count(MapNodeKind.Event);
+            if (eventsLeft < 0) eventsLeft = 0;
+            if (!PlaceEvents(eventsLeft, free)) return false;
             FillRest(free);
 
             if (!FirstColumnValid(ids, branches)) return false;
             if (HasAdjacentStores()) return false;
             if (Count(MapNodeKind.Fight) != teamFights) return false;
             if (Count(MapNodeKind.MiniBoss) != miniBosses) return false;
+            if (Count(MapNodeKind.Surprise) != surprises) return false;
+            if (!AllReachBoss()) return false;
 
             MeasureRoutes();
             return ShortestCombats <= 2 && LongestCombats >= 5;
@@ -199,6 +232,20 @@ namespace Malandro.Flow
                 int id = free[0];
                 free.RemoveAt(0);
                 Nodes[id].Kind = MapNodeKind.Fight;
+            }
+
+            return true;
+        }
+
+        private bool PlaceSurprises(int surprises, Random rng, List<int> free)
+        {
+            Shuffle(free, rng);
+            if (free.Count < surprises) return false;
+            for (int i = 0; i < surprises; i++)
+            {
+                int id = free[0];
+                free.RemoveAt(0);
+                Nodes[id].Kind = MapNodeKind.Surprise;
             }
 
             return true;
@@ -332,6 +379,47 @@ namespace Malandro.Flow
         {
             if (!Nodes[from].Next.Contains(to))
                 Nodes[from].Next.Add(to);
+        }
+
+        private void Unlink(int from, int to)
+        {
+            Nodes[from].Next.Remove(to);
+        }
+
+        private static int NeighborLane(int lane, int branches, Random rng)
+        {
+            if (lane <= 0) return 1;
+            if (lane >= branches - 1) return branches - 2;
+            return rng.Next(2) == 0 ? lane - 1 : lane + 1;
+        }
+
+        private bool AllReachBoss()
+        {
+            var seen = new bool[Nodes.Count];
+            var stack = new List<int>();
+            stack.Add(StartId);
+            seen[StartId] = true;
+            while (stack.Count > 0)
+            {
+                int id = stack[stack.Count - 1];
+                stack.RemoveAt(stack.Count - 1);
+                for (int i = 0; i < Nodes[id].Next.Count; i++)
+                {
+                    int next = Nodes[id].Next[i];
+                    if (seen[next]) continue;
+                    seen[next] = true;
+                    stack.Add(next);
+                }
+            }
+
+            if (!seen[BossId]) return false;
+            for (int i = 0; i < Nodes.Count; i++)
+            {
+                if (!seen[i]) return false;
+                if (Nodes[i].Id != BossId && Nodes[i].Next.Count == 0) return false;
+            }
+
+            return true;
         }
 
         private bool HasParentInColumn(int id, int column)

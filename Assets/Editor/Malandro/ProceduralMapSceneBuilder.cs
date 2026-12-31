@@ -107,6 +107,7 @@ namespace Malandro.Editor
             screen.MiniBossHover = LoadSprite("Assets/Art/UI/map/mini_boss_hover.png");
             screen.BossSprite = LoadSprite("Assets/Art/UI/map/final_boss.png");
             screen.BossHover = LoadSprite("Assets/Art/UI/map/final_boss_hover.png");
+            screen.SurpriseSprite = LoadSprite("Assets/Art/UI/map/sorpresa.png");
             screen.TokenSprite = LoadSprite("Assets/Art/UI/map/token.png");
             tokenImage.sprite = screen.TokenSprite;
             screen.Generate();
