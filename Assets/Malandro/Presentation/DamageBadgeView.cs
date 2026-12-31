@@ -10,7 +10,7 @@ namespace Malandro.Presentation
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
-    public sealed class DamageBadgeView : MonoBehaviour
+    public sealed class DamageBadgeView : BaseMeshEffect
     {
         /// <summary>Color original del sprite puntaje_resta_bk.</summary>
         public static readonly Color DefaultDamageColor = new Color(187f / 255f, 34f / 255f, 72f / 255f, 1f);
@@ -25,6 +25,9 @@ namespace Malandro.Presentation
 
         [Tooltip("Tipo de daño cuyo color se ve en la escena mientras editás. No afecta al juego.")]
         public DamageBadgeKind PreviewKind = DamageBadgeKind.Caida;
+
+        [Tooltip("Voltea en horizontal solo el arte de este objeto. El número y el transform quedan como están.")]
+        public bool FlipArtHorizontal;
 
         [Min(0f)]
         [Tooltip("Segundos mínimos que se ve un daño antes de dar paso al siguiente cuando llegan varios juntos.")]
@@ -69,6 +72,19 @@ namespace Malandro.Presentation
         public Text ResolveLabel()
         {
             return Label != null ? Label : GetComponentInChildren<Text>(true);
+        }
+
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!FlipArtHorizontal || !IsActive()) return;
+            float twiceCenter = ((RectTransform)transform).rect.center.x * 2f;
+            UIVertex v = default(UIVertex);
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                v.position.x = twiceCenter - v.position.x;
+                vh.SetUIVertex(v, i);
+            }
         }
 
         public void Play(DamageBadgeKind kind, int amount, float duration, float speed, float mergeWindow)

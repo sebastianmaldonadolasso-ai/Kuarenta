@@ -2400,6 +2400,7 @@ namespace Malandro.Editor
             if (rt != null && rt.GetComponent<DamageBadgeView>() == null)
             {
                 DamageBadgeView badge = rt.gameObject.AddComponent<DamageBadgeView>();
+                badge.FlipArtHorizontal = !us;
                 badge.Background = rt.GetComponent<Image>();
                 badge.Label = rt.GetComponentInChildren<Text>(true);
                 if (badge.Background != null) badge.Background.color = badge.ColorFor(badge.PreviewKind);

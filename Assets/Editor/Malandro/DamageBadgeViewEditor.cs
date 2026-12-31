@@ -38,6 +38,9 @@ namespace Malandro.Editor
             EditorGUI.showMixedValue = false;
             EditorGUI.EndProperty();
 
+            SerializedProperty flip = serializedObject.FindProperty("FlipArtHorizontal");
+            EditorGUILayout.PropertyField(flip, new GUIContent("Voltear arte en horizontal", flip.tooltip));
+
             SerializedProperty minVisible = serializedObject.FindProperty("MinVisibleSec");
             EditorGUILayout.PropertyField(minVisible, new GUIContent("Tiempo mínimo visible", minVisible.tooltip));
 

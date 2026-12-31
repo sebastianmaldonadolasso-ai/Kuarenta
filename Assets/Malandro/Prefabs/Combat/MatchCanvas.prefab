@@ -22738,6 +22738,7 @@ MonoBehaviour:
   CartonColor: {r: 0.73333335, g: 0.13333334, b: 0.28235295, a: 1}
   PoderCartonColor: {r: 0.73333335, g: 0.13333334, b: 0.28235295, a: 1}
   PreviewKind: 0
+  FlipArtHorizontal: 0
   MinVisibleSec: 0.4
   Background: {fileID: 7522284112336615644}
   Label: {fileID: 1313511474268164163}
@@ -22760,6 +22761,7 @@ MonoBehaviour:
   CartonColor: {r: 0.73333335, g: 0.13333334, b: 0.28235295, a: 1}
   PoderCartonColor: {r: 0.73333335, g: 0.13333334, b: 0.28235295, a: 1}
   PreviewKind: 0
+  FlipArtHorizontal: 1
   MinVisibleSec: 0.4
   Background: {fileID: 2161790686587750735}
   Label: {fileID: 7701405182387686427}

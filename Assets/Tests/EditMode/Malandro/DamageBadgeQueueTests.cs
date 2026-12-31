@@ -101,6 +101,8 @@ namespace Malandro.Tests
             StringAssert.DoesNotContain("Poison Damage Badge", prefab);
             StringAssert.IsMatch(@"BadgeUs: \{fileID: [1-9]", prefab);
             StringAssert.IsMatch(@"BadgeThem: \{fileID: [1-9]", prefab);
+            StringAssert.Contains("public bool FlipArtHorizontal;", view);
+            Assert.That(prefab.Split(new[] { "\n  FlipArtHorizontal: " }, StringSplitOptions.None).Length - 1, Is.EqualTo(2));
             foreach (DamageBadgeKind kind in Enum.GetValues(typeof(DamageBadgeKind)))
             {
                 StringAssert.Contains("public Color " + kind + "Color ", view);
