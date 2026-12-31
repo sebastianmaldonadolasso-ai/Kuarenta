@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -56,13 +58,42 @@ namespace Malandro.Flow
         public string TextoJefe = "Jefe";
         public string TextoSorpresa = "Sorpresa";
 
+        [Tooltip("Desplazamiento del token respecto al centro del nodo.")]
+        public Vector2 TokenOffset = new Vector2(0f, 70f);
+
+        [Tooltip("Velocidad del token sobre el camino, en unidades del canvas por segundo.")]
+        public float TokenSpeed = 720f;
+
         public string LastSummary;
+
+        private bool traveling;
+        private Coroutine travel;
+        private ProceduralMapNodeView[] nodes;
+        private MapPathView[] paths;
 
         private void Awake()
         {
             if (!Application.isPlaying) return;
             if (!ShouldGenerateForPlay()) return;
             GenerateForRun();
+        }
+
+        private void OnEnable()
+        {
+            BindViews();
+            if (Application.isPlaying)
+                EnsureRun();
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            if (travel != null)
+            {
+                StopCoroutine(travel);
+                travel = null;
+            }
+            traveling = false;
         }
 
         /// <summary>
@@ -116,7 +147,10 @@ namespace Malandro.Flow
             for (int i = 0; i < graph.Nodes.Count; i++)
                 CreateNode(graph.Nodes[i], positions[i]);
 
-            PlaceToken(positions[graph.StartId]);
+            BindViews();
+            if (Application.isPlaying)
+                EnsureRun();
+            Refresh();
             if (Token != null) Token.SetAsLastSibling();
             WriteSummary(
                 "Semilla " + graph.SeedUsed
@@ -161,20 +195,59 @@ namespace Malandro.Flow
 
         private void CreatePath(Vector2 from, Vector2 to, int fromId, int toId)
         {
-            var go = new GameObject("Camino " + fromId + "-" + toId, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var go = new GameObject("Camino " + fromId + "-" + toId, typeof(RectTransform));
             go.transform.SetParent(MapRoot, false);
             RectTransform rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+
             Vector2 delta = to - from;
             float length = delta.magnitude;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(Mathf.Max(8f, length), 10f);
-            rect.anchoredPosition = (from + to) * 0.5f;
             float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-            Image image = go.GetComponent<Image>();
-            image.color = new Color(0.78f, 0.8f, 0.84f, 0.95f);
-            image.raycastTarget = false;
+
+            var lineGo = new GameObject("Linea", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            lineGo.transform.SetParent(go.transform, false);
+            RectTransform lineRect = lineGo.GetComponent<RectTransform>();
+            lineRect.anchorMin = lineRect.anchorMax = new Vector2(0.5f, 0.5f);
+            lineRect.pivot = new Vector2(0.5f, 0.5f);
+            lineRect.sizeDelta = new Vector2(Mathf.Max(8f, length), 10f);
+            lineRect.anchoredPosition = (from + to) * 0.5f;
+            lineRect.localRotation = Quaternion.Euler(0f, 0f, angle);
+            Image line = lineGo.GetComponent<Image>();
+            line.color = new Color(0.78f, 0.8f, 0.84f, 0.95f);
+            line.raycastTarget = false;
+
+            int segmentCount = Mathf.Max(4, Mathf.RoundToInt(length / 55f));
+            var segments = new Image[segmentCount];
+            for (int i = 0; i < segmentCount; i++)
+            {
+                float t0 = i / (float)segmentCount;
+                float t1 = (i + 1) / (float)segmentCount;
+                Vector2 a = Vector2.Lerp(from, to, t0);
+                Vector2 b = Vector2.Lerp(from, to, t1);
+                var segmentGo = new GameObject("Segment " + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                segmentGo.transform.SetParent(go.transform, false);
+                RectTransform segmentRect = segmentGo.GetComponent<RectTransform>();
+                segmentRect.anchorMin = segmentRect.anchorMax = new Vector2(0.5f, 0.5f);
+                segmentRect.pivot = new Vector2(0.5f, 0.5f);
+                segmentRect.sizeDelta = new Vector2(Mathf.Max(8f, Vector2.Distance(a, b)), 16f);
+                segmentRect.anchoredPosition = (a + b) * 0.5f;
+                segmentRect.localRotation = Quaternion.Euler(0f, 0f, angle);
+                Image segment = segmentGo.GetComponent<Image>();
+                segment.color = new Color(33f / 255f, 181f / 255f, 222f / 255f, 0f);
+                segment.raycastTarget = false;
+                segments[i] = segment;
+            }
+
+            MapPathView path = go.AddComponent<MapPathView>();
+            path.FromNode = fromId;
+            path.ToNode = toId;
+            path.Segments = segments;
+            path.TraversedColor = new Color(33f / 255f, 181f / 255f, 222f / 255f, 1f);
+            path.ShowTraversed(false);
         }
 
         private void CreateNode(ProceduralMapGraph.Node node, Vector2 position)
@@ -195,7 +268,7 @@ namespace Malandro.Flow
             Image icon = iconGo.GetComponent<Image>();
             icon.sprite = SpriteOf(node.Kind);
             icon.preserveAspect = true;
-            icon.raycastTarget = false;
+            icon.raycastTarget = true;
 
             var labelGo = new GameObject("Texto", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
             labelGo.transform.SetParent(go.transform, false);
@@ -213,21 +286,307 @@ namespace Malandro.Flow
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             ProceduralMapNodeView view = go.AddComponent<ProceduralMapNodeView>();
+            view.Screen = this;
             view.NodeId = node.Id;
             view.Kind = node.Kind;
+            view.Connected = node.Next.ToArray();
             view.Icon = icon;
             view.Label = label;
             view.NormalSprite = icon.sprite;
             view.HoverSprite = HoverOf(node.Kind);
         }
 
-        private void PlaceToken(Vector2 start)
+        public bool CanChoose(int nodeId)
+        {
+            if (traveling) return false;
+            ProceduralMapNodeView node = FindNode(nodeId);
+            if (node == null) return false;
+            int current = CurrentNodeId();
+            if (nodeId == current)
+                return Application.isPlaying && IsCombat(node) && !RunMapState.IsCleared(nodeId);
+            return IsConnected(current, nodeId) && !RunMapState.IsCleared(nodeId);
+        }
+
+        public void Choose(int nodeId)
+        {
+            if (!Application.isPlaying) return;
+            if (!CanChoose(nodeId)) return;
+
+            ProceduralMapNodeView node = FindNode(nodeId);
+            if (node == null) return;
+
+            int from = CurrentNodeId();
+            if (nodeId != from)
+            {
+                int path = FindPathIndex(from, nodeId);
+                travel = StartCoroutine(TravelThenResolve(from, nodeId, path, node));
+                return;
+            }
+
+            ResolveArrival(node);
+        }
+
+        public void Refresh()
+        {
+            if (traveling) return;
+            PlaceToken(CurrentNodeId());
+            if (paths == null) return;
+            for (int i = 0; i < paths.Length; i++)
+            {
+                if (paths[i] == null) continue;
+                ShowPathProgress(i);
+            }
+        }
+
+        private IEnumerator TravelThenResolve(int from, int to, int pathIndex, ProceduralMapNodeView node)
+        {
+            traveling = true;
+            yield return WalkPath(from, to, pathIndex);
+            RunMapState.MoveTo(to, pathIndex);
+            traveling = false;
+            travel = null;
+            Refresh();
+            ResolveArrival(node);
+        }
+
+        private IEnumerator WalkPath(int from, int to, int pathIndex)
+        {
+            MapPathView path = PathAt(pathIndex);
+            Vector2 cursor;
+            if (!TryNodePoint(from, out cursor))
+                yield break;
+
+            PlaceAt(cursor);
+            if (path == null || path.SegmentCount <= 0)
+            {
+                Vector2 destination;
+                if (TryNodePoint(to, out destination))
+                    yield return MoveToken(cursor, destination);
+                yield break;
+            }
+
+            bool reverse = path.ToNode == from;
+            int total = path.SegmentCount;
+            RunMapState.SetPathPaint(pathIndex, 0, from);
+            path.ShowPainted(0, reverse);
+
+            for (int step = 0; step < total; step++)
+            {
+                int index = reverse ? total - 1 - step : step;
+                Vector2 a;
+                Vector2 b;
+                if (!path.TrySegmentEnds(index, out a, out b))
+                    continue;
+
+                Vector2 entry = a;
+                Vector2 exit = b;
+                if ((b - cursor).sqrMagnitude < (a - cursor).sqrMagnitude)
+                {
+                    entry = b;
+                    exit = a;
+                }
+
+                if ((entry - cursor).sqrMagnitude > 1f)
+                    yield return MoveToken(cursor, entry);
+                yield return MoveToken(entry, exit);
+                cursor = exit;
+                path.SetSegment(index, true);
+                RunMapState.SetPathPaint(pathIndex, step + 1, from);
+            }
+
+            Vector2 end;
+            if (TryNodePoint(to, out end) && (end - cursor).sqrMagnitude > 1f)
+                yield return MoveToken(cursor, end);
+        }
+
+        private IEnumerator MoveToken(Vector2 from, Vector2 to)
+        {
+            float distance = Vector2.Distance(from, to);
+            float speed = TokenSpeed > 1f ? TokenSpeed : 1f;
+            float duration = distance / speed;
+            if (duration <= 0.0001f)
+            {
+                PlaceAt(to);
+                yield break;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / duration);
+                PlaceAt(Vector2.Lerp(from, to, u));
+                yield return null;
+            }
+            PlaceAt(to);
+        }
+
+        private void ResolveArrival(ProceduralMapNodeView node)
+        {
+            if (node == null) return;
+            if (IsCombat(node)) return;
+            RunMapState.MarkCleared(node.NodeId);
+            Refresh();
+        }
+
+        private void ShowPathProgress(int pathIndex)
+        {
+            MapPathView path = paths[pathIndex];
+            if (path == null) return;
+            if (!Application.isPlaying)
+            {
+                path.ShowTraversed(false);
+                return;
+            }
+
+            if (RunMapState.IsPathTaken(pathIndex))
+            {
+                path.ShowTraversed(true);
+                return;
+            }
+
+            int painted = RunMapState.PaintedSegments(pathIndex);
+            int travelFrom = RunMapState.PathTravelFrom(pathIndex);
+            bool reverse = travelFrom >= 0 && travelFrom == path.ToNode;
+            path.ShowPainted(painted, reverse);
+        }
+
+        private void EnsureRun()
+        {
+            BindViews();
+            bool fresh = RunMapState.ConsumeNewRun() || !RunMapState.Active || RunMapState.Cleared == null;
+            if (!fresh) return;
+            int nodeCount = 0;
+            if (nodes != null)
+            {
+                for (int i = 0; i < nodes.Length; i++)
+                {
+                    if (nodes[i] != null && nodes[i].NodeId + 1 > nodeCount)
+                        nodeCount = nodes[i].NodeId + 1;
+                }
+            }
+            int pathCount = paths != null ? paths.Length : 0;
+            RunMapState.Begin(nodeCount, pathCount);
+        }
+
+        private void BindViews()
+        {
+            if (MapRoot == null) return;
+            nodes = MapRoot.GetComponentsInChildren<ProceduralMapNodeView>(true);
+            paths = MapRoot.GetComponentsInChildren<MapPathView>(true);
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                if (nodes[i] != null)
+                    nodes[i].Screen = this;
+            }
+            WireConnected();
+        }
+
+        private void WireConnected()
+        {
+            if (nodes == null || paths == null) return;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                ProceduralMapNodeView node = nodes[i];
+                if (node == null) continue;
+                var linked = new List<int>();
+                if (node.Connected != null)
+                {
+                    for (int c = 0; c < node.Connected.Length; c++)
+                        AddUnique(linked, node.Connected[c]);
+                }
+                for (int p = 0; p < paths.Length; p++)
+                {
+                    MapPathView path = paths[p];
+                    if (path == null) continue;
+                    if (path.FromNode == node.NodeId) AddUnique(linked, path.ToNode);
+                    if (path.ToNode == node.NodeId) AddUnique(linked, path.FromNode);
+                }
+                node.Connected = linked.ToArray();
+            }
+        }
+
+        private static void AddUnique(List<int> list, int id)
+        {
+            if (!list.Contains(id))
+                list.Add(id);
+        }
+
+        private void PlaceToken(int nodeId)
+        {
+            Vector2 point;
+            if (!TryNodePoint(nodeId, out point)) return;
+            PlaceAt(point);
+        }
+
+        private void PlaceAt(Vector2 point)
         {
             if (Token == null) return;
-            Token.anchoredPosition = start + new Vector2(0f, 118f);
+            Token.anchoredPosition = point + TokenOffset;
             Image image = Token.GetComponent<Image>();
             if (image != null && TokenSprite != null)
                 image.sprite = TokenSprite;
+        }
+
+        private bool TryNodePoint(int nodeId, out Vector2 point)
+        {
+            point = Vector2.zero;
+            ProceduralMapNodeView node = FindNode(nodeId);
+            if (node == null) return false;
+            RectTransform nodeRect = node.transform as RectTransform;
+            if (nodeRect == null) return false;
+            point = nodeRect.anchoredPosition;
+            return true;
+        }
+
+        private int CurrentNodeId()
+        {
+            if (!Application.isPlaying) return 0;
+            return RunMapState.CurrentNode;
+        }
+
+        private ProceduralMapNodeView FindNode(int nodeId)
+        {
+            if (nodes == null) return null;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                if (nodes[i] != null && nodes[i].NodeId == nodeId)
+                    return nodes[i];
+            }
+            return null;
+        }
+
+        private bool IsConnected(int from, int to)
+        {
+            ProceduralMapNodeView node = FindNode(from);
+            if (node == null || node.Connected == null) return false;
+            for (int i = 0; i < node.Connected.Length; i++)
+            {
+                if (node.Connected[i] == to) return true;
+            }
+            return false;
+        }
+
+        private int FindPathIndex(int from, int to)
+        {
+            if (paths == null) return -1;
+            for (int i = 0; i < paths.Length; i++)
+            {
+                if (paths[i] != null && paths[i].Connects(from, to))
+                    return i;
+            }
+            return -1;
+        }
+
+        private MapPathView PathAt(int pathIndex)
+        {
+            if (paths == null || pathIndex < 0 || pathIndex >= paths.Length) return null;
+            return paths[pathIndex];
+        }
+
+        private static bool IsCombat(ProceduralMapNodeView node)
+        {
+            return node.Kind == MapNodeKind.Fight || node.Kind == MapNodeKind.MiniBoss || node.Kind == MapNodeKind.Boss;
         }
 
         private void WriteSummary(string text)
