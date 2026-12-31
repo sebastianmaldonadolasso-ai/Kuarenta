@@ -160,5 +160,13 @@ namespace Malandro.Presentation
         public RectTransform HitCalloutUs;
         public RectTransform HitCalloutThem;
         public Image ChromaticOverlay;
+
+        [Header("Estado Poison (editables)")]
+        [Tooltip("Objeto Poison Us bajo Score Us. Se muestra mientras el equipo local tiene Poison.")]
+        public RectTransform PoisonStatusUs;
+        public Text PoisonStatusUsLabel;
+        [Tooltip("Objeto Poison Them bajo Score Them. Se muestra mientras el equipo rival tiene Poison.")]
+        public RectTransform PoisonStatusThem;
+        public Text PoisonStatusThemLabel;
     }
 }

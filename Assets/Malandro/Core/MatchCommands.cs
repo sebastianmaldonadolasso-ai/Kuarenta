@@ -82,6 +82,12 @@ namespace Malandro.Core
         public int MinTableCards = 1;
         /// <summary>Bloqueo de cartas: cuántas cartas de la mano se bloquean.</summary>
         public int CardBlockCount = CardBlockMath.DefaultCount;
+        /// <summary>Estado que aplica o limpia el ítem.</summary>
+        public TeamStatusKind Status = TeamStatusKind.None;
+        /// <summary>Poison: vida por turno de cada unidad aplicada.</summary>
+        public int PoisonDamagePerTurn = TeamStatusMath.DefaultPoisonDamagePerTurn;
+        /// <summary>Poison: unidades que suma esta fuente.</summary>
+        public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
 
         public UseItemCommand(
             TeamId team,
@@ -129,6 +135,14 @@ namespace Malandro.Core
         public UseItemCommand WithMinTableCards(int count)
         {
             MinTableCards = count;
+            return this;
+        }
+
+        public UseItemCommand WithStatus(TeamStatusKind status, int poisonDamagePerTurn, int poisonAmount)
+        {
+            Status = TeamStatusMath.Clamp(status);
+            PoisonDamagePerTurn = TeamStatusMath.ClampPoisonDamagePerTurn(poisonDamagePerTurn);
+            PoisonAmount = TeamStatusMath.ClampPoisonAmount(poisonAmount);
             return this;
         }
     }

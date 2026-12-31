@@ -251,7 +251,10 @@ namespace Malandro.Editor
                     || iterator.name == "AiMinTableCards"
                     || iterator.name == "PlayerMinTableCards"
                     || iterator.name == "AiBlockOnlyUsableItems"
-                    || iterator.name == "CardBlockCount")
+                    || iterator.name == "CardBlockCount"
+                    || iterator.name == "Estado"
+                    || iterator.name == "PoisonDamagePerTurn"
+                    || iterator.name == "PoisonAmount")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -392,7 +395,9 @@ namespace Malandro.Editor
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.TableFaceDown),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemBlock),
                 ItemEffectMath.KindDisplaySpanish(ItemEffectKind.CardBlock),
-                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemSpreadToPartner)
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.ItemSpreadToPartner),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.StatusOnCaida),
+                ItemEffectMath.KindDisplaySpanish(ItemEffectKind.StatusCleanse)
             };
             int kindIndex = (int)ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
             kindProp.enumValueIndex = EditorGUILayout.Popup(
@@ -401,6 +406,7 @@ namespace Malandro.Editor
                 kindLabels);
 
             ItemEffectKind kind = ItemEffectMath.ClampKind((ItemEffectKind)kindProp.enumValueIndex);
+            DrawEstadoField();
             if (kind == ItemEffectKind.CaidaBonus)
             {
                 turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
@@ -575,6 +581,58 @@ namespace Malandro.Editor
                     + "El aspecto apagado, en MatchCanvas (Item Inactive Tint / Opacity).",
                     EditorStyles.wordWrappedMiniLabel);
             }
+            else if (kind == ItemEffectKind.StatusOnCaida || kind == ItemEffectKind.StatusCleanse)
+            {
+                SerializedProperty estadoProp = serializedObject.FindProperty("Estado");
+                SerializedProperty poisonDmgProp = serializedObject.FindProperty("PoisonDamagePerTurn");
+                SerializedProperty poisonAmtProp = serializedObject.FindProperty("PoisonAmount");
+                TeamStatusKind status = estadoProp != null
+                    ? TeamStatusMath.Clamp((TeamStatusKind)estadoProp.intValue)
+                    : TeamStatusKind.None;
+                if (kind == ItemEffectKind.StatusOnCaida)
+                {
+                    turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
+                        EditorGUILayout.IntField(
+                            new GUIContent(
+                                "Duración (turnos X)",
+                                "Cuántos turnos dura la ventana. Una caída en esa ventana aplica el Estado."),
+                            turnsProp.intValue));
+                }
+
+                if (status == TeamStatusKind.Poison && poisonDmgProp != null && poisonAmtProp != null
+                    && kind == ItemEffectKind.StatusOnCaida)
+                {
+                    poisonDmgProp.intValue = TeamStatusMath.ClampPoisonDamagePerTurn(
+                        EditorGUILayout.IntField(
+                            new GUIContent(
+                                "Daño por turno",
+                                "Vida que pierde el equipo envenenado al terminar el turno de cualquiera de los cuatro jugadores, por cada unidad."),
+                            poisonDmgProp.intValue));
+                    poisonAmtProp.intValue = TeamStatusMath.ClampPoisonAmount(
+                        EditorGUILayout.IntField(
+                            new GUIContent(
+                                "Cantidad",
+                                "Unidades que suma esta fuente. Se apilan con otras fuentes. Sin tope."),
+                            poisonAmtProp.intValue));
+                }
+
+                if (kind == ItemEffectKind.StatusOnCaida)
+                {
+                    EditorGUILayout.LabelField(
+                        ItemEffectMath.StatusOnCaidaResumenSpanish(
+                            turnsProp.intValue,
+                            status,
+                            poisonAmtProp != null ? poisonAmtProp.intValue : TeamStatusMath.DefaultPoisonAmount,
+                            poisonDmgProp != null ? poisonDmgProp.intValue : TeamStatusMath.DefaultPoisonDamagePerTurn),
+                        EditorStyles.wordWrappedMiniLabel);
+                }
+                else
+                {
+                    EditorGUILayout.LabelField(
+                        ItemEffectMath.StatusCleanseResumenSpanish(status),
+                        EditorStyles.wordWrappedMiniLabel);
+                }
+            }
             else if (kind == ItemEffectKind.CardReveal)
             {
                 turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
@@ -596,6 +654,24 @@ namespace Malandro.Editor
             }
 
             EditorGUILayout.EndVertical();
+        }
+
+        private void DrawEstadoField()
+        {
+            SerializedProperty estadoProp = serializedObject.FindProperty("Estado");
+            if (estadoProp == null) return;
+            // Ampliar esta lista junto con TeamStatusKind.
+            string[] labels =
+            {
+                TeamStatusMath.DisplaySpanish(TeamStatusKind.None),
+                TeamStatusMath.DisplaySpanish(TeamStatusKind.Poison)
+            };
+            int current = (int)TeamStatusMath.Clamp((TeamStatusKind)estadoProp.intValue);
+            int next = EditorGUILayout.Popup(
+                new GUIContent("Estado", estadoProp.tooltip),
+                current,
+                labels);
+            estadoProp.intValue = (int)TeamStatusMath.Clamp((TeamStatusKind)next);
         }
 
         private static readonly ItemTypeFlags[] TypeChoices =

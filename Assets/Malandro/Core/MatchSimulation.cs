@@ -15,6 +15,7 @@ namespace Malandro.Core
         private readonly List<MatchEvent> events = new List<MatchEvent>();
         private readonly MatchItemRuntime items = new MatchItemRuntime();
         private readonly MatchAmuletRuntime amulets = new MatchAmuletRuntime();
+        private readonly TeamStatusRuntime statuses = new TeamStatusRuntime();
 
         public MatchState State { get; private set; }
 
@@ -27,6 +28,12 @@ namespace Malandro.Core
         public MatchAmuletRuntime Amulets
         {
             get { return amulets; }
+        }
+
+        /// <summary>Estados por equipo (Poison y los que se agreguen).</summary>
+        public TeamStatusRuntime Statuses
+        {
+            get { return statuses; }
         }
 
         public MatchSimulation(int? seed = null)
@@ -57,6 +64,7 @@ namespace Malandro.Core
             events.Clear();
             items.ResetAll();
             amulets.ResetMatchState();
+            statuses.Reset();
             StartRound();
             State.Version++;
         }
@@ -394,6 +402,7 @@ namespace Malandro.Core
                     Add("KnockdownBlocked", TeamName(other) + " anula el daño de la primera caída de la ronda.");
                 else
                     ApplyDamage(other, knockdownDamage, reason);
+                ApplyCaidaStatuses(team, other);
                 amulets.OnKnockdown(team, State.CurrentSeat);
                 if (played.PlayedFromHold)
                     State.SuperCaidas[(int)team]++;
@@ -526,6 +535,20 @@ namespace Malandro.Core
                 if (State.GetCarton(command.Team).Count < need) return false;
             }
 
+            // El kind crudo: un efecto futuro registrado (p. ej. 999) no debe caer en este corte.
+            if (command.EffectKind == ItemEffectKind.StatusOnCaida)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                if (TeamStatusMath.Clamp(command.Status) == TeamStatusKind.None) return false;
+            }
+
+            if (command.EffectKind == ItemEffectKind.StatusCleanse)
+            {
+                if (State.Phase != MatchPhase.AwaitingPlay) return false;
+                TeamStatusKind cleanse = TeamStatusMath.Clamp(command.Status);
+                if (cleanse == TeamStatusKind.None || !statuses.Has(command.Team, cleanse)) return false;
+            }
+
             if (effectKind == ItemEffectKind.TableFaceDown)
             {
                 if (command.Team == TeamId.Us
@@ -582,6 +605,28 @@ namespace Malandro.Core
                     items.ArmFaceDownThrow(command.SlotIndex);
                 Add("ItemUsed", teamName + " voltea las cartas de la mesa para "
                     + TeamName(Opposite(command.Team)) + ".");
+                return true;
+            }
+
+            if (command.EffectKind == ItemEffectKind.StatusOnCaida)
+            {
+                items.ArmStatusOnCaida(
+                    command.Team,
+                    command.SlotIndex,
+                    command.Status,
+                    command.PoisonAmount,
+                    command.PoisonDamagePerTurn);
+                Add("ItemUsed", teamName + " activa ítem: la caída aplica "
+                    + TeamStatusMath.DisplaySpanish(command.Status) + " durante "
+                    + ItemEffectMath.ClampDurationTurns(command.DurationTurns) + " turno(s).");
+                return true;
+            }
+
+            if (command.EffectKind == ItemEffectKind.StatusCleanse)
+            {
+                statuses.Clear(command.Team, command.Status);
+                Add("ItemUsed", teamName + " quita " + TeamStatusMath.DisplaySpanish(command.Status) + ".");
+                Add("StatusCleared", teamName + " ya no tiene " + TeamStatusMath.DisplaySpanish(command.Status) + ".");
                 return true;
             }
 
@@ -739,10 +784,46 @@ namespace Malandro.Core
             return true;
         }
 
+        private void ApplyCaidaStatuses(TeamId source, TeamId target)
+        {
+            bool before = statuses.Has(target, TeamStatusKind.Poison);
+            int stacksBefore = statuses.PoisonAmount(target);
+            items.ApplyArmedStatuses(source, statuses, target);
+            if (!statuses.Has(target, TeamStatusKind.Poison)) return;
+            int stacks = statuses.PoisonAmount(target);
+            int tick = statuses.PoisonDamagePerTurn(target);
+            if (!before)
+                Add("StatusApplied", TeamName(target) + " queda con Poison (" + stacks + ", −" + tick + " por turno).");
+            else if (stacks > stacksBefore)
+                Add("StatusApplied", TeamName(target) + " suma Poison (" + stacks + ", −" + tick + " por turno).");
+        }
+
+        private void TickTeamStatuses()
+        {
+            TickPoison(TeamId.Us);
+            TickPoison(TeamId.Them);
+            if (State.MatchOver) return;
+            bool usDead = State.GetHp(TeamId.Us) <= 0;
+            bool themDead = State.GetHp(TeamId.Them) <= 0;
+            if (usDead)
+                EndMatch(MatchResult.Defeat);
+            else if (themDead)
+                EndMatch(MatchResult.Victory);
+        }
+
+        private void TickPoison(TeamId team)
+        {
+            int damage = statuses.PoisonDamagePerTurn(team);
+            if (damage <= 0) return;
+            ApplyDamage(team, damage, "veneno");
+        }
+
         private void FinishResolvedPlay()
         {
             // El lanzamiento boca abajo vale solo para el turno en que se activó.
             items.TakeFaceDownThrow();
+            if (State.MatchOver) return;
+            TickTeamStatuses();
             if (State.MatchOver) return;
             items.OnSeatTurnEnded(State.CurrentSeat, State.GetSeat(State.CurrentSeat).Team);
             amulets.OnSeatTurnEnded(State.CurrentSeat);

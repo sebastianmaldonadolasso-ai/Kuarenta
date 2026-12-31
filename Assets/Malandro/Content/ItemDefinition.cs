@@ -60,6 +60,13 @@ namespace Malandro.Content
         public bool AiBlockOnlyUsableItems = true;
         [Tooltip("Bloqueo de cartas: cuántas cartas de la mano contraria se bloquean. La mano debe tener al menos una más, contando la de hold.")]
         public int CardBlockCount = CardBlockMath.DefaultCount;
+        [InspectorName("Estado")]
+        [Tooltip("Estado que este ítem aplica o limpia. Ninguno = no toca estados. La lista se amplía en TeamStatusKind.")]
+        public TeamStatusKind Estado = TeamStatusKind.None;
+        [Tooltip("Poison: vida que pierde el equipo al terminar el turno de cualquiera de los cuatro jugadores, por cada unidad.")]
+        public int PoisonDamagePerTurn = TeamStatusMath.DefaultPoisonDamagePerTurn;
+        [Tooltip("Poison: unidades que suma esta fuente. Se apilan con otras fuentes.")]
+        public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
@@ -252,6 +259,31 @@ namespace Malandro.Content
             get { return ResolvedEffectKind == ItemEffectKind.ItemBlock; }
         }
 
+        public TeamStatusKind ResolvedEstado
+        {
+            get { return TeamStatusMath.Clamp(Estado); }
+        }
+
+        public int ResolvedPoisonDamagePerTurn
+        {
+            get { return TeamStatusMath.ClampPoisonDamagePerTurn(PoisonDamagePerTurn); }
+        }
+
+        public int ResolvedPoisonAmount
+        {
+            get { return TeamStatusMath.ClampPoisonAmount(PoisonAmount); }
+        }
+
+        public bool HasStatusOnCaidaEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.StatusOnCaida; }
+        }
+
+        public bool HasStatusCleanseEffect
+        {
+            get { return ResolvedEffectKind == ItemEffectKind.StatusCleanse; }
+        }
+
         /// <summary>Todo ítem con dueño asignado es ítem de rival.</summary>
         public bool IsRivalItem
         {
@@ -338,6 +370,9 @@ namespace Malandro.Content
             if (AiMinTableCards < 0) AiMinTableCards = 0;
             if (PlayerMinTableCards < 1) PlayerMinTableCards = 1;
             CardBlockCount = CardBlockMath.ClampCount(CardBlockCount);
+            Estado = TeamStatusMath.Clamp(Estado);
+            PoisonDamagePerTurn = TeamStatusMath.ClampPoisonDamagePerTurn(PoisonDamagePerTurn);
+            PoisonAmount = TeamStatusMath.ClampPoisonAmount(PoisonAmount);
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

@@ -56,7 +56,11 @@ namespace Malandro.Core
         /// <summary>Bloquea cartas al azar de una mano contraria durante su siguiente turno.</summary>
         CardBlock = 16,
         /// <summary>Amuleto: un ítem usado sobre un rival afecta también al compañero de ese rival.</summary>
-        ItemSpreadToPartner = 17
+        ItemSpreadToPartner = 17,
+        /// <summary>Al activarse, una caída o supercaída del equipo aplica el Estado elegido al rival.</summary>
+        StatusOnCaida = 18,
+        /// <summary>Quita del propio equipo el Estado elegido.</summary>
+        StatusCleanse = 19
     }
 
     /// <summary>Unidad de la duración del efecto.</summary>
@@ -94,7 +98,7 @@ namespace Malandro.Core
         {
             int i = (int)kind;
             if (i < (int)ItemEffectKind.None) return ItemEffectKind.None;
-            if (i > (int)ItemEffectKind.ItemSpreadToPartner) return ItemEffectKind.ItemSpreadToPartner;
+            if (i > (int)ItemEffectKind.StatusCleanse) return ItemEffectKind.StatusCleanse;
             return kind;
         }
 
@@ -191,6 +195,10 @@ namespace Malandro.Core
                     return "Bloquear cartas de la mano rival";
                 case ItemEffectKind.ItemSpreadToPartner:
                     return "Ítem también afecta al compañero del rival";
+                case ItemEffectKind.StatusOnCaida:
+                    return "Estado en caída";
+                case ItemEffectKind.StatusCleanse:
+                    return "Limpiar estado";
                 default:
                     return "Ninguno";
             }
@@ -269,6 +277,38 @@ namespace Malandro.Core
                 + "El bloqueo se quita cuando termina el siguiente turno del jugador o, si lo usa el jugador, el siguiente turno de cada rival. "
                 + "Los amuletos y los efectos que ya estaban en curso siguen funcionando. "
                 + "Se usa en el propio turno, antes de lanzar la carta. El cooldown empieza al activarlo.";
+        }
+
+        public static string StatusOnCaidaResumenSpanish(int durationTurns, TeamStatusKind status, int amount, int damagePerTurn)
+        {
+            int x = ClampDurationTurns(durationTurns);
+            string name = TeamStatusMath.DisplaySpanish(status);
+            if (TeamStatusMath.Clamp(status) == TeamStatusKind.None)
+                return "Resumen: elegí un Estado. Sin Estado el ítem no se gasta.";
+            string text = "Resumen: al activar, durante " + x
+                + " turno(s), una caída o supercaída tuya o de tu compañero aplica "
+                + name + " al equipo rival.";
+            if (TeamStatusMath.Clamp(status) == TeamStatusKind.Poison)
+            {
+                int qty = TeamStatusMath.ClampPoisonAmount(amount);
+                int dmg = TeamStatusMath.ClampPoisonDamagePerTurn(damagePerTurn);
+                text += " Cada aplicación suma " + qty + " y cada unidad quita " + dmg
+                    + " de vida al terminar el turno de cualquiera de los cuatro jugadores. "
+                    + "Si el rival ya tiene Poison, esta caída suma otra aplicación. "
+                    + "Sin tope.";
+            }
+
+            text += " Mientras dura el efecto el ítem no se puede volver a usar. El cooldown empieza al terminar la duración.";
+            return text;
+        }
+
+        public static string StatusCleanseResumenSpanish(TeamStatusKind status)
+        {
+            string name = TeamStatusMath.DisplaySpanish(status);
+            if (TeamStatusMath.Clamp(status) == TeamStatusKind.None)
+                return "Resumen: elegí un Estado. Sin Estado el ítem no se gasta.";
+            return "Resumen: al activar, quita " + name
+                + " del equipo que lo usa. Si el equipo no tiene ese estado, el ítem no se gasta.";
         }
 
         public static string TeamKey(TeamId team)

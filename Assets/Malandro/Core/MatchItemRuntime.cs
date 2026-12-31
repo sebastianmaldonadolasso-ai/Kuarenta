@@ -25,6 +25,9 @@ namespace Malandro.Core
             /// <summary>Un bit por personaje alcanzado.</summary>
             public int AffectedSeats;
             public bool SpendsUseOnStart;
+            public TeamStatusKind Status;
+            public int PoisonAmount;
+            public int PoisonDamagePerTurn;
         }
 
         private readonly ItemCooldownBoard cooldown = new ItemCooldownBoard();
@@ -195,6 +198,43 @@ namespace Malandro.Core
             return cooldown.GetRemaining(ItemEffectMath.TeamKey(team), slotIndex);
         }
 
+        /// <summary>Guarda el Estado que la próxima caída de ese slot aplica.</summary>
+        public void ArmStatusOnCaida(TeamId team, int slotIndex, TeamStatusKind status, int amount, int damagePerTurn)
+        {
+            int i = Index(team, slotIndex);
+            EffectSlot e = effects[i];
+            if (!e.Active || e.Kind != ItemEffectKind.StatusOnCaida) return;
+            e.Status = TeamStatusMath.Clamp(status);
+            e.PoisonAmount = TeamStatusMath.ClampPoisonAmount(amount);
+            e.PoisonDamagePerTurn = TeamStatusMath.ClampPoisonDamagePerTurn(damagePerTurn);
+            effects[i] = e;
+        }
+
+        /// <summary>Aplica al equipo rival cada Estado en caída que ese equipo tiene activo.</summary>
+        public void ApplyArmedStatuses(TeamId source, TeamStatusRuntime statuses, TeamId target)
+        {
+            if (statuses == null) return;
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                EffectSlot e = effects[Index(source, slot)];
+                if (!e.Active || e.Kind != ItemEffectKind.StatusOnCaida) continue;
+                if (e.Status == TeamStatusKind.Poison)
+                    statuses.ApplyPoison(target, e.PoisonAmount, e.PoisonDamagePerTurn);
+            }
+        }
+
+        public bool HasArmedStatus(TeamId team)
+        {
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                EffectSlot e = effects[Index(team, slot)];
+                if (e.Active && e.Kind == ItemEffectKind.StatusOnCaida && e.Status != TeamStatusKind.None)
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Suma Y de todos los efectos CaidaBonus activos del equipo.</summary>
         public int CaidaBonusForTeam(TeamId team)
         {
@@ -202,7 +242,7 @@ namespace Malandro.Core
             for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
             {
                 EffectSlot e = effects[Index(team, slot)];
-                if (!e.Active) continue;
+                if (!e.Active || e.Kind != ItemEffectKind.CaidaBonus) continue;
                 sum += ItemEffectMath.ClampExtraCaidaDamage(e.ExtraCaidaDamage);
             }
 
@@ -219,7 +259,7 @@ namespace Malandro.Core
             for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
             {
                 EffectSlot e = effects[Index(team, slot)];
-                if (!e.Active) continue;
+                if (!e.Active || e.Kind != ItemEffectKind.CaidaBonus) continue;
                 if (!ItemEffectMath.IsCaidaMultiplierActive(e.CaidaMultiplier)) continue;
                 damage *= ItemEffectMath.ClampCaidaMultiplier(e.CaidaMultiplier);
             }
@@ -234,7 +274,7 @@ namespace Malandro.Core
             for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
             {
                 EffectSlot e = effects[Index(team, slot)];
-                if (!e.Active) continue;
+                if (!e.Active || e.Kind != ItemEffectKind.CaidaBonus) continue;
                 if (!ItemEffectMath.IsCaidaMultiplierActive(e.CaidaMultiplier)) continue;
                 product *= ItemEffectMath.ClampCaidaMultiplier(e.CaidaMultiplier);
             }
@@ -278,23 +318,30 @@ namespace Malandro.Core
                 return true;
             }
 
-            if (kind == ItemEffectKind.CaidaBonus)
+            if (kind == ItemEffectKind.CaidaBonus || kind == ItemEffectKind.StatusOnCaida)
             {
                 int i = Index(team, slotIndex);
                 EffectSlot e;
                 e.Active = true;
                 e.RemainingTurns = ItemEffectMath.ClampDurationTurns(durationTurns);
-                e.ExtraCaidaDamage = ItemEffectMath.ClampExtraCaidaDamage(extraCaidaDamage);
-                e.CaidaMultiplier = ItemEffectMath.ClampCaidaMultiplier(caidaMultiplier);
+                e.ExtraCaidaDamage = kind == ItemEffectKind.CaidaBonus
+                    ? ItemEffectMath.ClampExtraCaidaDamage(extraCaidaDamage)
+                    : 0;
+                e.CaidaMultiplier = kind == ItemEffectKind.CaidaBonus
+                    ? ItemEffectMath.ClampCaidaMultiplier(caidaMultiplier)
+                    : 0;
                 e.HasCooldown = hasCooldown;
                 e.CooldownKind = cooldownKind;
                 e.CooldownCount = cooldownCount;
                 e.ActivatingSeat = activatingSeat;
-                e.Kind = ItemEffectKind.CaidaBonus;
+                e.Kind = kind;
                 e.DurationUnit = ItemEffectDurationUnit.Turns;
                 e.TargetSeat = SeatId.Player;
                 e.AffectedSeats = 0;
                 e.SpendsUseOnStart = false;
+                e.Status = TeamStatusKind.None;
+                e.PoisonAmount = 0;
+                e.PoisonDamagePerTurn = 0;
                 effects[i] = e;
                 cooldown.LockForEffect(ItemEffectMath.TeamKey(team), slotIndex);
                 return true;
@@ -303,7 +350,8 @@ namespace Malandro.Core
             if (kind == ItemEffectKind.HandRefresh
                 || kind == ItemEffectKind.TableFaceDown
                 || kind == ItemEffectKind.HpRecover
-                || kind == ItemEffectKind.CartonStrike)
+                || kind == ItemEffectKind.CartonStrike
+                || kind == ItemEffectKind.StatusCleanse)
             {
                 return cooldown.TryBeginUse(
                     ItemEffectMath.TeamKey(team),

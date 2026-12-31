@@ -219,7 +219,7 @@ namespace Malandro.Tests
                 ItemEffectKind.CaptureThreeHeal, ItemEffectKind.FirstHandRankBias,
                 ItemEffectKind.RankSevenKnockdownBonus, ItemEffectKind.FirstIncomingKnockdownBlock,
                 ItemEffectKind.PartnerRankEcho, ItemEffectKind.TableFaceDown, ItemEffectKind.ItemBlock,
-                ItemEffectKind.ItemSpreadToPartner
+                ItemEffectKind.ItemSpreadToPartner, ItemEffectKind.StatusOnCaida, ItemEffectKind.StatusCleanse
             };
             var sim = new MatchSimulation(5);
             foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))

@@ -18,26 +18,29 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: 
+      Text: "When activated, a caida or super caida by you or your partner applies Poison to the rival team. While a team has Poison, it loses 2 life at the end of any of the four players' turns. Each caida with this top adds another application, even if the rival is already poisoned. No cap. Duration: 1 turn. Cooldown: 1 turn."
     - Locale: pt
-      Text: 
+      Text: "Ao ativar, uma queda ou superqueda sua ou do seu parceiro aplica Poison \xE0 equipe rival. Enquanto uma equipe tem Poison, perde 2 de vida ao terminar o turno de qualquer um dos quatro jogadores. Cada queda com este pi\xE3o soma outra aplica\xE7\xE3o, mesmo se o rival j\xE1 estiver envenenado. Sem limite. Dura\xE7\xE3o: 1 turno. Recarga: 1 turno."
     - Locale: fr
-      Text: 
+      Text: "Une fois activ\xE9, une chute ou super chute de toi ou de ton partenaire applique Poison \xE0 l'\xE9quipe rivale. Tant qu'une \xE9quipe a Poison, elle perd 2 points de vie \xE0 la fin du tour de n'importe lequel des quatre joueurs. Chaque chute avec cette toupie ajoute une autre application, m\xEAme si le rival est d\xE9j\xE0 empoisonn\xE9. Sans plafond. Dur\xE9e : 1 tour. Recharge : 1 tour."
     - Locale: es
-      Text: Aun sin efecto
+      Text: "Al activarse, una ca\xEDda o superca\xEDda tuya o de tu compa\xF1ero aplica Poison al equipo rival. Mientras un equipo tiene Poison, pierde 2 de vida al terminar el turno de cualquiera de los cuatro jugadores. Cada ca\xEDda con este trompo suma otra aplicaci\xF3n, tambi\xE9n si el rival ya est\xE1 envenenado. Sin tope. Duraci\xF3n: 1 turno. Cooldown: 1 turno."
   Tier: 2
   Precio: 85
-  TypeFlags: 0
+  TypeFlags: 2
   PassiveAmulet: 0
-  EffectKind: 1
+  EffectKind: 18
   EffectDurationTurns: 1
   EffectDurationUnit: 0
-  ExtraCaidaDamage: 3
+  ExtraCaidaDamage: 0
   Multiplicador: 0
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
-  CooldownKind: 0
+  Estado: 1
+  PoisonDamagePerTurn: 2
+  PoisonAmount: 1
+  CooldownKind: 1
   CooldownCount: 1
   MasterArt: {fileID: 2845465807821522619, guid: b5029fb8e9067814a92c5b753cfbcb10, type: 3}
   MaskFramings:

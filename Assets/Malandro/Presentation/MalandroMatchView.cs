@@ -922,6 +922,12 @@ namespace Malandro.Presentation
             if (aiTimer > 0f) return;
             if (TableFlipRunning()) return;
 
+            if (TryAiStatusCleanse(current))
+            {
+                aiTimer = 0.05f;
+                return;
+            }
+
             if (TryAiHandRefresh(current))
             {
                 aiTimer = 0.05f;
@@ -1492,6 +1498,33 @@ namespace Malandro.Presentation
             SyncAmuletEquipment();
             RefreshAmuletSlots();
             RefreshHandReveal();
+            RefreshPoisonStatus();
+        }
+
+        private void RefreshPoisonStatus()
+        {
+            RefreshOnePoisonStatus(
+                ui != null ? ui.PoisonStatusUs : null,
+                ui != null ? ui.PoisonStatusUsLabel : null,
+                TeamId.Us);
+            RefreshOnePoisonStatus(
+                ui != null ? ui.PoisonStatusThem : null,
+                ui != null ? ui.PoisonStatusThemLabel : null,
+                TeamId.Them);
+        }
+
+        private void RefreshOnePoisonStatus(RectTransform root, Text label, TeamId team)
+        {
+            if (root == null) return;
+            bool poisoned = simulation != null && simulation.Statuses != null
+                && simulation.Statuses.Has(team, TeamStatusKind.Poison);
+            root.gameObject.SetActive(poisoned);
+            if (!poisoned || label == null || simulation == null || simulation.Statuses == null) return;
+            int amount = simulation.Statuses.PoisonAmount(team);
+            int damage = simulation.Statuses.PoisonDamagePerTurn(team);
+            label.text = amount > 1
+                ? "VENENO x" + amount + "  −" + damage
+                : "VENENO  −" + damage;
         }
 
         private void SyncAmuletEquipment()
@@ -3782,7 +3815,9 @@ namespace Malandro.Presentation
                     item.ResolvedEffectDurationUnit,
                     item.ResolvedHealHp,
                     item.ResolvedCartonCardsRequired,
-                    item.ResolvedCartonStrikeDamage).WithActivatingSeat(activator));
+                    item.ResolvedCartonStrikeDamage)
+                    .WithActivatingSeat(activator)
+                    .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount));
 
             bool illegal = false;
             if (events != null)
@@ -3807,6 +3842,12 @@ namespace Malandro.Presentation
                 else if (item.HasCartonStrikeEffect
                     && simulation.State.GetCarton(team).Count < item.ResolvedCartonCardsRequired)
                     feedback = "El cartón no tiene suficientes cartas. El ítem no se gasta.";
+                else if (item.HasStatusCleanseEffect
+                    && (item.ResolvedEstado == TeamStatusKind.None
+                        || !simulation.Statuses.Has(team, item.ResolvedEstado)))
+                    feedback = "El equipo no tiene ese estado. El ítem no se gasta.";
+                else if (item.HasStatusOnCaidaEffect && item.ResolvedEstado == TeamStatusKind.None)
+                    feedback = "El ítem no tiene un Estado elegido. No se gasta.";
                 else if (team == TeamId.Us && simulation.State.CurrentSeat != SeatId.Player)
                     feedback = "Los ítems del equipo solo se usan en tu turno.";
                 else
@@ -3848,6 +3889,16 @@ namespace Malandro.Presentation
             else if (item.HasTableFaceDownEffect)
             {
                 feedback = item.ResolvedDisplayName + " activado.";
+            }
+            else if (item.HasStatusOnCaidaEffect)
+            {
+                feedback = item.ResolvedDisplayName + ": una caída aplica "
+                    + TeamStatusMath.DisplaySpanish(item.ResolvedEstado) + ".";
+            }
+            else if (item.HasStatusCleanseEffect)
+            {
+                feedback = item.ResolvedDisplayName + ": quita "
+                    + TeamStatusMath.DisplaySpanish(item.ResolvedEstado) + ".";
             }
             else if (item.HasCaidaBonusEffect)
             {
@@ -4066,6 +4117,61 @@ namespace Malandro.Presentation
             if (child == null) return;
             if (child.gameObject.activeSelf != active)
                 child.gameObject.SetActive(active);
+        }
+
+        private bool TryAiStatusCleanse(SeatState current)
+        {
+            if (current == null || simulation == null || simulation.Items == null || simulation.Statuses == null)
+                return false;
+            if (current.Team != TeamId.Them) return false;
+
+            for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
+            {
+                ItemDefinition item = RivalItemAt(slot);
+                if (!RivalSeatMayUse(item, current.Id)) continue;
+                if (item == null || !item.HasStatusCleanseEffect) continue;
+                if (item.ResolvedEstado == TeamStatusKind.None) continue;
+                if (!simulation.Statuses.Has(current.Team, item.ResolvedEstado)) continue;
+                if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
+
+                List<MatchEvent> used = simulation.Apply(
+                    new UseItemCommand(
+                        current.Team,
+                        slot,
+                        item.ResolvedEffectKind,
+                        item.ResolvedEffectDurationTurns,
+                        item.ResolvedExtraCaidaDamage,
+                        item.HasCooldown,
+                        item.ResolvedCooldownKind,
+                        item.ResolvedCooldownCount,
+                        item.ResolvedCaidaMultiplier,
+                        item.ResolvedEffectDurationUnit,
+                        item.ResolvedHealHp,
+                        item.ResolvedCartonCardsRequired,
+                        item.ResolvedCartonStrikeDamage)
+                        .WithActivatingSeat(current.Id)
+                        .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount));
+                bool illegal = false;
+                if (used != null)
+                {
+                    for (int i = 0; i < used.Count; i++)
+                    {
+                        if (used[i] != null && used[i].Kind == "IllegalCommand")
+                            illegal = true;
+                    }
+                }
+
+                if (illegal) continue;
+                ReadEvents(used, deferFx: false);
+                feedback = current.DisplayName + " quita "
+                    + TeamStatusMath.DisplaySpanish(item.ResolvedEstado) + ".";
+                MarkRivalItemUsed(slot);
+                RefreshItemSlotUseVisuals();
+                RefreshUI();
+                return true;
+            }
+
+            return false;
         }
 
         private bool TryAiHandRefresh(SeatState current)

@@ -18,25 +18,28 @@ MonoBehaviour:
   CodexDescription:
     Entries:
     - Locale: en
-      Text: 
+      Text: "When activated, removes Poison from your team. If your team does not have Poison, the item is not spent. Once per hand."
     - Locale: pt
-      Text: 
+      Text: "Ao ativar, remove Poison da sua equipe. Se a equipe n\xE3o tiver Poison, o item n\xE3o \xE9 gasto. Uma vez por m\xE3o."
     - Locale: fr
-      Text: 
+      Text: "Une fois activ\xE9e, retire Poison de ton \xE9quipe. Si ton \xE9quipe n'a pas Poison, l'objet n'est pas d\xE9pens\xE9. Une fois par main."
     - Locale: es
-      Text: Aun en desarrollo
+      Text: "Al activarse, quita Poison de tu equipo. Si tu equipo no tiene Poison, el \xEDtem no se gasta. Una vez por mano."
   Tier: 2
   Precio: 
   TypeFlags: 1
   PassiveAmulet: 0
-  EffectKind: 1
+  EffectKind: 19
   EffectDurationTurns: 1
   EffectDurationUnit: 0
-  ExtraCaidaDamage: 3
+  ExtraCaidaDamage: 0
   Multiplicador: 0
   HealHp: 4
   CartonCardsRequired: 5
   CartonStrikeDamage: 3
+  Estado: 1
+  PoisonDamagePerTurn: 2
+  PoisonAmount: 1
   CooldownKind: 0
   CooldownCount: 1
   MasterArt: {fileID: -377124940904059092, guid: d72d63e2bf21c0043879957cd25e64b7, type: 3}
