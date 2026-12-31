@@ -15,10 +15,8 @@ namespace Malandro.Presentation
         public float DeltaSpeedYCanvas = -18f;
         public float DeltaSlowdown = 0.88f;
         public float DeltaOffsetXCanvas = 195f;
-        [Tooltip("GM bg_puntaje_resta_bk 211×208.")]
+        [Tooltip("Tamaño inicial al crear un badge nuevo (GM bg_puntaje_resta_bk 211×208). Después manda el tamaño del badge en escena.")]
         public Vector2 BadgeSize = new Vector2(211f, 208f);
-        [Tooltip("Si true, al reproducir se aplica BadgeSize al Rect (sin mover ancla).")]
-        public bool ApplyBadgeSizeOnPlay = true;
 
         [Header("Hit callout")]
         public float CalloutDurationSec = 34f / 60f;

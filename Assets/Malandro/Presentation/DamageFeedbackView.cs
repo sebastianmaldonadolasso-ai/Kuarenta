@@ -8,30 +8,18 @@ namespace Malandro.Presentation
 {
     /// <summary>
     /// Badge −N, callout HIT, delta montón +N, shake score/retratos/mano, tint rosa y hitspark.
-    /// Solo nodos serializados; no mueve anclas de diseño (solo sizeDelta del badge si settings lo pide).
+    /// Solo nodos serializados; no mueve anclas de diseño.
     /// </summary>
     public sealed class DamageFeedbackView : MonoBehaviour
     {
         [Header("Settings")]
         public DamageFeedbackSettings Settings;
 
-        [Header("Badge Us")]
-        public RectTransform BadgeUsRoot;
-        public Image BadgeUsImage;
-        public Text BadgeUsLabel;
-
-        [Header("Badge Them")]
-        public RectTransform BadgeThemRoot;
-        public Image BadgeThemImage;
-        public Text BadgeThemLabel;
-
-        [Header("Badge de veneno (editable en escena)")]
-        [Tooltip("Visible en edición. En juego se oculta y aparece con el daño de veneno, respetando su transform, sprite y colores.")]
-        public RectTransform PoisonBadgeUsRoot;
-        public Text PoisonBadgeUsLabel;
-        [Tooltip("Visible en edición. En juego se oculta y aparece con el daño de veneno, respetando su transform, sprite y colores.")]
-        public RectTransform PoisonBadgeThemRoot;
-        public Text PoisonBadgeThemLabel;
+        [Header("Badge de daño (uno por equipo)")]
+        [Tooltip("Los colores por tipo de daño se editan en el propio badge.")]
+        public DamageBadgeView BadgeUs;
+        [Tooltip("Los colores por tipo de daño se editan en el propio badge.")]
+        public DamageBadgeView BadgeThem;
 
         [Header("Hit callout Us")]
         public RectTransform HitUsRoot;
@@ -68,24 +56,6 @@ namespace Malandro.Presentation
         [Header("Extra shake (retratos / paneles equipo)")]
         public RectTransform[] UsPortraitShakeTargets;
         public RectTransform[] ThemPortraitShakeTargets;
-
-        private struct BadgeState
-        {
-            public bool Active;
-            public float Timer;
-            public float Y;
-            public float SpeedY;
-            public float BaseY;
-            public float BaseX;
-        }
-
-        private sealed class PoisonBadgeState
-        {
-            public BadgeState Motion;
-            public int Amount;
-            public Graphic[] Graphics;
-            public float[] BaseAlpha;
-        }
 
         private struct CalloutState
         {
@@ -126,10 +96,6 @@ namespace Malandro.Presentation
             public float Timer;
         }
 
-        private BadgeState badgeUs;
-        private BadgeState badgeThem;
-        private readonly PoisonBadgeState poisonBadgeUs = new PoisonBadgeState();
-        private readonly PoisonBadgeState poisonBadgeThem = new PoisonBadgeState();
         private CalloutState calloutUs;
         private CalloutState calloutThem;
         private CartonDeltaState cartonUs;
@@ -184,14 +150,14 @@ namespace Malandro.Presentation
 
         private void Awake()
         {
-            HidePoisonBadges();
+            HideDamageBadges();
         }
 
-        /// <summary>Los badges de veneno quedan visibles en edición; en juego solo aparecen al dañar.</summary>
-        public void HidePoisonBadges()
+        /// <summary>Los badges quedan visibles en edición; en juego solo aparecen al dañar.</summary>
+        public void HideDamageBadges()
         {
-            HidePoisonBadge(poisonBadgeUs, PoisonBadgeUsRoot);
-            HidePoisonBadge(poisonBadgeThem, PoisonBadgeThemRoot);
+            if (BadgeUs != null) BadgeUs.Hide();
+            if (BadgeThem != null) BadgeThem.Hide();
         }
 
         /// <summary>Cartas de mano actuales (Us). Se reasignan en cada daño; no serializar.</summary>
@@ -218,13 +184,11 @@ namespace Malandro.Presentation
             float pop = s != null ? s.CalloutScalePop : DamageFeedbackMath.CalloutScalePop;
 
             bool poison = sublabelKind == HitCalloutRules.KindVeneno;
-            if (poison)
-                PlayPoisonBadge(targetUs, amount, deltaDur, speedBadge, mergeWin);
-            else
-            {
-                PlayBadge(targetUs, amount, deltaDur, speedBadge);
+            DamageBadgeView badge = targetUs ? BadgeUs : BadgeThem;
+            if (badge != null)
+                badge.Play(DamageBadgeMath.KindFrom(sublabelKind), amount, deltaDur, speedBadge, mergeWin);
+            if (!poison)
                 PlayOrMergeCallout(targetUs, amount, sublabelKind, breakdown, calloutDur, mergeWin, speedCallout, pop);
-            }
             TriggerScreenShake();
             TriggerScoreShake(targetUs);
             TriggerPortraitShake(targetUs);
@@ -325,10 +289,8 @@ namespace Malandro.Presentation
             float slowCarton = s != null ? s.CartonDeltaSlowdown : DamageFeedbackMath.CartonDeltaSlowdown;
             float fadeCarton = s != null ? s.CartonDeltaFadeSec : DamageFeedbackMath.CartonDeltaFadeSec;
 
-            TickBadge(ref badgeUs, BadgeUsRoot, BadgeUsImage, BadgeUsLabel, slowBadge, fadeBadge, dt);
-            TickBadge(ref badgeThem, BadgeThemRoot, BadgeThemImage, BadgeThemLabel, slowBadge, fadeBadge, dt);
-            TickPoisonBadge(poisonBadgeUs, PoisonBadgeUsRoot, slowBadge, fadeBadge, dt);
-            TickPoisonBadge(poisonBadgeThem, PoisonBadgeThemRoot, slowBadge, fadeBadge, dt);
+            if (BadgeUs != null) BadgeUs.Tick(dt, slowBadge, fadeBadge);
+            if (BadgeThem != null) BadgeThem.Tick(dt, slowBadge, fadeBadge);
             TickCallout(ref calloutUs, HitUsRoot, HitUsNumber, HitUsLabel, HitUsSublabel, HitUsBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCallout(ref calloutThem, HitThemRoot, HitThemNumber, HitThemLabel, HitThemSublabel, HitThemBreakdown, slowCallout, fadeCallout, lerpCallout, dt);
             TickCartonDelta(ref cartonUs, CartonDeltaUsRoot, CartonDeltaUsLabel, slowCarton, fadeCarton, dt);
@@ -342,122 +304,6 @@ namespace Malandro.Presentation
             TickScoreTint(dt);
             TickHitspark(dt);
             TickDamageParticles(dt);
-        }
-
-        private void PlayBadge(bool targetUs, int amount, float duration, float speedY)
-        {
-            RectTransform root = targetUs ? BadgeUsRoot : BadgeThemRoot;
-            Image img = targetUs ? BadgeUsImage : BadgeThemImage;
-            Text label = targetUs ? BadgeUsLabel : BadgeThemLabel;
-            if (root == null || label == null) return;
-
-            ApplyBadgeSizeIfNeeded(root);
-
-            BadgeState st = targetUs ? badgeUs : badgeThem;
-            if (!st.Active)
-            {
-                st.BaseX = root.anchoredPosition.x;
-                st.BaseY = root.anchoredPosition.y;
-            }
-
-            float mergeWin = Settings != null ? Settings.CalloutMergeWindowSec : DamageFeedbackMath.CalloutMergeWindowSec;
-            if (st.Active && st.Timer >= duration - mergeWin)
-            {
-                int prev = 0;
-                string t = label.text;
-                if (!string.IsNullOrEmpty(t) && t.Length > 1 && t[0] == '-')
-                    int.TryParse(t.Substring(1), out prev);
-                amount += prev;
-            }
-
-            st.Active = true;
-            st.Timer = duration;
-            st.Y = st.BaseY;
-            st.SpeedY = speedY;
-            root.gameObject.SetActive(true);
-            label.text = DamageFeedbackMath.FormatDeltaText(amount, false);
-            SetGraphicAlpha(img, label, 1f);
-            root.anchoredPosition = new Vector2(st.BaseX, st.Y);
-
-            if (targetUs) badgeUs = st;
-            else badgeThem = st;
-        }
-
-        // Solo anima posición Y y alfa sobre lo que quedó en escena; no toca tamaño, rotación, escala ni sprite.
-        private void PlayPoisonBadge(bool targetUs, int amount, float duration, float speedY, float mergeWin)
-        {
-            RectTransform root = targetUs ? PoisonBadgeUsRoot : PoisonBadgeThemRoot;
-            if (root == null) return;
-            Text label = targetUs ? PoisonBadgeUsLabel : PoisonBadgeThemLabel;
-            if (label == null) label = root.GetComponentInChildren<Text>(true);
-            PoisonBadgeState st = targetUs ? poisonBadgeUs : poisonBadgeThem;
-
-            if (!st.Motion.Active)
-            {
-                st.Motion.BaseX = root.anchoredPosition.x;
-                st.Motion.BaseY = root.anchoredPosition.y;
-                st.Graphics = root.GetComponentsInChildren<Graphic>(true);
-                st.BaseAlpha = new float[st.Graphics.Length];
-                for (int i = 0; i < st.Graphics.Length; i++)
-                    st.BaseAlpha[i] = st.Graphics[i].color.a;
-            }
-            else if (st.Motion.Timer >= duration - mergeWin)
-                amount += st.Amount;
-
-            st.Amount = amount;
-            st.Motion.Active = true;
-            st.Motion.Timer = duration;
-            st.Motion.Y = st.Motion.BaseY;
-            st.Motion.SpeedY = speedY;
-            root.gameObject.SetActive(true);
-            if (label != null) label.text = DamageFeedbackMath.FormatDeltaText(amount, false);
-            SetPoisonBadgeFade(st, 1f);
-            root.anchoredPosition = new Vector2(st.Motion.BaseX, st.Motion.Y);
-        }
-
-        private static void TickPoisonBadge(PoisonBadgeState st, RectTransform root, float slowdown, float fadeSec, float dt)
-        {
-            if (!st.Motion.Active || root == null) return;
-            st.Motion.Timer -= dt;
-            DamageFeedbackMath.StepFloatMotion(ref st.Motion.Y, ref st.Motion.SpeedY, slowdown, dt);
-            root.anchoredPosition = new Vector2(st.Motion.BaseX, st.Motion.Y);
-            SetPoisonBadgeFade(st, DamageFeedbackMath.AlphaForTimer(st.Motion.Timer, fadeSec));
-            if (st.Motion.Timer <= 0f) HidePoisonBadge(st, root);
-        }
-
-        private static void HidePoisonBadge(PoisonBadgeState st, RectTransform root)
-        {
-            if (root == null) return;
-            if (st.Motion.Active)
-            {
-                st.Motion.Active = false;
-                root.anchoredPosition = new Vector2(st.Motion.BaseX, st.Motion.BaseY);
-                SetPoisonBadgeFade(st, 1f);
-            }
-            root.gameObject.SetActive(false);
-        }
-
-        private static void SetPoisonBadgeFade(PoisonBadgeState st, float fade)
-        {
-            if (st.Graphics == null) return;
-            for (int i = 0; i < st.Graphics.Length; i++)
-            {
-                Graphic g = st.Graphics[i];
-                if (g == null) continue;
-                Color c = g.color;
-                c.a = st.BaseAlpha[i] * fade;
-                g.color = c;
-            }
-        }
-
-        private void ApplyBadgeSizeIfNeeded(RectTransform root)
-        {
-            if (root == null || Settings == null || !Settings.ApplyBadgeSizeOnPlay) return;
-            Vector2 size = Settings.BadgeSize;
-            if (size.x <= 0f || size.y <= 0f) return;
-            // Solo sizeDelta: no tocar anchoredPosition (ancla de Randi).
-            if (root.sizeDelta != size)
-                root.sizeDelta = size;
         }
 
         private void PlayOrMergeCallout(
@@ -531,29 +377,6 @@ namespace Malandro.Presentation
             {
                 bd.text = st.Breakdown ?? string.Empty;
                 bd.gameObject.SetActive(!string.IsNullOrEmpty(st.Breakdown));
-            }
-        }
-
-        private void TickBadge(
-            ref BadgeState st,
-            RectTransform root,
-            Image img,
-            Text label,
-            float slowdown,
-            float fadeSec,
-            float dt)
-        {
-            if (!st.Active || root == null) return;
-            st.Timer -= dt;
-            DamageFeedbackMath.StepFloatMotion(ref st.Y, ref st.SpeedY, slowdown, dt);
-            float alpha = DamageFeedbackMath.AlphaForTimer(st.Timer, fadeSec);
-            root.anchoredPosition = new Vector2(st.BaseX, st.Y);
-            SetGraphicAlpha(img, label, alpha);
-            if (st.Timer <= 0f)
-            {
-                st.Active = false;
-                root.gameObject.SetActive(false);
-                root.anchoredPosition = new Vector2(st.BaseX, st.BaseY);
             }
         }
 
@@ -1301,17 +1124,6 @@ namespace Malandro.Presentation
             Material mat = ChromaticMaterial;
             if (mat == null && ChromaticOverlay != null) mat = ChromaticOverlay.material;
             if (mat != null) mat.SetFloat(IntensityId, intensity);
-        }
-
-        private static void SetGraphicAlpha(Image img, Text label, float alpha)
-        {
-            if (img != null)
-            {
-                Color c = img.color;
-                c.a = alpha;
-                img.color = c;
-            }
-            SetTextAlpha(label, alpha);
         }
 
         private static void SetTextAlpha(Text t, float alpha)

@@ -2498,7 +2498,11 @@ namespace Malandro.Presentation
             pendingImmediateDamageFx.Clear();
             damageParticleSequencesPending = 0;
             afterDamageParticleSequences = null;
-            if (damageFeedback != null) damageFeedback.CancelDamageParticleSequences();
+            if (damageFeedback != null)
+            {
+                damageFeedback.CancelDamageParticleSequences();
+                damageFeedback.HideDamageBadges();
+            }
             UnlockHpDisplay();
             if (flightLayer != null) flightLayer.DestroyAll();
             if (fx != null) fx.ForceStop();

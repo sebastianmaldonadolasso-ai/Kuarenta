@@ -2249,7 +2249,7 @@ namespace Malandro.Editor
 
         private const string DamageFeedbackSettingsPath = "Assets/Resources/Malandro/DamageFeedbackSettings.asset";
         private const string ChromaticMaterialPath = "Assets/Malandro/Materials/UIChromaticAberration.mat";
-        private const string BadgeSpritePath = "Assets/Art/UI/Hud/Score/puntaje_resta_bk.png";
+        private const string BadgeSpritePath = "Assets/Art/UI/Hud/Score/puntaje_resta_bk_white.png";
 
         private static void EnsureDamageFeedbackSettingsAsset()
         {
@@ -2323,12 +2323,8 @@ namespace Malandro.Editor
             DamageFeedbackView view = root.GetComponent<DamageFeedbackView>();
             if (view == null) view = root.gameObject.AddComponent<DamageFeedbackView>();
             view.Settings = settings;
-            view.BadgeUsRoot = badgeUs;
-            view.BadgeUsImage = badgeUs != null ? badgeUs.GetComponent<Image>() : null;
-            view.BadgeUsLabel = badgeUs != null ? badgeUs.GetComponentInChildren<Text>(true) : null;
-            view.BadgeThemRoot = badgeThem;
-            view.BadgeThemImage = badgeThem != null ? badgeThem.GetComponent<Image>() : null;
-            view.BadgeThemLabel = badgeThem != null ? badgeThem.GetComponentInChildren<Text>(true) : null;
+            view.BadgeUs = badgeUs != null ? badgeUs.GetComponent<DamageBadgeView>() : null;
+            view.BadgeThem = badgeThem != null ? badgeThem.GetComponent<DamageBadgeView>() : null;
             WireHitCallout(view, hitUs, true);
             WireHitCallout(view, hitThem, false);
             view.CartonDeltaUsRoot = cartonDeltaUs;
@@ -2388,23 +2384,25 @@ namespace Malandro.Editor
                 img.raycastTarget = false;
                 img.preserveAspect = true;
                 if (sprite != null) img.sprite = sprite;
-                else img.color = new Color(0.75f, 0.15f, 0.15f, 1f);
                 Text label = AddText(rt, "Label", "-2", 28, Color.white, TextAnchor.MiddleCenter, font,
                     Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 label.resizeTextForBestFit = true;
                 label.resizeTextMinSize = 10;
                 label.resizeTextMaxSize = 36;
-                rt.gameObject.SetActive(false);
             }
             else
             {
                 rt = existing as RectTransform;
-                // No mover ancla; solo sizeDelta si settings lo pide (paridad sprite GM).
-                if (rt != null && settings != null && settings.ApplyBadgeSizeOnPlay && size.x > 0f && size.y > 0f)
-                    rt.sizeDelta = size;
                 Image img = rt != null ? rt.GetComponent<Image>() : null;
                 if (img != null && sprite != null && img.sprite == null)
                     img.sprite = sprite;
+            }
+            if (rt != null && rt.GetComponent<DamageBadgeView>() == null)
+            {
+                DamageBadgeView badge = rt.gameObject.AddComponent<DamageBadgeView>();
+                badge.Background = rt.GetComponent<Image>();
+                badge.Label = rt.GetComponentInChildren<Text>(true);
+                if (badge.Background != null) badge.Background.color = badge.ColorFor(badge.PreviewKind);
             }
             return rt;
         }

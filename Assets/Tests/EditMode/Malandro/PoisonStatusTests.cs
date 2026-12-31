@@ -102,13 +102,7 @@ namespace Malandro.Tests
             StringAssert.Contains("KindVeneno", view);
             string feedback = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/DamageFeedbackView.cs"));
             StringAssert.Contains("KindVeneno", feedback);
-            StringAssert.Contains("m_Name: Poison Damage Badge Us", prefab);
-            StringAssert.Contains("m_Name: Poison Damage Badge Them", prefab);
-            foreach (string field in new[] { "PoisonBadgeUsRoot", "PoisonBadgeUsLabel", "PoisonBadgeThemRoot", "PoisonBadgeThemLabel" })
-            {
-                StringAssert.Contains(field, feedback);
-                StringAssert.IsMatch(field + @": \{fileID: [1-9]", prefab);
-            }
+            StringAssert.Contains("DamageBadgeMath.KindFrom(sublabelKind)", feedback);
         }
 
         private static bool ArmTrompo(MatchSimulation sim)

@@ -18,7 +18,6 @@ MonoBehaviour:
   DeltaSlowdown: 0.88
   DeltaOffsetXCanvas: 195
   BadgeSize: {x: 211, y: 208}
-  ApplyBadgeSizeOnPlay: 1
   CalloutDurationSec: 0.56666666
   CalloutFadeSec: 0.16666667
   CalloutMergeWindowSec: 0.1
