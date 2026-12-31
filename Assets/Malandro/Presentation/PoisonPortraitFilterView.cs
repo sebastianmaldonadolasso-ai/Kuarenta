@@ -6,17 +6,24 @@ namespace Malandro.Presentation
     /// <summary>
     /// Filtro verdoso sobre el retrato mientras el equipo tiene Poison.
     /// Color, intensidad, posición y tamaño se editan en este objeto.
+    /// El verde solo cubre los píxeles opacos del arte.
     /// </summary>
+    [ExecuteAlways]
     public sealed class PoisonPortraitFilterView : MonoBehaviour
     {
         [Tooltip("Imagen del filtro. Sin sprite usa el color plano, igual que el aviso de Poison.")]
         public Image Filter;
+        [Tooltip("Material que recorta el verde con el alfa del retrato.")]
+        public Material ArtClipMaterial;
         [Tooltip("Verde del filtro. La intensidad va aparte, en Opacidad.")]
         public Color Color = new Color(0.42f, 0.72f, 0.38f, 1f);
         [Tooltip("Qué tanto se nota el verde. 0.22 deja ver el arte. 0 = invisible.")]
         [Range(0f, 1f)] public float Opacity = 0.22f;
         [Tooltip("Solo en el editor, fuera de Play: muestra el filtro para acomodarlo. En la partida manda el Poison.")]
         public bool PreviewInEditor;
+
+        private Material clipInstance;
+        private bool clipHooked;
 
         /// <summary>Muestra u oculta el filtro. En el editor, la vista previa lo deja visible.</summary>
         public void SetShown(bool poisoned)
@@ -36,6 +43,18 @@ namespace Malandro.Presentation
         {
             ApplyLook();
             ApplyEditorPreview();
+            HookClip();
+        }
+
+        private void OnDisable()
+        {
+            UnhookClip();
+        }
+
+        private void OnDestroy()
+        {
+            UnhookClip();
+            ReleaseClip();
         }
 
         private void OnValidate()
@@ -76,6 +95,90 @@ namespace Malandro.Presentation
             Filter.color = look;
             Filter.raycastTarget = false;
             Filter.maskable = true;
+            ApplyArtClip();
+        }
+
+        private void HookClip()
+        {
+            if (clipHooked) return;
+            Canvas.willRenderCanvases += ApplyArtClip;
+            clipHooked = true;
+        }
+
+        private void UnhookClip()
+        {
+            if (!clipHooked) return;
+            Canvas.willRenderCanvases -= ApplyArtClip;
+            clipHooked = false;
+        }
+
+        /// <summary>El verde usa el alfa del arte del mismo Portrait Mask.</summary>
+        private void ApplyArtClip()
+        {
+            if (Filter == null) Filter = GetComponent<Image>();
+            if (Filter == null || ArtClipMaterial == null) return;
+
+            EnsureClipInstance();
+            if (clipInstance == null) return;
+            if (Filter.material != clipInstance) Filter.material = clipInstance;
+
+            Image art = FindArt();
+            PushArtClip(Filter.material, art);
+            PushArtClip(Filter.materialForRendering, art);
+        }
+
+        private void EnsureClipInstance()
+        {
+            if (ArtClipMaterial == null || clipInstance != null) return;
+            clipInstance = new Material(ArtClipMaterial);
+            clipInstance.name = ArtClipMaterial.name + " Portrait";
+            clipInstance.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        private void ReleaseClip()
+        {
+            if (Filter != null && clipInstance != null && Filter.material == clipInstance)
+                Filter.material = null;
+            if (clipInstance == null) return;
+            if (Application.isPlaying) Destroy(clipInstance);
+            else DestroyImmediate(clipInstance);
+            clipInstance = null;
+        }
+
+        private Image FindArt()
+        {
+            Transform parent = transform.parent;
+            if (parent == null) return null;
+            CharacterPortraitMaskView mask = parent.GetComponent<CharacterPortraitMaskView>();
+            if (mask != null && mask.ArtImage != null) return mask.ArtImage;
+            Transform art = parent.Find("Art");
+            return art != null ? art.GetComponent<Image>() : null;
+        }
+
+        private static void PushArtClip(Material material, Image art)
+        {
+            if (material == null) return;
+            Sprite sprite = art != null ? art.sprite : null;
+            Texture texture = sprite != null ? sprite.texture : null;
+            RectTransform artRect = art != null ? art.rectTransform : null;
+            if (texture == null || artRect == null || art.color.a <= 0.001f || !art.enabled)
+            {
+                material.SetFloat("_ClipEnabled", 1f);
+                material.SetTexture("_ArtTex", Texture2D.blackTexture);
+                return;
+            }
+
+            Rect rect = artRect.rect;
+            Rect textureRect = sprite.textureRect;
+            material.SetTexture("_ArtTex", texture);
+            material.SetMatrix("_ArtWorldToLocal", artRect.worldToLocalMatrix);
+            material.SetVector("_ArtRectLocal", new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
+            material.SetVector("_ArtUV", new Vector4(
+                textureRect.x / texture.width,
+                textureRect.y / texture.height,
+                textureRect.width / texture.width,
+                textureRect.height / texture.height));
+            material.SetFloat("_ClipEnabled", 1f);
         }
     }
 }

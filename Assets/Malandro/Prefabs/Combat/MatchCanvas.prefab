@@ -6213,6 +6213,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.PoisonPortraitFilterView
   Filter: {fileID: 1722888608014701559}
+  ArtClipMaterial: {fileID: 2100000, guid: b2d5f8c30e4a4b7196c7d8e9f0a12345, type: 2}
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
   Opacity: 0.22
   PreviewInEditor: 0
@@ -10298,6 +10299,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.PoisonPortraitFilterView
   Filter: {fileID: 183215838301781617}
+  ArtClipMaterial: {fileID: 2100000, guid: b2d5f8c30e4a4b7196c7d8e9f0a12345, type: 2}
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
   Opacity: 0.369
   PreviewInEditor: 1
@@ -15904,6 +15906,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.PoisonPortraitFilterView
   Filter: {fileID: 7043359231449901902}
+  ArtClipMaterial: {fileID: 2100000, guid: b2d5f8c30e4a4b7196c7d8e9f0a12345, type: 2}
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
   Opacity: 0.22
   PreviewInEditor: 0

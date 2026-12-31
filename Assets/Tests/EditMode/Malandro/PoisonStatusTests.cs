@@ -613,6 +613,8 @@ namespace Malandro.Tests
             StringAssert.Contains("PreviewInEditor", filter);
             StringAssert.Contains("ApplyEditorPreview", filter);
             StringAssert.Contains("Application.isPlaying", filter);
+            StringAssert.Contains("ArtClipMaterial", filter);
+            StringAssert.Contains("_ArtTex", filter);
             string refs = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MatchUiRefs.cs"));
             StringAssert.Contains("PoisonFilterRivalA", refs);
             StringAssert.Contains("PoisonFilterRivalB", refs);
