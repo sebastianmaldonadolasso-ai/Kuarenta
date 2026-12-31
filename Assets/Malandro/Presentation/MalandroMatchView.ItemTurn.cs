@@ -119,6 +119,7 @@ namespace Malandro.Presentation
         {
             itemsWaitForTurnHandoff = false;
             shownTurnHeld = false;
+            aiCaidaPlan.Clear();
             ClearRivalTurnOnScreen();
         }
     }

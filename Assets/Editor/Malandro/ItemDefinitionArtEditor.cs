@@ -257,7 +257,8 @@ namespace Malandro.Editor
                     || iterator.name == "PoisonAmount"
                     || iterator.name == "PoisonDurationRounds"
                     || iterator.name == "CleanseFallbackHealHp"
-                    || iterator.name == "AiHoldCleanse")
+                    || iterator.name == "AiHoldCleanse"
+                    || iterator.name == "AiStatusOnlyOnCaida")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -631,6 +632,9 @@ namespace Malandro.Editor
 
                 if (kind == ItemEffectKind.StatusOnCaida)
                 {
+                    SerializedProperty onlyCaidaProp = serializedObject.FindProperty("AiStatusOnlyOnCaida");
+                    EditorGUILayout.PropertyField(
+                        onlyCaidaProp, new GUIContent("Rival: solo si puede hacer caída", onlyCaidaProp.tooltip));
                     EditorGUILayout.LabelField(
                         ItemEffectMath.StatusOnCaidaResumenSpanish(
                             turnsProp.intValue,

@@ -926,6 +926,7 @@ namespace Malandro.Presentation
             aiTimer -= Time.deltaTime;
             if (aiTimer > 0f) return;
             if (TableFlipRunning()) return;
+            if (PlayAiPlannedCaida(current)) return;
 
             if (TryAiStatusCleanse(current))
             {
@@ -983,6 +984,8 @@ namespace Malandro.Presentation
                 }
                 else
                 {
+                    // Va al final: ningún otro ítem cambia la mano o la mesa antes de la caída.
+                    if (TryAiStatusOnCaida(current)) return;
                     ApplyCommandWithMotion(command);
                     // El ritmo entre jugadas lo marca TurnPauseSeconds (capa de vista).
                     aiTimer = 0f;

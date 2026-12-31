@@ -73,6 +73,8 @@ namespace Malandro.Content
         public int CleanseFallbackHealHp = ItemEffectMath.DefaultCleanseFallbackHealHp;
         [Tooltip("Limpiar estado, solo rival: marcado = si el jugador todavía puede aplicarle ese estado, guarda el ítem para limpiarlo. Desmarcado = lo gasta en curarse apenas le falta vida.")]
         public bool AiHoldCleanse = true;
+        [Tooltip("Estado en caída, solo rival: marcado = lo activa solo en un turno en que puede hacer caída, y enseguida la hace. Desmarcado = lo activa en cuanto está disponible.")]
+        public bool AiStatusOnlyOnCaida = true;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]

@@ -403,6 +403,90 @@ namespace Malandro.Tests
             Assert.That(RivalHolds(sim, ItemCooldownKind.PorPartida, ItemCooldownKind.PorPartida), Is.False);
         }
 
+        private static MatchSimulation RivalFacesTwo(int rivalRank, out Card rivalCard)
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.Table.Clear();
+            sim.State.LastUncapturedCard = null;
+            sim.State.LastUncapturedTeam = null;
+            Card two = new Card(Suit.C, 2);
+            sim.State.GetSeat(SeatId.Player).Hand.Add(two);
+            sim.Apply(new PlayCardCommand(SeatId.Player, two.Id));
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            rivalCard = new Card(Suit.D, rivalRank);
+            SeatState rival = sim.State.GetSeat(SeatId.RivalA);
+            rival.Hand.Clear();
+            rival.Hand.Add(new Card(Suit.S, 11));
+            rival.Hand.Add(rivalCard);
+            rival.Hand.Add(new Card(Suit.H, 13));
+            return sim;
+        }
+
+        private static UseItemCommand RivalTrompo()
+        {
+            return new UseItemCommand(TeamId.Them, 0, ItemEffectKind.StatusOnCaida, 1, 0,
+                    true, ItemCooldownKind.PorRonda, 1)
+                .WithActivatingSeat(SeatId.RivalA)
+                .WithStatus(TeamStatusKind.Poison, 1, 1);
+        }
+
+        [Test]
+        public void Ai_ArmsStatus_ThenMakesThatCaida()
+        {
+            Card card;
+            MatchSimulation sim = RivalFacesTwo(2, out card);
+            var plan = new AiCaidaPlan();
+            Assert.That(plan.TryArm(sim, SeatId.RivalA, RivalTrompo(), true), Is.Not.Null);
+            Assert.That(sim.Items.IsStatusWindowOpen(TeamId.Them, 0), Is.True);
+
+            PlayCardCommand play = plan.Take(sim, SeatId.RivalA);
+            Assert.That(play.CardId, Is.EqualTo(card.Id));
+            Assert.That(plan.Take(sim, SeatId.RivalA), Is.Null);
+            sim.Apply(play);
+            Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.True);
+        }
+
+        [Test]
+        public void Ai_SavesStatus_WithoutACaida()
+        {
+            Card card;
+            MatchSimulation sim = RivalFacesTwo(3, out card);
+            var plan = new AiCaidaPlan();
+            Assert.That(plan.TryArm(sim, SeatId.RivalA, RivalTrompo(), true), Is.Null);
+            Assert.That(sim.Items.IsAvailable(TeamId.Them, 0), Is.True);
+
+            Assert.That(plan.TryArm(sim, SeatId.RivalA, RivalTrompo(), false), Is.Not.Null);
+            Assert.That(plan.Take(sim, SeatId.RivalA), Is.Null);
+        }
+
+        [Test]
+        public void Ai_IgnoresBlockedAndHiddenCaidas()
+        {
+            Card card;
+            MatchSimulation sim = RivalFacesTwo(2, out card);
+            sim.Items.BlockCards(SeatId.RivalA, new[] { card.Id }, TeamId.Us, 0);
+            Assert.That(AiCaidaPlan.FindCaida(sim, SeatId.RivalA), Is.Null);
+            sim.Items.UnblockCard(SeatId.RivalA, card.Id);
+            Assert.That(AiCaidaPlan.FindCaida(sim, SeatId.RivalA), Is.Not.Null);
+            sim.Items.SetFaceDown(sim.State.Table[0].Id, TeamId.Them);
+            Assert.That(AiCaidaPlan.FindCaida(sim, SeatId.RivalA), Is.Null);
+        }
+
+        [Test]
+        public void Ai_MakesTheCaida_EvenWithOtherCaptureOptions()
+        {
+            Card card;
+            MatchSimulation sim = RivalFacesTwo(3, out card);
+            sim.State.Table.Insert(0, new Card(Suit.H, 3));
+            sim.State.Table.Add(new Card(Suit.C, 1));
+            sim.State.LastUncapturedCard = sim.State.Table[0];
+            sim.State.Table.Insert(0, new Card(Suit.S, 3));
+            var plan = new AiCaidaPlan();
+            Assert.That(plan.TryArm(sim, SeatId.RivalA, RivalTrompo(), true), Is.Not.Null);
+            sim.Apply(plan.Take(sim, SeatId.RivalA));
+            Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.True);
+        }
+
         [Test]
         public void Poison_TicksOnlyWhenTheInfectedTeamThrows()
         {
