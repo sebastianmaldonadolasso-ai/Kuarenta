@@ -304,6 +304,7 @@ namespace Malandro.Core
                 text += rounds == 1
                     ? " Poison dura hasta el final de la ronda en que se aplicó."
                     : " Poison dura " + rounds + " rondas contando aquella en que se aplicó.";
+                text += " Una limpia del equipo envenenado se lo quita.";
             }
 
             text += " La ventana termina al empezar ese turno, antes de jugar, o al acabar la ronda. Mientras dura, el ítem no se puede volver a usar. El cooldown empieza cuando la ventana termina.";

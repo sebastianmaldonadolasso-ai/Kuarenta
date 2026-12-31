@@ -303,6 +303,54 @@ namespace Malandro.Tests
             Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(38));
         }
 
+        private static void PlayLimpia(MatchSimulation sim, SeatId seat, bool knockdown)
+        {
+            sim.State.CurrentSeat = seat;
+            sim.State.Phase = MatchPhase.AwaitingPlay;
+            TeamId team = sim.State.GetSeat(seat).Team;
+            Card last = new Card(Suit.D, 5);
+            sim.State.Table.Clear();
+            sim.State.Table.Add(last);
+            sim.State.LastUncapturedCard = knockdown ? last : null;
+            sim.State.LastUncapturedTeam = knockdown ? (team == TeamId.Us ? TeamId.Them : TeamId.Us) : (TeamId?)null;
+            Card played = new Card(Suit.C, 5);
+            sim.State.GetSeat(seat).Hand.Add(played);
+            sim.Apply(new PlayCardCommand(seat, played.Id, 0));
+            Assert.That(sim.State.Limpias[(int)team], Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Limpia_ByEitherPlayer_ClearsAllPoisonOfTheirTeamWithoutTicking()
+        {
+            foreach (bool knockdown in new[] { false, true })
+            foreach (SeatId seat in new[] { SeatId.Player, SeatId.RivalA, SeatId.Partner, SeatId.RivalB })
+            {
+                MatchSimulation sim = Fresh();
+                TeamId team = sim.State.GetSeat(seat).Team;
+                TeamId other = team == TeamId.Us ? TeamId.Them : TeamId.Us;
+                sim.Statuses.ApplyPoison(team, 1, 1);
+                sim.Statuses.ApplyPoison(team, 2, 1);
+                sim.Statuses.ApplyPoison(other, 1, 1);
+
+                PlayLimpia(sim, seat, knockdown);
+                Assert.That(sim.Statuses.Has(team, TeamStatusKind.Poison), Is.False, seat.ToString());
+                Assert.That(sim.State.GetHp(team), Is.EqualTo(40), seat.ToString());
+                Assert.That(sim.Statuses.Has(other, TeamStatusKind.Poison), Is.True);
+            }
+        }
+
+        [Test]
+        public void Limpia_KeepsThePoisonThatSameCaidaApplies()
+        {
+            MatchSimulation sim = Fresh();
+            ArmPerRound(sim);
+            sim.Statuses.ApplyPoison(TeamId.Us, 1, 1);
+            PlayLimpia(sim, SeatId.Player, true);
+            Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.False);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.True);
+            Assert.That(sim.Items.IsStatusWindowOpen(TeamId.Us, 0), Is.True);
+        }
+
         [Test]
         public void Items_AreWired_AndPrefabHasPoisonMarks()
         {

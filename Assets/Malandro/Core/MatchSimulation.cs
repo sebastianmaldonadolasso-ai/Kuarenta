@@ -432,6 +432,13 @@ namespace Malandro.Core
             State.CartonCollected[(int)team] += cardsCollected;
             Add("CaptureStarted", kind + ": " + TeamName(team) + " recoge " + cardsCollected + " cartas." + details);
 
+            // La limpia quita todo el Poison del equipo que la hace, antes de que esta carta lo cobre.
+            if (sweep && statuses.Has(team, TeamStatusKind.Poison))
+            {
+                statuses.Clear(team, TeamStatusKind.Poison);
+                Add("StatusCleared", TeamName(team) + " ya no tiene Poison.");
+            }
+
             int amuletHeal = amulets.CaptureHealAmount(team, cardsCollected);
             if (amuletHeal > 0)
                 HealTeamHp(team, amuletHeal, "amuleto");
