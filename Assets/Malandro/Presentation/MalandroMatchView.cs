@@ -1535,6 +1535,20 @@ namespace Malandro.Presentation
                 ui != null ? ui.PoisonStatusThem : null,
                 ui != null ? ui.PoisonStatusThemLabel : null,
                 TeamId.Them);
+            RefreshPoisonPortraitFilters();
+        }
+
+        /// <summary>El filtro sigue al Poison actual: se va con la limpia, la Colada o el fin de ronda.</summary>
+        private void RefreshPoisonPortraitFilters()
+        {
+            if (ui == null) return;
+            bool us = simulation != null && simulation.Statuses != null
+                && simulation.Statuses.Has(TeamId.Us, TeamStatusKind.Poison);
+            bool them = simulation != null && simulation.Statuses != null
+                && simulation.Statuses.Has(TeamId.Them, TeamStatusKind.Poison);
+            if (ui.PoisonFilterPartner != null) ui.PoisonFilterPartner.SetShown(us);
+            if (ui.PoisonFilterRivalA != null) ui.PoisonFilterRivalA.SetShown(them);
+            if (ui.PoisonFilterRivalB != null) ui.PoisonFilterRivalB.SetShown(them);
         }
 
         private void RefreshOnePoisonStatus(RectTransform root, Text label, TeamId team)

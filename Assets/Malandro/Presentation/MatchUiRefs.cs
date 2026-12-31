@@ -168,5 +168,11 @@ namespace Malandro.Presentation
         [Tooltip("Objeto Poison Them bajo Score Them. Se muestra mientras el equipo rival tiene Poison.")]
         public RectTransform PoisonStatusThem;
         public Text PoisonStatusThemLabel;
+        [Tooltip("Filtro verdoso sobre el retrato del compañero mientras el equipo local tiene Poison.")]
+        public PoisonPortraitFilterView PoisonFilterPartner;
+        [Tooltip("Filtro verdoso sobre el retrato de Rival A mientras el equipo rival tiene Poison.")]
+        public PoisonPortraitFilterView PoisonFilterRivalA;
+        [Tooltip("Filtro verdoso sobre el retrato de Rival B mientras el equipo rival tiene Poison.")]
+        public PoisonPortraitFilterView PoisonFilterRivalB;
     }
 }

@@ -606,6 +606,14 @@ namespace Malandro.Tests
             StringAssert.Contains("PoisonStatusThem:", prefab);
             string view = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MalandroMatchView.cs"));
             StringAssert.Contains("KindVeneno", view);
+            StringAssert.Contains("RefreshPoisonPortraitFilters", view);
+            StringAssert.Contains("PoisonFilterPartner", view);
+            string filter = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/PoisonPortraitFilterView.cs"));
+            StringAssert.Contains("Opacity", filter);
+            StringAssert.Contains("PreviewInEditor", filter);
+            string refs = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MatchUiRefs.cs"));
+            StringAssert.Contains("PoisonFilterRivalA", refs);
+            StringAssert.Contains("PoisonFilterRivalB", refs);
             string feedback = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/DamageFeedbackView.cs"));
             StringAssert.Contains("KindVeneno", feedback);
             StringAssert.Contains("DamageBadgeMath.KindFrom(sublabelKind)", feedback);
