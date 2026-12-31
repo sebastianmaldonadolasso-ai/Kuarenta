@@ -3814,6 +3814,7 @@ namespace Malandro.Presentation
                 && activator != SeatId.RivalA
                 && activator != SeatId.RivalB)
                 activator = SeatId.RivalA;
+            bool cleanseHeals = CleanseWouldHeal(item, team);
             List<MatchEvent> events = simulation.Apply(
                 new UseItemCommand(
                     team,
@@ -3831,7 +3832,8 @@ namespace Malandro.Presentation
                     item.ResolvedCartonStrikeDamage)
                     .WithActivatingSeat(activator)
                     .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount)
-                    .WithPoisonDuration(item.ResolvedPoisonDurationRounds));
+                    .WithPoisonDuration(item.ResolvedPoisonDurationRounds)
+                    .WithCleanseFallbackHeal(item.ResolvedCleanseFallbackHealHp));
 
             bool illegal = false;
             if (events != null)
@@ -3851,7 +3853,7 @@ namespace Malandro.Presentation
                     feedback = TableFlipText(TableFlipUnavailableText);
                 else if (item.HasHandRefreshEffect)
                     feedback = "No se puede renovar la mano ahora. El ítem no se gasta.";
-                else if (item.HasHpRecoverEffect && simulation.State.GetHp(team) >= simulation.State.MaxHp)
+                else if ((item.HasHpRecoverEffect || cleanseHeals) && simulation.State.GetHp(team) >= simulation.State.MaxHp)
                     feedback = "El HP del equipo ya está al máximo. El ítem no se gasta.";
                 else if (item.HasCartonStrikeEffect
                     && simulation.State.GetCarton(team).Count < item.ResolvedCartonCardsRequired)
@@ -3877,10 +3879,10 @@ namespace Malandro.Presentation
             {
                 feedback = item.ResolvedDisplayName + ": mano renovada.";
             }
-            else if (item.HasHpRecoverEffect)
+            else if (item.HasHpRecoverEffect || cleanseHeals)
             {
                 feedback = item.ResolvedDisplayName + ": el equipo recupera +"
-                    + item.ResolvedHealHp + " HP.";
+                    + (cleanseHeals ? item.ResolvedCleanseFallbackHealHp : item.ResolvedHealHp) + " HP.";
             }
             else if (item.HasCartonStrikeEffect)
             {
@@ -4133,6 +4135,16 @@ namespace Malandro.Presentation
                 child.gameObject.SetActive(active);
         }
 
+        /// <summary>True si Limpiar estado va a curar porque el equipo no tiene ese estado.</summary>
+        private bool CleanseWouldHeal(ItemDefinition item, TeamId team)
+        {
+            return item.HasStatusCleanseEffect
+                && item.ResolvedCleanseFallbackHealHp > 0
+                && item.ResolvedEstado != TeamStatusKind.None
+                && simulation.Statuses != null
+                && !simulation.Statuses.Has(team, item.ResolvedEstado);
+        }
+
         private bool TryAiStatusCleanse(SeatState current)
         {
             if (current == null || simulation == null || simulation.Items == null || simulation.Statuses == null)
@@ -4145,7 +4157,9 @@ namespace Malandro.Presentation
                 if (!RivalSeatMayUse(item, current.Id)) continue;
                 if (item == null || !item.HasStatusCleanseEffect) continue;
                 if (item.ResolvedEstado == TeamStatusKind.None) continue;
-                if (!simulation.Statuses.Has(current.Team, item.ResolvedEstado)) continue;
+                bool heals = CleanseWouldHeal(item, current.Team);
+                if (heals ? simulation.State.GetHp(current.Team) >= simulation.State.MaxHp
+                    : !simulation.Statuses.Has(current.Team, item.ResolvedEstado)) continue;
                 if (!simulation.Items.IsAvailable(current.Team, slot)) continue;
 
                 List<MatchEvent> used = simulation.Apply(
@@ -4164,7 +4178,8 @@ namespace Malandro.Presentation
                         item.ResolvedCartonCardsRequired,
                         item.ResolvedCartonStrikeDamage)
                         .WithActivatingSeat(current.Id)
-                        .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount));
+                        .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount)
+                        .WithCleanseFallbackHeal(item.ResolvedCleanseFallbackHealHp));
                 bool illegal = false;
                 if (used != null)
                 {
@@ -4177,8 +4192,10 @@ namespace Malandro.Presentation
 
                 if (illegal) continue;
                 ReadEvents(used, deferFx: false);
-                feedback = current.DisplayName + " quita "
-                    + TeamStatusMath.DisplaySpanish(item.ResolvedEstado) + ".";
+                feedback = heals
+                    ? current.DisplayName + " recupera HP del equipo."
+                    : current.DisplayName + " quita "
+                        + TeamStatusMath.DisplaySpanish(item.ResolvedEstado) + ".";
                 MarkRivalItemUsed(slot);
                 RefreshItemSlotUseVisuals();
                 RefreshUI();

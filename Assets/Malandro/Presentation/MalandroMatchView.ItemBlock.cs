@@ -216,7 +216,7 @@ namespace Malandro.Presentation
                 if (!simulation.Items.IsAvailable(TeamId.Us, slot)) continue;
                 if (item.HasItemBlockEffect && !CanUseItemBlock(TeamId.Us)) continue;
                 if (CardBlockLooksUnavailable(TeamId.Us, item)) continue;
-                if (item.HasHpRecoverEffect
+                if ((item.HasHpRecoverEffect || CleanseWouldHeal(item, TeamId.Us))
                     && simulation.State.GetHp(TeamId.Us) >= simulation.State.MaxHp) continue;
                 if (item.HasCartonStrikeEffect
                     && simulation.State.GetCarton(TeamId.Us).Count < item.ResolvedCartonCardsRequired) continue;

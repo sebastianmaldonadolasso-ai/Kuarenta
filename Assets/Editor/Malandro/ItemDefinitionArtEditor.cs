@@ -255,7 +255,8 @@ namespace Malandro.Editor
                     || iterator.name == "Estado"
                     || iterator.name == "PoisonDamagePerTurn"
                     || iterator.name == "PoisonAmount"
-                    || iterator.name == "PoisonDurationRounds")
+                    || iterator.name == "PoisonDurationRounds"
+                    || iterator.name == "CleanseFallbackHealHp")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -640,8 +641,13 @@ namespace Malandro.Editor
                 }
                 else
                 {
+                    SerializedProperty fallbackProp = serializedObject.FindProperty("CleanseFallbackHealHp");
+                    fallbackProp.intValue = ItemEffectMath.ClampCleanseFallbackHealHp(
+                        EditorGUILayout.IntField(
+                            new GUIContent("Curación sin " + (status == TeamStatusKind.None ? "estado" : TeamStatusMath.DisplaySpanish(status)), fallbackProp.tooltip),
+                            fallbackProp.intValue));
                     EditorGUILayout.LabelField(
-                        ItemEffectMath.StatusCleanseResumenSpanish(status),
+                        ItemEffectMath.StatusCleanseResumenSpanish(status, fallbackProp.intValue),
                         EditorStyles.wordWrappedMiniLabel);
                 }
             }

@@ -262,6 +262,51 @@ namespace Malandro.Tests
         }
 
         [Test]
+        public void Cleanse_WithoutPoison_HealsTheConfiguredAmount()
+        {
+            foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
+            {
+                MatchSimulation sim = Fresh();
+                SeatId seat = team == TeamId.Us ? SeatId.Player : SeatId.RivalA;
+                sim.State.CurrentSeat = seat;
+                sim.State.Hp[(int)team] = 20;
+                var events = sim.Apply(Cleanse(team, seat).WithCleanseFallbackHeal(2));
+                Assert.That(HasIllegal(events), Is.False);
+                Assert.That(sim.State.GetHp(team), Is.EqualTo(22));
+                Assert.That(events.Exists(e => e.Kind == "ItemUsed" && e.Message.Contains("recupera 2 HP")), Is.True);
+                Assert.That(sim.Items.IsAvailable(team, 1), Is.False);
+            }
+
+            MatchSimulation near = Fresh();
+            near.State.Hp[0] = near.State.MaxHp - 1;
+            near.Apply(Cleanse(TeamId.Us, SeatId.Player).WithCleanseFallbackHeal(5));
+            Assert.That(near.State.GetHp(TeamId.Us), Is.EqualTo(near.State.MaxHp));
+        }
+
+        [Test]
+        public void Cleanse_WithPoison_OnlyCleanses_EvenAtFullHealth()
+        {
+            foreach (int hp in new[] { 20, 40 })
+            {
+                MatchSimulation sim = Fresh();
+                sim.State.Hp[0] = hp;
+                sim.Statuses.ApplyPoison(TeamId.Us, 1, 1);
+                Assert.That(HasIllegal(sim.Apply(Cleanse(TeamId.Us, SeatId.Player).WithCleanseFallbackHeal(2))), Is.False);
+                Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.False);
+                Assert.That(sim.State.GetHp(TeamId.Us), Is.EqualTo(hp));
+            }
+        }
+
+        [Test]
+        public void Cleanse_WithoutPoisonAtFullHealth_IsNotSpent()
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.Hp[0] = sim.State.MaxHp;
+            Assert.That(HasIllegal(sim.Apply(Cleanse(TeamId.Us, SeatId.Player).WithCleanseFallbackHeal(2))), Is.True);
+            Assert.That(sim.Items.IsAvailable(TeamId.Us, 1), Is.True);
+        }
+
+        [Test]
         public void Poison_TicksOnlyWhenTheInfectedTeamThrows()
         {
             foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })

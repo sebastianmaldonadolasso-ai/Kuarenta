@@ -90,6 +90,8 @@ namespace Malandro.Core
         public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
         /// <summary>Poison: rondas que dura una vez aplicado. 1 = hasta el final de la ronda actual.</summary>
         public int PoisonDurationRounds = TeamStatusMath.DefaultPoisonDurationRounds;
+        /// <summary>Limpiar estado: vida que recupera el equipo si no tiene ese estado. 0 = nada.</summary>
+        public int CleanseFallbackHealHp;
 
         public UseItemCommand(
             TeamId team,
@@ -137,6 +139,12 @@ namespace Malandro.Core
         public UseItemCommand WithMinTableCards(int count)
         {
             MinTableCards = count;
+            return this;
+        }
+
+        public UseItemCommand WithCleanseFallbackHeal(int heal)
+        {
+            CleanseFallbackHealHp = ItemEffectMath.ClampCleanseFallbackHealHp(heal);
             return this;
         }
 

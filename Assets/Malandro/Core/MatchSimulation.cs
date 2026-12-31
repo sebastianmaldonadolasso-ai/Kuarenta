@@ -553,7 +553,11 @@ namespace Malandro.Core
             {
                 if (State.Phase != MatchPhase.AwaitingPlay) return false;
                 TeamStatusKind cleanse = TeamStatusMath.Clamp(command.Status);
-                if (cleanse == TeamStatusKind.None || !statuses.Has(command.Team, cleanse)) return false;
+                if (cleanse == TeamStatusKind.None) return false;
+                if (!statuses.Has(command.Team, cleanse)
+                    && (ItemEffectMath.ClampCleanseFallbackHealHp(command.CleanseFallbackHealHp) == 0
+                        || State.GetHp(command.Team) >= State.MaxHp))
+                    return false;
             }
 
             if (effectKind == ItemEffectKind.TableFaceDown)
@@ -632,6 +636,8 @@ namespace Malandro.Core
 
             if (command.EffectKind == ItemEffectKind.StatusCleanse)
             {
+                if (!statuses.Has(command.Team, command.Status))
+                    return RecoverTeamHp(command.Team, command.CleanseFallbackHealHp);
                 statuses.Clear(command.Team, command.Status);
                 Add("ItemUsed", teamName + " quita " + TeamStatusMath.DisplaySpanish(command.Status) + ".");
                 Add("StatusCleared", teamName + " ya no tiene " + TeamStatusMath.DisplaySpanish(command.Status) + ".");

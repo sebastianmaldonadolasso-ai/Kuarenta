@@ -69,6 +69,8 @@ namespace Malandro.Content
         public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
         [Tooltip("Poison: rondas que dura una vez aplicado. 1 = hasta el final de la ronda actual. No depende del efecto activo ni del cooldown del ítem.")]
         public int PoisonDurationRounds = TeamStatusMath.DefaultPoisonDurationRounds;
+        [Tooltip("Limpiar estado: vida que recupera el equipo si no tiene ese estado. No pasa del máximo. 0 = no cura y el ítem no se gasta.")]
+        public int CleanseFallbackHealHp = ItemEffectMath.DefaultCleanseFallbackHealHp;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
@@ -271,6 +273,11 @@ namespace Malandro.Content
             get { return TeamStatusMath.ClampPoisonDamagePerTurn(PoisonDamagePerTurn); }
         }
 
+        public int ResolvedCleanseFallbackHealHp
+        {
+            get { return ItemEffectMath.ClampCleanseFallbackHealHp(CleanseFallbackHealHp); }
+        }
+
         public int ResolvedPoisonDurationRounds
         {
             get { return TeamStatusMath.ClampPoisonDurationRounds(PoisonDurationRounds); }
@@ -381,6 +388,7 @@ namespace Malandro.Content
             PoisonDamagePerTurn = TeamStatusMath.ClampPoisonDamagePerTurn(PoisonDamagePerTurn);
             PoisonAmount = TeamStatusMath.ClampPoisonAmount(PoisonAmount);
             PoisonDurationRounds = TeamStatusMath.ClampPoisonDurationRounds(PoisonDurationRounds);
+            CleanseFallbackHealHp = ItemEffectMath.ClampCleanseFallbackHealHp(CleanseFallbackHealHp);
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

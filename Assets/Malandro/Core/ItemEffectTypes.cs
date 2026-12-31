@@ -87,6 +87,7 @@ namespace Malandro.Core
         public const int MinHealHp = 1;
         public const int MaxHealHp = 40;
         public const int DefaultHealHp = 4;
+        public const int DefaultCleanseFallbackHealHp = 2;
         public const int MinCartonCardsRequired = 1;
         public const int MaxCartonCardsRequired = 40;
         public const int DefaultCartonCardsRequired = 5;
@@ -134,6 +135,13 @@ namespace Malandro.Core
         public static bool IsCaidaMultiplierActive(int multiplier)
         {
             return ClampCaidaMultiplier(multiplier) > InactiveCaidaMultiplierMax;
+        }
+
+        /// <summary>0 = sin curación: el ítem solo limpia.</summary>
+        public static int ClampCleanseFallbackHealHp(int heal)
+        {
+            if (heal < 0) return 0;
+            return heal > MaxHealHp ? MaxHealHp : heal;
         }
 
         public static int ClampHealHp(int heal)
@@ -311,13 +319,16 @@ namespace Malandro.Core
             return text;
         }
 
-        public static string StatusCleanseResumenSpanish(TeamStatusKind status)
+        public static string StatusCleanseResumenSpanish(TeamStatusKind status, int fallbackHeal = 0)
         {
             string name = TeamStatusMath.DisplaySpanish(status);
             if (TeamStatusMath.Clamp(status) == TeamStatusKind.None)
                 return "Resumen: elegí un Estado. Sin Estado el ítem no se gasta.";
-            return "Resumen: al activar, quita " + name
-                + " del equipo que lo usa. Si el equipo no tiene ese estado, el ítem no se gasta.";
+            string text = "Resumen: al activar, quita " + name + " del equipo que lo usa.";
+            int heal = ClampCleanseFallbackHealHp(fallbackHeal);
+            if (heal == 0) return text + " Si el equipo no tiene ese estado, el ítem no se gasta.";
+            return text + " Si el equipo no tiene ese estado, recupera +" + heal
+                + " HP sin pasar del máximo. Si tampoco le falta vida, el ítem no se gasta.";
         }
 
         public static string TeamKey(TeamId team)
