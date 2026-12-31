@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace Malandro.Core
 {
     /// <summary>
-    /// Uso de ítems en partida. El cooldown de todo ítem corre desde su uso, en paralelo con su efecto.
+    /// Uso de ítems en partida. El cooldown corre desde el uso, en paralelo con el efecto.
+    /// Excepción: Estado en caída empieza su cooldown cuando termina su ventana.
     /// Bonus de caída se consulta por equipo (Us = jugador+compañero).
     /// </summary>
     public sealed class MatchItemRuntime
@@ -24,6 +25,11 @@ namespace Malandro.Core
             public TeamStatusKind Status;
             public int PoisonAmount;
             public int PoisonDamagePerTurn;
+            public int PoisonDurationRounds;
+            // Cooldown que arranca al cerrar la ventana de Estado en caída.
+            public bool HasCooldown;
+            public ItemCooldownKind CooldownKind;
+            public int CooldownCount;
         }
 
         private readonly ItemCooldownBoard cooldown = new ItemCooldownBoard();
@@ -185,10 +191,12 @@ namespace Malandro.Core
         /// <summary>
         /// True desde que el ítem se usa hasta que vuelve a estar disponible, también mientras dura su efecto.
         /// Si el efecto dura más que la espera, sigue en true hasta que ese efecto termina.
+        /// Estado en caída no cuenta mientras su ventana sigue abierta.
         /// No cuenta el bloqueo del equipo ni un uso que todavía deja usos libres.
         /// </summary>
         public bool IsOnCooldown(TeamId team, int slotIndex)
         {
+            if (IsStatusWindowOpen(team, slotIndex)) return false;
             string key = ItemEffectMath.TeamKey(team);
             if (cooldown.IsOnCooldown(key, slotIndex)) return true;
             return effects[Index(team, slotIndex)].Active && cooldown.HasTimedCooldown(key, slotIndex);
@@ -228,8 +236,16 @@ namespace Malandro.Core
             return cooldown.GetRemaining(ItemEffectMath.TeamKey(team), slotIndex);
         }
 
+        /// <summary>True mientras la ventana de Estado en caída de ese slot sigue abierta.</summary>
+        public bool IsStatusWindowOpen(TeamId team, int slotIndex)
+        {
+            EffectSlot e = effects[Index(team, slotIndex)];
+            return e.Active && e.Kind == ItemEffectKind.StatusOnCaida;
+        }
+
         /// <summary>Guarda el Estado que la próxima caída de ese slot aplica.</summary>
-        public void ArmStatusOnCaida(TeamId team, int slotIndex, TeamStatusKind status, int amount, int damagePerTurn)
+        public void ArmStatusOnCaida(TeamId team, int slotIndex, TeamStatusKind status, int amount, int damagePerTurn,
+            int durationRounds = TeamStatusMath.DefaultPoisonDurationRounds)
         {
             int i = Index(team, slotIndex);
             EffectSlot e = effects[i];
@@ -237,6 +253,7 @@ namespace Malandro.Core
             e.Status = TeamStatusMath.Clamp(status);
             e.PoisonAmount = TeamStatusMath.ClampPoisonAmount(amount);
             e.PoisonDamagePerTurn = TeamStatusMath.ClampPoisonDamagePerTurn(damagePerTurn);
+            e.PoisonDurationRounds = TeamStatusMath.ClampPoisonDurationRounds(durationRounds);
             effects[i] = e;
         }
 
@@ -249,7 +266,7 @@ namespace Malandro.Core
                 EffectSlot e = effects[Index(source, slot)];
                 if (!e.Active || e.Kind != ItemEffectKind.StatusOnCaida) continue;
                 if (e.Status == TeamStatusKind.Poison)
-                    statuses.ApplyPoison(target, e.PoisonAmount, e.PoisonDamagePerTurn);
+                    statuses.ApplyPoison(target, e.PoisonAmount, e.PoisonDamagePerTurn, e.PoisonDurationRounds);
             }
         }
 
@@ -369,8 +386,9 @@ namespace Malandro.Core
                 return true;
             }
 
-            // Todo ítem arranca su cooldown al usarse, tenga o no efecto con duración.
-            if (!cooldown.TryBeginUse(
+            // Los ítems arrancan su cooldown al usarse, tengan o no efecto con duración.
+            // Estado en caída lo arranca al cerrar su ventana.
+            if (kind != ItemEffectKind.StatusOnCaida && !cooldown.TryBeginUse(
                     ItemEffectMath.TeamKey(team),
                     slotIndex,
                     hasCooldown,
@@ -394,6 +412,9 @@ namespace Malandro.Core
                 e.DurationUnit = ItemEffectDurationUnit.Turns;
                 e.TargetSeat = SeatId.Player;
                 e.Status = TeamStatusKind.None;
+                e.HasCooldown = hasCooldown;
+                e.CooldownKind = cooldownKind;
+                e.CooldownCount = cooldownCount;
                 effects[Index(team, slotIndex)] = e;
             }
 
@@ -642,7 +663,7 @@ namespace Malandro.Core
 
         /// <summary>
         /// Inicio de turno del asiento activador: resta 1 a X. Al llegar a 0
-        /// termina el efecto. El cooldown ya corre desde el uso.
+        /// termina el efecto. El cooldown ya corre desde el uso, salvo en Estado en caída.
         /// El turno de activación cuenta, pero no se gasta al terminar ese
         /// asiento: la caída del compañero en el mismo ciclo sigue en ventana.
         /// </summary>
@@ -661,10 +682,32 @@ namespace Malandro.Core
                     continue;
                 }
 
-                e.Active = false;
-                e.RemainingTurns = 0;
-                effects[i] = e;
+                EndEffect(i);
             }
+        }
+
+        /// <summary>Llegó el turno de un asiento que ya no juega en esta ronda.</summary>
+        public void OnSeatTurnSkipped(SeatId seat)
+        {
+            for (int i = 0; i < effects.Length; i++)
+            {
+                EffectSlot e = effects[i];
+                if (e.Active && e.Kind == ItemEffectKind.StatusOnCaida && e.ActivatingSeat == seat)
+                    EndEffect(i);
+            }
+        }
+
+        private void EndEffect(int i)
+        {
+            EffectSlot e = effects[i];
+            e.Active = false;
+            e.RemainingTurns = 0;
+            effects[i] = e;
+            if (e.Kind != ItemEffectKind.StatusOnCaida) return;
+
+            TeamId team = i < ItemMath.SlotsPerTeam ? TeamId.Us : TeamId.Them;
+            cooldown.TryBeginUse(ItemEffectMath.TeamKey(team), i % ItemMath.SlotsPerTeam,
+                e.HasCooldown, e.CooldownKind, e.CooldownCount);
         }
 
         public void OnMatchEvent(string eventKind, SeatId currentSeatAfterEvent)
@@ -679,11 +722,18 @@ namespace Malandro.Core
                 TickHandEffects();
 
             if (eventKind == ItemCooldownMath.EventRoundEnded)
+            {
                 ClearBlocks();
+                // La ventana no pasa a la ronda siguiente. Su cooldown arranca antes del
+                // descuento de abajo, así Por ronda ×1 queda libre en la ronda nueva.
+                for (int i = 0; i < effects.Length; i++)
+                    if (effects[i].Active && effects[i].Kind == ItemEffectKind.StatusOnCaida)
+                        EndEffect(i);
+            }
 
             if (eventKind == ItemCooldownMath.EventTurnStarted)
             {
-                // Cooldown y efecto avanzan a la vez.
+                // El cooldown avanza antes de cerrar efectos: el que arranca ahora no se descuenta.
                 if (ItemCooldownMath.SeatTicksPorTurnoForUsTeam(currentSeatAfterEvent))
                     cooldown.TickPorTurnoForTeam(ItemEffectMath.TeamKey(TeamId.Us));
                 else if (ItemCooldownMath.SeatTicksPorTurnoForThemTeam(currentSeatAfterEvent))

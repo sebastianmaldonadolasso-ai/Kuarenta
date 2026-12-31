@@ -88,6 +88,8 @@ namespace Malandro.Core
         public int PoisonDamagePerTurn = TeamStatusMath.DefaultPoisonDamagePerTurn;
         /// <summary>Poison: unidades que suma esta fuente.</summary>
         public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
+        /// <summary>Poison: rondas que dura una vez aplicado. 1 = hasta el final de la ronda actual.</summary>
+        public int PoisonDurationRounds = TeamStatusMath.DefaultPoisonDurationRounds;
 
         public UseItemCommand(
             TeamId team,
@@ -135,6 +137,12 @@ namespace Malandro.Core
         public UseItemCommand WithMinTableCards(int count)
         {
             MinTableCards = count;
+            return this;
+        }
+
+        public UseItemCommand WithPoisonDuration(int rounds)
+        {
+            PoisonDurationRounds = TeamStatusMath.ClampPoisonDurationRounds(rounds);
             return this;
         }
 

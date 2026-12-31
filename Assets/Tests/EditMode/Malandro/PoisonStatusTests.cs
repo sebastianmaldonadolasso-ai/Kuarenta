@@ -42,6 +42,212 @@ namespace Malandro.Tests
             Assert.That(sim.Statuses.PoisonDamagePerTurn(TeamId.Them), Is.EqualTo(4));
         }
 
+        private static void ArmPerRound(MatchSimulation sim, TeamId team = TeamId.Us, SeatId seat = SeatId.Player)
+        {
+            Assert.That(HasIllegal(sim.Apply(
+                new UseItemCommand(team, 0, ItemEffectKind.StatusOnCaida, 1, 0,
+                    true, ItemCooldownKind.PorRonda, 1)
+                    .WithActivatingSeat(seat)
+                    .WithStatus(TeamStatusKind.Poison, 2, 1))), Is.False);
+        }
+
+        private static void PlayAny(MatchSimulation sim)
+        {
+            SeatState seat = sim.State.GetSeat(sim.State.CurrentSeat);
+            sim.State.Hp[0] = sim.State.Hp[1] = 40;
+            sim.Apply(new PlayCardCommand(seat.Id, seat.Hand[0].Id, 0));
+        }
+
+        private static void PlayUntil(MatchSimulation sim, System.Func<bool> done)
+        {
+            for (int i = 0; i < 100 && !done(); i++) PlayAny(sim);
+            Assert.That(done(), Is.True);
+        }
+
+        private static void AssertWindowOpen(MatchSimulation sim, TeamId team)
+        {
+            Assert.That(sim.Items.IsStatusWindowOpen(team, 0), Is.True);
+            Assert.That(sim.Items.HasArmedStatus(team), Is.True);
+            Assert.That(sim.Items.IsOnCooldown(team, 0), Is.False);
+            Assert.That(sim.Items.GetCooldownRemaining(team, 0), Is.EqualTo(0));
+            Assert.That(sim.Items.IsAvailable(team, 0), Is.False);
+        }
+
+        private static void AssertOnCooldown(MatchSimulation sim, TeamId team)
+        {
+            Assert.That(sim.Items.IsStatusWindowOpen(team, 0), Is.False);
+            Assert.That(sim.Items.IsOnCooldown(team, 0), Is.True);
+            Assert.That(sim.Items.GetCooldownRemaining(team, 0), Is.EqualTo(1));
+            Assert.That(sim.Items.IsAvailable(team, 0), Is.False);
+        }
+
+        private static void AssertFree(MatchSimulation sim, TeamId team)
+        {
+            Assert.That(sim.Items.IsStatusWindowOpen(team, 0), Is.False);
+            Assert.That(sim.Items.IsOnCooldown(team, 0), Is.False);
+            Assert.That(sim.Items.IsAvailable(team, 0), Is.True);
+        }
+
+        [Test]
+        public void Window_LastsUntilTheUsersNextTurn_ThenCooldownStarts()
+        {
+            MatchSimulation sim = Fresh();
+            ArmPerRound(sim);
+            AssertWindowOpen(sim, TeamId.Us);
+            PlayPlayerKnockdown(sim);
+            Assert.That(sim.Statuses.PoisonAmount(TeamId.Them), Is.EqualTo(1));
+            AssertWindowOpen(sim, TeamId.Us);
+
+            PlayNonCapture(sim, SeatId.RivalA);
+            AssertWindowOpen(sim, TeamId.Us);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.Partner));
+            PlayKnockdown(sim, SeatId.Partner);
+            Assert.That(sim.Statuses.PoisonAmount(TeamId.Them), Is.EqualTo(2));
+            AssertWindowOpen(sim, TeamId.Us);
+
+            PlayNonCapture(sim, SeatId.RivalB);
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.Player));
+            AssertOnCooldown(sim, TeamId.Us);
+            PlayPlayerKnockdown(sim);
+            Assert.That(sim.Statuses.PoisonAmount(TeamId.Them), Is.EqualTo(2));
+
+            PlayUntil(sim, () => sim.State.HandIndex == 1);
+            AssertOnCooldown(sim, TeamId.Us);
+            PlayUntil(sim, () => sim.State.RoundNumber == 2);
+            AssertFree(sim, TeamId.Us);
+        }
+
+        [Test]
+        public void Window_OfARival_WaitsForThatSameRival()
+        {
+            MatchSimulation sim = Fresh();
+            PlayAny(sim);
+            ArmPerRound(sim, TeamId.Them, SeatId.RivalA);
+            for (int i = 0; i < 4; i++)
+            {
+                AssertWindowOpen(sim, TeamId.Them);
+                PlayAny(sim);
+            }
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            AssertOnCooldown(sim, TeamId.Them);
+        }
+
+        [Test]
+        public void Window_CrossesIntoTheSecondHand()
+        {
+            MatchSimulation sim = Fresh();
+            PlayUntil(sim, () => sim.State.CurrentSeat == SeatId.Player
+                && sim.State.GetSeat(SeatId.Player).Hand.Count == 1);
+            ArmPerRound(sim);
+            PlayAny(sim);
+            AssertWindowOpen(sim, TeamId.Us);
+            PlayUntil(sim, () => sim.State.CurrentSeat == SeatId.Player);
+            Assert.That(sim.State.HandIndex, Is.EqualTo(1));
+            AssertOnCooldown(sim, TeamId.Us);
+        }
+
+        [Test]
+        public void OpenWindowAndItsCooldown_DoNotCarryIntoTheNextRound()
+        {
+            foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
+            {
+                SeatId seat = team == TeamId.Us ? SeatId.Player : SeatId.RivalB;
+                MatchSimulation sim = Fresh();
+                PlayUntil(sim, () => sim.State.HandIndex == 1 && sim.State.CurrentSeat == seat
+                    && sim.State.GetSeat(seat).Hand.Count == 1);
+                ArmPerRound(sim, team, seat);
+                PlayAny(sim);
+                if (sim.State.RoundNumber == 1) AssertWindowOpen(sim, team);
+                PlayUntil(sim, () => sim.State.RoundNumber == 2);
+                AssertFree(sim, team);
+            }
+        }
+
+        [Test]
+        public void Window_ClosesWhenTheUserHasNoTurnsLeftInTheRound()
+        {
+            MatchSimulation sim = Fresh();
+            sim.State.Deck.Clear();
+            sim.State.HandIndex = 1;
+            sim.State.GetSeat(SeatId.Player).Hand.RemoveRange(1, 4);
+            ArmPerRound(sim);
+            for (int i = 0; i < 4; i++)
+            {
+                AssertWindowOpen(sim, TeamId.Us);
+                PlayAny(sim);
+            }
+            Assert.That(sim.State.CurrentSeat, Is.EqualTo(SeatId.RivalA));
+            AssertOnCooldown(sim, TeamId.Us);
+        }
+
+        [Test]
+        public void TurnCooldown_CountsFromTheEndOfTheWindow()
+        {
+            MatchSimulation sim = Fresh();
+            Assert.That(ArmTrompo(sim), Is.True);
+            for (int i = 0; i < 4; i++) PlayAny(sim);
+            AssertOnCooldown(sim, TeamId.Us);
+            for (int i = 0; i < 4; i++) PlayAny(sim);
+            AssertFree(sim, TeamId.Us);
+        }
+
+        [Test]
+        public void Poison_OutlivesTheWindow_AndEndsWithTheRound()
+        {
+            MatchSimulation sim = Fresh();
+            ArmPerRound(sim);
+            PlayPlayerKnockdown(sim);
+            sim.Statuses.ApplyPoison(TeamId.Us, 1, 1);
+            PlayUntil(sim, () => sim.State.CurrentSeat == SeatId.Player);
+            AssertOnCooldown(sim, TeamId.Us);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.True);
+
+            PlayUntil(sim, () => sim.State.HandIndex == 1);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.True);
+            PlayUntil(sim, () => sim.State.RoundNumber == 2);
+            foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
+            {
+                Assert.That(sim.Statuses.Has(team, TeamStatusKind.Poison), Is.False);
+                Assert.That(sim.Statuses.PoisonDamagePerTurn(team), Is.EqualTo(0));
+            }
+
+            int hp = sim.State.GetHp(TeamId.Them);
+            PlayNonCapture(sim, sim.State.CurrentSeat);
+            Assert.That(sim.State.GetHp(TeamId.Them), Is.EqualTo(hp));
+        }
+
+        [Test]
+        public void Poison_StillTicksOnTheLastTurnOfTheRound()
+        {
+            MatchSimulation sim = Fresh();
+            PlayUntil(sim, () => sim.State.HandIndex == 1 && sim.State.CurrentSeat == SeatId.RivalB
+                && sim.State.GetSeat(SeatId.RivalB).Hand.Count == 1);
+            sim.Statuses.ApplyPoison(TeamId.Us, 1, 2);
+            sim.State.Hp[0] = 40;
+            var events = sim.Apply(new PlayCardCommand(SeatId.RivalB, sim.State.GetSeat(SeatId.RivalB).Hand[0].Id, 0));
+            Assert.That(sim.State.RoundNumber, Is.EqualTo(2));
+            Assert.That(events.Exists(e => e.Kind == "DamageDealt" && e.Message.Contains("veneno")), Is.True);
+            Assert.That(events.Exists(e => e.Kind == "StatusCleared"), Is.True);
+            Assert.That(sim.Statuses.Has(TeamId.Us, TeamStatusKind.Poison), Is.False);
+        }
+
+        [Test]
+        public void PoisonDuration_IsItsOwnSetting()
+        {
+            MatchSimulation sim = Fresh();
+            sim.Apply(new UseItemCommand(TeamId.Us, 0, ItemEffectKind.StatusOnCaida, 1, 0,
+                true, ItemCooldownKind.PorRonda, 1)
+                .WithActivatingSeat(SeatId.Player)
+                .WithStatus(TeamStatusKind.Poison, 2, 1)
+                .WithPoisonDuration(2));
+            PlayPlayerKnockdown(sim);
+            PlayUntil(sim, () => sim.State.RoundNumber == 2);
+            AssertFree(sim, TeamId.Us);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.True);
+            PlayUntil(sim, () => sim.State.RoundNumber == 3);
+            Assert.That(sim.Statuses.Has(TeamId.Them, TeamStatusKind.Poison), Is.False);
+        }
+
         [Test]
         public void Cleanse_RemovesPoison_AndDoesNotSpendWhenClean()
         {
@@ -126,7 +332,12 @@ namespace Malandro.Tests
 
         private static void PlayPlayerKnockdown(MatchSimulation sim)
         {
-            sim.State.CurrentSeat = SeatId.Player;
+            PlayKnockdown(sim, SeatId.Player);
+        }
+
+        private static void PlayKnockdown(MatchSimulation sim, SeatId seat)
+        {
+            sim.State.CurrentSeat = seat;
             sim.State.Phase = MatchPhase.AwaitingPlay;
             Card last = new Card(Suit.D, 5);
             sim.State.Table.Clear();
@@ -135,8 +346,8 @@ namespace Malandro.Tests
             sim.State.LastUncapturedCard = last;
             sim.State.LastUncapturedTeam = TeamId.Them;
             Card played = new Card(Suit.C, 5);
-            sim.State.GetSeat(SeatId.Player).Hand.Add(played);
-            sim.Apply(new PlayCardCommand(SeatId.Player, played.Id));
+            sim.State.GetSeat(seat).Hand.Add(played);
+            sim.Apply(new PlayCardCommand(seat, played.Id));
         }
 
         private static void PlayNonCapture(MatchSimulation sim, SeatId seat)

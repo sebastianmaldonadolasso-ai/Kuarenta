@@ -254,7 +254,8 @@ namespace Malandro.Editor
                     || iterator.name == "CardBlockCount"
                     || iterator.name == "Estado"
                     || iterator.name == "PoisonDamagePerTurn"
-                    || iterator.name == "PoisonAmount")
+                    || iterator.name == "PoisonAmount"
+                    || iterator.name == "PoisonDurationRounds")
                     continue;
 
                 if (iterator.name == "Id" || iterator.propertyPath == "Id")
@@ -372,7 +373,9 @@ namespace Malandro.Editor
                 + "Al activar: durante X turnos, caída tuya o de tu compañero hace +Y. "
                 + "Multiplicador 0, 1 o vacío no aplica. 2 duplica el daño de caída "
                 + "después de sumar los bonos planos. Varios multiplicadores activos se multiplican en secuencia. "
-                + "El cooldown corre desde que se usa el ítem, en paralelo con el efecto. "
+                + (kindProp.enumValueIndex == (int)ItemEffectKind.StatusOnCaida
+                    ? "El cooldown empieza cuando termina la ventana del efecto. "
+                    : "El cooldown corre desde que se usa el ítem, en paralelo con el efecto. ")
                 + "Mientras dura el efecto el ítem no se puede volver a usar.",
                 MessageType.Info);
 
@@ -586,22 +589,26 @@ namespace Malandro.Editor
                 SerializedProperty estadoProp = serializedObject.FindProperty("Estado");
                 SerializedProperty poisonDmgProp = serializedObject.FindProperty("PoisonDamagePerTurn");
                 SerializedProperty poisonAmtProp = serializedObject.FindProperty("PoisonAmount");
+                SerializedProperty poisonRoundsProp = serializedObject.FindProperty("PoisonDurationRounds");
                 TeamStatusKind status = estadoProp != null
                     ? TeamStatusMath.Clamp((TeamStatusKind)estadoProp.intValue)
                     : TeamStatusKind.None;
                 if (kind == ItemEffectKind.StatusOnCaida)
                 {
+                    EditorGUILayout.LabelField("Efecto activo del ítem", EditorStyles.boldLabel);
                     turnsProp.intValue = ItemEffectMath.ClampDurationTurns(
                         EditorGUILayout.IntField(
                             new GUIContent(
-                                "Duración (turnos X)",
-                                "Cuántos turnos dura la ventana. Una caída en esa ventana aplica el Estado."),
+                                "Efecto activo (turnos)",
+                                "Cuántos turnos de quien lo usa dura la ventana. 1 = desde que se usa hasta que vuelve su turno. Una caída en esa ventana aplica el Estado."),
                             turnsProp.intValue));
                 }
 
                 if (status == TeamStatusKind.Poison && poisonDmgProp != null && poisonAmtProp != null
                     && kind == ItemEffectKind.StatusOnCaida)
                 {
+                    EditorGUILayout.Space(4f);
+                    EditorGUILayout.LabelField("Poison aplicado (independiente del ítem)", EditorStyles.boldLabel);
                     poisonDmgProp.intValue = TeamStatusMath.ClampPoisonDamagePerTurn(
                         EditorGUILayout.IntField(
                             new GUIContent(
@@ -614,6 +621,10 @@ namespace Malandro.Editor
                                 "Cantidad",
                                 "Unidades que suma esta fuente. Se apilan con otras fuentes. Sin tope."),
                             poisonAmtProp.intValue));
+                    poisonRoundsProp.intValue = TeamStatusMath.ClampPoisonDurationRounds(
+                        EditorGUILayout.IntField(
+                            new GUIContent("Duración Poison (rondas)", poisonRoundsProp.tooltip),
+                            poisonRoundsProp.intValue));
                 }
 
                 if (kind == ItemEffectKind.StatusOnCaida)
@@ -623,7 +634,8 @@ namespace Malandro.Editor
                             turnsProp.intValue,
                             status,
                             poisonAmtProp != null ? poisonAmtProp.intValue : TeamStatusMath.DefaultPoisonAmount,
-                            poisonDmgProp != null ? poisonDmgProp.intValue : TeamStatusMath.DefaultPoisonDamagePerTurn),
+                            poisonDmgProp != null ? poisonDmgProp.intValue : TeamStatusMath.DefaultPoisonDamagePerTurn,
+                            poisonRoundsProp.intValue),
                         EditorStyles.wordWrappedMiniLabel);
                 }
                 else

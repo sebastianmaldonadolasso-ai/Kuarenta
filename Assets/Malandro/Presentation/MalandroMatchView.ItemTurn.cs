@@ -19,6 +19,8 @@ namespace Malandro.Presentation
         private readonly bool[] rivalItemUsedThisTurn = new bool[ItemMath.SlotsPerTeam];
         /// <summary>Ítems usados en el turno que la simulación ya cerró pero sigue en pantalla.</summary>
         private readonly bool[] itemUseHeldOnScreen = new bool[ItemMath.SlotsPerTeam * 2];
+        /// <summary>Ventanas de Estado en caída abiertas antes de la jugada que se está mostrando.</summary>
+        private readonly bool[] statusWindowHeldOnScreen = new bool[ItemMath.SlotsPerTeam * 2];
 
         private static int ItemUseIndex(TeamId team, int slot)
         {
@@ -30,10 +32,18 @@ namespace Malandro.Presentation
             return itemUseHeldOnScreen[ItemUseIndex(team, slot)] || simulation.Items.WasUsedThisTurn(team, slot);
         }
 
+        /// <summary>La ventana sigue abierta en pantalla hasta que el turno vuelve a quien la abrió.</summary>
+        private bool StatusWindowHeld(TeamId team, int slot)
+        {
+            return statusWindowHeldOnScreen[ItemUseIndex(team, slot)] && !simulation.State.MatchOver;
+        }
+
         private void HoldItemUsesBeforePlay()
         {
             for (int slot = 0; slot < ItemMath.SlotsPerTeam; slot++)
             {
+                statusWindowHeldOnScreen[ItemUseIndex(TeamId.Us, slot)] |= simulation.Items.IsStatusWindowOpen(TeamId.Us, slot);
+                statusWindowHeldOnScreen[ItemUseIndex(TeamId.Them, slot)] |= simulation.Items.IsStatusWindowOpen(TeamId.Them, slot);
                 itemUseHeldOnScreen[ItemUseIndex(TeamId.Us, slot)] |= simulation.Items.WasUsedThisTurn(TeamId.Us, slot);
                 itemUseHeldOnScreen[ItemUseIndex(TeamId.Them, slot)] |= simulation.Items.WasUsedThisTurn(TeamId.Them, slot);
             }
@@ -90,6 +100,7 @@ namespace Malandro.Presentation
             // Un hold deja el turno en el mismo asiento: lo usado sigue a la vista.
             if (shownTurnEnds) ClearRivalTurnOnScreen();
             System.Array.Clear(itemUseHeldOnScreen, 0, itemUseHeldOnScreen.Length);
+            System.Array.Clear(statusWindowHeldOnScreen, 0, statusWindowHeldOnScreen.Length);
             shownTurnHeld = false;
             RefreshItemSlotUseVisuals();
         }
@@ -99,6 +110,7 @@ namespace Malandro.Presentation
             shownTurnEnds = false;
             for (int i = 0; i < rivalItemUsedThisTurn.Length; i++) rivalItemUsedThisTurn[i] = false;
             System.Array.Clear(itemUseHeldOnScreen, 0, itemUseHeldOnScreen.Length);
+            System.Array.Clear(statusWindowHeldOnScreen, 0, statusWindowHeldOnScreen.Length);
             rivalBlockHeldOnScreen = false;
             playerBlockingSlotHeld = -1;
         }

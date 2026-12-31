@@ -31,7 +31,7 @@ namespace Malandro.Tests
         [Test]
         public void TimedItem_IsOnCooldownFromTheMomentItIsUsed()
         {
-            foreach (ItemEffectKind kind in new[] { ItemEffectKind.CaidaBonus, ItemEffectKind.StatusOnCaida })
+            foreach (ItemEffectKind kind in new[] { ItemEffectKind.CaidaBonus })
             {
                 var items = new MatchItemRuntime();
                 Assert.That(Use(items, TeamId.Us, kind, ItemCooldownKind.PorTurno), Is.True);
@@ -51,7 +51,7 @@ namespace Malandro.Tests
             foreach (TeamId team in new[] { TeamId.Us, TeamId.Them })
             foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
             {
-                if (kind == ItemEffectKind.CardSwap) continue;
+                if (kind == ItemEffectKind.CardSwap || kind == ItemEffectKind.StatusOnCaida) continue;
                 SeatId owner = team == TeamId.Us ? SeatId.Player : SeatId.RivalA;
                 foreach (var pair in new[]
                 {
@@ -125,7 +125,7 @@ namespace Malandro.Tests
         {
             foreach (ItemEffectKind kind in System.Enum.GetValues(typeof(ItemEffectKind)))
             {
-                if (kind == ItemEffectKind.CardSwap) continue;
+                if (kind == ItemEffectKind.CardSwap || kind == ItemEffectKind.StatusOnCaida) continue;
                 var items = new MatchItemRuntime();
                 Assert.That(Use(items, TeamId.Them, kind, ItemCooldownKind.PorRonda), Is.True, kind.ToString());
                 Assert.That(items.IsOnCooldown(TeamId.Them, 0), Is.True, kind.ToString());

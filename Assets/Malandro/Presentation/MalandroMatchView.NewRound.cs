@@ -96,6 +96,7 @@ namespace Malandro.Presentation
             {
                 endedRoundTable = null;
                 RefreshTable();
+                RefreshPoisonStatus();
             }
             if (done) DealNewRound();
         }

@@ -279,14 +279,18 @@ namespace Malandro.Core
                 + "Se usa en el propio turno, antes de lanzar la carta. El cooldown empieza al activarlo.";
         }
 
-        public static string StatusOnCaidaResumenSpanish(int durationTurns, TeamStatusKind status, int amount, int damagePerTurn)
+        public static string StatusOnCaidaResumenSpanish(int durationTurns, TeamStatusKind status, int amount, int damagePerTurn,
+            int poisonRounds = TeamStatusMath.DefaultPoisonDurationRounds)
         {
             int x = ClampDurationTurns(durationTurns);
             string name = TeamStatusMath.DisplaySpanish(status);
             if (TeamStatusMath.Clamp(status) == TeamStatusKind.None)
                 return "Resumen: elegí un Estado. Sin Estado el ítem no se gasta.";
-            string text = "Resumen: al activar, durante " + x
-                + " turno(s), una caída o supercaída tuya o de tu compañero aplica "
+            string window = x == 1
+                ? "hasta que vuelve el turno de quien lo usó"
+                : "durante " + x + " turnos de quien lo usó";
+            string text = "Resumen: desde que se activa y " + window
+                + ", una caída o supercaída tuya o de tu compañero aplica "
                 + name + " al equipo rival.";
             if (TeamStatusMath.Clamp(status) == TeamStatusKind.Poison)
             {
@@ -296,9 +300,13 @@ namespace Malandro.Core
                     + " de vida al terminar el turno de cualquiera de los cuatro jugadores. "
                     + "Si el rival ya tiene Poison, esta caída suma otra aplicación. "
                     + "Sin tope.";
+                int rounds = TeamStatusMath.ClampPoisonDurationRounds(poisonRounds);
+                text += rounds == 1
+                    ? " Poison dura hasta el final de la ronda en que se aplicó."
+                    : " Poison dura " + rounds + " rondas contando aquella en que se aplicó.";
             }
 
-            text += " Mientras dura el efecto el ítem no se puede volver a usar. El cooldown corre desde que se usa, en paralelo con el efecto.";
+            text += " La ventana termina al empezar ese turno, antes de jugar, o al acabar la ronda. Mientras dura, el ítem no se puede volver a usar. El cooldown empieza cuando la ventana termina.";
             return text;
         }
 

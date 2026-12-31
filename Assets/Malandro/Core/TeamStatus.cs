@@ -19,6 +19,9 @@ namespace Malandro.Core
         public const int MinPoisonAmount = 1;
         public const int MaxPoisonAmount = 99;
         public const int DefaultPoisonAmount = 1;
+        public const int MinPoisonDurationRounds = 1;
+        public const int MaxPoisonDurationRounds = 99;
+        public const int DefaultPoisonDurationRounds = 1;
 
         public static TeamStatusKind Clamp(TeamStatusKind kind)
         {
@@ -44,6 +47,13 @@ namespace Malandro.Core
             if (damage < MinPoisonDamagePerTurn) return MinPoisonDamagePerTurn;
             if (damage > MaxPoisonDamagePerTurn) return MaxPoisonDamagePerTurn;
             return damage;
+        }
+
+        public static int ClampPoisonDurationRounds(int rounds)
+        {
+            if (rounds < MinPoisonDurationRounds) return MinPoisonDurationRounds;
+            if (rounds > MaxPoisonDurationRounds) return MaxPoisonDurationRounds;
+            return rounds;
         }
 
         public static int ClampPoisonAmount(int amount)

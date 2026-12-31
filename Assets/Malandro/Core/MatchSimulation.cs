@@ -615,7 +615,8 @@ namespace Malandro.Core
                     command.SlotIndex,
                     command.Status,
                     command.PoisonAmount,
-                    command.PoisonDamagePerTurn);
+                    command.PoisonDamagePerTurn,
+                    command.PoisonDurationRounds);
                 Add("ItemUsed", teamName + " activa ítem: la caída aplica "
                     + TeamStatusMath.DisplaySpanish(command.Status) + " durante "
                     + ItemEffectMath.ClampDurationTurns(command.DurationTurns) + " turno(s).");
@@ -845,7 +846,11 @@ namespace Malandro.Core
                     BeginCurrentTurn();
                     return;
                 }
-                if (!SeatPlaysAgainThisRound((SeatId)next)) items.OnSeatTurnEnded((SeatId)next, State.Seats[next].Team);
+                if (!SeatPlaysAgainThisRound((SeatId)next))
+                {
+                    items.OnSeatTurnEnded((SeatId)next, State.Seats[next].Team);
+                    items.OnSeatTurnSkipped((SeatId)next);
+                }
                 amulets.OnSeatTurnEnded((SeatId)next);
                 next = (next + 1) % 4;
             }
@@ -1012,6 +1017,13 @@ namespace Malandro.Core
             int cartonThem = State.GetCarton(TeamId.Them).Count;
             Add("RoundEnded", "Fin de ronda. Cartón acumulado: nosotros " + cartonUs + ", rivales " + cartonThem + ".");
             items.OnMatchEvent(ItemCooldownMath.EventRoundEnded, State.CurrentSeat);
+            bool usPoisoned = statuses.Has(TeamId.Us, TeamStatusKind.Poison);
+            bool themPoisoned = statuses.Has(TeamId.Them, TeamStatusKind.Poison);
+            statuses.OnRoundEnded();
+            if (usPoisoned && !statuses.Has(TeamId.Us, TeamStatusKind.Poison))
+                Add("StatusCleared", TeamName(TeamId.Us) + " ya no tiene Poison.");
+            if (themPoisoned && !statuses.Has(TeamId.Them, TeamStatusKind.Poison))
+                Add("StatusCleared", TeamName(TeamId.Them) + " ya no tiene Poison.");
             State.Table.Clear();
             State.LastUncapturedCard = null;
             State.LastUncapturedTeam = null;

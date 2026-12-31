@@ -67,6 +67,8 @@ namespace Malandro.Content
         public int PoisonDamagePerTurn = TeamStatusMath.DefaultPoisonDamagePerTurn;
         [Tooltip("Poison: unidades que suma esta fuente. Se apilan con otras fuentes.")]
         public int PoisonAmount = TeamStatusMath.DefaultPoisonAmount;
+        [Tooltip("Poison: rondas que dura una vez aplicado. 1 = hasta el final de la ronda actual. No depende del efecto activo ni del cooldown del ítem.")]
+        public int PoisonDurationRounds = TeamStatusMath.DefaultPoisonDurationRounds;
 
 
         [Header("Cooldown (si Tipo es Consumable o Cooldown)")]
@@ -269,6 +271,11 @@ namespace Malandro.Content
             get { return TeamStatusMath.ClampPoisonDamagePerTurn(PoisonDamagePerTurn); }
         }
 
+        public int ResolvedPoisonDurationRounds
+        {
+            get { return TeamStatusMath.ClampPoisonDurationRounds(PoisonDurationRounds); }
+        }
+
         public int ResolvedPoisonAmount
         {
             get { return TeamStatusMath.ClampPoisonAmount(PoisonAmount); }
@@ -373,6 +380,7 @@ namespace Malandro.Content
             Estado = TeamStatusMath.Clamp(Estado);
             PoisonDamagePerTurn = TeamStatusMath.ClampPoisonDamagePerTurn(PoisonDamagePerTurn);
             PoisonAmount = TeamStatusMath.ClampPoisonAmount(PoisonAmount);
+            PoisonDurationRounds = TeamStatusMath.ClampPoisonDurationRounds(PoisonDurationRounds);
             SucreRewardMath.Normalize(ref SucreMinimo, ref SucreMaximo);
 
             if (CodexDescription == null)

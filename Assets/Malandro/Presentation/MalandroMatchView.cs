@@ -1518,12 +1518,18 @@ namespace Malandro.Presentation
         private void RefreshOnePoisonStatus(RectTransform root, Text label, TeamId team)
         {
             if (root == null) return;
-            bool poisoned = simulation != null && simulation.Statuses != null
-                && simulation.Statuses.Has(team, TeamStatusKind.Poison);
+            int amount = 0;
+            int damage = 0;
+            if (simulation != null && simulation.Statuses != null)
+            {
+                // Mientras se ve la ronda que terminó, su veneno sigue en pantalla.
+                bool endedRound = endedRoundTable != null;
+                amount = endedRound ? simulation.Statuses.PoisonAmountBeforeRoundEnd(team) : simulation.Statuses.PoisonAmount(team);
+                damage = endedRound ? simulation.Statuses.PoisonDamageBeforeRoundEnd(team) : simulation.Statuses.PoisonDamagePerTurn(team);
+            }
+            bool poisoned = amount > 0;
             root.gameObject.SetActive(poisoned);
-            if (!poisoned || label == null || simulation == null || simulation.Statuses == null) return;
-            int amount = simulation.Statuses.PoisonAmount(team);
-            int damage = simulation.Statuses.PoisonDamagePerTurn(team);
+            if (!poisoned || label == null) return;
             label.text = amount > 1
                 ? "VENENO x" + amount + "  −" + damage
                 : "VENENO  −" + damage;
@@ -3824,7 +3830,8 @@ namespace Malandro.Presentation
                     item.ResolvedCartonCardsRequired,
                     item.ResolvedCartonStrikeDamage)
                     .WithActivatingSeat(activator)
-                    .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount));
+                    .WithStatus(item.ResolvedEstado, item.ResolvedPoisonDamagePerTurn, item.ResolvedPoisonAmount)
+                    .WithPoisonDuration(item.ResolvedPoisonDurationRounds));
 
             bool illegal = false;
             if (events != null)
@@ -4531,8 +4538,9 @@ namespace Malandro.Presentation
             {
                 TeamId team = TeamForItemSlot(slot);
                 int slotIndex = (int)ItemMath.ClampSlot(slot.SlotId);
-                available = simulation.Items.IsAvailable(team, slotIndex);
-                effectActive = simulation.Items.IsEffectActive(team, slotIndex)
+                bool windowHeld = StatusWindowHeld(team, slotIndex);
+                available = !windowHeld && simulation.Items.IsAvailable(team, slotIndex);
+                effectActive = windowHeld || simulation.Items.IsEffectActive(team, slotIndex)
                     || AwaitsFaceDownThrow(team, slotIndex)
                     || ShowsBlocking(team, slotIndex)
                     || ShowsCardBlocking(team, slotIndex)
@@ -4544,7 +4552,7 @@ namespace Malandro.Presentation
                 bool rivalSlot = team == TeamId.Them;
                 ItemDefinition item = TeamItemAt(team, slotIndex);
                 slot.SetCooldownMark(ItemCooldownMath.ShowsCooldownMark(
-                    item != null, simulation.Items.IsOnCooldown(team, slotIndex),
+                    item != null, !windowHeld && simulation.Items.IsOnCooldown(team, slotIndex),
                     ItemUsedInShownTurn(team, slotIndex), blocked));
                 // Ambos lados comparten estados; cada uno sigue su propio turno.
                 if (blocked || ((playerSlot || rivalSlot)
