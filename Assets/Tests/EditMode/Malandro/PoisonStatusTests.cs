@@ -104,6 +104,9 @@ namespace Malandro.Tests
             StringAssert.Contains("KindVeneno", feedback);
             StringAssert.Contains("PoisonBadgeColor", File.ReadAllText(
                 Path.Combine(root, "Malandro/Presentation/DamageFeedbackSettings.cs")));
+            StringAssert.Contains("UIPoisonBadgeRecolor", feedback);
+            StringAssert.DoesNotContain("PoisonBadgeSize", feedback);
+            StringAssert.DoesNotContain("img.sprite = null", feedback);
         }
 
         private static bool ArmTrompo(MatchSimulation sim)

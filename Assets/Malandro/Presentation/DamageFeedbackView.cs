@@ -146,6 +146,9 @@ namespace Malandro.Presentation
         private bool badgeThemLookCached;
         private Sprite badgeUsSpriteBase;
         private Sprite badgeThemSpriteBase;
+        private Material badgeUsMaterialBase;
+        private Material badgeThemMaterialBase;
+        private Material poisonBadgeMat;
         private float scoreUsTintTimer;
         private float scoreThemTintTimer;
         private float hitsparkUsFrame = -1f;
@@ -372,6 +375,7 @@ namespace Malandro.Presentation
                 {
                     badgeUsImageBase = img.color;
                     badgeUsSpriteBase = img.sprite;
+                    badgeUsMaterialBase = img.material;
                 }
                 if (label != null)
                 {
@@ -389,6 +393,7 @@ namespace Malandro.Presentation
                 {
                     badgeThemImageBase = img.color;
                     badgeThemSpriteBase = img.sprite;
+                    badgeThemMaterialBase = img.material;
                 }
                 if (label != null)
                 {
@@ -403,27 +408,44 @@ namespace Malandro.Presentation
 
         private void ApplyBadgeLook(bool targetUs, RectTransform root, Image img, Text label, bool poison)
         {
-            if (poison)
-            {
-                Vector2 size = Settings != null ? Settings.PoisonBadgeSize : new Vector2(280f, 260f);
-                if (size.x > 0f && size.y > 0f) root.sizeDelta = size;
-                if (img != null)
-                {
-                    img.sprite = null;
-                    img.color = Settings != null ? Settings.PoisonBadgeColor : new Color(0.18f, 0.62f, 0.22f, 1f);
-                }
-                if (label != null)
-                {
-                    label.color = Settings != null ? Settings.PoisonBadgeTextColor : Color.white;
-                    float font = Settings != null ? Settings.PoisonBadgeFontSize : 96f;
-                    label.fontSize = Mathf.RoundToInt(font);
-                    label.resizeTextMaxSize = Mathf.Max(label.resizeTextMaxSize, Mathf.RoundToInt(font));
-                }
-                return;
-            }
-
             RestoreBadgeLook(targetUs, root, img, label);
             ApplyBadgeSizeIfNeeded(root);
+            if (!poison) return;
+            if (img != null)
+            {
+                Color poisonColor = Settings != null ? Settings.PoisonBadgeColor : new Color(0.18f, 0.62f, 0.22f, 1f);
+                Material recolor = PoisonBadgeMaterial();
+                if (recolor != null)
+                {
+                    recolor.SetColor("_Color", poisonColor);
+                    img.material = recolor;
+                    // Blanco: el shader pinta el sprite. El alfa del Image sigue el fade.
+                    Color keep = img.color;
+                    keep.r = 1f;
+                    keep.g = 1f;
+                    keep.b = 1f;
+                    img.color = keep;
+                }
+                else
+                    img.color = poisonColor;
+            }
+            if (label != null)
+                label.color = Settings != null ? Settings.PoisonBadgeTextColor : Color.white;
+        }
+
+        private Material PoisonBadgeMaterial()
+        {
+            if (poisonBadgeMat != null) return poisonBadgeMat;
+            Material src = Resources.Load<Material>("Malandro/UIPoisonBadgeRecolor");
+            if (src == null)
+            {
+                Shader shader = Shader.Find("Malandro/UIPoisonBadgeRecolor");
+                if (shader == null) return null;
+                src = new Material(shader);
+            }
+            poisonBadgeMat = new Material(src);
+            poisonBadgeMat.name = "UIPoisonBadgeRecolor (runtime)";
+            return poisonBadgeMat;
         }
 
         private void RestoreBadgeLook(bool targetUs, RectTransform root, Image img, Text label)
@@ -434,6 +456,7 @@ namespace Malandro.Presentation
             {
                 img.color = targetUs ? badgeUsImageBase : badgeThemImageBase;
                 img.sprite = targetUs ? badgeUsSpriteBase : badgeThemSpriteBase;
+                img.material = targetUs ? badgeUsMaterialBase : badgeThemMaterialBase;
             }
             if (label != null)
             {
