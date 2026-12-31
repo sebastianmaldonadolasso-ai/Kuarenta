@@ -40,7 +40,7 @@ MonoBehaviour:
   Estado: 1
   PoisonDamagePerTurn: 2
   PoisonAmount: 1
-  CooldownKind: 0
+  CooldownKind: 2
   CooldownCount: 1
   MasterArt: {fileID: 2845465807821522619, guid: b5029fb8e9067814a92c5b753cfbcb10, type: 3}
   MaskFramings:
