@@ -183,8 +183,8 @@ namespace Malandro.Presentation
             if (Filter.material != clipInstance) Filter.material = clipInstance;
 
             Image art = FindArt();
-            PushArtClip(Filter.material, art);
-            PushArtClip(Filter.materialForRendering, art);
+            PushArtClip(Filter.material, art, Filter);
+            PushArtClip(Filter.materialForRendering, art, Filter);
             PushBlend(Filter.material, art);
             PushBlend(Filter.materialForRendering, art);
         }
@@ -215,6 +215,23 @@ namespace Malandro.Presentation
             clipInstance = null;
         }
 
+        /// <summary>
+        /// El Canvas Overlay entrega el vértice en espacio local del Canvas raíz.
+        /// Esa matriz lo pasa al espacio local del arte, que es donde está el rectángulo del retrato.
+        /// </summary>
+        private static Matrix4x4 VertexToArtLocal(Image filter, RectTransform artRect)
+        {
+            Canvas canvas = null;
+            if (filter != null)
+            {
+                canvas = filter.canvas;
+                if (canvas == null) canvas = filter.GetComponentInParent<Canvas>();
+            }
+            Canvas root = canvas != null ? canvas.rootCanvas : null;
+            Matrix4x4 vertexToWorld = root != null ? root.transform.localToWorldMatrix : Matrix4x4.identity;
+            return artRect.worldToLocalMatrix * vertexToWorld;
+        }
+
         private Image FindArt()
         {
             Transform parent = transform.parent;
@@ -225,7 +242,7 @@ namespace Malandro.Presentation
             return art != null ? art.GetComponent<Image>() : null;
         }
 
-        private static void PushArtClip(Material material, Image art)
+        private static void PushArtClip(Material material, Image art, Image filter)
         {
             if (material == null) return;
             Sprite sprite = art != null ? art.sprite : null;
@@ -241,7 +258,7 @@ namespace Malandro.Presentation
             Rect rect = artRect.rect;
             Rect textureRect = sprite.textureRect;
             material.SetTexture("_ArtTex", texture);
-            material.SetMatrix("_ArtWorldToLocal", artRect.worldToLocalMatrix);
+            material.SetMatrix("_VertexToArtLocal", VertexToArtLocal(filter, artRect));
             material.SetVector("_ArtRectLocal", new Vector4(rect.xMin, rect.yMin, rect.xMax, rect.yMax));
             material.SetVector("_ArtUV", new Vector4(
                 textureRect.x / texture.width,

@@ -79,7 +79,7 @@ Shader "Malandro/UIPoisonPortraitFilter"
             float4 _ArtRectLocal;
             float4 _ArtUV;
             float4 _ArtTint;
-            float4x4 _ArtWorldToLocal;
+            float4x4 _VertexToArtLocal;
             float _BlendMode;
             float _ClipEnabled;
 
@@ -97,8 +97,8 @@ Shader "Malandro/UIPoisonPortraitFilter"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.texcoord = v.texcoord;
                 o.color = v.color * _Color;
-                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
-                o.artLocal = mul(_ArtWorldToLocal, float4(world, 1)).xyz;
+                // En Overlay, el vértice llega en espacio local del Canvas y unity_ObjectToWorld es identidad.
+                o.artLocal = mul(_VertexToArtLocal, float4(v.vertex.xyz, 1)).xyz;
                 return o;
             }
 
