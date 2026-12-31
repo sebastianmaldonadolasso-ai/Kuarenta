@@ -18,7 +18,7 @@ namespace Malandro.Flow
         [Tooltip("Mínimo de caminos que puede abrir el inicio.")]
         [Range(1, 5)] public int CaminosInicioMin = 1;
         [Tooltip("Máximo de caminos que puede abrir el inicio.")]
-        [Range(1, 5)] public int CaminosInicioMax = 2;
+        [Range(1, 5)] public int CaminosInicioMax = 3;
         [Tooltip("Columnas entre el inicio y el jefe.")]
         [Range(4, 12)] public int Largo = 9;
         [Tooltip("Peleas contra equipos. No incluye subjefes ni el jefe final.")]
