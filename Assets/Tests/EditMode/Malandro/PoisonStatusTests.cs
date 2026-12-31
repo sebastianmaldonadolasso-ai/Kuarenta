@@ -611,6 +611,8 @@ namespace Malandro.Tests
             string filter = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/PoisonPortraitFilterView.cs"));
             StringAssert.Contains("Opacity", filter);
             StringAssert.Contains("PreviewInEditor", filter);
+            StringAssert.Contains("ApplyEditorPreview", filter);
+            StringAssert.Contains("Application.isPlaying", filter);
             string refs = File.ReadAllText(Path.Combine(root, "Malandro/Presentation/MatchUiRefs.cs"));
             StringAssert.Contains("PoisonFilterRivalA", refs);
             StringAssert.Contains("PoisonFilterRivalB", refs);

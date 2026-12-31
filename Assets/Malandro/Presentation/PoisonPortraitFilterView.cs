@@ -26,14 +26,45 @@ namespace Malandro.Presentation
             if (show) ApplyLook();
         }
 
+        private void Awake()
+        {
+            // Si el prefab quedó visible por la vista previa, Play empieza oculto hasta mirar el Poison.
+            if (Application.isPlaying && gameObject.activeSelf) gameObject.SetActive(false);
+        }
+
         private void OnEnable()
         {
             ApplyLook();
+            ApplyEditorPreview();
         }
 
         private void OnValidate()
         {
             ApplyLook();
+            ApplyEditorPreview();
+        }
+
+        /// <summary>
+        /// Fuera de Play, la casilla enciende o apaga este objeto.
+        /// En Play no toca nada: ahí manda solo el Poison.
+        /// </summary>
+        private void ApplyEditorPreview()
+        {
+            if (Application.isPlaying) return;
+            bool show = PreviewInEditor;
+            if (gameObject.activeSelf == show) return;
+#if UNITY_EDITOR
+            // Cambiar activeSelf dentro de OnValidate no es seguro; se hace al terminar ese aviso.
+            UnityEditor.EditorApplication.delayCall += ApplyEditorPreviewNow;
+#endif
+        }
+
+        private void ApplyEditorPreviewNow()
+        {
+            if (this == null || Application.isPlaying) return;
+            bool show = PreviewInEditor;
+            if (gameObject.activeSelf != show) gameObject.SetActive(show);
+            if (show) ApplyLook();
         }
 
         private void ApplyLook()

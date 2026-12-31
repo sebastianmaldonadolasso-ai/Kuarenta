@@ -10227,7 +10227,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &504366354047603670
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10268,7 +10268,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.42, g: 0.72, b: 0.38, a: 0.22}
+  m_Color: {r: 0.42, g: 0.72, b: 0.38, a: 0.369}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10299,8 +10299,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Malandro.Presentation.PoisonPortraitFilterView
   Filter: {fileID: 183215838301781617}
   Color: {r: 0.42, g: 0.72, b: 0.38, a: 1}
-  Opacity: 0.22
-  PreviewInEditor: 0
+  Opacity: 0.369
+  PreviewInEditor: 1
 --- !u!1 &5838462401284993479
 GameObject:
   m_ObjectHideFlags: 0
